@@ -4,9 +4,7 @@
 // the default branch, and the deployments. The runs and the deployments of GitHub are the lists of the Actions tab.
 import { runDuration, runState, type StateBucket } from '../../../../shared/src/actions-model';
 import { oneLine } from '../../../../shared/src/overview/plain-text';
-import type {
-  BranchHealth, DeployItem, DeploymentsSource, HealthSource, RunItem, RunsSource, RunVerdict,
-} from '../../../../shared/src/overview/sources-forge';
+import type { BranchHealth, DeployItem, DeploymentsSource, HealthSource, RunItem, RunsSource, RunVerdict } from '../../../../shared/src/overview/sources-forge';
 import type { Deployment, DeploymentsAnswer, Run, RunsAnswer } from '../../../../shared/src/remote/dto-actions';
 import { quote } from '../../../common/issue-query';
 import { fieldsOf } from '../../../common/unknown-values';
@@ -22,7 +20,15 @@ type Ask = ReadTools['ask'];
 const PAGE = 25;
 
 const VERDICTS: Readonly<Record<StateBucket, RunVerdict>> = {
-  success: 'passed', failure: 'failed', cancelled: 'none', skipped: 'none', neutral: 'none', action: 'waiting', running: 'running', queued: 'running', waiting: 'waiting',
+  success: 'passed',
+  failure: 'failed',
+  cancelled: 'none',
+  skipped: 'none',
+  neutral: 'none',
+  action: 'waiting',
+  running: 'running',
+  queued: 'running',
+  waiting: 'waiting',
 };
 /** In place of GitHub's, where the widgets have a word of their own. */
 const WORDS: Readonly<Record<string, string>> = { success: 'passed', failure: 'failed', in_progress: 'running' };
@@ -32,15 +38,33 @@ function runOfGitHub(repoPath: string, run: Run): RunItem {
   const verdict = VERDICTS[bucket];
   const isOver = verdict !== 'running' && verdict !== 'waiting';
   return {
-    service: 'github', repoPath, id: run.id, number: run.number, workflow: oneLine(run.workflow), title: oneLine(run.title), branch: oneLine(run.branch),
-    verdict, word: WORDS[key] ?? label.toLowerCase(), startedAt: run.startedAt ?? run.createdAt, took: isOver ? runDuration(run) : null,
+    service: 'github',
+    repoPath,
+    id: run.id,
+    number: run.number,
+    workflow: oneLine(run.workflow),
+    title: oneLine(run.title),
+    branch: oneLine(run.branch),
+    verdict,
+    word: WORDS[key] ?? label.toLowerCase(),
+    startedAt: run.startedAt ?? run.createdAt,
+    took: isOver ? runDuration(run) : null,
   };
 }
 
 /** What each status of a pipeline is, and its word when that is not the status itself. */
 const PIPELINES: Readonly<Record<string, [verdict: RunVerdict, word?: string]>> = {
-  success: ['passed', 'passed'], failed: ['failed'], canceled: ['none', 'cancelled'], canceling: ['none', 'cancelled'], skipped: ['none'], manual: ['waiting'],
-  running: ['running'], scheduled: ['running'], created: ['running', 'queued'], pending: ['running', 'queued'], preparing: ['running', 'queued'],
+  success: ['passed', 'passed'],
+  failed: ['failed'],
+  canceled: ['none', 'cancelled'],
+  canceling: ['none', 'cancelled'],
+  skipped: ['none'],
+  manual: ['waiting'],
+  running: ['running'],
+  scheduled: ['running'],
+  created: ['running', 'queued'],
+  pending: ['running', 'queued'],
+  preparing: ['running', 'queued'],
 };
 
 function runOfGitLab(repoPath: string, { id, iid, name, status, branch, title, startedAt, took }: BriefPipeline): RunItem {
@@ -48,7 +72,11 @@ function runOfGitLab(repoPath: string, { id, iid, name, status, branch, title, s
   return { service: 'gitlab', repoPath, id, number: iid, workflow: oneLine(name), title: oneLine(title), branch: oneLine(branch), verdict, word, startedAt, took };
 }
 
-interface Which { branch?: string; count: number; maxAge: number }
+interface Which {
+  branch?: string;
+  count: number;
+  maxAge: number;
+}
 
 async function gitHubRuns(ask: Ask, projectId: string, path: string, { branch, count, maxAge }: Which): Promise<{ runs: Run[]; total: unknown }> {
   const query = branch === undefined ? '' : `branch:${quote(branch)}`;
@@ -58,7 +86,7 @@ async function gitHubRuns(ask: Ask, projectId: string, path: string, { branch, c
 
 async function gitLabRuns(ask: Ask, projectId: string, path: string, { branch, count }: Which): Promise<PartRead<RunItem>> {
   const { items, total } = partsOf(await ask<{ items: BriefPipeline[]; total: number | null }>('get-gitlab-pipelines-brief', projectId, path, { ref: branch ?? null, count }));
-  const runs = listIn(items, 'the pipelines').map(one => runOfGitLab(path, one));
+  const runs = listIn(items, 'the pipelines').map((one) => runOfGitLab(path, one));
   return { items: runs, total: countIn(total, runs.length) };
 }
 
@@ -68,20 +96,21 @@ const TO_RUNS = { github: 'Sign in to GitHub to see the runs', gitlab: 'Sign in 
 export const runsReader: SourceReader<RunsSource, 'network'> = {
   kind: 'network',
   events: RUN_EVENTS,
-  read: ({ id }, tools) => readParts<RunItem>(tools, {
-    none: NO_FORGE,
-    order: (a, b) => timeIn(b.startedAt) - timeIn(a.startedAt),
-    services: {
-      github: {
-        signIn: TO_RUNS.github,
-        read: async ({ path }, ask) => {
-          const { runs, total } = await gitHubRuns(ask, id, path, { count: PAGE, maxAge: tools.maxAge });
-          return { items: runs.map(run => runOfGitHub(path, run)), total: countIn(total, runs.length) };
+  read: ({ id }, tools) =>
+    readParts<RunItem>(tools, {
+      none: NO_FORGE,
+      order: (a, b) => timeIn(b.startedAt) - timeIn(a.startedAt),
+      services: {
+        github: {
+          signIn: TO_RUNS.github,
+          read: async ({ path }, ask) => {
+            const { runs, total } = await gitHubRuns(ask, id, path, { count: PAGE, maxAge: tools.maxAge });
+            return { items: runs.map((run) => runOfGitHub(path, run)), total: countIn(total, runs.length) };
+          },
         },
+        gitlab: { signIn: TO_RUNS.gitlab, read: ({ path }, ask) => gitLabRuns(ask, id, path, { count: PAGE, maxAge: tools.maxAge }) },
       },
-      gitlab: { signIn: TO_RUNS.gitlab, read: ({ path }, ask) => gitLabRuns(ask, id, path, { count: PAGE, maxAge: tools.maxAge }) },
-    },
-  }),
+    }),
 };
 
 /** The strip of the widget. */
@@ -91,7 +120,10 @@ const HEALTH_READ = 40;
 /** How many times longer than a list the name of a default branch holds: an hour, as it hardly ever changes. */
 const BRANCH_TIMES = 60;
 
-interface KnownBranch { at: number; branch: string }
+interface KnownBranch {
+  at: number;
+  branch: string;
+}
 
 /** Asks for the default branch of a repository, and remembers it: `ask` does when it is not known. */
 function createBranches(): (key: string, tools: Pick<ReadTools, 'now' | 'maxAge'>, ask: () => Promise<unknown>) => Promise<string> {
@@ -110,8 +142,7 @@ function createBranches(): (key: string, tools: Pick<ReadTools, 'now' | 'maxAge'
 
 const isOfBranch = ({ fromFork, event }: Run): boolean => !fromFork && !event.startsWith('pull_request');
 
-const healthOf = (branch: string, runs: RunItem[]): PartRead<BranchHealth> =>
-  ({ items: branch ? [{ branch: oneLine(branch), runs: runs.slice(0, HEALTH_RUNS) }] : [], total: branch ? 1 : 0 });
+const healthOf = (branch: string, runs: RunItem[]): PartRead<BranchHealth> => ({ items: branch ? [{ branch: oneLine(branch), runs: runs.slice(0, HEALTH_RUNS) }] : [], total: branch ? 1 : 0 });
 
 export function healthReader(): SourceReader<HealthSource, 'network'> {
   const branchOf = createBranches();
@@ -129,7 +160,10 @@ export function healthReader(): SourceReader<HealthSource, 'network'> {
             read: async (repo, ask, within) => {
               const branch = await branchOf(repo.key, tools, () => within(() => branches('github', repo)));
               const runs = branch ? (await gitHubRuns(ask, id, repo.path, { branch, count: HEALTH_READ, maxAge })).runs : [];
-              return healthOf(branch, runs.filter(isOfBranch).map(run => runOfGitHub(repo.path, run)));
+              return healthOf(
+                branch,
+                runs.filter(isOfBranch).map((run) => runOfGitHub(repo.path, run)),
+              );
             },
           },
           gitlab: {
@@ -157,7 +191,7 @@ function stateOf(state: string): DeployItem['state'] | null {
 
 /** Of an environment, from the newest: what waits, the last one when it runs or failed, and what is live under it. */
 function saidOf(deployments: readonly Deployment[]): { deployment: Deployment; state: DeployItem['state'] }[] {
-  const all = deployments.map(deployment => ({ deployment, state: stateOf(deployment.state) }));
+  const all = deployments.map((deployment) => ({ deployment, state: stateOf(deployment.state) }));
   const live = all.find(({ state }) => state === 'live');
   return all.flatMap(({ deployment, state }, at) => {
     const isSaid = state === 'waiting' || deployment === live?.deployment || (at === 0 && state !== null);
@@ -165,16 +199,15 @@ function saidOf(deployments: readonly Deployment[]): { deployment: Deployment; s
   });
 }
 
-const deployItem = (repoPath: string, { id, environment, ref, sha, createdAt, actions }: Deployment, state: DeployItem['state']): DeployItem =>
-  ({ repoPath, id, environment: oneLine(environment), version: oneLine(ref) || sha.slice(0, 7), state, createdAt, runId: actions?.runId ?? null });
+const deployItem = (repoPath: string, { id, environment, ref, sha, createdAt, actions }: Deployment, state: DeployItem['state']): DeployItem => ({ repoPath, id, environment: oneLine(environment), version: oneLine(ref) || sha.slice(0, 7), state, createdAt, runId: actions?.runId ?? null });
 
 async function deploymentsOf(ask: Ask, projectId: string, { path }: OverviewRepo, maxAge: number): Promise<PartRead<DeployItem>> {
   const { deployments, environments, hasNextPage } = partsOf(await ask<Good<DeploymentsAnswer>>('get-actions-deployments', projectId, path, { maxAge }));
   const byPlace = new Map<string, Deployment[]>();
-  for (const one of listIn(deployments, 'the deployments')) byPlace.set(one.environment, [...byPlace.get(one.environment) ?? [], one]);
+  for (const one of listIn(deployments, 'the deployments')) byPlace.set(one.environment, [...(byPlace.get(one.environment) ?? []), one]);
   const items = [...byPlace.values()].flatMap(saidOf).map(({ deployment, state }) => deployItem(path, deployment, state));
   // The page has the latest of all: an environment left out of it was deployed before them.
-  const isCut = hasNextPage === true && listIn(environments, 'the environments').some(one => !byPlace.has(String(fieldsOf(one)['name'])));
+  const isCut = hasNextPage === true && listIn(environments, 'the environments').some((one) => !byPlace.has(String(fieldsOf(one)['name'])));
   return { items, total: items.length, isCut };
 }
 
@@ -184,9 +217,10 @@ const waitingFirst = (a: DeployItem, b: DeployItem): number => Number(b.state ==
 export const deploymentsReader: SourceReader<DeploymentsSource, 'network'> = {
   kind: 'network',
   events: [CHOSEN_REMOTE, 'edit-actions'],
-  read: ({ id }, tools) => readParts<DeployItem>(tools, {
-    none: 'No GitHub repository in this project',
-    order: waitingFirst,
-    services: { github: { read: (repo, ask) => deploymentsOf(ask, id, repo, tools.maxAge), signIn: 'Sign in to GitHub to see the deployments' } },
-  }),
+  read: ({ id }, tools) =>
+    readParts<DeployItem>(tools, {
+      none: 'No GitHub repository in this project',
+      order: waitingFirst,
+      services: { github: { read: (repo, ask) => deploymentsOf(ask, id, repo, tools.maxAge), signIn: 'Sign in to GitHub to see the deployments' } },
+    }),
 };

@@ -6,13 +6,21 @@ import type { ChangeSpec } from '@codemirror/state';
 import type { DocumentMatch } from '../../../shared/src/text-search';
 
 /** What is searched for in an editor: the regular expression, and the ranges it is limited to (Find in Selection). */
-export interface SearchQuery { regex: RegExp; scope?: DocumentMatch[] | null }
+export interface SearchQuery {
+  regex: RegExp;
+  scope?: DocumentMatch[] | null;
+}
 
 /** The query in an editor's state, with the matches of its document. */
-export interface SearchResult extends SearchQuery { scope: DocumentMatch[] | null; matches: DocumentMatch[] }
+export interface SearchResult extends SearchQuery {
+  scope: DocumentMatch[] | null;
+  matches: DocumentMatch[];
+}
 
 /** A match in rendered text: its offsets in the text of the preview, and where it is in the DOM. */
-export interface PreviewMatch extends DocumentMatch { range: Range }
+export interface PreviewMatch extends DocumentMatch {
+  range: Range;
+}
 
 /**
  * What the bar searches: an editor (editorTarget) or a rendered preview
@@ -45,7 +53,12 @@ export const FIND_OPTIONS = ['matchCase', 'wholeWord', 'isRegex', 'inSelection',
 export type FindOption = (typeof FIND_OPTIONS)[number];
 
 /** What opening the bar can be asked: replace shown, a query from the selection, the first match revealed, the focus in the bar. */
-export interface OpenOptions { replace?: boolean; seed?: boolean; reveal?: boolean; focus?: boolean }
+export interface OpenOptions {
+  replace?: boolean;
+  seed?: boolean;
+  reveal?: boolean;
+  focus?: boolean;
+}
 
 /** A find bar (createFindBar). */
 export interface FindBar {
@@ -60,7 +73,13 @@ export interface FindBar {
 }
 
 /** The go-to-line bar of an editor (createGotoLineBar). */
-export interface GotoLineBar { open(): void; close(opts?: { focus?: boolean }): void }
+export interface GotoLineBar {
+  open(): void;
+  close(opts?: { focus?: boolean }): void;
+}
 
 /** The element an editor sits in, which keeps its bars. */
-export interface BarHost extends HTMLElement { _cmSearchBar?: FindBar; _cmGotoLine?: GotoLineBar }
+export interface BarHost extends HTMLElement {
+  _cmSearchBar?: FindBar;
+  _cmGotoLine?: GotoLineBar;
+}

@@ -49,7 +49,10 @@ type Json = Record<string, unknown>;
 
 export async function knRunSearch(project: KnProject, folder: string, d: SearchView, { more = false }: { more?: boolean } = {}): Promise<void> {
   const query = d.query.trim();
-  if (!query && !d.namePattern.trim() && !d.filePattern.trim()) { d.results = null; return; }
+  if (!query && !d.namePattern.trim() && !d.filePattern.trim()) {
+    d.results = null;
+    return;
+  }
   d.loading = true;
   d.error = null;
   let result: KnResult;
@@ -89,9 +92,15 @@ export async function knLoadSymbol(project: KnProject, folder: string, sym: Symb
   sym.loading = true;
   const r = await knCall('knowledgeQuery', project.id, folder, 'get_code_snippet', { qualified_name: sym.qn, include_neighbors: true, source_mode: 'auto' });
   sym.loading = false;
-  if (r?.error) { sym.error = r.error; return; }
+  if (r?.error) {
+    sym.error = r.error;
+    return;
+  }
   const amb = KnowledgeModel.ambiguity(r);
-  if (amb) { sym.ambiguity = amb; return; }
+  if (amb) {
+    sym.ambiguity = amb;
+    return;
+  }
   sym.data = KnowledgeModel.snippetModel(r);
   const rel = knRelPath(folder, sym.data.file);
   if (rel) {
@@ -179,15 +188,21 @@ export async function knRunTrace(project: KnProject, folder: string, d: TraceVie
   const depth = d.show === 'graph' ? 1 : Math.max(1, Math.min(10, Number(d.depth) || 3));
   const r = await knCall('knowledgeQuery', project.id, folder, 'trace_path', knTraceArgs(d, name, depth, d.direction));
   d.loading = false;
-  if (r?.error) { d.error = r.error; return; }
+  if (r?.error) {
+    d.error = r.error;
+    return;
+  }
   const amb = KnowledgeModel.ambiguity(r);
-  if (amb) { d.ambiguity = amb; return; }
+  if (amb) {
+    d.ambiguity = amb;
+    return;
+  }
   const sides = KnowledgeModel.traceSides(r);
   d.raw = sides.callers.length || sides.callees.length ? null : r;
   d.list = sides;
   if (d.show === 'graph') {
     const root = sides.root || name;
-    d.tree = { qn: root, name: d.label || KnowledgeModel.shortName(root), callers: sides.callers.filter(n => (n.hop || 1) === 1), callees: sides.callees.filter(n => (n.hop || 1) === 1) };
+    d.tree = { qn: root, name: d.label || KnowledgeModel.shortName(root), callers: sides.callers.filter((n) => (n.hop || 1) === 1), callees: sides.callees.filter((n) => (n.hop || 1) === 1) };
   }
 }
 
@@ -200,7 +215,7 @@ export async function knExpandNode(project: KnProject, folder: string, d: TraceV
   const r = await knCall('knowledgeQuery', project.id, folder, 'trace_path', knTraceArgs(d, node.qn, 1, direction));
   if (r?.error || KnowledgeModel.ambiguity(r)) return false;
   const sides = KnowledgeModel.traceSides(r);
-  const next: KnowledgeSymbol[] = (node.side === 'callers' ? sides.callers : sides.callees).filter(n => (n.hop || 1) === 1);
+  const next: KnowledgeSymbol[] = (node.side === 'callers' ? sides.callers : sides.callees).filter((n) => (n.hop || 1) === 1);
   // The tree can go while CBM answers (another symbol opened in Trace): there is nothing to open then.
   d.tree = d.tree && KnowledgeModel.expandTrace(d.tree, node.id, next);
   return true;

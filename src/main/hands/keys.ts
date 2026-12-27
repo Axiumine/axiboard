@@ -12,29 +12,43 @@ import allowed from './allowed-keys.json';
 
 /** 'main' is ⌘ on a Mac and Ctrl elsewhere: what each has for the same thing. */
 export type Modifier = 'main' | 'shift' | 'alt';
-export interface Keys { with: Modifier[]; key: string }
+export interface Keys {
+  with: Modifier[];
+  key: string;
+}
 
 export const MOST_LETTERS = 500;
 
 const MODIFIERS = new Map<string, Modifier>(Object.entries({ ctrl: 'main', control: 'main', cmd: 'main', command: 'main', '⌘': 'main', shift: 'shift', '⇧': 'shift', alt: 'alt', option: 'alt', opt: 'alt', '⌥': 'alt' }));
-const SAME = new Map(Object.entries({
-  return: 'enter', esc: 'escape', del: 'delete', pgup: 'pageup', pgdn: 'pagedown', spacebar: 'space', arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right',
-}));
+const SAME = new Map(
+  Object.entries({
+    return: 'enter',
+    esc: 'escape',
+    del: 'delete',
+    pgup: 'pageup',
+    pgdn: 'pagedown',
+    spacebar: 'space',
+    arrowup: 'up',
+    arrowdown: 'down',
+    arrowleft: 'left',
+    arrowright: 'right',
+  }),
+);
 
 /** What each set of modifiers may be held with, by their names in this order. The program of the Mac goes by the same list (mac/screen). */
 type Lists = Readonly<Record<string, readonly string[]>>;
 const ORDER: readonly Modifier[] = ['main', 'shift', 'alt'];
 const has = (lists: Lists, { with: held, key }: Keys): boolean => new Map(Object.entries(lists)).get(held.join('+'))?.includes(key) === true;
 /** The programs of this system that have these keys for themselves. */
-const programsWith = (keys: Keys): string[] => allowed.only.filter(each => each.system === process.platform && has(each.keys, keys)).map(({ program }) => program);
+const programsWith = (keys: Keys): string[] => allowed.only.filter((each) => each.system === process.platform && has(each.keys, keys)).map(({ program }) => program);
 
 /** Whether they may be pressed in this program, by the id that its system gives it. */
-export const mayPress = (keys: Keys, program: string | undefined): boolean => has(allowed.anywhere, keys) || programsWith(keys).some(each => each === program);
+export const mayPress = (keys: Keys, program: string | undefined): boolean => has(allowed.anywhere, keys) || programsWith(keys).some((each) => each === program);
 
 /** As Electron writes them, which looks at no capitals: to ask it whether Axiboard itself answers them, whichever program they are pressed in. */
 export function asAccelerator({ with: held, key }: Keys, platform: string): string {
   const main = platform === 'darwin' ? 'Super' : 'Control';
-  return [...held.map(modifier => (modifier === 'main' ? main : modifier)), key].join('+');
+  return [...held.map((modifier) => (modifier === 'main' ? main : modifier)), key].join('+');
 }
 
 /** What a program does with "paste" is what the user had copied, unless this was pressed before. */
@@ -47,11 +61,14 @@ const ONE_LETTER = /^.$/u;
 /** One key, with those held under it: "ctrl+c". */
 export function readKeys(said: string): Keys {
   const end = said.lastIndexOf('+');
-  const named = said.slice(end + 1).trim().toLowerCase();
+  const named = said
+    .slice(end + 1)
+    .trim()
+    .toLowerCase();
   const key = SAME.get(named) ?? named;
   const parts = end < 0 ? [] : said.slice(0, end).toLowerCase().split('+');
-  const held = parts.map(part => MODIFIERS.get(part.trim()));
-  const using = ORDER.filter(modifier => held.includes(modifier));
+  const held = parts.map((part) => MODIFIERS.get(part.trim()));
+  const using = ORDER.filter((modifier) => held.includes(modifier));
   if (using.length !== parts.length) return refuse(`"${said}" may not be pressed.`);
   if (!using.includes('main') && ONE_LETTER.test(key)) refuse('A letter is not a key to press: use "type".');
   const keys = { with: using, key };

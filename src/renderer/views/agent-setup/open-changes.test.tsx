@@ -6,19 +6,35 @@ import { act } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
 
-vi.mock('./ChangesDialog', () => ({ ChangesDialog: ({ projectId, onClose }: { projectId: string; onClose: () => void }) => <button type="button" id="dialog" onClick={onClose}>{projectId}</button> }));
+vi.mock('./ChangesDialog', () => ({
+  ChangesDialog: ({ projectId, onClose }: { projectId: string; onClose: () => void }) => (
+    <button type="button" id="dialog" onClick={onClose}>
+      {projectId}
+    </button>
+  ),
+}));
 
 import { openAgentSetup } from './open-changes';
 
-beforeEach(() => { document.body.replaceChildren(); });
-afterEach(() => { document.body.replaceChildren(); });
+beforeEach(() => {
+  document.body.replaceChildren();
+});
+afterEach(() => {
+  document.body.replaceChildren();
+});
 
 test('it is drawn for the project, and leaves nothing on the page when it is closed; two can follow each other', async () => {
   for (const projectId of ['p1', 'p2']) {
-    await act(async () => { openAgentSetup(projectId); await Promise.resolve(); });
+    await act(async () => {
+      openAgentSetup(projectId);
+      await Promise.resolve();
+    });
     const dialog = must(document.getElementById('dialog'));
     expect(dialog.textContent).toBe(projectId);
-    await act(async () => { dialog.click(); await Promise.resolve(); });
+    await act(async () => {
+      dialog.click();
+      await Promise.resolve();
+    });
     expect(document.body.childElementCount).toBe(0);
   }
 });

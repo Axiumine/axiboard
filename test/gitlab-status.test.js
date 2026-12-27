@@ -10,7 +10,10 @@ const glab = require(srcPaths.file('src/main/gitlab/glab'));
 const remote = require(srcPaths.file('src/main/gitlab/remote'));
 const hosts = require(srcPaths.file('src/main/gitlab/hosts'));
 const status = require(srcPaths.file('src/main/gitlab/status'));
-after(() => { glab.init({}); remote.init({}); });
+after(() => {
+  glab.init({});
+  remote.init({});
+});
 
 const host = (name, extra = {}) => ({ host: name, state: 'success', token_source: 'keyring', git_protocol: 'ssh', ...extra });
 const statusJson = (...list) => JSON.stringify({ hosts: list });
@@ -18,7 +21,12 @@ const answers = (stdout, extra = {}) => ({ stdout, stderr: '', code: 0, ...extra
 
 function fakeGlab(answer) {
   const calls = [];
-  glab.init({ runGlab: async (args, opts) => { calls.push({ args, opts }); return answer(args); } });
+  glab.init({
+    runGlab: async (args, opts) => {
+      calls.push({ args, opts });
+      return answer(args);
+    },
+  });
   return calls;
 }
 function fakeGit(remotes, config = []) {
@@ -42,11 +50,19 @@ test('the hosts glab knows are read with `auth status --all` as JSON, whatever t
 test('an entry without a name is passed over, and a state of error is not a login that works', async () => {
   fakeGlab(() => answers(statusJson({ state: 'success' }, { host: 5 }, host('a.example.com', { state: 'error' }), host('b.example.com', { token_source: 7, error: '' }))));
   const result = await hosts.glabHosts();
-  assert.deepEqual(result.hosts.map(h => [h.host, h.signedIn, h.tokenSource]), [['a.example.com', false, 'keyring'], ['b.example.com', false, null]]);
+  assert.deepEqual(
+    result.hosts.map((h) => [h.host, h.signedIn, h.tokenSource]),
+    [
+      ['a.example.com', false, 'keyring'],
+      ['b.example.com', false, null],
+    ],
+  );
 });
 
 test('glab missing, an answer that is no list and glab failing each say so', async () => {
-  fakeGlab(() => { throw Object.assign(new Error('x'), { code: 'glab-missing' }); });
+  fakeGlab(() => {
+    throw Object.assign(new Error('x'), { code: 'glab-missing' });
+  });
   assert.equal((await hosts.glabHosts()).code, 'glab-missing');
   fakeGlab(() => answers('not json'));
   assert.deepEqual(await hosts.glabHosts(), { error: 'glab gave its hosts in a form the app cannot read.', code: 'glab-failed' });
@@ -104,9 +120,13 @@ test('a host that holds a token but cannot be reached is a failure, not a reques
   assert.equal((await status.projectStatus('/code/w')).state, 'signed-out');
 });
 
-test('a folder whose remotes are not GitLab\'s says which other hosts they are on, so a self-managed one can be signed in to', async () => {
+test("a folder whose remotes are not GitLab's says which other hosts they are on, so a self-managed one can be signed in to", async () => {
   fakeGlab(() => answers(statusJson(host('gitlab.com'))));
-  fakeGit([{ name: 'origin', url: 'git@git.example.com:team/app.git' }, { name: 'gh', url: 'git@github.com:team/app.git' }, { name: 'local', url: '/srv/git/app.git' }]);
+  fakeGit([
+    { name: 'origin', url: 'git@git.example.com:team/app.git' },
+    { name: 'gh', url: 'git@github.com:team/app.git' },
+    { name: 'local', url: '/srv/git/app.git' },
+  ]);
   const result = await status.projectStatus('/code/app');
   assert.equal(result.state, 'no-project');
   assert.deepEqual(result.otherHosts, ['git.example.com']);
@@ -116,7 +136,9 @@ test('a folder whose remotes are not GitLab\'s says which other hosts they are o
 });
 
 test('glab missing stops the tab with that reason; glab unable to list its hosts does not', async () => {
-  fakeGlab(() => { throw Object.assign(new Error('x'), { code: 'glab-missing' }); });
+  fakeGlab(() => {
+    throw Object.assign(new Error('x'), { code: 'glab-missing' });
+  });
   fakeGit(ORIGIN('git@gitlab.com:acme/widgets.git'));
   assert.deepEqual(await status.projectStatus('/code/w'), { state: 'glab-missing', error: glab.GLAB_MISSING });
   fakeGlab(() => answers('not json'));
@@ -126,10 +148,13 @@ test('glab missing stops the tab with that reason; glab unable to list its hosts
 });
 
 test('a glab that says nothing, or without a network, never looks like a missing login or a folder without a project', async () => {
-  const failing = stderr => fakeGlab(() => answers('', { stderr, code: 1 }));
+  const failing = (stderr) => fakeGlab(() => answers('', { stderr, code: 1 }));
   const down = 'dial tcp: lookup gitlab.com: no such host';
   fakeGit(ORIGIN('git@gitlab.com:acme/widgets.git'));
-  for (const [stderr, code] of [['glab did not answer within 30 seconds', 'glab-failed'], [down, 'network']]) {
+  for (const [stderr, code] of [
+    ['glab did not answer within 30 seconds', 'glab-failed'],
+    [down, 'network'],
+  ]) {
     failing(stderr);
     const { state, code: said } = await status.projectStatus('/code/w');
     assert.deepEqual([state, said], ['failed', code], stderr);
@@ -147,7 +172,12 @@ test('a glab that says nothing, or without a network, never looks like a missing
 
 test('the hosts are asked once for all who want them together, but after a login a new question is made', async () => {
   const finish = [];
-  glab.init({ runGlab: () => new Promise((resolve) => { finish.push(() => resolve(answers(statusJson(host(`h${finish.length}.example.com`))))); }) });
+  glab.init({
+    runGlab: () =>
+      new Promise((resolve) => {
+        finish.push(() => resolve(answers(statusJson(host(`h${finish.length}.example.com`)))));
+      }),
+  });
   const both = [hosts.glabHosts(), hosts.glabHosts()];
   const fresh = hosts.glabHosts({ fresh: true });
   assert.equal(finish.length, 2);
@@ -156,10 +186,20 @@ test('the hosts are asked once for all who want them together, but after a login
   assert.notEqual(await fresh, await both[0]);
 });
 
-test('a folder git cannot read is a failure with git\'s reason, and a named remote picks the project', async () => {
+test("a folder git cannot read is a failure with git's reason, and a named remote picks the project", async () => {
   fakeGlab(() => answers(statusJson(host('gitlab.com'))));
-  remote.init({ git: { remoteList: async () => { throw new Error('not a git repository'); }, configListIncludes: async () => [] } });
+  remote.init({
+    git: {
+      remoteList: async () => {
+        throw new Error('not a git repository');
+      },
+      configListIncludes: async () => [],
+    },
+  });
   assert.deepEqual(await status.projectStatus('/code/w'), { state: 'failed', error: 'not a git repository', code: 'git-failed' });
-  fakeGit([{ name: 'origin', url: 'git@gitlab.com:a/one.git' }, { name: 'up', url: 'git@gitlab.com:b/two.git' }]);
+  fakeGit([
+    { name: 'origin', url: 'git@gitlab.com:a/one.git' },
+    { name: 'up', url: 'git@gitlab.com:b/two.git' },
+  ]);
   assert.equal((await status.projectStatus('/code/w', 'up')).target.path, 'b/two');
 });

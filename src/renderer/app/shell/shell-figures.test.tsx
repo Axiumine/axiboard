@@ -13,7 +13,7 @@ import { statusBarView } from './StatusBar';
 
 // The projects' rows follow the running sessions, too: not here.
 vi.mock('../../views/projects/helpers-island', async (original) => ({
-  ...await original<typeof import('../../views/projects/helpers-island')>(),
+  ...(await original<typeof import('../../views/projects/helpers-island')>()),
   projectHelpers: () => ({ updateProjectStatusDots: () => undefined }),
 }));
 

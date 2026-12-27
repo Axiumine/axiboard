@@ -45,8 +45,8 @@ function load(windowStub = {}) {
     knImpactResultHtml: (d) => markup(ImpactResultView, { project, folder: '/f', d: { error: null, loading: false, ...d }, run: () => Promise.resolve() }),
     knQueryResultHtml: (d) => markup(QueryResults, { d: { error: null, loading: false, ...d }, api: { paint: null }, run: () => Promise.resolve() }),
     knMarkdownHtml,
-    knCompareListHtml: (title, items, kind) => markup(KnCompareList, { title, items: items.map(item => ({ qn: 'q', start: null, end: null, ...item })), kind }),
-    knViewRenderers: Object.fromEntries(['impact', 'query', 'adr', 'coverage', 'compare'].map(id => [id, knowledgeViewComponent(id)])),
+    knCompareListHtml: (title, items, kind) => markup(KnCompareList, { title, items: items.map((item) => ({ qn: 'q', start: null, end: null, ...item })), kind }),
+    knViewRenderers: Object.fromEntries(['impact', 'query', 'adr', 'coverage', 'compare'].map((id) => [id, knowledgeViewComponent(id)])),
     knState: state.knState,
   };
 }
@@ -74,10 +74,17 @@ test('Impact compares uncommitted work with HEAD, a branch with its base, or sin
 
 test('results keep hostile names as text', () => {
   const api = load();
-  const impact = api.knImpactResultHtml({ result: {
-    changedFiles: ['"><img src=x>'], changedTotal: 1, seeds: 1, impactedTotal: 1, base: 'main', modules: [{ module: '<b>m</b>', count: 1 }],
-    impacted: [{ qn: 'x."><svg>', name: '<svg onload=1>', label: 'Function', file: 'a.js', hop: 1, viaName: '<i>v</i>', viaEdge: 'CALLS' }],
-  } });
+  const impact = api.knImpactResultHtml({
+    result: {
+      changedFiles: ['"><img src=x>'],
+      changedTotal: 1,
+      seeds: 1,
+      impactedTotal: 1,
+      base: 'main',
+      modules: [{ module: '<b>m</b>', count: 1 }],
+      impacted: [{ qn: 'x."><svg>', name: '<svg onload=1>', label: 'Function', file: 'a.js', hop: 1, viaName: '<i>v</i>', viaEdge: 'CALLS' }],
+    },
+  });
   assert.doesNotMatch(impact, /<img|<svg|<b>m|<i>v/);
   const query = api.knQueryResultHtml({ result: { columns: ['<th>'], rows: [['"><script>']], total: 1, hasMore: false, truncated: false } });
   assert.doesNotMatch(query, /<script>|<th><th>/);
@@ -93,24 +100,31 @@ test('ADR Markdown goes through DOMPurify, and is plain text without it', () => 
   assert.equal(sanitized.knMarkdownHtml('<img src=x onerror=1>'), '<p><img src=x></p>');
 });
 
-const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); };
+const settle = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
+};
 
 test('Coverage asks for every row, gives whole counts, counts a left-out folder by name, and lists the repositories inside', async () => {
   const asked = [];
   const dirs = ['.claude', 'backend/.claude', 'frontend/.claude', 'frontend/src/.claude', '.git'];
-  const windowStub = { api: {
-    knowledgeQuery: async (id, folder, tool, args) => {
-      asked.push({ tool, args });
-      return {
-        parse_partial: { files: [{ path: 'db/1.sql', error_ranges: '3-9' }], count: 410 },
-        not_indexed: { dirs, dirs_count: dirs.length, files: [{ path: 'a.png', reason: 'binary' }], files_count: 1345, truncated: true },
-      };
+  const windowStub = {
+    api: {
+      knowledgeQuery: async (id, folder, tool, args) => {
+        asked.push({ tool, args });
+        return {
+          parse_partial: { files: [{ path: 'db/1.sql', error_ranges: '3-9' }], count: 410 },
+          not_indexed: { dirs, dirs_count: dirs.length, files: [{ path: 'a.png', reason: 'binary' }], files_count: 1345, truncated: true },
+        };
+      },
+      knowledgeModules: async () => ({
+        modules: [
+          { path: '/work/api/libs/auth', rel: 'libs/auth', kind: 'submodule', state: 'in', gaps: 3, graph: 'api' },
+          { path: '/work/api/tools/<x>', rel: 'tools/<x>', kind: 'clone', state: 'out', gaps: 0, graph: null },
+        ],
+        limited: false,
+      }),
     },
-    knowledgeModules: async () => ({ modules: [
-      { path: '/work/api/libs/auth', rel: 'libs/auth', kind: 'submodule', state: 'in', gaps: 3, graph: 'api' },
-      { path: '/work/api/tools/<x>', rel: 'tools/<x>', kind: 'clone', state: 'out', gaps: 0, graph: null },
-    ], limited: false }),
-  } };
+  };
   const api = load(windowStub);
   const project = { id: 'cov', root: '/work/proj', folders: [{ path: '/work/api', mode: 'in-place' }] };
   const view = document.createElement('div');
@@ -118,11 +132,21 @@ test('Coverage asks for every row, gives whole counts, counts a left-out folder 
   // The tab's state: the folder's status with a graph CBM made of a subfolder.
   api.knState(project).status = { folders: [{ path: '/work/api', indexed: true, index: { indexed_at: 't1' }, inner: [{ name: 'work-api-backend', path: '/work/api/backend', rel: 'backend' }] }] };
   const root = createRoot(view);
-  flushSync(() => root.render(React.createElement(api.knViewRenderers.coverage, {
-    project, folder: '/work/api', body: document.createElement('div'), state: api.knState(project), hostRef: { current: view }, redraw: () => {}, redrawTab: () => {},
-  })));
+  flushSync(() =>
+    root.render(
+      React.createElement(api.knViewRenderers.coverage, {
+        project,
+        folder: '/work/api',
+        body: document.createElement('div'),
+        state: api.knState(project),
+        hostRef: { current: view },
+        redraw: () => {},
+        redrawTab: () => {},
+      }),
+    ),
+  );
   await settle();
-  const status = asked.find(a => a.tool === 'index_status');
+  const status = asked.find((a) => a.tool === 'index_status');
   assert.equal(status.args.diagnostics, 'full', 'every row, not five samples');
   const html = view.innerHTML;
   assert.match(html, /1 of 410 listed files/, 'the whole count beside the rows listed');

@@ -16,8 +16,14 @@ export function FactoryEnable({ project }: { project: Project }) {
   return (
     <>
       <Section title={INTRO_TEXT.title}>
-        {INTRO_TEXT.paragraphs.map((paragraph) => <Text key={paragraph} style={styles.text}>{paragraph}</Text>)}
-        <View style={styles.actions}><FactoryButton label={INTRO_TEXT.enable} onPress={() => setAsking(true)} /></View>
+        {INTRO_TEXT.paragraphs.map((paragraph) => (
+          <Text key={paragraph} style={styles.text}>
+            {paragraph}
+          </Text>
+        ))}
+        <View style={styles.actions}>
+          <FactoryButton label={INTRO_TEXT.enable} onPress={() => setAsking(true)} />
+        </View>
       </Section>
       {asking ? <FactoryEnableConsent project={project} what="enable" onClose={() => setAsking(false)} /> : null}
     </>

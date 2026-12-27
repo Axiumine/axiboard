@@ -11,13 +11,16 @@ interface Log {
 }
 
 export interface SquadStartDeps {
-  startSquad(request: unknown, deps: {
-    launcher: unknown;
-    resolvePlace: unknown;
-    settingsFor: unknown;
-    newId(): string;
-    db: unknown;
-  }): Promise<unknown>;
+  startSquad(
+    request: unknown,
+    deps: {
+      launcher: unknown;
+      resolvePlace: unknown;
+      settingsFor: unknown;
+      newId(): string;
+      db: unknown;
+    },
+  ): Promise<unknown>;
   sessionLauncher: unknown;
   projects: { resolveScheduleContext: unknown };
   effectiveSettings: unknown;

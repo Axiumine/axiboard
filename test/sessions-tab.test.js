@@ -12,12 +12,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
-const plain = value => JSON.parse(JSON.stringify(value));
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 function memoryStorage(initial = {}) {
   const store = new Map(Object.entries(initial));
-  return { store, getItem: key => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, String(value)), removeItem: key => store.delete(key) };
+  return { store, getItem: (key) => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, String(value)), removeItem: (key) => store.delete(key) };
 }
 
 // Sessions of project p (a, b, c), of project q (d), and of no project (e).
@@ -32,16 +32,21 @@ const PROJECTS = { p: { id: 'p', name: 'Demo' }, q: { id: 'q', name: 'Other' } }
 
 function sessionsTab({ open = ['a', 'b', 'c', 'd', 'e'], closed = [], shadow = [], active = 'a', tree = null, running = [], busy = [] } = {}) {
   const context = vm.createContext({
-    console, Map, Set, JSON, Object, Array,
-    openSessions: new Map(open.map(id => [id, { session: SESSIONS[id], closed: closed.includes(id), shadow: shadow.includes(id) ? {} : null }])),
-    sessionMap: new Map(Object.values(SESSIONS).map(s => [s.sessionId, s])),
+    console,
+    Map,
+    Set,
+    JSON,
+    Object,
+    Array,
+    openSessions: new Map(open.map((id) => [id, { session: SESSIONS[id], closed: closed.includes(id), shadow: shadow.includes(id) ? {} : null }])),
+    sessionMap: new Map(Object.values(SESSIONS).map((s) => [s.sessionId, s])),
     activeSessionId: active,
-    projectForSession: session => (session?.projectId ? { project: PROJECTS[session.projectId] } : null),
+    projectForSession: (session) => (session?.projectId ? { project: PROJECTS[session.projectId] } : null),
     tileState: { tree },
-    runningWorkInProject: project => ({
-      sessions: running.map(id => SESSIONS[id]).filter(s => s.projectId === project.id),
+    runningWorkInProject: (project) => ({
+      sessions: running.map((id) => SESSIONS[id]).filter((s) => s.projectId === project.id),
       tasks: [{ label: 'dev' }],
-      busy: busy.map(id => SESSIONS[id]),
+      busy: busy.map((id) => SESSIONS[id]),
     }),
   });
   vm.runInContext(legacyScript('tile-layout-model.js'), context);
@@ -65,33 +70,47 @@ test('each project remembers Chat, Terminal or Cards, Terminal by default', () =
   assert.deepEqual(plain(context.SESSIONS_TAB_MODES), ['chat', 'terminal', 'cards']);
 });
 
-test('the project\'s open sessions: live, not archived, its own', () => {
+test("the project's open sessions: live, not archived, its own", () => {
   const context = sessionsTab({ closed: ['b'] });
-  assert.deepEqual(plain(context.projectOpenSessions(PROJECTS.p).map(s => s.sessionId)), ['a']);
+  assert.deepEqual(plain(context.projectOpenSessions(PROJECTS.p).map((s) => s.sessionId)), ['a']);
   assert.equal(context.projectHasOpenSessions(PROJECTS.q), true);
   assert.equal(sessionsTab({ open: ['e'] }).projectHasOpenSessions(PROJECTS.p), false);
 });
 
-test('Add to split offers the project\'s open sessions that are not on screen', () => {
+test("Add to split offers the project's open sessions that are not on screen", () => {
   // a alone on screen: b is offered, d (another project) and c (archived) are not.
-  assert.deepEqual(plain(sessionsTab().addToSplitCandidates(PROJECTS.p).map(s => s.sessionId)), ['b']);
+  assert.deepEqual(
+    plain(
+      sessionsTab()
+        .addToSplitCandidates(PROJECTS.p)
+        .map((s) => s.sessionId),
+    ),
+    ['b'],
+  );
   // a and b in a split: nothing left.
   const tree = { split: 'row', ratio: 0.5, a: { session: 'a' }, b: { session: 'b' } };
   assert.deepEqual(plain(sessionsTab({ tree }).addToSplitCandidates(PROJECTS.p)), []);
   // A split that does not hold the session in focus is not the one on screen.
   const elsewhere = { split: 'row', ratio: 0.5, a: { session: 'b' }, b: { session: 'x' } };
-  assert.deepEqual(plain(sessionsTab({ tree: elsewhere }).addToSplitCandidates(PROJECTS.p).map(s => s.sessionId)), ['b']);
+  assert.deepEqual(
+    plain(
+      sessionsTab({ tree: elsewhere })
+        .addToSplitCandidates(PROJECTS.p)
+        .map((s) => s.sessionId),
+    ),
+    ['b'],
+  );
   // A session in a window of its own stays there.
   assert.deepEqual(plain(sessionsTab({ shadow: ['b'] }).addToSplitCandidates(PROJECTS.p)), []);
   // The session in focus is another project's: nothing to put beside it from this one.
   assert.deepEqual(plain(sessionsTab({ active: 'd' }).addToSplitCandidates(PROJECTS.p)), []);
 });
 
-test('Stop N running counts the project\'s sessions, never its tasks', () => {
+test("Stop N running counts the project's sessions, never its tasks", () => {
   const running = sessionsTab({ running: ['a', 'b', 'd'], busy: ['b'] }).projectRunningSessions(PROJECTS.p);
-  assert.deepEqual(plain(running.sessions.map(s => s.sessionId)), ['a', 'b']);
+  assert.deepEqual(plain(running.sessions.map((s) => s.sessionId)), ['a', 'b']);
   assert.deepEqual(plain(running.tasks), []);
-  assert.deepEqual(plain(running.busy.map(s => s.sessionId)), ['b']);
+  assert.deepEqual(plain(running.busy.map((s) => s.sessionId)), ['b']);
   assert.deepEqual(plain(sessionsTab().projectRunningSessions(null)), { sessions: [], tasks: [], busy: [] });
 });
 
@@ -113,22 +132,37 @@ test('the badge on "Filter & view" counts what hides or searches sessions', () =
   const context = sessionsTab();
   const base = { filters: { status: 'all', pinned: 'all', clis: [], period: 'any', place: null }, includeClosed: false };
   assert.equal(context.sessionsViewChoicesOn(base), 0);
-  assert.equal(context.sessionsViewChoicesOn({
-    ...base, includeClosed: true, filters: { ...base.filters, status: 'running', clis: ['codex', 'claude'], period: 'day' },
-  }), 4);
+  assert.equal(
+    context.sessionsViewChoicesOn({
+      ...base,
+      includeClosed: true,
+      filters: { ...base.filters, status: 'running', clis: ['codex', 'claude'], period: 'day' },
+    }),
+    4,
+  );
 });
 
 // ---- The overview's project scope ----
 
 function overview({ storage = memoryStorage(), folders = [], open = [] } = {}) {
   const context = vm.createContext({
-    console, Map, Set, JSON, Object, Array, WeakSet, Date, Math, Number, String,
+    console,
+    Map,
+    Set,
+    JSON,
+    Object,
+    Array,
+    WeakSet,
+    Date,
+    Math,
+    Number,
+    String,
     localStorage: storage,
     document: { getElementById: () => null, addEventListener() {} },
     cachedAllProjects: folders,
-    openSessions: new Map(open.map(id => [id, { session: SESSIONS[id] }])),
-    sessionMap: new Map(Object.values(SESSIONS).map(s => [s.sessionId, s])),
-    projectForSession: session => (session?.projectId ? { project: PROJECTS[session.projectId] } : null),
+    openSessions: new Map(open.map((id) => [id, { session: SESSIONS[id] }])),
+    sessionMap: new Map(Object.values(SESSIONS).map((s) => [s.sessionId, s])),
+    projectForSession: (session) => (session?.projectId ? { project: PROJECTS[session.projectId] } : null),
   });
   vm.runInContext(legacyScript('tile-layout-model.js'), context);
   for (const file of ['session-view-model.js', 'session-list.js', 'session-overview-model.js', 'session-overview.js', 'session-overview-panel.js']) {
@@ -138,10 +172,16 @@ function overview({ storage = memoryStorage(), folders = [], open = [] } = {}) {
   return context;
 }
 
-test('a project\'s Cards hold its sessions only', () => {
+test("a project's Cards hold its sessions only", () => {
   const folders = [{ projectPath: '/demo', sessions: [SESSIONS.a, SESSIONS.d, SESSIONS.e] }];
   const context = overview({ folders, open: ['b'] });
-  const ids = () => plain(context.overviewSessions().map(s => s.sessionId).sort());
+  const ids = () =>
+    plain(
+      context
+        .overviewSessions()
+        .map((s) => s.sessionId)
+        .sort(),
+    );
   assert.deepEqual(ids(), ['a', 'b', 'd', 'e']);
   context.setOverviewScope({ projectId: 'p' });
   assert.equal(context.overviewProjectScope(), 'p');
@@ -151,7 +191,7 @@ test('a project\'s Cards hold its sessions only', () => {
   assert.deepEqual(ids(), ['a', 'b', 'd', 'e']);
 });
 
-test('a project\'s Cards keep prefs of their own, and never a place', () => {
+test("a project's Cards keep prefs of their own, and never a place", () => {
   const storage = memoryStorage({ 'overview.prefs.v1': JSON.stringify({ sort: { by: 'name' }, filters: { place: { kind: 'project', id: 'q' } } }) });
   const context = overview({ storage });
   const prefs = () => plain(vm.runInContext('ensureOverviewPrefs()', context));
@@ -171,7 +211,7 @@ test('a project\'s Cards keep prefs of their own, and never a place', () => {
   assert.equal(prefs().sort.by, 'priority');
 });
 
-test('each scope keeps its own search; a project\'s does not follow to another project', () => {
+test("each scope keeps its own search; a project's does not follow to another project", () => {
   const context = overview();
   const search = () => vm.runInContext('overviewSearch && overviewSearch.query', context);
   vm.runInContext('overviewSearch = { query: "deploy", ids: new Set(["a"]) }; overviewLeftOut.add("d")', context);
@@ -189,7 +229,7 @@ test('each scope keeps its own search; a project\'s does not follow to another p
   assert.equal(search(), null);
 });
 
-test('each project\'s Cards keep a dock of their own, apart from the page\'s', () => {
+test("each project's Cards keep a dock of their own, apart from the page's", () => {
   const storage = memoryStorage();
   const context = overview({ storage, open: ['a', 'b', 'd'] });
   vm.runInContext(legacyScript('session-overview-dock.js'), context);

@@ -41,13 +41,15 @@ const popoverClosers = new Set<() => void>();
 /** A popover's owner: opening a menu closes it with `close` (as the legacy builder called closeProjectPopover and closeTaskPopover). Returns the unregistration. */
 export function closeOnMenu(close: () => void): () => void {
   popoverClosers.add(close);
-  return () => { popoverClosers.delete(close); };
+  return () => {
+    popoverClosers.delete(close);
+  };
 }
 
 /** `gone` is no longer one of the open menu's submenus. */
 function forgetSub(gone: HTMLElement): void {
   const root = present(openCtxMenu, 'open menu');
-  root._subs = root._subs.filter(s => s !== gone);
+  root._subs = root._subs.filter((s) => s !== gone);
 }
 
 export function closeContextMenu(): void {
@@ -67,12 +69,15 @@ function onCtxPointerDown(e: Event): void {
   if (!openCtxMenu) return;
   // Submenus hang off document.body, not the root menu, so they count as inside too.
   const target = nodeOf(e.target);
-  const inside = openCtxMenu.contains(target) || openCtxMenu._subs.some(s => s.contains(target));
+  const inside = openCtxMenu.contains(target) || openCtxMenu._subs.some((s) => s.contains(target));
   if (!inside) closeContextMenu();
 }
 
 function onCtxKey(e: KeyboardEvent): void {
-  if (e.key === 'Escape') { e.stopPropagation(); closeContextMenu(); }
+  if (e.key === 'Escape') {
+    e.stopPropagation();
+    closeContextMenu();
+  }
 }
 
 export function placeMenu(menu: HTMLElement, { x, y, anchor }: MenuPosition): void {
@@ -99,7 +104,11 @@ function sideButton(side: NonNullable<MenuItem['side']>): HTMLButtonElement {
   button.title = side.title || '';
   button.setAttribute('aria-label', side.title || '');
   button.innerHTML = side.icon || '';
-  button.onclick = (e) => { e.stopPropagation(); closeContextMenu(); side.onClick?.(); };
+  button.onclick = (e) => {
+    e.stopPropagation();
+    closeContextMenu();
+    side.onClick?.();
+  };
   return button;
 }
 
@@ -107,9 +116,7 @@ function sideButton(side: NonNullable<MenuItem['side']>): HTMLButtonElement {
 function menuRow(item: MenuItem): RowElement {
   const row: RowElement = document.createElement('div');
   row.className = menuRowClass(item);
-  row.innerHTML = `<span class="ctx-icon">${item.icon || ''}</span><span class="ctx-label">${escapeHtml(item.label)}</span>` +
-    (item.hint ? `<span class="ctx-hint">${escapeHtml(item.hint)}</span>` : '') +
-    (item.submenu ? `<span class="ctx-arrow">${chevronRight(10)}</span>` : '');
+  row.innerHTML = `<span class="ctx-icon">${item.icon || ''}</span><span class="ctx-label">${escapeHtml(item.label)}</span>` + (item.hint ? `<span class="ctx-hint">${escapeHtml(item.hint)}</span>` : '') + (item.submenu ? `<span class="ctx-arrow">${chevronRight(10)}</span>` : '');
   const side = item.side;
   if (side && !item.disabled) row.appendChild(sideButton(side));
   return row;
@@ -133,7 +140,12 @@ function wireSubmenu(menu: HTMLElement, row: RowElement, items: readonly MenuEnt
   let sub: HTMLDivElement | null = null;
   const openSub = () => {
     if (sub) return;
-    menu.querySelectorAll<RowElement>('.ctx-item.open').forEach(o => { if (o !== row) { o.classList.remove('open'); o._closeSub?.(); } });
+    menu.querySelectorAll<RowElement>('.ctx-item.open').forEach((o) => {
+      if (o !== row) {
+        o.classList.remove('open');
+        o._closeSub?.();
+      }
+    });
     const built = placeSubmenu(row, items, depth);
     sub = built;
     row.classList.add('open');
@@ -149,7 +161,10 @@ function wireSubmenu(menu: HTMLElement, row: RowElement, items: readonly MenuEnt
     }
   };
   row.onmouseenter = openSub;
-  row.onclick = (e) => { e.stopPropagation(); openSub(); };
+  row.onclick = (e) => {
+    e.stopPropagation();
+    openSub();
+  };
 }
 
 export function buildMenu(items: readonly MenuEntry[], depth = 0): HTMLDivElement {
@@ -158,14 +173,28 @@ export function buildMenu(items: readonly MenuEntry[], depth = 0): HTMLDivElemen
   for (const entry of items) {
     if (!entry) continue;
     const item: MenuItem = entry;
-    if (item.sep) { menu.appendChild(menuDivider('ctx-sep')); continue; }
-    if (item.head) { menu.appendChild(menuDivider('ctx-head', item.head)); continue; }
+    if (item.sep) {
+      menu.appendChild(menuDivider('ctx-sep'));
+      continue;
+    }
+    if (item.head) {
+      menu.appendChild(menuDivider('ctx-head', item.head));
+      continue;
+    }
     const row = menuRow(item);
     if (item.submenu) {
       wireSubmenu(menu, row, item.submenu, depth);
     } else if (!item.disabled) {
-      row.onmouseenter = () => menu.querySelectorAll<RowElement>('.ctx-item.open').forEach(o => { o.classList.remove('open'); o._closeSub?.(); });
-      row.onclick = (e) => { e.stopPropagation(); closeContextMenu(); item.onClick?.(); };
+      row.onmouseenter = () =>
+        menu.querySelectorAll<RowElement>('.ctx-item.open').forEach((o) => {
+          o.classList.remove('open');
+          o._closeSub?.();
+        });
+      row.onclick = (e) => {
+        e.stopPropagation();
+        closeContextMenu();
+        item.onClick?.();
+      };
     }
     menu.appendChild(row);
   }
@@ -178,18 +207,20 @@ export function showContextMenu(items: readonly MenuEntry[], position?: MenuPosi
   for (const close of [...popoverClosers]) close();
   const menu: MenuElement = Object.assign(buildMenu(items), { _subs: [] });
   const remove = menu.remove.bind(menu);
-  menu.remove = () => { for (const s of menu._subs) s.remove(); remove(); };
+  menu.remove = () => {
+    for (const s of menu._subs) s.remove();
+    remove();
+  };
   placeOverlay(menu, 'menu');
   openCtxMenu = menu;
   placeMenu(menu, position || { x: 20, y: 20 });
   setTimeout(() => {
     // One set at a time (the page added the same functions once).
     stopCtxListeners?.();
-    const stops = [
-      listenOnBothWindows('document', 'pointerdown', onCtxPointerDown, { capture: true }),
-      listenOnBothWindows('document', 'keydown', onCtxKey, { capture: true }),
-    ];
-    stopCtxListeners = () => { for (const stop of stops) stop(); };
+    const stops = [listenOnBothWindows('document', 'pointerdown', onCtxPointerDown, { capture: true }), listenOnBothWindows('document', 'keydown', onCtxKey, { capture: true })];
+    stopCtxListeners = () => {
+      for (const stop of stops) stop();
+    };
   }, 0);
   return menu;
 }

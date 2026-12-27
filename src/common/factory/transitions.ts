@@ -7,23 +7,10 @@
 import type { FactoryJob, FactoryStage, HumanAction, HumanReason, StageOutcome } from './types';
 
 /** Stages that hold a slot while a stage runs. */
-const RUNNING_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>([
-  'intake',
-  'spec',
-  'build',
-  'gate',
-  'review',
-  'approve',
-  'merging',
-]);
+const RUNNING_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>(['intake', 'spec', 'build', 'gate', 'review', 'approve', 'merging']);
 
 /** Stages that wait for a person or for another job. */
-const WAITING_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>([
-  'queued',
-  'needs-info',
-  'needs-human',
-  'pr-ready',
-]);
+const WAITING_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>(['queued', 'needs-info', 'needs-human', 'pr-ready']);
 
 /** Stages a job does not leave on its own (a stopped job can be resumed by a person). */
 const FINAL_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>(['merged', 'rejected', 'stopped']);
@@ -170,8 +157,7 @@ function afterMerging(job: JobState, outcome: Extract<StageOutcome, { stage: 'me
 
 /** The next state of a job after its stage reported `outcome`. */
 function afterOutcome(job: JobState, outcome: StageOutcome, ctx: Rounds): Transition {
-  if (job.stage !== outcome.stage)
-    return refuse(`A ${outcome.stage} result does not fit a job in ${job.stage}.`);
+  if (job.stage !== outcome.stage) return refuse(`A ${outcome.stage} result does not fit a job in ${job.stage}.`);
   switch (outcome.stage) {
     case 'intake':
       return afterIntake(job, outcome);
@@ -271,9 +257,7 @@ function leave(job: JobState, stage: 'rejected' | 'stopped'): Transition {
 function afterHuman(job: JobState, action: HumanAction, ctx: Rounds): Transition {
   switch (action.op) {
     case 'answer':
-      return job.stage === 'needs-info'
-        ? move(job, 'intake')
-        : refuse(`There is no question to answer in ${job.stage}.`);
+      return job.stage === 'needs-info' ? move(job, 'intake') : refuse(`There is no question to answer in ${job.stage}.`);
     case 'feedback':
       return feedback(job, ctx);
     case 'approve-spec':

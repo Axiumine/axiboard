@@ -135,8 +135,7 @@ export type PullRequestMessage = {
 export type TimelineCommit = { kind: 'commit'; oid: string; short: string; headline: string; author: string; createdAt: string | null; checks: string | null; url: string };
 export type TimelineEvent = {
   kind: 'event';
-  type: 'force-pushed' | 'base-changed' | 'renamed' | 'closed' | 'reopened' | 'merged' | 'ready' | 'draft' | 'review-requested'
-    | 'review-request-removed' | 'review-dismissed' | 'labeled' | 'unlabeled' | 'assigned' | 'unassigned' | 'branch-deleted' | 'branch-restored';
+  type: 'force-pushed' | 'base-changed' | 'renamed' | 'closed' | 'reopened' | 'merged' | 'ready' | 'draft' | 'review-requested' | 'review-request-removed' | 'review-dismissed' | 'labeled' | 'unlabeled' | 'assigned' | 'unassigned' | 'branch-deleted' | 'branch-restored';
   actor: string;
   createdAt: string | null;
   from?: string;
@@ -460,9 +459,16 @@ export interface GlobalSettingsValues {
 }
 
 /** A CLI the computer can start a session with. */
-export interface HarnessOption { id: string; label: string; enabled: boolean }
+export interface HarnessOption {
+  id: string;
+  label: string;
+  enabled: boolean;
+}
 
-export interface ShellProfileOption { id: string; name: string }
+export interface ShellProfileOption {
+  id: string;
+  name: string;
+}
 
 /** Which engine runs the computer's sessions right now (main.js, terminalEngineStatus). */
 export interface TerminalEngineStatus {

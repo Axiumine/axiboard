@@ -22,22 +22,22 @@ const SCENARIOS = {};
  * @param {(page: import('./types').WindowPage, add: (label: string, more?: object) => void, tab: (name: string) => import('../r18a/types').PageElement) => Promise<void>} body
  */
 const scenario = (name, opts, body) => {
-  SCENARIOS[name] = golden => runScenario(golden, { childWidth: 300, ...opts }, async (p, add) => {
-    const flags = { focusVisible: false };
-    p.state.flags = flags;
-    [...p.el('#sidebar-tabs').querySelectorAll('.sidebar-tab[data-tip]')].forEach((tab, i) => {
-      p.stubRect(tab, { left: 40 + 60 * i, top: 8, width: 32, height: 30 });
-      p.stubFocusVisible(tab, () => flags.focusVisible);
+  SCENARIOS[name] = (golden) =>
+    runScenario(golden, { childWidth: 300, ...opts }, async (p, add) => {
+      const flags = { focusVisible: false };
+      p.state.flags = flags;
+      [...p.el('#sidebar-tabs').querySelectorAll('.sidebar-tab[data-tip]')].forEach((tab, i) => {
+        p.stubRect(tab, { left: 40 + 60 * i, top: 8, width: 32, height: 30 });
+        p.stubFocusVisible(tab, () => flags.focusVisible);
+      });
+      /** A step with the tip and the tabs that point at it. */
+      const step = (/** @type {string} */ label, /** @type {object} */ more = {}) => {
+        // Not document.querySelectorAll: the page's own lookup already looks in both windows.
+        const described = [...p.w.document.documentElement.querySelectorAll('[aria-describedby]'), ...(p.children.length ? p.child().document.documentElement.querySelectorAll('[aria-describedby]') : [])].map((n) => `${n.dataset.tip}: ${n.getAttribute('aria-describedby')}`);
+        add(label, { html: 'none', parts: ['.sidebar-tip'], extra: { described, ...more } });
+      };
+      await body(p, step, (/** @type {string} */ name) => p.el(`.sidebar-tab[data-tip="${name}"]`));
     });
-    /** A step with the tip and the tabs that point at it. */
-    const step = (/** @type {string} */ label, /** @type {object} */ more = {}) => {
-      // Not document.querySelectorAll: the page's own lookup already looks in both windows.
-      const described = [...p.w.document.documentElement.querySelectorAll('[aria-describedby]'), ...(p.children.length ? p.child().document.documentElement.querySelectorAll('[aria-describedby]') : [])]
-        .map(n => `${n.dataset.tip}: ${n.getAttribute('aria-describedby')}`);
-      add(label, { html: 'none', parts: ['.sidebar-tip'], extra: { described, ...more } });
-    };
-    await body(p, step, (/** @type {string} */ name) => p.el(`.sidebar-tab[data-tip="${name}"]`));
-  });
 };
 
 /**
@@ -157,7 +157,7 @@ scenario('blur-and-focusout', {}, async (p, step, tab) => {
   step('shown by focus');
   await p.fire('main', tab('Stats'), 'blur', { bubbles: false, relatedTarget: p.el('.sidebar-tip-window') }, 'FocusEvent');
   await p.tick(1000);
-  step('blur onto the tip\'s button: it stays');
+  step("blur onto the tip's button: it stays");
   await p.fire('main', p.el('.sidebar-tip'), 'focusout', { bubbles: true, relatedTarget: tab('Stats') }, 'FocusEvent');
   await p.tick(1000);
   step('focusout of the tip back to its tab: it stays');

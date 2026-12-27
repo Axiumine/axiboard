@@ -14,7 +14,12 @@ export class FakePanel implements EditorTabPanel {
   syntax: EditorSyntax | null = null;
   log: string[] = [];
   scroller = document.createElement('div');
-  editorView: { requestMeasure: () => void; scrollDOM: HTMLElement } | null = { requestMeasure: () => { this.log.push('measure'); }, scrollDOM: this.scroller };
+  editorView: { requestMeasure: () => void; scrollDOM: HTMLElement } | null = {
+    requestMeasure: () => {
+      this.log.push('measure');
+    },
+    scrollDOM: this.scroller,
+  };
   previewEl: HTMLElement | null = document.createElement('div');
 
   element: HTMLElement;
@@ -27,11 +32,22 @@ export class FakePanel implements EditorTabPanel {
     this.panelOptions = panelOptions;
   }
 
-  open(title: string, filePath: string, content: unknown, preview?: unknown): void { this.log.push(`open:${title}:${filePath}:${String(content)}:${JSON.stringify(preview)}`); }
-  isDirty(): boolean { return this.dirty; }
-  confirmLeave(): Promise<boolean> { this.log.push('confirmLeave'); return Promise.resolve(this.leave); }
-  dispose(options?: { discard?: boolean }): void { this.log.push(`dispose:${JSON.stringify(options ?? null)}`); }
-  relocate(title: string, filePath: string): void { this.log.push(`relocate:${title}:${filePath}`); }
+  open(title: string, filePath: string, content: unknown, preview?: unknown): void {
+    this.log.push(`open:${title}:${filePath}:${String(content)}:${JSON.stringify(preview)}`);
+  }
+  isDirty(): boolean {
+    return this.dirty;
+  }
+  confirmLeave(): Promise<boolean> {
+    this.log.push('confirmLeave');
+    return Promise.resolve(this.leave);
+  }
+  dispose(options?: { discard?: boolean }): void {
+    this.log.push(`dispose:${JSON.stringify(options ?? null)}`);
+  }
+  relocate(title: string, filePath: string): void {
+    this.log.push(`relocate:${title}:${filePath}`);
+  }
 }
 
 /** Take the named hooks of the page away (a page without them). */

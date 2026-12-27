@@ -19,6 +19,8 @@ export function backInFront(): Promise<boolean> {
       resolve(isBack);
     };
     const limit = setTimeout(() => end(false), BACK_MS);
-    const stop = onFront((front) => { if (front) end(true); });
+    const stop = onFront((front) => {
+      if (front) end(true);
+    });
   });
 }

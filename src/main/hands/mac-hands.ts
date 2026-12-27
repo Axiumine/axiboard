@@ -38,8 +38,11 @@ function doneOf(told: unknown): Done {
   const { done, why, did, app, never } = fieldsOf(told);
   if (done === true) return { done };
   return {
-    done: false, why: isWhy(why) ? why : 'failed', did: typeof did === 'number' ? did : null,
-    ...(typeof app === 'string' ? { app } : {}), ...(isNever(never) ? { never } : {}),
+    done: false,
+    why: isWhy(why) ? why : 'failed',
+    did: typeof did === 'number' ? did : null,
+    ...(typeof app === 'string' ? { app } : {}),
+    ...(isNever(never) ? { never } : {}),
   };
 }
 
@@ -50,8 +53,7 @@ function targetOf(told: unknown): Target | null {
   return { id, app, title: '', pid, ...(typeof bundle === 'string' ? { program: bundle } : {}), ...(isMenu === true ? { isMenu } : {}) };
 }
 
-const isThing = (told: unknown): told is Thing => isRecord(told) && typeof told.name === 'string' && typeof told.role === 'string' && typeof told.isPassword === 'boolean'
-  && (told.isFolder === undefined || told.isFolder === true);
+const isThing = (told: unknown): told is Thing => isRecord(told) && typeof told.name === 'string' && typeof told.role === 'string' && typeof told.isPassword === 'boolean' && (told.isFolder === undefined || told.isFolder === true);
 
 interface MacHandsDeps {
   program: Pick<MacProgram, 'ask' | 'tell' | 'isAllUp'>;
@@ -69,7 +71,9 @@ export class MacHands implements Hands {
 
   /** Has macOS ask the user for the permission, unless it is there. */
   askToAct(): void {
-    this.deps.program.ask({ do: 'ask-to-act' }).catch(() => { /* The user is told once it is needed. */ });
+    this.deps.program.ask({ do: 'ask-to-act' }).catch(() => {
+      /* The user is told once it is needed. */
+    });
   }
 
   async begin({ apps, seconds }: Permit): Promise<void> {
@@ -121,17 +125,21 @@ export class MacHands implements Hands {
   }
 
   async whatIs(at: Point | null): Promise<Thing | null> {
-    const { fields: { thing } } = await this.ask({ do: 'what-is', ...(at ? { at } : {}) });
+    const {
+      fields: { thing },
+    } = await this.ask({ do: 'what-is', ...(at ? { at } : {}) });
     return isThing(thing) ? thing : null;
   }
 
   async clipboardCount(): Promise<number | null> {
-    const { fields: { copies } } = await this.ask({ do: 'copies' });
+    const {
+      fields: { copies },
+    } = await this.ask({ do: 'copies' });
     return typeof copies === 'number' ? copies : null;
   }
 
   private async checkUp(): Promise<void> {
-    if (!await this.deps.program.isAllUp()) refuse(STILL_DOWN);
+    if (!(await this.deps.program.isAllUp())) refuse(STILL_DOWN);
   }
 
   private async ask(command: MacCommand): Promise<MacAnswer> {

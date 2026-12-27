@@ -15,8 +15,7 @@ import { openWindow, useCanOpenWindows } from '@/windows/open';
 import type { WindowSpec } from '@/windows/window-spec';
 
 /** The header button that opens Stats, the Task Manager or Notifications in a window of its own, as the desktop's tooltip does. */
-const PopOut = ({ spec, label }: { spec: WindowSpec; label: string }) => (
-  <HeaderButton icon="open-outline" accessibilityLabel={`Open ${label} in a window`} onPress={() => openWindow(spec)} />);
+const PopOut = ({ spec, label }: { spec: WindowSpec; label: string }) => <HeaderButton icon="open-outline" accessibilityLabel={`Open ${label} in a window`} onPress={() => openWindow(spec)} />;
 const popOut = (spec: WindowSpec, label: string) => ({ headerRight: () => <PopOut spec={spec} label={label} /> });
 
 // The app opens on Sessions, though Projects comes first in the bar, as on the desktop.
@@ -58,11 +57,19 @@ export default function TabsLayout() {
       <TabsNavigator.Screen name="opened" options={{ title: 'Files' }} />
       <TabsNavigator.Screen name="stats" options={{ title: 'Stats', ...(canPopOut ? popOut({ kind: 'stats' }, 'Stats') : {}) }} />
       <TabsNavigator.Screen name="processes" options={{ title: 'Task Manager', ...(canPopOut ? popOut({ kind: 'processes' }, 'the Task Manager') : {}) }} />
-      <TabsNavigator.Screen name="notifications" options={{
-        title: 'Notifications',
-        // As on the desktop: Send, then the button of its window.
-        headerRight: () => <View style={styles.buttons}><SendHeaderButton />{canPopOut ? <PopOut spec={{ kind: 'notifications' }} label="Notifications" /> : null}</View>,
-      }} />
+      <TabsNavigator.Screen
+        name="notifications"
+        options={{
+          title: 'Notifications',
+          // As on the desktop: Send, then the button of its window.
+          headerRight: () => (
+            <View style={styles.buttons}>
+              <SendHeaderButton />
+              {canPopOut ? <PopOut spec={{ kind: 'notifications' }} label="Notifications" /> : null}
+            </View>
+          ),
+        }}
+      />
       <TabsNavigator.Screen name="settings" options={{ title: 'Settings' }} />
     </TabsNavigator>
   );

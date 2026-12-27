@@ -29,7 +29,10 @@ afterEach(() => {
 describe('the edges of the graph', () => {
   test('an edge with a missing end draws no line, the real one does', () => {
     const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.push(fn); return frames.length; });
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+      frames.push(fn);
+      return frames.length;
+    });
     vi.stubGlobal('cancelAnimationFrame', () => {});
     vi.stubGlobal('CSS', { escape: (text: string) => text });
     const answer: RunAnswer = {
@@ -41,7 +44,9 @@ describe('the edges of the graph', () => {
       workflow: { jobs: [{ key: 'build' }, { key: 'test', needs: ['build'] }] },
     };
     render(<RunPage answer={answer} tab="summary" canWrite graphOpen={new Set()} zoom={1} now={new Date('2026-01-10T12:00:00Z')} onAct={() => {}} />);
-    act(() => { frames.splice(0).forEach(fn => fn(0)); });
+    act(() => {
+      frames.splice(0).forEach((fn) => fn(0));
+    });
     expect(document.querySelectorAll('.act-graph-edges path')).toHaveLength(1);
   });
 });

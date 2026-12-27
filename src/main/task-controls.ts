@@ -14,7 +14,11 @@ export interface TaskControlling {
 function createStopper(logger: TaskLogger, { runs, emitState, targetsOf }: RunStore, { syncCompound }: RunEnds) {
   function kill(target: Run): void {
     target.stopRequested = true;
-    try { target.process?.kill(); } catch (error) { logger.warn(`[task] stop ${target.label}: ${messageOf(error)}`); }
+    try {
+      target.process?.kill();
+    } catch (error) {
+      logger.warn(`[task] stop ${target.label}: ${messageOf(error)}`);
+    }
   }
 
   /** What no exit of a process will say: the run is over, or waits for nothing more. */
@@ -23,7 +27,7 @@ function createStopper(logger: TaskLogger, { runs, emitState, targetsOf }: RunSt
       run.state = 'stopped';
       run.endedAt = Date.now();
     }
-    if (run.virtual && !targets.some(target => target?.state === 'running')) {
+    if (run.virtual && !targets.some((target) => target?.state === 'running')) {
       run.orchestrationPending = false;
       syncCompound(run);
     }
@@ -51,9 +55,7 @@ export function createControls({ logger, startTask }: TaskControlling, store: Ru
     const run = runs.get(taskKey(projectPath, label));
     if (run?.state === 'running') {
       stopTask(projectPath, label);
-      const waitForExit = run.virtual
-        ? Promise.all([...run.children].map(key => runs.get(key)?.exitPromise).filter((exit): exit is Promise<Run> => !!exit))
-        : run.exitPromise;
+      const waitForExit = run.virtual ? Promise.all([...run.children].map((key) => runs.get(key)?.exitPromise).filter((exit): exit is Promise<Run> => !!exit)) : run.exitPromise;
       void Promise.resolve(waitForExit).finally(() => startTask(projectPath, label));
       return { ok: true, restarting: true };
     }
@@ -61,9 +63,7 @@ export function createControls({ logger, startTask }: TaskControlling, store: Ru
   }
 
   function stopAllTasks(projectPath: string): { ok: true; stopped: number } {
-    const activeRuns = [...runs.values()]
-      .filter(run => run.projectPath === projectPath && run.state === 'running')
-      .sort((a, b) => Number(b.virtual) - Number(a.virtual));
+    const activeRuns = [...runs.values()].filter((run) => run.projectPath === projectPath && run.state === 'running').sort((a, b) => Number(b.virtual) - Number(a.virtual));
     for (const run of activeRuns) {
       // Stopping a compound marks its children too: do not kill the same process again below.
       if (!run.stopRequested && run.state === 'running') stopTask(projectPath, run.label);
@@ -80,7 +80,11 @@ export function createControls({ logger, startTask }: TaskControlling, store: Ru
   function resize(projectPath: string, label: string, cols: number, rows: number): void {
     for (const target of targetsOf(runs.get(taskKey(projectPath, label)))) {
       if (target?.state !== 'running') continue;
-      try { target.process?.resize(Math.max(2, cols), Math.max(1, rows)); } catch { /* It ended meanwhile. */ }
+      try {
+        target.process?.resize(Math.max(2, cols), Math.max(1, rows));
+      } catch {
+        /* It ended meanwhile. */
+      }
     }
   }
 

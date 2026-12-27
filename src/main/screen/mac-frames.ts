@@ -10,7 +10,10 @@ export const MOST_HEAD = 4 * 1024 * 1024;
 /** The longest side of a picture is 5120 pixels, of four bytes each (Screen.swift). */
 export const MOST_BODY = 5120 * 5120 * 4;
 
-export interface Frame { head: Buffer; body: Buffer }
+export interface Frame {
+  head: Buffer;
+  body: Buffer;
+}
 
 export function frameFor(command: object): Buffer {
   const head = Buffer.from(JSON.stringify(command));

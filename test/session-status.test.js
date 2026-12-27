@@ -10,10 +10,7 @@ const vm = require('node:vm');
 // registers every listener of the shell (the old slice began at onTerminalNotification), so the stub api has the others.
 const shell = rendererScript({
   modules: ['app/shell/activity', 'app/shell/ipc'],
-  names: [
-    'forEachSessionItem', 'isSessionSeen', 'setActivity', 'clearUnread', 'markUnread', 'clearNotifications',
-    'setSubagentActivity', 'bumpSessionEvent', 'sessionEventTime', 'saveSessionNotices', 'startIpc',
-  ],
+  names: ['forEachSessionItem', 'isSessionSeen', 'setActivity', 'clearUnread', 'markUnread', 'clearNotifications', 'setSubagentActivity', 'bumpSessionEvent', 'sessionEventTime', 'saveSessionNotices', 'startIpc'],
 });
 const { installProjectHelpers } = require('../testing/project-helpers-vm');
 
@@ -25,27 +22,58 @@ function harness() {
   // positive time into sessionEventTimes here (the turn-start pin writes the row's own sort time, 0 for these
   // sessions), and `events` records those writes as the stubbed bumpSessionEvent did.
   class EventTimes extends Map {
-    set(id, time) { if (time > 0) events.push(id); return super.set(id, time); }
+    set(id, time) {
+      if (time > 0) events.push(id);
+      return super.set(id, time);
+    }
   }
   const context = vm.createContext({
-    attentionSessions: new Set(), responseReadySessions: new Set(),
-    sessionBusyState: new Map(), sessionSubagentState: new Map(), sessionMap: new Map(),
-    activePtyIds: new Set(), pendingSessions: new Map(), sessionEventTimes: new EventTimes(),
-    activeSessionId: null, terminalHeaderPtyTitle: null,
-    windowOnScreen: true, remoteViewing: new Set(),
-    PROJECT_WINDOW: null, SESSION_WINDOW: null, SESSION_NOTICES_KEY: 'sessionNotices',
-    document: { querySelectorAll: selector => rows.get(selector.match(/data-session-id="([^"]+)"/)?.[1]) || [] },
-    window: { api: {
-      publishSessionNotices() {},
-      onTerminalData: () => {}, onSessionDetected: () => {}, onSessionForked: () => {}, onProcessExited: () => {},
-      onTerminalNotification: callback => { listeners.notice = callback; },
-      onCliBusyState: callback => { listeners.busy = callback; },
-      onCliSubagentState: callback => { listeners.subagent = callback; },
-      onSessionContext: () => {}, onSessionQuiet: () => {}, getSessionStates: async () => [],
-      onWindowVisibility: callback => { listeners.visibility = callback; },
-      onRemoteViewing: callback => { listeners.remoteViewing = callback; },
-      onRemoteMarkRead: callback => { listeners.remoteMarkRead = callback; },
-    } },
+    attentionSessions: new Set(),
+    responseReadySessions: new Set(),
+    sessionBusyState: new Map(),
+    sessionSubagentState: new Map(),
+    sessionMap: new Map(),
+    activePtyIds: new Set(),
+    pendingSessions: new Map(),
+    sessionEventTimes: new EventTimes(),
+    activeSessionId: null,
+    terminalHeaderPtyTitle: null,
+    windowOnScreen: true,
+    remoteViewing: new Set(),
+    PROJECT_WINDOW: null,
+    SESSION_WINDOW: null,
+    SESSION_NOTICES_KEY: 'sessionNotices',
+    document: { querySelectorAll: (selector) => rows.get(selector.match(/data-session-id="([^"]+)"/)?.[1]) || [] },
+    window: {
+      api: {
+        publishSessionNotices() {},
+        onTerminalData: () => {},
+        onSessionDetected: () => {},
+        onSessionForked: () => {},
+        onProcessExited: () => {},
+        onTerminalNotification: (callback) => {
+          listeners.notice = callback;
+        },
+        onCliBusyState: (callback) => {
+          listeners.busy = callback;
+        },
+        onCliSubagentState: (callback) => {
+          listeners.subagent = callback;
+        },
+        onSessionContext: () => {},
+        onSessionQuiet: () => {},
+        getSessionStates: async () => [],
+        onWindowVisibility: (callback) => {
+          listeners.visibility = callback;
+        },
+        onRemoteViewing: (callback) => {
+          listeners.remoteViewing = callback;
+        },
+        onRemoteMarkRead: (callback) => {
+          listeners.remoteMarkRead = callback;
+        },
+      },
+    },
   });
   // isSessionRunning, now in views/sidebar/sessions/model.ts: the script that stands for the deleted sidebar.js.
   vm.runInContext(legacyScript('sidebar.js'), context);
@@ -61,11 +89,14 @@ function harness() {
     // Both the Sessions tab and Projects pane receive the same update.
     const copies = Array.from({ length: 2 }, () => {
       const classes = new Set();
-      return { classList: {
-        add: name => classes.add(name), remove: name => classes.delete(name),
-        contains: name => classes.has(name),
-        toggle: (name, enabled) => enabled ? classes.add(name) : classes.delete(name),
-      } };
+      return {
+        classList: {
+          add: (name) => classes.add(name),
+          remove: (name) => classes.delete(name),
+          contains: (name) => classes.has(name),
+          toggle: (name, enabled) => (enabled ? classes.add(name) : classes.delete(name)),
+        },
+      };
     });
     rows.set(id, copies);
     return session;

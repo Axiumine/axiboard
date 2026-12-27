@@ -59,8 +59,12 @@ export function createSockets({ WebSocket, emit }: { WebSocket: WsConstructor; e
       open.set(id, socket);
       // The page counts its ids from the start again when it loads again: one closed with the last page says nothing to this one.
       const current = () => open.get(id) === socket;
-      socket.on('open', () => { if (current()) emit({ id, type: 'open' }); });
-      socket.on('error', () => { if (current()) emit({ id, type: 'error' }); });
+      socket.on('open', () => {
+        if (current()) emit({ id, type: 'open' });
+      });
+      socket.on('error', () => {
+        if (current()) emit({ id, type: 'error' });
+      });
       socket.on('message', (data, isBinary) => {
         if (current()) emit({ id, type: 'message', data: isBinary ? new Uint8Array(data) : Buffer.from(data).toString('utf8') });
       });
@@ -77,7 +81,11 @@ export function createSockets({ WebSocket, emit }: { WebSocket: WsConstructor; e
     close(id: number, code?: number, reason?: string) {
       const socket = open.get(id);
       if (!socket) return;
-      try { socket.close(code, reason); } catch { socket.terminate(); }
+      try {
+        socket.close(code, reason);
+      } catch {
+        socket.terminate();
+      }
     },
     /** The page went away (closed, or loaded again): its connections with it. */
     closeAll() {

@@ -13,15 +13,24 @@ const fake = require('../testing/gitlab-fake');
 const ipc = require(srcPaths.file('src/main/ipc/gitlab'));
 const pipelinesIpc = require(srcPaths.file('src/main/ipc/gitlab-pipelines'));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitlab-ipc-'));
-after(() => { fake.uninstall(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  fake.uninstall();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 function setup({ picked = { canceled: false, filePath: path.join(dir, 'out.log') } } = {}) {
   const handlers = new Map();
   const checked = [];
   const shown = [];
   const dialogs = [];
-  const guarded = (fn) => async (_event, ...args) => fn(...args);
-  const guardedEvent = (fn) => async (event, ...args) => fn(event, ...args);
+  const guarded =
+    (fn) =>
+    async (_event, ...args) =>
+      fn(...args);
+  const guardedEvent =
+    (fn) =>
+    async (event, ...args) =>
+      fn(event, ...args);
   const projects = {
     requireGitFolder: (id, folderPath) => {
       checked.push([id, folderPath]);
@@ -32,7 +41,13 @@ function setup({ picked = { canceled: false, filePath: path.join(dir, 'out.log')
   const window = { id: 'the window' };
   const deps = {
     projects,
-    dialog: { showSaveDialog: async (win, options) => { dialogs.push([win, options]); return picked; }, showOpenDialog: async () => picked },
+    dialog: {
+      showSaveDialog: async (win, options) => {
+        dialogs.push([win, options]);
+        return picked;
+      },
+      showOpenDialog: async () => picked,
+    },
     BrowserWindow: { fromWebContents: (sender) => (sender === 'known' ? window : null) },
     mainWindow: { id: 'main window' },
     shell: { showItemInFolder: (file) => shown.push(file) },
@@ -41,7 +56,7 @@ function setup({ picked = { canceled: false, filePath: path.join(dir, 'out.log')
   return { handlers, checked, shown, dialogs, window };
 }
 
-test('the channels of the view are registered with the tab\'s, each after the folder check', async () => {
+test("the channels of the view are registered with the tab's, each after the folder check", async () => {
   fake.install((endpoint) => {
     if (endpoint.startsWith('/pipelines?')) return fake.json([]);
     return endpoint === '/jobs/8' ? fake.json({ id: 8, status: 'success' }) : null;
@@ -87,5 +102,8 @@ test('artifacts are saved as a zip; cancelling the dialog does nothing; a save t
 });
 
 test('a file name for a download loses what a file system refuses', () => {
-  assert.deepEqual(['a/b:c', '..hidden', '   ', 5, 'x'.repeat(200)].map(name => pipelinesIpc.fileNameOf(name, 'fallback')), ['a-b-c', 'hidden', 'fallback', 'fallback', 'x'.repeat(120)]);
+  assert.deepEqual(
+    ['a/b:c', '..hidden', '   ', 5, 'x'.repeat(200)].map((name) => pipelinesIpc.fileNameOf(name, 'fallback')),
+    ['a-b-c', 'hidden', 'fallback', 'fallback', 'x'.repeat(120)],
+  );
 });

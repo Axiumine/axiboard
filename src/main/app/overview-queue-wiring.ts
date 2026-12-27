@@ -13,6 +13,6 @@ export function queueReaders(db: Pick<DbModule, 'database'>, sessions: ProjectSe
   const factory = new FactoryStore(db.database);
   return {
     queue: queueReader(sessions),
-    factory: factoryReader({ isOn: projectId => factory.settings(projectId).enabled }),
+    factory: factoryReader({ isOn: (projectId) => factory.settings(projectId).enabled }),
   };
 }

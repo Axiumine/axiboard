@@ -10,9 +10,7 @@ import { showContextMenu } from '../../ui/context-menu';
 import { gitGraphState } from '../git-graph/state';
 import { gitTabState, projectGitView, renderProjectGitWorkspace, setProjectGitView } from '../git-workspace/workspace';
 import { projectHelpers } from '../projects/helpers-island';
-import {
-  prCloseFilterMenu, prLoadRepositories, prOpenCheckMenu, prRelative, prRepoPaths, prSameSet, prSavedRemote, prSaveRemote, prTabState,
-} from '../pull-requests/tab';
+import { prCloseFilterMenu, prLoadRepositories, prOpenCheckMenu, prRelative, prRepoPaths, prSameSet, prSavedRemote, prSaveRemote, prTabState } from '../pull-requests/tab';
 import { openWebPagePanel } from '../web/WebPage';
 
 export interface ActionsPageDeps {

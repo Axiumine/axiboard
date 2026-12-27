@@ -34,13 +34,20 @@ const COLUMNS = { paid: 'Paid', estimated: 'Estimated' } as const;
 
 type Kind = keyof typeof COLUMNS;
 
-interface CountedWeek extends Partial<Record<Kind, KindTotal>> { key: string; day: FirstDay; hint: string }
+interface CountedWeek extends Partial<Record<Kind, KindTotal>> {
+  key: string;
+  day: FirstDay;
+  hint: string;
+}
 
 function countWeek(week: CostWeek): CountedWeek {
   const { paid, estimated } = byKind(week.parts);
   return {
-    key: week.week, day: firstDayOf(week), hint: costHint(week.parts),
-    ...(paid.length > 0 && { paid: kindTotal(paid, false) }), ...(estimated.length > 0 && { estimated: kindTotal(estimated, true) }),
+    key: week.week,
+    day: firstDayOf(week),
+    hint: costHint(week.parts),
+    ...(paid.length > 0 && { paid: kindTotal(paid, false) }),
+    ...(estimated.length > 0 && { estimated: kindTotal(estimated, true) }),
   };
 }
 
@@ -53,13 +60,12 @@ function weekTitle({ day: { day, month }, paid, estimated, hint }: CountedWeek, 
 /** What was paid and what is an estimate side by side, on one scale; one column when all the weeks are of one kind, which is said beside the title. */
 function weekView({ weeks }: ActivityCosts, source: ActivitySource): WidgetView {
   const counted = weeks.map(countWeek);
-  const kinds = (['paid', 'estimated'] as const).filter(kind => counted.some(week => week[kind]));
+  const kinds = (['paid', 'estimated'] as const).filter((kind) => counted.some((week) => week[kind]));
   const first = kinds.at(0);
   const second = kinds.at(1);
   if (!first) return emptyView(source, NO_COSTS);
   const most = Math.max(...counted.flatMap(({ paid, estimated }) => [paid?.usd ?? 0, estimated?.usd ?? 0]));
-  const columnOf = (week: CountedWeek, kind: Kind): { share: number; text: string } =>
-    ({ share: most ? (week[kind]?.usd ?? 0) / most : 0, text: week[kind]?.text ?? '$0' });
+  const columnOf = (week: CountedWeek, kind: Kind): { share: number; text: string } => ({ share: most ? (week[kind]?.usd ?? 0) / most : 0, text: week[kind]?.text ?? '$0' });
   const bars = counted.map((week, index): Bar => ({
     key: week.key,
     label: weekLabel(week.day, counted[index - 1]?.day, counted[index + 1]?.day),
@@ -76,7 +82,7 @@ function weekView({ weeks }: ActivityCosts, source: ActivitySource): WidgetView 
   };
 }
 
-const costweek: WidgetDef = { ...CATALOG.costweek, sources: ['activity'], shape: 'bars', view: input => fromCosts(input, weekView) };
+const costweek: WidgetDef = { ...CATALOG.costweek, sources: ['activity'], shape: 'bars', view: (input) => fromCosts(input, weekView) };
 
 // --- By model ---
 
@@ -94,16 +100,21 @@ function modelBar(cost: ModelCost, { most, isTwice }: { most: number; isTwice: b
 function modelView({ models }: ActivityCosts, source: ActivitySource): WidgetView {
   if (!models.length) return emptyView(source, NO_COSTS);
   const most = Math.max(...models.map(({ usd }) => usd));
-  const bars = models.map(cost => modelBar(cost, { most, isTwice: models.filter(({ model }) => model === cost.model).length > 1 }));
+  const bars = models.map((cost) => modelBar(cost, { most, isTwice: models.filter(({ model }) => model === cost.model).length > 1 }));
   return { state: 'ready', body: { kind: 'bars', bars, as: 'list' }, count: DAYS, ...readingNote(source) };
 }
 
-const costmodel: WidgetDef = { ...CATALOG.costmodel, sources: ['activity'], shape: 'bars', view: input => fromCosts(input, modelView) };
+const costmodel: WidgetDef = { ...CATALOG.costmodel, sources: ['activity'], shape: 'bars', view: (input) => fromCosts(input, modelView) };
 
 // --- By session ---
 
 const sessionRow = (cost: SessionCost): Row => ({
-  key: cost.sessionId, icon: 'session', text: cost.title, state: costLine(cost), detail: costDetail(cost), open: { op: 'open-session', id: cost.sessionId, title: cost.title },
+  key: cost.sessionId,
+  icon: 'session',
+  text: cost.title,
+  state: costLine(cost),
+  detail: costDetail(cost),
+  open: { op: 'open-session', id: cost.sessionId, title: cost.title },
 });
 
 function costlyView({ sessions, total }: ActivityCosts, source: ActivitySource): WidgetView {
@@ -111,6 +122,6 @@ function costlyView({ sessions, total }: ActivityCosts, source: ActivitySource):
   return { state: 'ready', body: { kind: 'rows', rows: sessions.map(sessionRow) }, count: DAYS, total, ...readingNote(source) };
 }
 
-const costly: WidgetDef = { ...CATALOG.costly, sources: ['activity'], shape: 'rows', view: input => fromCosts(input, costlyView) };
+const costly: WidgetDef = { ...CATALOG.costly, sources: ['activity'], shape: 'rows', view: (input) => fromCosts(input, costlyView) };
 
 export { costly, costmodel, costweek };

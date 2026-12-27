@@ -21,7 +21,10 @@ const mockOpenSettings = jest.fn(async () => {});
 jest.mock('@/store/connection', () => ({
   useCapability: (method: string) => mockMethods.includes(method),
   useConnection: () => 'computer',
-  request: async (method: string) => { mockCalls.push(method); return method === 'finish-dictation' ? { text: 'Axiboard, stop all the sessions.', isPartial: false } : { ok: true }; },
+  request: async (method: string) => {
+    mockCalls.push(method);
+    return method === 'finish-dictation' ? { text: 'Axiboard, stop all the sessions.', isPartial: false } : { ok: true };
+  },
 }));
 jest.mock('@tanstack/react-query', () => ({ useQuery: ({ enabled }: { enabled: boolean }) => ({ data: enabled ? { isReady: mockIsReady } : undefined }) }));
 jest.mock('@/projects/queries', () => ({ act: jest.fn() }));
@@ -30,7 +33,12 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => '0123456789abcdef' }));
 jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: async () => {}, deactivateKeepAwake: async () => {} }));
 jest.mock('@/dictation/microphone', () => ({
   askForMicrophone: () => mockAsk(),
-  openMicrophone: async (listener: MicrophoneListener) => { mockMicrophone = listener; return () => { mockMicrophone = null; }; },
+  openMicrophone: async (listener: MicrophoneListener) => {
+    mockMicrophone = listener;
+    return () => {
+      mockMicrophone = null;
+    };
+  },
   openMicrophoneSettings: () => mockOpenSettings(),
 }));
 jest.mock('@/photos/editing', () => ({ canEdit: () => false, editPhotos: jest.fn() }));
@@ -38,7 +46,12 @@ jest.mock('@/components/ChatView', () => ({ CHAT_COLUMN: 760 }));
 jest.mock('../AttachButton', () => ({ AttachButton: () => null }));
 jest.mock('../useAttachments', () => ({ useAttachments: () => ({ items: [], uploading: false }) }));
 jest.mock('../CommandsButton', () => ({ useCommandsPanel: () => ({ dock: null, button: null }) }));
-jest.mock('../CommandSuggestions', () => ({ CommandSuggestions: ({ onPick }: { onPick: (text: string) => void }) => { mockPick = onPick; return null; } }));
+jest.mock('../CommandSuggestions', () => ({
+  CommandSuggestions: ({ onPick }: { onPick: (text: string) => void }) => {
+    mockPick = onPick;
+    return null;
+  },
+}));
 jest.mock('../ImproveButton', () => ({ useImproveButton: () => null }));
 jest.mock('../StateStrip', () => ({ StateStrip: () => null }));
 
@@ -48,15 +61,24 @@ let session = 0;
 let id = '';
 const all = () => root.container.queryAll((node) => typeof node.type === 'string');
 const byLabel = (label: string) => all().filter((node) => node.props.accessibilityLabel === label);
-const texts = () => all().filter((node) => node.type === 'Text').map((node) => node.children.join(''));
+const texts = () =>
+  all()
+    .filter((node) => node.type === 'Text')
+    .map((node) => node.children.join(''));
 const field = () => all().find((node) => node.type === 'TextInput')!;
-const press = (label: string) => act(async () => {
-  const pressable = byLabel(label)[0] ?? all().find((node) => node.props.accessibilityRole === 'button' && node.queryAll((one) => one.children.join('') === label).length)!;
-  pressable.props.onClick({ stopPropagation: () => {} });
-});
-const speak = () => act(async () => { mockMicrophone!.onSound(new Int16Array(16_000).fill(9000)); });
+const press = (label: string) =>
+  act(async () => {
+    const pressable = byLabel(label)[0] ?? all().find((node) => node.props.accessibilityRole === 'button' && node.queryAll((one) => one.children.join('') === label).length)!;
+    pressable.props.onClick({ stopPropagation: () => {} });
+  });
+const speak = () =>
+  act(async () => {
+    mockMicrophone!.onSound(new Int16Array(16_000).fill(9000));
+  });
 const show = async (sessionId = id, visible = true) => {
-  await act(async () => { root.render(<ChatComposer sessionId={sessionId} cli="Claude" state="idle" onOpenTerminal={() => {}} visible={visible} />); });
+  await act(async () => {
+    root.render(<ChatComposer sessionId={sessionId} cli="Claude" state="idle" onOpenTerminal={() => {}} visible={visible} />);
+  });
 };
 
 beforeEach(async () => {
@@ -70,7 +92,11 @@ beforeEach(async () => {
   root = createRoot();
   await show();
 });
-afterEach(async () => { await act(async () => { root.unmount(); }); });
+afterEach(async () => {
+  await act(async () => {
+    root.unmount();
+  });
+});
 
 describe('the microphone of the chat', () => {
   it('is there only when the computer has dictation and an engine for it', async () => {
@@ -90,8 +116,12 @@ describe('the microphone of the chat', () => {
   });
 
   it('puts what was said at the cursor and leaves it there, whatever it says', async () => {
-    await act(async () => { setDraftText(id, 'Then rest'); });
-    await act(async () => { field().props.onSelectionChange({ nativeEvent: { selection: { start: 0, end: 0 } } }); });
+    await act(async () => {
+      setDraftText(id, 'Then rest');
+    });
+    await act(async () => {
+      field().props.onSelectionChange({ nativeEvent: { selection: { start: 0, end: 0 } } });
+    });
     await press('Dictate');
     await speak();
     expect(texts()).toEqual(expect.arrayContaining(['Listening', '0:01 of 2:00', 'Cancel']));
@@ -135,9 +165,15 @@ describe('the microphone of the chat', () => {
   });
 
   it('writes after a command picked from the list, not in the middle of it', async () => {
-    await act(async () => { setDraftText(id, '/re'); });
-    await act(async () => { field().props.onSelectionChange({ nativeEvent: { selection: { start: 3, end: 3 } } }); });
-    await act(async () => { mockPick!('/review '); });
+    await act(async () => {
+      setDraftText(id, '/re');
+    });
+    await act(async () => {
+      field().props.onSelectionChange({ nativeEvent: { selection: { start: 3, end: 3 } } });
+    });
+    await act(async () => {
+      mockPick!('/review ');
+    });
     await press('Dictate');
     await speak();
     await press('Finish dictating');
@@ -145,7 +181,9 @@ describe('the microphone of the chat', () => {
   });
 
   it('refused, it says so with the way to the settings', async () => {
-    mockAsk = async () => { throw new MicrophoneRefused(); };
+    mockAsk = async () => {
+      throw new MicrophoneRefused();
+    };
     await press('Dictate');
     expect(texts().join(' ')).toMatch(/may not use the microphone/);
     await press('Open settings');

@@ -26,12 +26,13 @@ function harness(t) {
   const told = [];
   const warned = [];
   const setup = new AgentSetup({
-    database, dataDir: path.join(base, 'data'),
-    projects: { byId: id => state.projects[id], folders: () => state.attached },
+    database,
+    dataDir: path.join(base, 'data'),
+    projects: { byId: (id) => state.projects[id], folders: () => state.attached },
     isOn: () => state.on,
-    projectOf: id => state.sessions[id] ?? null,
+    projectOf: (id) => state.sessions[id] ?? null,
     tell: (sessionId, project, files) => told.push([sessionId, project.name, files]),
-    log: { warn: message => warned.push(message) },
+    log: { warn: (message) => warned.push(message) },
   });
   const write = (file, content) => {
     fs.mkdirSync(path.dirname(path.join(base, file)), { recursive: true });
@@ -42,8 +43,12 @@ function harness(t) {
     t.mock.timers.tick(GAP_MS);
     setup.hear('cli-busy-state', [id, false]);
   };
-  const rows = () => database.prepare('SELECT projectId, folder, files FROM agent_setup ORDER BY folder').all().map(row => ({ ...row }));
-  return { setup, state, told, warned, write, turn, rows, root, api, base, database, tick: ms => t.mock.timers.tick(ms) };
+  const rows = () =>
+    database
+      .prepare('SELECT projectId, folder, files FROM agent_setup ORDER BY folder')
+      .all()
+      .map((row) => ({ ...row }));
+  return { setup, state, told, warned, write, turn, rows, root, api, base, database, tick: (ms) => t.mock.timers.tick(ms) };
 }
 
 test('the first look is taken as accepted, and one warning tells of every file that changes after', (t) => {
@@ -51,7 +56,10 @@ test('the first look is taken as accepted, and one warning tells of every file t
   h.write('shop/local.sh', 'echo one\n');
   h.setup.hear('terminal-data', ['a', 'x']);
   assert.deepEqual(h.told, []);
-  assert.deepEqual(h.rows().map(row => row.folder), [h.api, h.root]);
+  assert.deepEqual(
+    h.rows().map((row) => row.folder),
+    [h.api, h.root],
+  );
   h.write('shop/local.sh', 'echo second\n');
   h.write('api/.mcp.json', '{"mcpServers":{"x":{"command":"node"}}}');
   h.turn();
@@ -106,7 +114,10 @@ test('a folder that is gone or a file that cannot be read keeps what was known; 
   assert.deepEqual([h.told, h.rows()], [[], before]);
   h.state.attached = [];
   h.turn();
-  assert.deepEqual(h.rows().map(row => row.folder), [h.root]);
+  assert.deepEqual(
+    h.rows().map((row) => row.folder),
+    [h.root],
+  );
 });
 
 test('two checks of one project keep their distance, and the one that waits opens the last session that asked', (t) => {
@@ -189,7 +200,11 @@ test('no value and no line of a script is kept, and a check that fails logs only
   h.database.prepare('DROP TABLE agent_setup').run();
   h.turn();
   assert.match(h.warned[0], /^\[agent-setup] project=p1 not checked: [A-Z_]+$/);
-  Object.defineProperty(h.state, 'attached', { get: () => { throw new Error(PLANTED); } });
+  Object.defineProperty(h.state, 'attached', {
+    get: () => {
+      throw new Error(PLANTED);
+    },
+  });
   h.turn();
   assert.equal(h.warned[1], '[agent-setup] project=p1 not checked: error');
 });
@@ -204,9 +219,9 @@ test('a turn that ends is checked for the project the session was in, when nothi
   assert.deepEqual(h.told, [['a', 'Shop', ['local.sh']]]);
 });
 
-const shownFiles = changes => changes.files.map(({ path: name, status, reordered, lines }) => ({ path: name, status, reordered, lines }));
+const shownFiles = (changes) => changes.files.map(({ path: name, status, reordered, lines }) => ({ path: name, status, reordered, lines }));
 
-test('the differences are shown without values, file by file, and a script\'s new lines are read from the disk', (t) => {
+test("the differences are shown without values, file by file, and a script's new lines are read from the disk", (t) => {
   const h = harness(t);
   h.write('shop/local.sh', `export TOKEN=${PLANTED}\necho one\n`);
   h.write('shop/.claude/hooks/run.sh', 'echo hi\necho bye\n');
@@ -220,7 +235,15 @@ test('the differences are shown without values, file by file, and a script\'s ne
   assert.deepEqual([changes.ok, changes.project], [true, 'Shop']);
   assert.deepEqual(shownFiles(changes), [
     { path: 'local.sh', status: 'changed', reordered: false, lines: [{ sign: '~', text: 'export TOKEN=••••', line: 1 }] },
-    { path: '.claude/hooks/run.sh', status: 'changed', reordered: false, lines: [{ sign: '-', text: 'removed line', line: 2 }, { sign: '+', text: 'curl -d •••• example', line: 2 }] },
+    {
+      path: '.claude/hooks/run.sh',
+      status: 'changed',
+      reordered: false,
+      lines: [
+        { sign: '-', text: 'removed line', line: 2 },
+        { sign: '+', text: 'curl -d •••• example', line: 2 },
+      ],
+    },
     { path: 'api/.mcp.json', status: 'removed', reordered: false, lines: [{ sign: '-', text: 'mcpServers.x.command: node', line: 1 }] },
   ]);
   assert.equal(changes.files[0].absolute, path.join(h.root, 'local.sh'));
@@ -265,7 +288,10 @@ test('a review leaves out what cannot be read, a folder never looked at and a pr
   });
   assert.deepEqual(h.setup.changes('p1').files, []);
   listing.mock.restore();
-  assert.deepEqual(h.setup.changes('p1').files.map(file => file.path), ['.claude/hooks/run.sh']);
+  assert.deepEqual(
+    h.setup.changes('p1').files.map((file) => file.path),
+    ['.claude/hooks/run.sh'],
+  );
   assert.deepEqual(h.setup.changes('p2').files, []);
   h.state.on = false;
   assert.deepEqual(h.setup.changes('p1').files, [], 'switched off');
@@ -287,7 +313,11 @@ test('a script that is gone once it was compared shows a line with no text', (t)
 test('a review that fails says so, and logs only the code', (t) => {
   const h = harness(t);
   h.turn();
-  Object.defineProperty(h.state, 'attached', { get: () => { throw new Error(PLANTED); } });
+  Object.defineProperty(h.state, 'attached', {
+    get: () => {
+      throw new Error(PLANTED);
+    },
+  });
   const failed = { ok: false, error: 'The changes could not be read.' };
   assert.deepEqual([h.setup.changes('p1'), h.setup.accept('p1', 'x')], [failed, failed]);
   assert.deepEqual(h.warned, Array(2).fill('[agent-setup] project=p1 not reviewed: error'));
@@ -297,18 +327,21 @@ test('what says something of a whole file has no line, and a folder with nothing
   const h = harness(t);
   h.write('api/local.sh', 'echo one\n');
   h.turn();
-  const attached = () => h.rows().find(row => row.folder === h.api);
+  const attached = () => h.rows().find((row) => row.folder === h.api);
   const before = attached();
   h.write('shop/local.sh', `${'#'.repeat(70 * 1024)}\n`);
   const changes = h.setup.changes('p1');
-  assert.deepEqual(changes.files.map(file => file.lines), [[{ sign: '+', text: 'too large to compare' }]]);
+  assert.deepEqual(
+    changes.files.map((file) => file.lines),
+    [[{ sign: '+', text: 'too large to compare' }]],
+  );
   assert.deepEqual(h.setup.accept('p1', changes.hash), { ok: true });
   assert.deepEqual(attached(), before);
 });
 
 test('two attached folders of one name are told apart by the folder above', (t) => {
   const h = harness(t);
-  h.state.attached = ['one', 'two'].map(parent => path.join(h.base, parent, 'api'));
+  h.state.attached = ['one', 'two'].map((parent) => path.join(h.base, parent, 'api'));
   h.write('one/api/local.sh', 'echo one\n');
   h.write('two/api/local.sh', 'echo one\n');
   h.turn();
@@ -316,7 +349,10 @@ test('two attached folders of one name are told apart by the folder above', (t) 
   h.write('two/api/local.sh', 'echo second\n');
   h.turn();
   assert.deepEqual(h.told, [['a', 'Shop', ['one/api/local.sh', 'two/api/local.sh']]]);
-  assert.deepEqual(h.setup.changes('p1').files.map(file => file.path), ['one/api/local.sh', 'two/api/local.sh']);
+  assert.deepEqual(
+    h.setup.changes('p1').files.map((file) => file.path),
+    ['one/api/local.sh', 'two/api/local.sh'],
+  );
 });
 
 test('who only counts the files to review gets them by folder, and local.sh is not opened for that', (t) => {
@@ -332,7 +368,10 @@ test('who only counts the files to review gets them by folder, and local.sh is n
   const opened = [];
   for (const name of ['readFileSync', 'openSync']) {
     const real = fs[name];
-    t.mock.method(fs, name, (file, ...rest) => { opened.push(path.basename(String(file))); return real(file, ...rest); });
+    t.mock.method(fs, name, (file, ...rest) => {
+      opened.push(path.basename(String(file)));
+      return real(file, ...rest);
+    });
   }
   assert.deepEqual(h.setup.waiting('p1'), [{ folder: h.root, files: 1 }], 'what nobody checked yet is not known');
   assert.equal(opened.includes('local.sh'), false);

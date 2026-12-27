@@ -48,7 +48,12 @@ export function useRunningByWorktree(repositories: WorktreeRepository[] | undefi
   const live = useConnection((s) => s.live);
   const folders = useQuery({ queryKey: ['projects'], queryFn: () => request('get-projects', [false]), enabled: online });
   return useMemo(
-    () => sessionsByWorktree(repositories || [], (folders.data || []).flatMap((f) => f.sessions), live),
+    () =>
+      sessionsByWorktree(
+        repositories || [],
+        (folders.data || []).flatMap((f) => f.sessions),
+        live,
+      ),
     [repositories, folders.data, live],
   );
 }
@@ -104,10 +109,7 @@ export async function runAction<T extends Answer>(projectId: string, busyText: s
  * Start a session or a terminal in a worktree and open it. A worktree already
  * is a separate checkout, so Claude is never asked for another one on top.
  */
-export async function startInWorktree(
-  projectId: string, worktreePath: string, runtime: string,
-  open: (sessionId: string) => void = (id) => router.push({ pathname: '/session/[id]', params: { id, tab: 'terminal' } }),
-): Promise<void> {
+export async function startInWorktree(projectId: string, worktreePath: string, runtime: string, open: (sessionId: string) => void = (id) => router.push({ pathname: '/session/[id]', params: { id, tab: 'terminal' } })): Promise<void> {
   // The session is the project's, whichever of Git and Mercurial the worktree is of.
   let spec: Record<string, unknown> = { mode: 'new', projectPath: worktreePath, projectId: plainProjectId(projectId), runtime };
   if (runtime !== 'terminal') {

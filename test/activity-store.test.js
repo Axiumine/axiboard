@@ -90,7 +90,9 @@ test('a call aimed at several files is an action for each; a command has its gis
   const { database, store } = activityDb();
   commit(store, {}, [call('p', at(1), 'Edit', ['a.ts', 'b.ts']), call('b', at(1), 'Bash', 'cd /x && npm test 2>&1 | tail -5')]);
   assert.deepEqual(rows(database, 'SELECT tool, target, gist FROM activity_actions ORDER BY id'), [
-    { tool: 'Edit', target: 'a.ts', gist: null }, { tool: 'Edit', target: 'b.ts', gist: null }, { tool: 'Bash', target: 'cd /x && npm test 2>&1 | tail -5', gist: 'npm test' },
+    { tool: 'Edit', target: 'a.ts', gist: null },
+    { tool: 'Edit', target: 'b.ts', gist: null },
+    { tool: 'Bash', target: 'cd /x && npm test 2>&1 | tail -5', gist: 'npm test' },
   ]);
 });
 
@@ -98,9 +100,7 @@ test('the session is the span of what was read of it, and says what it ran in', 
   const { database, store } = activityDb();
   commit(store, { sessionId: 's1', path: '/t/a.jsonl', title: 'First', projectPath: '/Users/demo/app' }, [call('a', at(2), 'Bash', 'ls'), call('b', at(1), 'Bash', 'pwd')]);
   commit(store, { sessionId: 's1', path: '/t/b.jsonl', agent: 'x', title: 'Renamed', cli: 'codex', projectPath: null }, [call('c', at(5), 'Bash', 'id')]);
-  assert.deepEqual(rows(database, 'SELECT * FROM activity_sessions'), [
-    { sessionId: 's1', cli: 'codex', projectPath: null, title: 'Renamed', startedAt: at(1), endedAt: at(5) },
-  ]);
+  assert.deepEqual(rows(database, 'SELECT * FROM activity_sessions'), [{ sessionId: 's1', cli: 'codex', projectPath: null, title: 'Renamed', startedAt: at(1), endedAt: at(5) }]);
   commit(store, { sessionId: 's2', path: '/t/c.jsonl' }, []);
   assert.equal(rows(database, 'SELECT * FROM activity_sessions').length, 1);
 });
@@ -166,7 +166,13 @@ test('everything is on until a project turns it off, and what it turned off is i
   store.saveSetting('p2', 'index', 'off');
   assert.deepEqual(store.settings('p1'), { index: true, cost: false, output: true, view: true, review: false, memory: false });
   assert.deepEqual(store.settings('p2'), { index: false, cost: true, output: true, view: true, review: true, memory: false });
-  assert.deepEqual(store.turnedOff(), new Map([['p1', new Set(['cost', 'review'])], ['p2', new Set(['index'])]]));
+  assert.deepEqual(
+    store.turnedOff(),
+    new Map([
+      ['p1', new Set(['cost', 'review'])],
+      ['p2', new Set(['index'])],
+    ]),
+  );
   store.saveSetting('p1', 'cost', 'on');
   assert.equal(store.settings('p1').cost, true);
 });
@@ -184,13 +190,16 @@ test('the memory updates are off until a project turns them on, and each project
   assert.deepEqual(store.turnedOff(), new Map());
 });
 
-test('a review is kept with what it was given to read, newest first, and follows its session\'s new id', () => {
+test("a review is kept with what it was given to read, newest first, and follows its session's new id", () => {
   const { store } = activityDb();
   const review = (id, sessionId, time, sessionIds) => ({ id, projectId: 'p', sessionId, at: time, scope: { sessionIds, until: time } });
   store.addReview(review('r1', 'tmp-1', at(1), ['a', 'b']));
   store.addReview(review('r2', 'tmp-1', at(3), ['c']));
   store.addReview({ ...review('r3', 'other', at(2), ['z']), projectId: 'q' });
-  assert.deepEqual(store.reviews('p').map(({ id }) => id), ['r2', 'r1']);
+  assert.deepEqual(
+    store.reviews('p').map(({ id }) => id),
+    ['r2', 'r1'],
+  );
   assert.deepEqual(store.reviews('p')[1].scope, { sessionIds: ['a', 'b'], until: at(1) });
   assert.deepEqual(store.reviewed('tmp-1').sort(), ['a', 'b', 'c']);
   assert.deepEqual(store.reviewed('nobody'), []);
@@ -213,23 +222,20 @@ test('a correction of an answer is paid as the part of the whole answer it is', 
 
 test('the tokens of an answer that is a copy of another transcript of the session are counted once', () => {
   const { database, store } = activityDb();
-  const answer = (id, minute) => [
-    usage(at(1, 10, minute), 'claude-opus-4-5', { output: 10 }, { answer: id }),
-    { ...call(`call-${id}`, at(1, 10, minute), 'Bash', id), answer: id },
-    usage(at(1, 10, minute), 'claude-opus-4-5', { output: 5 }, { answer: id, responses: 0 }),
-  ];
+  const answer = (id, minute) => [usage(at(1, 10, minute), 'claude-opus-4-5', { output: 10 }, { answer: id }), { ...call(`call-${id}`, at(1, 10, minute), 'Bash', id), answer: id }, usage(at(1, 10, minute), 'claude-opus-4-5', { output: 5 }, { answer: id, responses: 0 })];
   commit(store, { path: '/t/a.jsonl', agent: 'a' }, [...answer('m1', 1), ...answer('m2', 2)]);
   commit(store, { path: '/t/b.jsonl', agent: 'b' }, [...answer('m1', 1), ...answer('m2', 2), ...answer('m3', 3)]);
   // Another session with the same call is another matter: a fork is told by its reader.
   commit(store, { path: '/t/c.jsonl', sessionId: 's2' }, answer('m1', 1));
   assert.deepEqual(rows(database, 'SELECT sessionId, SUM(output) AS output, SUM(responses) AS responses FROM activity_usage GROUP BY sessionId ORDER BY sessionId'), [
-    { sessionId: 's1', output: 45, responses: 3 }, { sessionId: 's2', output: 15, responses: 1 },
+    { sessionId: 's1', output: 45, responses: 3 },
+    { sessionId: 's2', output: 15, responses: 1 },
   ]);
   assert.deepEqual(rows(database, "SELECT target FROM activity_actions WHERE sessionId = 's1' ORDER BY id"), [{ target: 'm1' }, { target: 'm2' }, { target: 'm3' }]);
 });
 
 const link = (sessionId, fromSessionId, projectId = 'p1') => ({ sessionId, fromSessionId, projectId, title: `Work of ${fromSessionId}`, at: at(1) });
-const pairs = store => store.handoffs().map(({ sessionId, fromSessionId }) => `${sessionId}<${fromSessionId}`);
+const pairs = (store) => store.handoffs().map(({ sessionId, fromSessionId }) => `${sessionId}<${fromSessionId}`);
 
 test('a session that continues another one may read it, and that one only', () => {
   const { database, store } = activityDb();

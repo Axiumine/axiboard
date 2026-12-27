@@ -55,7 +55,12 @@ function world({ meta = {}, live = [], over = {}, dbOver = {}, projectsOver = {}
     hasTools: () => true,
     notify: () => ({ id: 1 }),
     createWorktree: async () => ({ worktree: { path: '/x' } }),
-    genUi: { save: (input) => { saved.push(input); return { id: 'ui-1' }; } },
+    genUi: {
+      save: (input) => {
+        saved.push(input);
+        return { id: 'ui-1' };
+      },
+    },
     ...over,
   });
   return { control, saved };
@@ -72,7 +77,10 @@ test('a session in no squad has no messages, no claim to release, and cannot sen
 
 test('files are claimed and released from the folder a session runs in: one that has none is not open', async () => {
   const { control } = world({ live: [liveState('nowhere', null)] });
-  for (const [tool, args] of [['claim_files', { paths: ['a.txt'], minutes: 5 }], ['release_files', {}]]) {
+  for (const [tool, args] of [
+    ['claim_files', { paths: ['a.txt'], minutes: 5 }],
+    ['release_files', {}],
+  ]) {
     assert.deepEqual(await control.call('nowhere', tool, args), { ok: false, error: NOT_OPEN }, tool);
   }
 });
@@ -81,22 +89,37 @@ test('an interface shown from a session in no project is kept with no project', 
   const { control, saved } = world({ live: [liveState('free', OTHER)] });
   const answer = await control.call('free', 'show_ui', { title: 'Pick', ui: VALID_UI });
   assert.equal(answer.ok, true);
-  assert.deepEqual(saved.map(({ sessionId, projectId, title }) => [sessionId, projectId, title]), [['free', null, 'Pick']]);
+  assert.deepEqual(
+    saved.map(({ sessionId, projectId, title }) => [sessionId, projectId, title]),
+    [['free', null, 'Pick']],
+  );
 });
 
 test('a squad member nobody has a record of is listed without a project, a title or a place', async () => {
   const meta = { lead: { squadId: 'squad', squadName: 'lead' } };
-  const members = [{ sessionId: 'lead', squadName: 'lead' }, { sessionId: 'gone', squadName: 'gone' }];
+  const members = [
+    { sessionId: 'lead', squadName: 'lead' },
+    { sessionId: 'gone', squadName: 'gone' },
+  ];
   const { control } = world({ meta, live: [liveState('lead')], dbOver: { squadMembers: () => members } });
   const { value } = await control.call('lead', 'list_sessions', { scope: 'squad' });
-  assert.deepEqual(value.map((row) => [row.sessionId, row.projectName, row.folder, row.cli]), [['lead', 'App', APP, 'claude'], ['gone', null, null, null]]);
+  assert.deepEqual(
+    value.map((row) => [row.sessionId, row.projectName, row.folder, row.cli]),
+    [
+      ['lead', 'App', APP, 'claude'],
+      ['gone', null, null, null],
+    ],
+  );
 });
 
 test('the sessions of a project with no date keep the order they came in, the running ones first', async () => {
   const rows = ['a', 'b', 'c'].map((sessionId) => ({ sessionId, projectId: 'p1', projectPath: APP, runtime: 'claude', type: 'cli' }));
   const { control } = world({ live: [liveState('lead'), liveState('c')], projectsOver: { listProjectSessions: () => rows } });
   const { value } = await control.call('lead', 'list_sessions', { scope: 'project' });
-  assert.deepEqual(value.map((row) => row.sessionId), ['c', 'a', 'b']);
+  assert.deepEqual(
+    value.map((row) => row.sessionId),
+    ['c', 'a', 'b'],
+  );
 });
 
 test('a session starts only where its project says it can: what the project answers is what the agent reads', async () => {
@@ -110,5 +133,8 @@ test('a session starts only where its project says it can: what the project answ
 
 test('a message written with no text in a block is read without it', () => {
   const entry = { type: 'user', uuid: 'u1', message: { role: 'user', content: [{ type: 'text', text: 'Hello <system-reminder>hidden</system-reminder>' }, { type: 'text' }] } };
-  assert.deepEqual(lastMessages([entry], 5, 'claude').map(({ role, text }) => [role, text.trim()]), [['user', 'Hello']]);
+  assert.deepEqual(
+    lastMessages([entry], 5, 'claude').map(({ role, text }) => [role, text.trim()]),
+    [['user', 'Hello']],
+  );
 });

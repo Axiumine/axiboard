@@ -7,7 +7,9 @@ import { Tool } from './controls';
 
 /** The button over the grid of an Overview; where there is no grid it is in the project's menu. */
 export const EditButton = ({ onPress }: { onPress: () => void }) => (
-  <View style={styles.row}><Tool label="Edit overview" icon="create-outline" onPress={onPress} /></View>
+  <View style={styles.row}>
+    <Tool label="Edit overview" icon="create-outline" onPress={onPress} />
+  </View>
 );
 
 const styles = StyleSheet.create({ row: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: spacing.sm } });

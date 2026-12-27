@@ -16,8 +16,10 @@ function moveTo(view: EditorView, pos: number, y: 'center' | 'nearest'): boolean
 function goToMethod(view: EditorView, direction: 1 | -1): boolean {
   const { state } = view;
   const line = state.doc.lineAt(state.selection.main.head);
-  const starts = documentSymbols(state).filter(s => METHOD_KINDS.has(s.kind)).map(s => s.from);
-  const to = direction > 0 ? starts.find(from => from > line.to) : starts.findLast(from => from < line.from);
+  const starts = documentSymbols(state)
+    .filter((s) => METHOD_KINDS.has(s.kind))
+    .map((s) => s.from);
+  const to = direction > 0 ? starts.find((from) => from > line.to) : starts.findLast((from) => from < line.from);
   return to === undefined ? false : moveTo(view, to, 'center');
 }
 

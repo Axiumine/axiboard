@@ -5,10 +5,7 @@
 import type { FactoryRisk, FactorySurface, ModelAlias, ReviewerRole } from './types';
 
 /** The reviewers for a risk and the surfaces the change touches. */
-function routeReviewers(
-  risk: FactoryRisk,
-  surfaces: readonly FactorySurface[],
-): Partial<Record<ReviewerRole, ModelAlias>> {
+function routeReviewers(risk: FactoryRisk, surfaces: readonly FactorySurface[]): Partial<Record<ReviewerRole, ModelAlias>> {
   const reviewers: Partial<Record<ReviewerRole, ModelAlias>> = {
     code: risk === 'high' ? 'opus' : 'sonnet',
   };

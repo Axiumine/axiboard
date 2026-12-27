@@ -67,13 +67,16 @@ class UnsavedClose implements UnsavedCloseLike {
 
   /** Every untitled file and every Overview is asked about in turn. False when the user keeps one. */
   private async settle(): Promise<boolean> {
-    return await this.deps.untitled.settle() && this.overviews.settle();
+    return (await this.deps.untitled.settle()) && this.overviews.settle();
   }
 
   /** Before the app quits: false when it stays, for good or until the untitled files and the Overviews are settled. */
   mayQuit(event: Stoppable): boolean {
     const { app, drafts, mainWindow, stay } = this.deps;
-    if (this.anyUnsaved()) void this.settle().then((settled) => { if (settled) app.quit(); });
+    if (this.anyUnsaved())
+      void this.settle().then((settled) => {
+        if (settled) app.quit();
+      });
     else {
       this.discard ||= drafts.failed().length === 0 ? false : this.confirmLosing(mainWindow());
       if (this.discard || drafts.failed().length === 0) return true;
@@ -88,7 +91,9 @@ class UnsavedClose implements UnsavedCloseLike {
     win.on('close', (event) => {
       if (event.defaultPrevented || !this.anyUnsaved()) return;
       event.preventDefault();
-      void this.settle().then((settled) => { if (settled && !win.isDestroyed()) win.close(); });
+      void this.settle().then((settled) => {
+        if (settled && !win.isDestroyed()) win.close();
+      });
     });
   }
 

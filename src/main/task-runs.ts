@@ -183,7 +183,7 @@ export function createRunStore(send: (channel: string, ...args: unknown[]) => vo
   }
 
   /** The runs a run stands for: its children when it only orchestrates, else itself. */
-  const targetsOf = (run: Run | undefined): (Run | undefined)[] => (run?.virtual ? [...run.children].map(key => runs.get(key)) : [run]);
+  const targetsOf = (run: Run | undefined): (Run | undefined)[] => (run?.virtual ? [...run.children].map((key) => runs.get(key)) : [run]);
 
   return { runs, serializeRun, emitState, appendOutput, createRun, resetRun, targetsOf };
 }
@@ -207,11 +207,11 @@ export function createRunEnds({ runs, appendOutput, emitState }: RunStore) {
   /** A run that only orchestrates ends when none of its children runs any more. */
   function syncCompound(run: Run | undefined): void {
     if (!run?.virtual || run.state !== 'running' || run.orchestrationPending) return;
-    const children = [...run.children].map(key => runs.get(key)).filter((child): child is Run => !!child);
-    if (children.some(child => child.state === 'running')) return;
+    const children = [...run.children].map((key) => runs.get(key)).filter((child): child is Run => !!child);
+    if (children.some((child) => child.state === 'running')) return;
     run.endedAt = Date.now();
-    if (run.stopRequested || children.some(child => child.state === 'stopped')) run.state = 'stopped';
-    else if (children.some(child => child.state === 'failed')) run.state = 'failed';
+    if (run.stopRequested || children.some((child) => child.state === 'stopped')) run.state = 'stopped';
+    else if (children.some((child) => child.state === 'failed')) run.state = 'failed';
     else run.state = 'exited';
     emitState(run);
   }

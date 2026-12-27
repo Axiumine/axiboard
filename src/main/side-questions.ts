@@ -20,7 +20,11 @@ const ASKED = /^\/btw\s+(?=\S)/;
 /** Add the side questions of a history file to `bySession`. A missing or unreadable file has none. */
 function readInto(bySession: Map<string, SideQuestionEntry[]>, file: string): Map<string, SideQuestionEntry[]> {
   let text = '';
-  try { text = fs.readFileSync(file, 'utf8'); } catch { return bySession; }
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch {
+    return bySession;
+  }
   for (const line of text.split('\n')) {
     // Most lines are other prompts: not worth parsing.
     if (!line.includes('/btw')) continue;
@@ -60,7 +64,9 @@ export function sideQuestionReader(file: string | (() => string[]), onChange?: (
     try {
       const stat = fs.statSync(source);
       return `${source}:${stat.mtimeMs}:${stat.size}`;
-    } catch { return `${source}:none`; }
+    } catch {
+      return `${source}:none`;
+    }
   };
   const refresh = () => {
     const now = sources().map(stamp).join('|');

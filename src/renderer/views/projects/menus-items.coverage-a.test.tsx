@@ -28,14 +28,16 @@ type Mocks = (name: string) => Mock;
 
 /** A stand-in environment: every name answers with a mock (`m`), `values` give the ones a test needs to answer. */
 function makeEnv(values: Record<string, unknown> = {}): { env: ListEnv; m: Mocks } {
-  const made = new Map<string, unknown>(Object.entries({
-    launchTargetFor: vi.fn(() => target),
-    resolveDefaultSessionOptions: vi.fn(() => Promise.resolve({})),
-    snoozeMenuItems: vi.fn(() => [{ label: 'Snooze' }]),
-    starIconSvg: vi.fn(() => '<svg></svg>'),
-    PROJECT_WINDOW_TAB_LABELS: { files: 'Files', git: 'Git', settings: 'Settings' },
-    ...values,
-  }));
+  const made = new Map<string, unknown>(
+    Object.entries({
+      launchTargetFor: vi.fn(() => target),
+      resolveDefaultSessionOptions: vi.fn(() => Promise.resolve({})),
+      snoozeMenuItems: vi.fn(() => [{ label: 'Snooze' }]),
+      starIconSvg: vi.fn(() => '<svg></svg>'),
+      PROJECT_WINDOW_TAB_LABELS: { files: 'Files', git: 'Git', settings: 'Settings' },
+      ...values,
+    }),
+  );
   const get = (name: string | symbol): unknown => {
     if (typeof name !== 'string') return undefined;
     if (!made.has(name)) {
@@ -70,7 +72,7 @@ const at = (items: readonly MenuItem[], index: number): MenuItem => {
   return item;
 };
 
-const labels = (items: ReadonlyArray<unknown>): string[] => (unchecked<MenuItem[]>(items)).map(item => item.label ?? (unchecked<{ head?: string }>(item)).head ?? '---');
+const labels = (items: ReadonlyArray<unknown>): string[] => unchecked<MenuItem[]>(items).map((item) => item.label ?? unchecked<{ head?: string }>(item).head ?? '---');
 
 let m: Mocks;
 let restore: ListEnv;
@@ -103,31 +105,45 @@ describe('the new session menu', () => {
     expect(m('showNewSessionDialog')).toHaveBeenCalledWith(target, 'claude');
   });
 
-  test('several accounts: the project\'s own first, then each other, then a new one', async () => {
-    claudeAccounts.set(unchecked([{ id: 'a', label: '~/.claude' }, { id: 'b', label: '~/.claude-work' }]));
+  test("several accounts: the project's own first, then each other, then a new one", async () => {
+    claudeAccounts.set(
+      unchecked([
+        { id: 'a', label: '~/.claude' },
+        { id: 'b', label: '~/.claude-work' },
+      ]),
+    );
     const items = newSessionItems(project({ claudeConfigDir: 'a' }), null);
     expect(labels(items).slice(0, 4)).toEqual(['Claude', 'Claude', 'Claude, new account…', 'Codex']);
     expect(items[0]?.hint).toBe('~/.claude');
     expect(items[1]?.hint).toBe('~/.claude-work');
     items[0]?.onClick?.();
-    await vi.waitFor(() => { expect(m('launchNewSession')).toHaveBeenCalledWith(target, { runtime: 'claude' }); });
+    await vi.waitFor(() => {
+      expect(m('launchNewSession')).toHaveBeenCalledWith(target, { runtime: 'claude' });
+    });
     items[1]?.onClick?.();
-    await vi.waitFor(() => { expect(m('launchNewSession')).toHaveBeenLastCalledWith(target, { runtime: 'claude', claudeConfigDir: 'b' }); });
+    await vi.waitFor(() => {
+      expect(m('launchNewSession')).toHaveBeenLastCalledWith(target, { runtime: 'claude', claudeConfigDir: 'b' });
+    });
     items[2]?.onClick?.();
     expect(openNewAccountDialog).toHaveBeenCalledTimes(1);
   });
 
-  test('several accounts, none of them the project\'s own: the first row says automatic', () => {
-    claudeAccounts.set(unchecked([{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]));
+  test("several accounts, none of them the project's own: the first row says automatic", () => {
+    claudeAccounts.set(
+      unchecked([
+        { id: 'a', label: 'A' },
+        { id: 'b', label: 'B' },
+      ]),
+    );
     const items = newSessionItems(project(), null);
     expect(items[0]?.hint).toBe('automatic');
     expect(items[1]?.hint).toBe('A');
     expect(items[2]?.hint).toBe('B');
   });
 
-  test('terminalLaunchItems has a row for each folder, the project\'s own with no hint', () => {
+  test("terminalLaunchItems has a row for each folder, the project's own with no hint", () => {
     const items = terminalLaunchItems(project({ folders: [{ path: '/demo/docs' }] }), unchecked(target));
-    expect(items.map(item => item.hint)).toEqual(['', 'in demo/docs']);
+    expect(items.map((item) => item.hint)).toEqual(['', 'in demo/docs']);
   });
 
   test('the menu of a project offers its open tracks, each with the same rows', () => {
@@ -177,7 +193,7 @@ describe('attaching a folder', () => {
   test('repositories are asked about once; the answer goes to them, the plain folders stay in place', async () => {
     api.browseFolders.mockResolvedValue(['/demo/repo', '/demo/plain']);
     api.getFolderGitStatus.mockImplementation((path: string) => Promise.resolve(path === '/demo/repo' ? { git: true, branch: 'main' } : { git: false }));
-    (vi.mocked(askRepoMode)).mockResolvedValue('worktree');
+    vi.mocked(askRepoMode).mockResolvedValue('worktree');
     const p = project();
     await attachFolderAsk(p);
     expect(askRepoMode).toHaveBeenCalledWith(['/demo/repo'], { git: true, branch: 'main' });
@@ -188,7 +204,7 @@ describe('attaching a folder', () => {
   test('cancelling the question attaches nothing', async () => {
     api.browseFolders.mockResolvedValue(['/demo/repo']);
     api.getFolderGitStatus.mockResolvedValue({ git: true });
-    (vi.mocked(askRepoMode)).mockResolvedValue(null);
+    vi.mocked(askRepoMode).mockResolvedValue(null);
     await attachFolderAsk(project());
     expect(m('attachFolderFlow')).not.toHaveBeenCalled();
   });
@@ -221,7 +237,7 @@ describe('Stop all', () => {
   });
 });
 
-describe('the project\'s menu', () => {
+describe("the project's menu", () => {
   let selectProject: Mock;
   let toggleProjectStar: Mock;
 
@@ -233,7 +249,7 @@ describe('the project\'s menu', () => {
     m('anyRunningWork').mockReturnValue(false);
   });
 
-  test('a tab row opens the tab on the project\'s page, its side button in a window of its own', () => {
+  test("a tab row opens the tab on the project's page, its side button in a window of its own", () => {
     const p = project();
     const row = projectTabMenuItem(p, 'files', '<svg></svg>');
     expect(row.label).toBe('Files');
@@ -250,7 +266,7 @@ describe('the project\'s menu', () => {
     expect(labels(items)).toContain('Open overview');
     expect(labels(items)).toContain('Unstar project');
     expect(labels(items)).toContain('Mark as done');
-    expect(items.find(item => item.label === 'Claude account…')?.hint).toBe('/demo/.claude-work');
+    expect(items.find((item) => item.label === 'Claude account…')?.hint).toBe('/demo/.claude-work');
     clickAll(items);
     expect(selectProject).toHaveBeenCalledWith('p1', { tab: 'overview' });
     expect(toggleProjectStar).toHaveBeenCalledWith(p);
@@ -271,7 +287,7 @@ describe('the project\'s menu', () => {
     expect(labels(items)).not.toContain('Open overview');
     expect(labels(items)).toContain('Reopen project');
     expect(labels(items)).toContain('Star project');
-    expect(items.find(item => item.label === 'Claude account…')?.hint).toBe('');
+    expect(items.find((item) => item.label === 'Claude account…')?.hint).toBe('');
   });
 
   test('Stop all comes in when something runs', () => {

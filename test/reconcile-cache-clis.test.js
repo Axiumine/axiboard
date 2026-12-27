@@ -25,8 +25,11 @@ test('reconcile indexes codex date folders even though they have no folder proje
     const metaMap = new Map();
     const fake = makeFakeDb(metaMap);
     sessionCache.init({
-      PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: fake.db,
+      PROJECTS_DIR: projectsDir,
+      activeSessions: new Map(),
+      getMainWindow: () => null,
+      log: console,
+      db: fake.db,
     });
 
     sessionCache.reconcileCacheFromFilesystem();
@@ -38,13 +41,17 @@ test('reconcile indexes codex date folders even though they have no folder proje
     // this the date folders would be fully re-read on every get-projects call.
     const second = makeFakeDb(metaMap);
     sessionCache.init({
-      PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: second.db,
+      PROJECTS_DIR: projectsDir,
+      activeSessions: new Map(),
+      getMainWindow: () => null,
+      log: console,
+      db: second.db,
     });
     sessionCache.reconcileCacheFromFilesystem();
     assert.equal(second.indexedFolders.size, 0, 'up-to-date codex folder should be skipped');
   } finally {
-    if (prevHome === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prevHome;
+    if (prevHome === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = prevHome;
     fs.rmSync(projectsDir, { recursive: true, force: true });
     fs.rmSync(codexHome, { recursive: true, force: true });
   }
@@ -63,16 +70,18 @@ test('a large reconcile pass reads transcripts on a worker, then writes them', a
     const metaMap = new Map();
     const fake = makeFakeDb(metaMap);
     sessionCache.init({
-      PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: fake.db,
+      PROJECTS_DIR: projectsDir,
+      activeSessions: new Map(),
+      getMainWindow: () => null,
+      log: console,
+      db: fake.db,
       inlineReadLimitBytes: 0,
     });
 
     const pending = sessionCache.reconcileCacheFromFilesystem();
     assert.ok(pending, 'a pass over the limit hands its reads to a worker');
     assert.equal(fake.cachedRows.length, 0, 'nothing is written before the worker reports');
-    assert.equal(sessionCache.reconcileCacheFromFilesystem(), pending,
-      'a folder the worker owns is not planned again while it reads');
+    assert.equal(sessionCache.reconcileCacheFromFilesystem(), pending, 'a folder the worker owns is not planned again while it reads');
 
     await pending;
     assert.ok(fake.indexedFolders.has('codex/2026/08/26'));
@@ -83,7 +92,8 @@ test('a large reconcile pass reads transcripts on a worker, then writes them', a
     assert.equal(sessionCache.reconcileCacheFromFilesystem(), null, 'an up-to-date folder needs no worker');
     assert.equal(fake.cachedRows.length, 1);
   } finally {
-    if (prevHome === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prevHome;
+    if (prevHome === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = prevHome;
     fs.rmSync(projectsDir, { recursive: true, force: true });
     fs.rmSync(codexHome, { recursive: true, force: true });
   }
@@ -104,15 +114,19 @@ test('a new Codex session also restores its hidden project', () => {
     writeRollout(path.join(codexHome, 'sessions', '2026', '08', '26'), projectPath);
     const fake = makeFakeDb(new Map(), settings);
     sessionCache.init({
-      PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: fake.db,
+      PROJECTS_DIR: projectsDir,
+      activeSessions: new Map(),
+      getMainWindow: () => null,
+      log: console,
+      db: fake.db,
     });
 
     sessionCache.refreshFolder('codex/2026/08/26');
 
     assert.deepEqual(settings.hiddenProjects, []);
   } finally {
-    if (prevHome === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prevHome;
+    if (prevHome === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = prevHome;
     fs.rmSync(projectsDir, { recursive: true, force: true });
     fs.rmSync(codexHome, { recursive: true, force: true });
   }
@@ -126,31 +140,43 @@ test('reconcile captures Codex auto-titles and rename changes without a transcri
     process.env.CODEX_HOME = codexHome;
     writeRollout(path.join(codexHome, 'sessions', '2026', '08', '26'), '/tmp/titled-project');
     const indexPath = path.join(codexHome, 'session_index.jsonl');
-    fs.writeFileSync(indexPath, JSON.stringify({
-      id: '01a03f6c-fdf9-7c83-86e3-c388f81d765c',
-      thread_name: 'Automatic title', updated_at: '2026-08-26T10:01:00Z',
-    }) + '\n');
+    fs.writeFileSync(
+      indexPath,
+      JSON.stringify({
+        id: '01a03f6c-fdf9-7c83-86e3-c388f81d765c',
+        thread_name: 'Automatic title',
+        updated_at: '2026-08-26T10:01:00Z',
+      }) + '\n',
+    );
 
     const fake = makeFakeDb(new Map());
     sessionCache.init({
-      PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: fake.db,
+      PROJECTS_DIR: projectsDir,
+      activeSessions: new Map(),
+      getMainWindow: () => null,
+      log: console,
+      db: fake.db,
     });
 
     sessionCache.reconcileCacheFromFilesystem();
     assert.equal(fake.cachedRows[0].aiTitle, 'Automatic title');
 
-    fs.appendFileSync(indexPath, JSON.stringify({
-      id: '01a03f6c-fdf9-7c83-86e3-c388f81d765c',
-      thread_name: 'Renamed in Codex', updated_at: '2026-08-26T10:02:00Z',
-    }) + '\n');
+    fs.appendFileSync(
+      indexPath,
+      JSON.stringify({
+        id: '01a03f6c-fdf9-7c83-86e3-c388f81d765c',
+        thread_name: 'Renamed in Codex',
+        updated_at: '2026-08-26T10:02:00Z',
+      }) + '\n',
+    );
     fake.indexedFolders.clear();
 
     sessionCache.reconcileCacheFromFilesystem();
     assert.equal(fake.indexedFolders.size, 0, 'the unchanged rollout stays behind the mtime gate');
     assert.equal(fake.cachedRows[0].aiTitle, 'Renamed in Codex');
   } finally {
-    if (prevHome === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prevHome;
+    if (prevHome === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = prevHome;
     fs.rmSync(projectsDir, { recursive: true, force: true });
     fs.rmSync(codexHome, { recursive: true, force: true });
   }
@@ -167,14 +193,19 @@ test('a codex home that does not exist contributes nothing, and an installed Cla
 
     const fake = makeFakeDb(new Map());
     sessionCache.init({
-      PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: fake.db,
+      PROJECTS_DIR: projectsDir,
+      activeSessions: new Map(),
+      getMainWindow: () => null,
+      log: console,
+      db: fake.db,
     });
 
     sessionCache.reconcileCacheFromFilesystem();
     assert.deepEqual([...fake.indexedFolders], ['proj'], 'the claude folder, once, and nothing of codex');
   } finally {
-    for (const [name, value] of Object.entries(previous)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    for (const [name, value] of Object.entries(previous))
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
     fs.rmSync(home, { recursive: true, force: true });
   }
 });
@@ -190,8 +221,11 @@ function setUpBoth(globalSettings) {
   const metaMap = new Map();
   const fake = makeFakeDb(metaMap, globalSettings);
   sessionCache.init({
-    PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-    getMainWindow: () => null, log: console, db: fake.db,
+    PROJECTS_DIR: projectsDir,
+    activeSessions: new Map(),
+    getMainWindow: () => null,
+    log: console,
+    db: fake.db,
   });
   return { projectsDir, codexHome, metaMap, fake };
 }
@@ -202,10 +236,10 @@ test('a disabled CLI is not scanned at all', () => {
   try {
     sessionCache.reconcileCacheFromFilesystem();
     assert.ok(fake.indexedFolders.has('proj'), 'the enabled CLI is still scanned');
-    assert.equal([...fake.indexedFolders].filter(f => f.startsWith('codex/')).length, 0,
-      'the disabled CLI is not read from disk');
+    assert.equal([...fake.indexedFolders].filter((f) => f.startsWith('codex/')).length, 0, 'the disabled CLI is not read from disk');
   } finally {
-    if (prev === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prev;
+    if (prev === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = prev;
     fs.rmSync(projectsDir, { recursive: true, force: true });
     fs.rmSync(codexHome, { recursive: true, force: true });
   }
@@ -219,7 +253,8 @@ test('Claude can be the one switched off', () => {
     assert.ok(fake.indexedFolders.has('codex/2026/08/26'));
     assert.ok(!fake.indexedFolders.has('proj'), 'the Claude projects dir is not read');
   } finally {
-    if (prev === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prev;
+    if (prev === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = prev;
     fs.rmSync(projectsDir, { recursive: true, force: true });
     fs.rmSync(codexHome, { recursive: true, force: true });
   }
@@ -233,7 +268,7 @@ test('switching a CLI back on scans what it missed', () => {
   const { projectsDir, codexHome, metaMap, fake } = setUpBoth(settings);
   try {
     sessionCache.reconcileCacheFromFilesystem();
-    assert.equal([...fake.indexedFolders].filter(f => f.startsWith('codex/')).length, 0);
+    assert.equal([...fake.indexedFolders].filter((f) => f.startsWith('codex/')).length, 0);
 
     // A codex session happens while it is switched off.
     writeRollout(path.join(codexHome, 'sessions', '2026', '08', '27'), '/tmp/while-off');
@@ -242,28 +277,35 @@ test('switching a CLI back on scans what it missed', () => {
     settings.disabledHarnesses = [];
     const after = makeFakeDb(metaMap, settings);
     sessionCache.init({
-      PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-      getMainWindow: () => null, log: console, db: after.db,
+      PROJECTS_DIR: projectsDir,
+      activeSessions: new Map(),
+      getMainWindow: () => null,
+      log: console,
+      db: after.db,
     });
     sessionCache.reconcileCacheFromFilesystem();
 
     assert.ok(after.indexedFolders.has('codex/2026/08/26'), 'history from before it was switched off');
     assert.ok(after.indexedFolders.has('codex/2026/08/27'), 'the session it had while switched off');
   } finally {
-    if (prev === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prev;
+    if (prev === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = prev;
     fs.rmSync(projectsDir, { recursive: true, force: true });
     fs.rmSync(codexHome, { recursive: true, force: true });
   }
 });
 
-test('a disabled CLI\'s sessions are hidden but its cached rows are kept', () => {
+test("a disabled CLI's sessions are hidden but its cached rows are kept", () => {
   const prev = process.env.CODEX_HOME;
   const settings = {};
   const { projectsDir, codexHome, fake } = setUpBoth(settings);
   try {
     sessionCache.reconcileCacheFromFilesystem();
-    const shown = () => sessionCache.buildProjectsFromCache(true)
-      .flatMap(p => p.sessions).map(s => s.runtime || 'claude');
+    const shown = () =>
+      sessionCache
+        .buildProjectsFromCache(true)
+        .flatMap((p) => p.sessions)
+        .map((s) => s.runtime || 'claude');
 
     assert.ok(shown().includes('codex'), 'listed while switched on');
 
@@ -271,12 +313,16 @@ test('a disabled CLI\'s sessions are hidden but its cached rows are kept', () =>
     assert.ok(!shown().includes('codex'), 'hidden while switched off');
     assert.ok(shown().includes('claude'), 'the other CLI is unaffected');
     // Nothing was deleted — that is what makes switching back on cheap.
-    assert.ok(fake.cachedRows.some(r => r.runtime === 'codex'), 'rows kept in the cache');
+    assert.ok(
+      fake.cachedRows.some((r) => r.runtime === 'codex'),
+      'rows kept in the cache',
+    );
 
     settings.disabledHarnesses = [];
     assert.ok(shown().includes('codex'), 'listed again immediately, with no re-index');
   } finally {
-    if (prev === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prev;
+    if (prev === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = prev;
     fs.rmSync(projectsDir, { recursive: true, force: true });
     fs.rmSync(codexHome, { recursive: true, force: true });
   }
@@ -286,14 +332,17 @@ test('a live plain terminal keeps the name and star it was given', () => {
   const fake = makeFakeDb(new Map());
   fake.db.getAllMeta = () => new Map([['terminal-1', { name: 'dev server', starred: 1 }]]);
   sessionCache.init({
-    PROJECTS_DIR: EMPTY, activeSessions: new Map([['terminal-1', { exited: false, isPlainTerminal: true, projectPath: '/tmp/attached-repo', _openedAt: 12345 }]]),
+    PROJECTS_DIR: EMPTY,
+    activeSessions: new Map([['terminal-1', { exited: false, isPlainTerminal: true, projectPath: '/tmp/attached-repo', _openedAt: 12345 }]]),
     getMainWindow: () => null,
     log: console,
     db: fake.db,
   });
 
-  const terminal = sessionCache.buildProjectsFromCache(false).flatMap(project => project.sessions)
-    .find(session => session.sessionId === 'terminal-1');
+  const terminal = sessionCache
+    .buildProjectsFromCache(false)
+    .flatMap((project) => project.sessions)
+    .find((session) => session.sessionId === 'terminal-1');
   assert.equal(terminal.name, 'dev server');
   assert.equal(terminal.starred, 1);
 });

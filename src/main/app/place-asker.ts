@@ -8,7 +8,10 @@ import type { IpcMainLike } from '../ipc/handler-types';
 import type { PlaceInFront } from '../manage/manage-types';
 import { fieldsIn } from '../../common/unknown-values';
 
-export interface WhereTheUserIs { folder: unknown; place: PlaceInFront | null }
+export interface WhereTheUserIs {
+  folder: unknown;
+  place: PlaceInFront | null;
+}
 
 const ASK_MS = 1000;
 const MAX = 200;
@@ -20,7 +23,7 @@ const isShort = (value: unknown): value is string => typeof value === 'string' &
 function placeFrom(given: unknown): PlaceInFront | null {
   const { view, ...more } = fieldsIn(given);
   if (!isShort(view)) return null;
-  return { view, ...Object.fromEntries(['sessionId', 'projectId', 'tab'].filter(key => isShort(more[key])).map(key => [key, more[key]])) };
+  return { view, ...Object.fromEntries(['sessionId', 'projectId', 'tab'].filter((key) => isShort(more[key])).map((key) => [key, more[key]])) };
 }
 
 export class PlaceAsker {
@@ -30,7 +33,9 @@ export class PlaceAsker {
 
   constructor(ipcMain: Pick<IpcMainLike, 'on'>, askMs: number = ASK_MS) {
     this.askMs = askMs;
-    ipcMain.on('answer-place-folder', (_event: unknown, id: number, folder: unknown, place: unknown) => { this.answer(id, { folder, place: placeFrom(place) }); });
+    ipcMain.on('answer-place-folder', (_event: unknown, id: number, folder: unknown, place: unknown) => {
+      this.answer(id, { folder, place: placeFrom(place) });
+    });
   }
 
   private answer(id: number, answer: WhereTheUserIs): void {
@@ -42,8 +47,13 @@ export class PlaceAsker {
     this.asked += 1;
     const id = this.asked;
     return new Promise((resolve) => {
-      const timer = setTimeout(() => { this.answer(id, NOWHERE); }, this.askMs);
-      this.waiting.set(id, (answer) => { clearTimeout(timer); resolve(answer); });
+      const timer = setTimeout(() => {
+        this.answer(id, NOWHERE);
+      }, this.askMs);
+      this.waiting.set(id, (answer) => {
+        clearTimeout(timer);
+        resolve(answer);
+      });
       page.send('place-folder-asked', id);
     });
   }

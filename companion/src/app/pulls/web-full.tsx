@@ -18,7 +18,9 @@ export default function PullRequestWebFullScreen() {
   return (
     <>
       <Stack.Screen options={{ title: name }} />
-      {page ? <PullRequestWebPage url={page} handleBack /> : (
+      {page ? (
+        <PullRequestWebPage url={page} handleBack />
+      ) : (
         <View style={formStyles.center}>
           <Text style={formStyles.empty}>This address cannot be shown here.</Text>
         </View>

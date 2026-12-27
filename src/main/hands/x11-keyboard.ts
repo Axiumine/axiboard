@@ -22,15 +22,25 @@ interface Calls {
 }
 
 /** A key of the keyboard as it is now, and what it writes: alone and with Shift, in each of two layouts. */
-interface Key { code: number; keysyms: readonly bigint[] }
-export interface LetterKey { code: number; shift: boolean }
+interface Key {
+  code: number;
+  keysyms: readonly bigint[];
+}
+export interface LetterKey {
+  code: number;
+  shift: boolean;
+}
 
 /** Enough for the different letters of most texts that the keyboard has not. */
 const MOST_SPARE = 24;
 const LAYOUTS = 2;
 
 /** Where the letters are on a keyboard of the United States, by the number of the first key of each row. */
-const ROWS: readonly (readonly [first: number, letters: string])[] = [[24, 'qwertyuiop'], [38, 'asdfghjkl'], [52, 'zxcvbnm']];
+const ROWS: readonly (readonly [first: number, letters: string])[] = [
+  [24, 'qwertyuiop'],
+  [38, 'asdfghjkl'],
+  [52, 'zxcvbnm'],
+];
 const AMERICAN = new Map(ROWS.flatMap(([first, letters]) => Array.from(letters, (letter, at) => [letter, first + at] as const)));
 
 const POINTER = 'void *';
@@ -42,9 +52,9 @@ function keysymOf(letter: string): bigint {
   return BigInt(code < 0x100 ? code : 0x01000000 | code);
 }
 
-const isFree = ({ keysyms }: Key): boolean => keysyms.every(keysym => keysym === 0n);
+const isFree = ({ keysyms }: Key): boolean => keysyms.every((keysym) => keysym === 0n);
 /** Whether a key still has the letter it was lent to, which it has with Shift too: no key of a real keyboard is so. */
-const isLentTo = ({ keysyms }: Key, letter: string): boolean => [0, 1].every(level => keysyms.at(level) === keysymOf(letter));
+const isLentTo = ({ keysyms }: Key, letter: string): boolean => [0, 1].every((level) => keysyms.at(level) === keysymOf(letter));
 
 export class X11Keyboard {
   private readonly koffi: NativeCalls;
@@ -68,7 +78,12 @@ export class X11Keyboard {
       changeMapping: x11.func('XChangeKeyboardMapping', 'int', [POINTER, 'int', 'int', koffi.pointer('ulong'), 'int']),
       free: x11.func('XFree', 'int', [POINTER]),
     };
-    this.spare = new Map(this.keys().filter(isFree).slice(0, MOST_SPARE).map(({ code }) => [code, null]));
+    this.spare = new Map(
+      this.keys()
+        .filter(isFree)
+        .slice(0, MOST_SPARE)
+        .map(({ code }) => [code, null]),
+    );
   }
 
   /** How many keys it may lend. */
@@ -87,7 +102,7 @@ export class X11Keyboard {
     this.lookAtSpare(keys);
     this.own = this.written(keys, letters, layout);
     const lent = new Set(this.spare.values());
-    const missing = [...letters].filter(letter => !this.own.has(letter) && !lent.has(letter));
+    const missing = [...letters].filter((letter) => !this.own.has(letter) && !lent.has(letter));
     const free = [...this.spare].filter(([, letter]) => letter === null || !letters.has(letter)).map(([code]) => code);
     this.lend(missing.map((letter, at) => ({ code: free.at(at) ?? this.noKey(), letter })));
     return missing.length > 0;
@@ -101,19 +116,19 @@ export class X11Keyboard {
   codeOfLetter(letter: string, layout: number): number | null {
     if (layout >= LAYOUTS) return null;
     if (this.hasLatin(layout)) return this.codeOf(keysymOf(letter), layout);
-    const other = Array.from({ length: LAYOUTS }, (_none, at) => at).find(each => this.hasLatin(each));
+    const other = Array.from({ length: LAYOUTS }, (_none, at) => at).find((each) => this.hasLatin(each));
     const code = AMERICAN.get(letter) ?? null;
     return other !== undefined && this.codeOf(keysymOf(letter), other) === code ? code : null;
   }
 
   private hasLatin(layout: number): boolean {
-    return [...AMERICAN.keys()].some(letter => this.codeOf(keysymOf(letter), layout) !== null);
+    return [...AMERICAN.keys()].some((letter) => this.codeOf(keysymOf(letter), layout) !== null);
   }
 
   /** The key that means this by itself in the layout that is in use now. One that all layouts share may be written in the first alone. */
   codeOf(keysym: bigint, layout: number): number | null {
     const column = layout < LAYOUTS ? layout * 2 : 0;
-    const found = this.keys().find(({ code, keysyms }) => !this.spare.has(code) && (keysyms.slice(column, column + 2).some(each => each !== 0n) ? keysyms.at(column) : keysyms.at(0)) === keysym);
+    const found = this.keys().find(({ code, keysyms }) => !this.spare.has(code) && (keysyms.slice(column, column + 2).some((each) => each !== 0n) ? keysyms.at(column) : keysyms.at(0)) === keysym);
     return found?.code ?? null;
   }
 
@@ -128,7 +143,7 @@ export class X11Keyboard {
   takeBack(lent: readonly Lent[]): void {
     const keys = this.keys();
     for (const { code, letter } of lent) {
-      if (!keys.some(key => key.code === code && isLentTo(key, letter))) continue;
+      if (!keys.some((key) => key.code === code && isLentTo(key, letter))) continue;
       this.write(code, 0n);
       if (this.spare.has(code)) this.spare.set(code, null);
     }
@@ -151,7 +166,7 @@ export class X11Keyboard {
     const keys = all.filter(({ code }) => !this.spare.has(code));
     for (const letter of letters) {
       const keysym = keysymOf(letter);
-      const [alone, shifted] = [0, 1].map(level => keys.find(({ keysyms }) => keysyms.at(layout * 2 + level) === keysym));
+      const [alone, shifted] = [0, 1].map((level) => keys.find(({ keysyms }) => keysyms.at(layout * 2 + level) === keysym));
       const key = alone ?? shifted;
       if (key) own.set(letter, { code: key.code, shift: !alone });
     }

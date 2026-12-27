@@ -63,22 +63,33 @@ export default function SchedulesScreen() {
     groups.set(key, group);
   }
 
-  const actions: SheetOption[] = chosen ? [
-    { label: 'Run now', onPress: () => run('run-schedule', [chosen.id]) },
-    { label: 'Edit…', onPress: () => edit(chosen) },
-    { label: chosen.enabled ? 'Pause' : 'Resume', onPress: () => run('update-schedule', [chosen.id, { enabled: !chosen.enabled }]) },
-    {
-      label: 'Delete…', destructive: true,
-      onPress: () => Alert.alert(`Delete “${chosen.name}”?`, 'Sessions it already started are kept.', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => run('delete-schedule', [chosen.id]) },
-      ]),
-    },
-  ] : [];
+  const actions: SheetOption[] = chosen
+    ? [
+        { label: 'Run now', onPress: () => run('run-schedule', [chosen.id]) },
+        { label: 'Edit…', onPress: () => edit(chosen) },
+        { label: chosen.enabled ? 'Pause' : 'Resume', onPress: () => run('update-schedule', [chosen.id, { enabled: !chosen.enabled }]) },
+        {
+          label: 'Delete…',
+          destructive: true,
+          onPress: () =>
+            Alert.alert(`Delete “${chosen.name}”?`, 'Sessions it already started are kept.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Delete', style: 'destructive', onPress: () => run('delete-schedule', [chosen.id]) },
+            ]),
+        },
+      ]
+    : [];
 
   const places: SheetOption[] = [
     ...projects.filter((p) => p.status !== 'done').map((p) => ({ label: p.name, onPress: () => add(p.id) })),
-    { label: 'In a folder, outside a project…', onPress: () => { usePickedFolders.getState().pick([]); wantsFolder.current = true; router.push({ pathname: '/folders', params: { pick: '1' } }); } },
+    {
+      label: 'In a folder, outside a project…',
+      onPress: () => {
+        usePickedFolders.getState().pick([]);
+        wantsFolder.current = true;
+        router.push({ pathname: '/folders', params: { pick: '1' } });
+      },
+    },
   ];
 
   return (
@@ -90,20 +101,20 @@ export default function SchedulesScreen() {
       {[...groups].map(([key, group]) => (
         <Section key={key} title={group.title}>
           {group.schedules.map((s) => (
-            <InfoRow
-              key={s.id}
-              title={s.name}
-              meta={[scheduleSummary(s), s.lastCheck?.text].filter(Boolean).join(' · ')}
-              dim={!s.enabled}
-              onPress={() => setChosen(s)}
-            />
+            <InfoRow key={s.id} title={s.name} meta={[scheduleSummary(s), s.lastCheck?.text].filter(Boolean).join(' · ')} dim={!s.enabled} onPress={() => setChosen(s)} />
           ))}
-          {!projectId && group.schedules[0].cwd
-            ? <SectionLink label="New task in this folder" onPress={() => router.push({ pathname: '/schedule', params: { cwd: group.schedules[0].cwd as string } })} />
-            : null}
+          {!projectId && group.schedules[0].cwd ? <SectionLink label="New task in this folder" onPress={() => router.push({ pathname: '/schedule', params: { cwd: group.schedules[0].cwd as string } })} /> : null}
         </Section>
       ))}
-      {canCalendar ? <ScheduleCalendar projectId={projectId} onOpen={(id) => { const s = schedules.find((x) => x.id === id); if (s) edit(s); }} /> : null}
+      {canCalendar ? (
+        <ScheduleCalendar
+          projectId={projectId}
+          onOpen={(id) => {
+            const s = schedules.find((x) => x.id === id);
+            if (s) edit(s);
+          }}
+        />
+      ) : null}
       <Sheet visible={!!chosen} title={chosen?.name || ''} options={actions} onClose={() => setChosen(null)} />
       <Sheet visible={adding} title="New scheduled task in" options={places} onClose={() => setAdding(false)} />
     </ScrollView>

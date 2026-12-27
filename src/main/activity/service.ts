@@ -6,9 +6,7 @@
 // (remote-activity.ts). What a project turned off is left out here, for all.
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import type Database from 'better-sqlite3';
-import type {
-  ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings, ActivitySignal, ActivityUse,
-} from '../../../shared/src/activity-types';
+import type { ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings, ActivitySignal, ActivityUse } from '../../../shared/src/activity-types';
 import { createOwnership, type OwnershipDb } from './ownership';
 import { present } from '../../common/present';
 import { countActivity, type ActivityCounts, type CountAsk } from './counts';
@@ -42,7 +40,9 @@ export const reviewMark = (id: string): string => `(review ${id})`;
 
 /** The end of a range is the last moment asked for; without one it is open. */
 export const rangeOf = (sessionIds: readonly string[], { since, until }: { since?: string; until?: string }): Range => ({
-  sessionIds, ...(since !== undefined && { since }), ...(until !== undefined && { until }),
+  sessionIds,
+  ...(since !== undefined && { since }),
+  ...(until !== undefined && { until }),
 });
 
 export class ActivityService {
@@ -68,7 +68,7 @@ export class ActivityService {
 
   /** The project of a session that has something, null when it is in none; undefined for a session with nothing. */
   projectOf(sessionId: string): string | null | undefined {
-    const known = this.queries.sessions().find(session => session.sessionId === sessionId);
+    const known = this.queries.sessions().find((session) => session.sessionId === sessionId);
     return known && createOwnership(this.#deps.db)(sessionId, known.projectPath);
   }
 
@@ -122,7 +122,10 @@ export class ActivityService {
   async overview(projectId: string, span: { since?: string } = {}): Promise<ActivityOverview> {
     const settings = this.settings(projectId);
     const known = this.sessionsOf(projectId);
-    const range = rangeOf(known.map(({ sessionId }) => sessionId), span);
+    const range = rangeOf(
+      known.map(({ sessionId }) => sessionId),
+      span,
+    );
     const totals = this.queries.totals(range);
     await nextTurn();
     const tools = this.queries.tools(range);
@@ -136,7 +139,15 @@ export class ActivityService {
     const weeks = settings.cost ? this.queries.weeks(range) : [];
     const outputs = settings.output ? await this.#outputsOf(known, range, settings.review) : {};
     return {
-      settings, progress: this.progress(), totals, tools, commands, sessions, usage, weeks, signals,
+      settings,
+      progress: this.progress(),
+      totals,
+      tools,
+      commands,
+      sessions,
+      usage,
+      weeks,
+      signals,
       reviews: settings.review ? this.reviews(projectId) : [],
       ...outputs,
     };
@@ -145,9 +156,8 @@ export class ActivityService {
   /** The largest answers, and their signal: apart from the others, as an app of before cannot word a kind it does not know. */
   async #outputsOf(known: readonly KnownSession[], range: Range, hasReview: boolean): Promise<Pick<ActivityOverview, 'largest' | 'outputSignals'>> {
     await nextTurn();
-    const byId = new Map(known.map(session => [session.sessionId, session]));
-    const largest = this.queries.largest(range, LARGEST).map(action => (
-      { ...action, title: this.titleOf(present(byId.get(action.sessionId), 'session of the action')) }));
+    const byId = new Map(known.map((session) => [session.sessionId, session]));
+    const largest = this.queries.largest(range, LARGEST).map((action) => ({ ...action, title: this.titleOf(present(byId.get(action.sessionId), 'session of the action')) }));
     if (!hasReview) return { largest, outputSignals: [] };
     await nextTurn();
     return { largest, outputSignals: this.signals(range, ['large-output']) };
@@ -165,7 +175,7 @@ export class ActivityService {
 
   /** What some sessions did and used, the most recent first. */
   sessionRows(known: readonly KnownSession[], range: Range, { limit, hasCost }: { limit: number; hasCost: boolean }): ActivitySession[] {
-    const byId = new Map(known.map(session => [session.sessionId, session]));
+    const byId = new Map(known.map((session) => [session.sessionId, session]));
     const usage = hasCost ? this.queries.usageBySession(range) : null;
     return this.queries.sessionRows(range, limit).map((row) => {
       const { cli = 'claude', title = null } = byId.get(row.sessionId) ?? {};
@@ -179,9 +189,9 @@ export class ActivityService {
     const page = this.queries.search(ids, search);
     // With a first page only: the next ones are of the same sessions and times.
     const { after, sessionId } = search;
-    const agents = after === undefined ? { agents: this.queries.agents(rangeOf(sessionId === undefined ? ids : ids.filter(id => id === sessionId), search)) } : {};
+    const agents = after === undefined ? { agents: this.queries.agents(rangeOf(sessionId === undefined ? ids : ids.filter((id) => id === sessionId), search)) } : {};
     const found = new Set(page.actions.map(({ sessionId }) => sessionId));
-    return { ...page, ...agents, titles: Object.fromEntries(known.filter(({ sessionId }) => found.has(sessionId)).map(session => [session.sessionId, this.titleOf(session)])) };
+    return { ...page, ...agents, titles: Object.fromEntries(known.filter(({ sessionId }) => found.has(sessionId)).map((session) => [session.sessionId, this.titleOf(session)])) };
   }
 
   // --- The reviews of the harness ---
@@ -191,7 +201,10 @@ export class ActivityService {
     const saved = this.store.reviews(projectId);
     const todos = saved.length ? this.#deps.todosOf(projectId) : [];
     return saved.map(({ id, sessionId, at, scope }: SavedReview) => ({
-      id, sessionId, at, sessions: scope.sessionIds.length,
+      id,
+      sessionId,
+      at,
+      sessions: scope.sessionIds.length,
       todos: todos.filter(({ text }) => text.includes(reviewMark(id))).map(({ text, ...todo }) => ({ ...todo, text: text.replace(reviewMark(id), '').trim() })),
     }));
   }

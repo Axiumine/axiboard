@@ -5,9 +5,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { deferred, must, query } from '../../../../../testing/test-dom';
-import {
-  button, compose, key, layoutOf, main, newProject, page, pass, places, press, said, says, setUp, show, slot, tearDown,
-} from '../../../../../testing/overview-grid-kit';
+import { button, compose, key, layoutOf, main, newProject, page, pass, places, press, said, says, setUp, show, slot, tearDown } from '../../../../../testing/overview-grid-kit';
 import type { Placed } from '../../../../../shared/src/overview/types';
 import type { SaveOverviewLayoutAnswer } from '../../../../../shared/src/remote/dto-overview';
 import type { PProject } from '../../projects/types';
@@ -34,7 +32,7 @@ afterEach(tearDown);
 
 const editor = (): HTMLElement | null => screen.queryByRole('region', { name: 'Edit overview' });
 const conflict = (): HTMLElement | null => screen.queryByRole('alertdialog');
-const cards = (): string[] => [...document.querySelectorAll('.ov-w-grid [data-widget]')].map(one => one.getAttribute('data-widget') ?? '');
+const cards = (): string[] => [...document.querySelectorAll('.ov-w-grid [data-widget]')].map((one) => one.getAttribute('data-widget') ?? '');
 
 /** An Overview being composed, from which the todos were taken away. */
 async function changed(project: PProject = newProject(), more: Parameters<typeof layoutOf>[1] = {}): Promise<{ project: PProject; unmount: () => void }> {
@@ -109,7 +107,11 @@ describe('another layout was saved meanwhile', () => {
     expect(conflict()).toHaveAccessibleName('This overview was changed on another device.');
     expect(conflict()).toHaveAccessibleDescription('The new one takes the place of what you composed, and Undo brings yours back. Yours replaces the new one.');
     expect(conflict()).toHaveFocus();
-    expect(within(must(conflict())).getAllByRole('button').map(one => one.textContent)).toEqual(['Load the new one', 'Keep mine']);
+    expect(
+      within(must(conflict()))
+        .getAllByRole('button')
+        .map((one) => one.textContent),
+    ).toEqual(['Load the new one', 'Keep mine']);
   });
 
   test('the new one takes the place of what was composed, which an undo brings back', async () => {
@@ -191,7 +193,9 @@ describe('Cancel', () => {
 
 describe('leaving it for another place', () => {
   const go = vi.fn<() => void>();
-  beforeEach(() => { go.mockReset(); });
+  beforeEach(() => {
+    go.mockReset();
+  });
 
   test('with nothing changed, or with no edit in sight, is done at once', async () => {
     afterOverview(go);
@@ -206,7 +210,12 @@ describe('leaving it for another place', () => {
     expect(isComposed(project.id)).toBe(false);
   });
 
-  test.each([['discard', true], ['save', true], ['cancel', false], [undefined, false]])('asks once something changed: %s', async (choice, leaves) => {
+  test.each([
+    ['discard', true],
+    ['save', true],
+    ['cancel', false],
+    [undefined, false],
+  ])('asks once something changed: %s', async (choice, leaves) => {
     main.confirmUnsavedChanges.mockResolvedValue(choice);
     const { project } = await changed();
     expect(isOverviewUnsaved()).toBe(true);
@@ -302,7 +311,9 @@ describe('leaving it for another place', () => {
     const { project } = await changed();
     dropEdit('another project');
     expect(isComposed(project.id)).toBe(true);
-    act(() => { dropEdit(project.id); });
+    act(() => {
+      dropEdit(project.id);
+    });
     expect(isComposed(project.id)).toBe(false);
     expect(main.confirmUnsavedChanges).not.toHaveBeenCalled();
   });
@@ -392,7 +403,9 @@ describe('the window closes', () => {
 
   test('a page without the preload asks nothing', () => {
     Reflect.deleteProperty(window, 'api');
-    expect(() => { installOverviewLeaving(); }).not.toThrow();
+    expect(() => {
+      installOverviewLeaving();
+    }).not.toThrow();
   });
 });
 

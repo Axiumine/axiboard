@@ -22,20 +22,17 @@ vi.mock('./ChatComposer', () => ({ ChatComposer: () => null }));
 
 import { ChatPanel } from './ChatPanel';
 
-const INPUT = { questions: [
-  { question: 'Which database?', header: 'Storage', options: [{ label: 'SQLite', description: 'One file' }, { label: 'Postgres' }] },
-] };
-const ask = (result?: string, error?: boolean): ChatItem => (
-  { kind: 'tool', id: 'q1', name: 'AskUserQuestion', summary: '', input: INPUT, ...(result === undefined ? {} : { result, error: !!error }) }
-);
+const INPUT = { questions: [{ question: 'Which database?', header: 'Storage', options: [{ label: 'SQLite', description: 'One file' }, { label: 'Postgres' }] }] };
+const ask = (result?: string, error?: boolean): ChatItem => ({ kind: 'tool', id: 'q1', name: 'AskUserQuestion', summary: '', input: INPUT, ...(result === undefined ? {} : { result, error: !!error }) });
 const read: ChatItem = { kind: 'tool', id: 'r1', name: 'Read', summary: '/a', input: {}, result: 'x' };
 
 const openTerminal = vi.fn();
-const view = (list: ChatItem[], running = true) => render(
-  <QuestionCardsContext.Provider value={{ running, openTerminal }}>
-    <ChatView items={list} error="" busy={false} active={false} sessionId="s1" />
-  </QuestionCardsContext.Provider>,
-);
+const view = (list: ChatItem[], running = true) =>
+  render(
+    <QuestionCardsContext.Provider value={{ running, openTerminal }}>
+      <ChatView items={list} error="" busy={false} active={false} sessionId="s1" />
+    </QuestionCardsContext.Provider>,
+  );
 
 beforeEach(() => {
   session = { cli: 'Claude', isShell: false, running: true, activity: 'attention' };
@@ -121,14 +118,26 @@ describe('the question card in the Chat panel', () => {
 describe('Settings › Features › Show agent questions as cards', () => {
   const panel = async (saved: unknown) => {
     const listeners: ((event: { settings: unknown }) => void)[] = [];
-    Object.assign(window, { api: {
-      getSetting: vi.fn(() => Promise.resolve(saved)),
-      onGlobalSettingsChanged: vi.fn((callback: (typeof listeners)[number]) => { listeners.push(callback); }),
-    } });
+    Object.assign(window, {
+      api: {
+        getSetting: vi.fn(() => Promise.resolve(saved)),
+        onGlobalSettingsChanged: vi.fn((callback: (typeof listeners)[number]) => {
+          listeners.push(callback);
+        }),
+      },
+    });
     const onOpenTerminal = vi.fn();
     render(<ChatPanel sessionId="s1" onOpenTerminal={onOpenTerminal} />);
-    await act(async () => { await Promise.resolve(); });
-    return { onOpenTerminal, change: (settings: unknown) => act(() => { for (const listener of listeners) listener({ settings }); }) };
+    await act(async () => {
+      await Promise.resolve();
+    });
+    return {
+      onOpenTerminal,
+      change: (settings: unknown) =>
+        act(() => {
+          for (const listener of listeners) listener({ settings });
+        }),
+    };
   };
 
   test('on unless turned off, and it follows a change of the setting', async () => {

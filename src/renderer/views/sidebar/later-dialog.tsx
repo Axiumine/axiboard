@@ -21,7 +21,11 @@ interface Choice {
 
 const inField = (time: string): string => toLocalInputValue(new Date(time));
 
-const tomorrowMorning = (): string => resolveSnoozePresets().filter(({ id }) => id === 'tomorrow').map(({ snoozedUntil }) => inField(snoozedUntil)).join('');
+const tomorrowMorning = (): string =>
+  resolveSnoozePresets()
+    .filter(({ id }) => id === 'tomorrow')
+    .map(({ snoozedUntil }) => inField(snoozedUntil))
+    .join('');
 
 /** What the dialog opens on: what it was set aside with, else tomorrow morning. */
 function firstChoice(sessionId: string): Choice {
@@ -37,10 +41,32 @@ function When({ until, onChange }: Readonly<{ until: string; onChange: (until: s
       <div className="later-presets">
         {resolveSnoozePresets(now).map(({ id, label, whenLabel, snoozedUntil }) => {
           const value = inField(snoozedUntil);
-          return <button key={id} type="button" className="later-preset" title={whenLabel} aria-pressed={value === until} onClick={() => { onChange(value); }}>{label}</button>;
+          return (
+            <button
+              key={id}
+              type="button"
+              className="later-preset"
+              title={whenLabel}
+              aria-pressed={value === until}
+              onClick={() => {
+                onChange(value);
+              }}
+            >
+              {label}
+            </button>
+          );
         })}
       </div>
-      <input type="datetime-local" className="gg-field-input" aria-label="Date and time" min={toLocalInputValue(now)} value={until} onChange={(e) => { onChange(e.currentTarget.value); }} />
+      <input
+        type="datetime-local"
+        className="gg-field-input"
+        aria-label="Date and time"
+        min={toLocalInputValue(now)}
+        value={until}
+        onChange={(e) => {
+          onChange(e.currentTarget.value);
+        }}
+      />
     </div>
   );
 }
@@ -60,7 +86,9 @@ async function stop(sessionId: string): Promise<void> {
 
 function LaterDialog({ sessionId, isRunning, onClose }: Readonly<{ sessionId: string; isRunning: boolean; onClose: () => void }>): ReactElement {
   const [choice, setChoice] = useState(() => firstChoice(sessionId));
-  const change = (next: Partial<Choice>): void => { setChoice(before => ({ ...before, ...next })); };
+  const change = (next: Partial<Choice>): void => {
+    setChoice((before) => ({ ...before, ...next }));
+  };
   const submit = async (): Promise<void> => {
     await setAside(sessionId, choice);
     onClose();
@@ -69,14 +97,36 @@ function LaterDialog({ sessionId, isRunning, onClose }: Readonly<{ sessionId: st
   return (
     <FormDialog title="Set aside until later" primaryLabel="Set aside" className="later-dialog" focusSelector=".later-note" onSubmit={submit} onCancel={onClose}>
       <div className="add-project-hint">The session leaves the lists and waits under “Later”. It comes back sooner if it asks you something.</div>
-      <When until={choice.until} onChange={(until) => { change({ until }); }} />
+      <When
+        until={choice.until}
+        onChange={(until) => {
+          change({ until });
+        }}
+      />
       <label className="gg-field">
         <span className="gg-field-label">Why (optional)</span>
-        <input type="text" className="gg-field-input later-note" maxLength={MAX_NOTE} value={choice.note} onChange={(e) => { change({ note: e.currentTarget.value }); }} />
+        <input
+          type="text"
+          className="gg-field-input later-note"
+          maxLength={MAX_NOTE}
+          value={choice.note}
+          onChange={(e) => {
+            change({ note: e.currentTarget.value });
+          }}
+        />
       </label>
       {isRunning ? (
         <div className="gg-field-checkbox">
-          <label><input type="checkbox" checked={choice.stops} onChange={(e) => { change({ stops: e.currentTarget.checked }); }} />Stop the session too</label>
+          <label>
+            <input
+              type="checkbox"
+              checked={choice.stops}
+              onChange={(e) => {
+                change({ stops: e.currentTarget.checked });
+              }}
+            />
+            Stop the session too
+          </label>
         </div>
       ) : null}
     </FormDialog>
@@ -84,5 +134,5 @@ function LaterDialog({ sessionId, isRunning, onClose }: Readonly<{ sessionId: st
 }
 
 export function showLaterDialog(sessionId: string, isRunning: boolean): void {
-  openInBody(close => <LaterDialog sessionId={sessionId} isRunning={isRunning} onClose={close} />);
+  openInBody((close) => <LaterDialog sessionId={sessionId} isRunning={isRunning} onClose={close} />);
 }

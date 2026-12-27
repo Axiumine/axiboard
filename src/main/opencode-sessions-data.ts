@@ -66,7 +66,7 @@ export function newMessageId(now: number = Date.now()): string {
   }
   idCount += 1;
   const time = ((BigInt(now) * 0x1000n + BigInt(idCount)) % (1n << 48n)).toString(16).padStart(12, '0');
-  return `msg_${time}${[...crypto.randomBytes(14)].map(byte => BASE62[byte % 62]).join('')}`;
+  return `msg_${time}${[...crypto.randomBytes(14)].map((byte) => BASE62[byte % 62]).join('')}`;
 }
 
 /** `{ providerID, id }` from "provider/model", or null. A model's own id may have slashes too. */
@@ -90,7 +90,7 @@ export function listedModels(data: unknown[]): ListedModel[] {
   return data.map(fieldsOf).flatMap((model) => {
     const id = nameOf(model);
     if (!id || model.enabled === false) return [];
-    const variants = (isList(model.variants) ? model.variants : []).map(variant => fieldsOf(variant).id);
+    const variants = (isList(model.variants) ? model.variants : []).map((variant) => fieldsOf(variant).id);
     return [{ id, variants: variants.filter((variant): variant is string => typeof variant === 'string') }];
   });
 }

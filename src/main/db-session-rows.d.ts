@@ -26,9 +26,7 @@ export interface SessionCacheRow {
   tailTexts: string | null;
 }
 
-export type SessionCacheListRow = Pick<SessionCacheRow,
-  'sessionId' | 'folder' | 'projectPath' | 'summary' | 'firstPrompt' | 'created' | 'modified' |
-  'messageCount' | 'slug' | 'aiTitle' | 'fileMtime' | 'runtime' | 'sessionFile'>;
+export type SessionCacheListRow = Pick<SessionCacheRow, 'sessionId' | 'folder' | 'projectPath' | 'summary' | 'firstPrompt' | 'created' | 'modified' | 'messageCount' | 'slug' | 'aiTitle' | 'fileMtime' | 'runtime' | 'sessionFile'>;
 
 export type SessionCacheFolderRow = Pick<SessionCacheRow, 'sessionId' | 'fileMtime' | 'indexedBytes'>;
 

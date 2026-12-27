@@ -33,8 +33,8 @@ function Meta({ mr }: Readonly<{ mr: Row }>): ReactElement {
       <span>{`${mr.sourceBranch} → ${mr.targetBranch}`}</span>
       {mr.milestone ? <span>{`milestone ${mr.milestone.title}`}</span> : null}
       {mr.comments ? <span>{`${mr.comments} comment${mr.comments === 1 ? '' : 's'}`}</span> : null}
-      {mr.assignees.length ? <span>{`assigned to ${mr.assignees.map(person => person.username).join(', ')}`}</span> : null}
-      {mr.reviewers.length ? <span>{`review by ${mr.reviewers.map(person => person.username).join(', ')}`}</span> : null}
+      {mr.assignees.length ? <span>{`assigned to ${mr.assignees.map((person) => person.username).join(', ')}`}</span> : null}
+      {mr.reviewers.length ? <span>{`review by ${mr.reviewers.map((person) => person.username).join(', ')}`}</span> : null}
     </div>
   );
 }
@@ -46,8 +46,10 @@ function RowLabels({ labels }: Readonly<{ labels: Row['labels'] }>): ReactElemen
   const rest = labels.slice(ROW_LABELS);
   return (
     <>
-      {labels.slice(0, ROW_LABELS).map(label => <Label key={label.name} label={label} />)}
-      {rest.length ? <Label label={{ name: `+${rest.length}`, color: '', description: rest.map(label => label.name).join('\n') }} /> : null}
+      {labels.slice(0, ROW_LABELS).map((label) => (
+        <Label key={label.name} label={label} />
+      ))}
+      {rest.length ? <Label label={{ name: `+${rest.length}`, color: '', description: rest.map((label) => label.name).join('\n') }} /> : null}
     </>
   );
 }
@@ -69,14 +71,16 @@ export function MrRow({ source, mr, links, onOpen }: Readonly<{ source: MrSource
         <StateIcon tone={mark.tone} />
         <div className="pr-main">
           <div className="pr-line">
-            <span className="pr-title" title={mr.title}>{mr.title}</span>
+            <span className="pr-title" title={mr.title}>
+              {mr.title}
+            </span>
             <RowLabels labels={mr.labels} />
             <Chips mr={mr} />
           </div>
           <Meta mr={mr} />
         </div>
         {/* A click on a tool or on the badge does not open the merge request. */}
-        <div className="pr-actions" onClick={event => event.stopPropagation()}>
+        <div className="pr-actions" onClick={(event) => event.stopPropagation()}>
           <pageDeps.SessionBadge links={links} kind={MR_FILE} text={itemText} />
           <Tools project={source.project} itemText={itemText} prompt={promptOf(source, mr)} mr={mr} />
         </div>

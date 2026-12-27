@@ -16,7 +16,16 @@ const { defaultFactorySettings } = require(srcPaths.file('src/common/factory/set
 
 const MIN = 60_000;
 const line = (value) => `${JSON.stringify(value)}\n`;
-const uses = (id, command = 'npm test') => line({ type: 'assistant', message: { content: [{ type: 'text', text: 'x' }, { type: 'tool_use', id, name: 'Bash', input: { command } }] } });
+const uses = (id, command = 'npm test') =>
+  line({
+    type: 'assistant',
+    message: {
+      content: [
+        { type: 'text', text: 'x' },
+        { type: 'tool_use', id, name: 'Bash', input: { command } },
+      ],
+    },
+  });
 const gives = (id, failed = false) => line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: failed }] } });
 
 /** A watch on a clock of the test, and why it stalled. */
@@ -87,7 +96,9 @@ test('the clock stands still while a call runs, for Claude Code and for Codex', 
 
 test('the same failing call again and again is a loop; one that works, or another one, starts the count again', (t) => {
   const w = watch(t);
-  const fail = (command) => { w.push(uses('x', command) + gives('x', true)); };
+  const fail = (command) => {
+    w.push(uses('x', command) + gives('x', true));
+  };
   for (let i = 1; i < MAX_REPEATS; i += 1) fail('npm test');
   w.push(uses('y') + gives('y'));
   for (let i = 1; i < MAX_REPEATS; i += 1) fail('npm test');
@@ -115,9 +126,19 @@ test('a run that stalls is killed, and comes back as a passing fault with the co
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const kills = [];
   const runner = createAgentRunner({
-    claude: (spec) => new Promise((resolve) => { spec.onKill(() => { kills.push('killed'); resolve(answer({ ok: false, cancelled: true, error: 'Cancelled.' })); }); }),
+    claude: (spec) =>
+      new Promise((resolve) => {
+        spec.onKill(() => {
+          kills.push('killed');
+          resolve(answer({ ok: false, cancelled: true, error: 'Cancelled.' }));
+        });
+      }),
   });
-  for (const [spec, sessionId] of [[{ sessionId: 's1' }, 's1'], [{ resume: 's2' }, 's2'], [{}, null]]) {
+  for (const [spec, sessionId] of [
+    [{ sessionId: 's1' }, 's1'],
+    [{ resume: 's2' }, 's2'],
+    [{}, null],
+  ]) {
     const heard = [];
     const run = runner({ provider: 'claude', stallMs: 5 * MIN, onKill: (kill) => heard.push(kill), ...spec });
     t.mock.timers.tick(5 * MIN);
@@ -131,23 +152,42 @@ test('a run that stalls is killed, and comes back as a passing fault with the co
 test('a run that answers in time, or as it is stopped, keeps its answer; with no limit nothing is watched', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const specs = [];
-  const runner = createAgentRunner({ claude: async (spec) => { specs.push(spec); spec.onOutput?.(line({ type: 'system' })); return answer(); } });
+  const runner = createAgentRunner({
+    claude: async (spec) => {
+      specs.push(spec);
+      spec.onOutput?.(line({ type: 'system' }));
+      return answer();
+    },
+  });
   assert.equal((await runner({ provider: 'claude', stallMs: MIN })).ok, true);
   assert.equal((await runner({ provider: 'claude', stallMs: 0 })).ok, true);
   assert.equal((await runner({ provider: 'claude' })).ok, true);
-  assert.deepEqual(specs.map((spec) => typeof spec.onOutput), ['function', 'undefined', 'undefined']);
-  const late = createAgentRunner({ claude: (spec) => new Promise((resolve) => { spec.onKill(() => resolve(answer())); }) });
+  assert.deepEqual(
+    specs.map((spec) => typeof spec.onOutput),
+    ['function', 'undefined', 'undefined'],
+  );
+  const late = createAgentRunner({
+    claude: (spec) =>
+      new Promise((resolve) => {
+        spec.onKill(() => resolve(answer()));
+      }),
+  });
   const run = late({ provider: 'claude', stallMs: MIN });
   t.mock.timers.tick(MIN);
   assert.equal((await run).ok, true);
-  const deaf = createAgentRunner({ claude: () => new Promise((resolve) => { setTimeout(() => resolve(answer({ ok: false })), 2 * MIN); }) });
+  const deaf = createAgentRunner({
+    claude: () =>
+      new Promise((resolve) => {
+        setTimeout(() => resolve(answer({ ok: false })), 2 * MIN);
+      }),
+  });
   const unkillable = deaf({ provider: 'claude', stallMs: MIN });
   t.mock.timers.tick(MIN);
   t.mock.timers.tick(MIN);
   assert.match((await unkillable).error, /said nothing/);
 });
 
-test('the provider named in place of the settings\' one runs on its own model, or on its default', () => {
+test("the provider named in place of the settings' one runs on its own model, or on its default", () => {
   const settings = { ...defaultFactorySettings(), providers: { build: 'codex' }, providerModels: { build: 'gpt-x' }, providerConsents: { codex: '2026-12-01T00:00:00.000Z' } };
   assert.deepEqual(runnerOf(settings, 'build', 'sonnet'), { provider: 'codex', model: 'gpt-x' });
   assert.deepEqual(runnerOf(settings, 'build', 'sonnet', 'claude'), { provider: 'claude', model: 'sonnet' });
@@ -157,7 +197,9 @@ test('the provider named in place of the settings\' one runs on its own model, o
 test('a stage that starts before any quota was read keeps the provider of the settings', () => {
   const ctx = {
     deps: { store: { settings: () => defaultFactorySettings(), getJob: () => null, note: () => null }, now: () => new Date(0) },
-    quotas: new Map(), providerQuotas: new Map(), providerPauses: new Map(),
+    quotas: new Map(),
+    providerQuotas: new Map(),
+    providerPauses: new Map(),
   };
   assert.deepEqual(Object.keys(stageOpts({ ctx, key: 'k', epoch: 0 }, { projectId: 'p1', id: '001-job', stage: 'intake', costUsd: 0 })), ['onKill']);
 });
@@ -189,13 +231,26 @@ test('the second opinion runs as the approver does, in the worktree or, when the
   const output = { move: 'round', why: 'w', guidance: 'g' };
   const stages = createStageRunner({
     files: { list: () => ['spec.md'], write: () => {}, read: () => null },
-    runAgent: async (spec) => { specs.push(spec); return answer({ structured: output }); },
+    runAgent: async (spec) => {
+      specs.push(spec);
+      return answer({ structured: output });
+    },
     settings: () => ({ ...defaultFactorySettings(), models: { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'haiku' } }),
-    launchFor: async () => ({ launch: null, env: {} }), baseRef: async () => 'main', jobDir: () => '/jobs/1', openItems: () => [], gitOps: {},
+    launchFor: async () => ({ launch: null, env: {} }),
+    baseRef: async () => 'main',
+    jobDir: () => '/jobs/1',
+    openItems: () => [],
+    gitOps: {},
   });
   const job = { id: '1', projectId: 'p', item: { source: 'todo' }, folder: '/repo', worktree: '/wt', baseBranch: 'main', round: 1 };
   const result = await stages.opinion(job, STOP);
   assert.deepEqual([result.output, result.costUsd, result.runs[0].stage, result.runs[0].model], [output, 1, 'opinion', 'haiku']);
   await stages.opinion({ ...job, worktree: undefined }, STOP, { instead: 'codex', budgetUsd: 0.25 });
-  assert.deepEqual(specs.map(({ cwd, provider, maxBudgetUsd, stallMs }) => [cwd, provider, maxBudgetUsd, stallMs]), [['/wt', 'claude', 2, 30 * MIN], ['/repo', 'codex', 0.25, 30 * MIN]]);
+  assert.deepEqual(
+    specs.map(({ cwd, provider, maxBudgetUsd, stallMs }) => [cwd, provider, maxBudgetUsd, stallMs]),
+    [
+      ['/wt', 'claude', 2, 30 * MIN],
+      ['/repo', 'codex', 0.25, 30 * MIN],
+    ],
+  );
 });

@@ -6,7 +6,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  paint: vi.fn(), queueAvatar: vi.fn(), openContextMenu: vi.fn(), openFileIn: vi.fn(() => null), placeFileView: vi.fn(), api: vi.fn((): Promise<unknown> => Promise.resolve({ ok: true })),
+  paint: vi.fn(),
+  queueAvatar: vi.fn(),
+  openContextMenu: vi.fn(),
+  openFileIn: vi.fn(() => null),
+  placeFileView: vi.fn(),
+  api: vi.fn((): Promise<unknown> => Promise.resolve({ ok: true })),
 }));
 vi.mock('./paint', () => ({
   gitGraphPaint: mocks.paint,
@@ -18,18 +23,35 @@ vi.mock('./paint', () => ({
 vi.mock('./table', () => ({ gitGraphAvatarsEnabled: () => false, gitGraphAvatarUrlFor: () => null, gitGraphQueueAvatarFetch: mocks.queueAvatar }));
 vi.mock('./menu-ctx', () => ({ gitGraphOpenContextMenu: mocks.openContextMenu }));
 vi.mock('./file-view', () => ({
-  gitGraphPlaceFileView: mocks.placeFileView, gitGraphOpenFileIn: mocks.openFileIn, gitGraphOpenFileWindow: vi.fn(), gitGraphExpandOpenFile: vi.fn(),
-  gitGraphCloseOpenFile: vi.fn(), gitGraphCloseDiffHost: vi.fn(),
-  dropKeptFileView: (state: { keptFileView: unknown }) => { state.keptFileView = null; },
+  gitGraphPlaceFileView: mocks.placeFileView,
+  gitGraphOpenFileIn: mocks.openFileIn,
+  gitGraphOpenFileWindow: vi.fn(),
+  gitGraphExpandOpenFile: vi.fn(),
+  gitGraphCloseOpenFile: vi.fn(),
+  gitGraphCloseDiffHost: vi.fn(),
+  dropKeptFileView: (state: { keptFileView: unknown }) => {
+    state.keptFileView = null;
+  },
 }));
 vi.mock('../git-changes/GitChangesView', () => ({ GitChangesEmbedded: () => null }));
 vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGraphApi: mocks.api }));
 
 import { pageDeps } from './page-deps';
 import {
-  gitGraphCloseDetails, gitGraphDefaultFileView, gitGraphIsUncommittedOpen, gitGraphLinkifyBody, gitGraphLinkifySubject, gitGraphMaybeAutoCenterDetails,
-  gitGraphOpenComparison, gitGraphOpenDetails, gitGraphOpenFileDiff, gitGraphOpenUncommittedWindow, gitGraphPaintDetailsOnly, gitGraphRenderDetailsPanel,
-  gitGraphToggleUncommittedMaximized, gitGraphViewFileAtRevision,
+  gitGraphCloseDetails,
+  gitGraphDefaultFileView,
+  gitGraphIsUncommittedOpen,
+  gitGraphLinkifyBody,
+  gitGraphLinkifySubject,
+  gitGraphMaybeAutoCenterDetails,
+  gitGraphOpenComparison,
+  gitGraphOpenDetails,
+  gitGraphOpenFileDiff,
+  gitGraphOpenUncommittedWindow,
+  gitGraphPaintDetailsOnly,
+  gitGraphRenderDetailsPanel,
+  gitGraphToggleUncommittedMaximized,
+  gitGraphViewFileAtRevision,
 } from './details';
 import type { GgProject, GgState } from './types';
 import { first } from '../../../../testing/must';
@@ -37,14 +59,23 @@ import { callLoosely, rectWith } from '../../../../testing/git-graph/kit';
 import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const original = { ...pageDeps };
-const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+};
 const project: GgProject = { id: 'p1' };
 const SHOP = { path: '/work/shop', git: true };
 const API = { path: '/work/api', git: true };
 
-const stateOf = (extra: object = {}): GgState => stateWith({
-  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], rows: [], detailsRequest: 0, columnWidths: {}, ...extra,
-});
+const stateOf = (extra: object = {}): GgState =>
+  stateWith({
+    repositories: [SHOP],
+    selectedRepo: SHOP.path,
+    selectedRepos: [SHOP.path],
+    rows: [],
+    detailsRequest: 0,
+    columnWidths: {},
+    ...extra,
+  });
 const body = (): HTMLElement => document.body.appendChild(document.createElement('div'));
 const commit = { hash: 'h1', subject: 'S', authorEmail: 'a@x.org', parents: [] };
 
@@ -53,7 +84,8 @@ beforeEach(() => {
   mocks.api.mockResolvedValue({ ok: true, commit, files: [{ path: 'a.ts' }] });
   Object.assign(pageDeps, {
     gitRepoSelectionOf: (state: { selectedRepos?: string[]; selectedRepo?: string }) => ({ primary: state.selectedRepo, paths: state.selectedRepos ?? [state.selectedRepo] }),
-    gitGraphHydrateCodeReviewForDetails: vi.fn(), gitGraphIcon: () => '<i></i>',
+    gitGraphHydrateCodeReviewForDetails: vi.fn(),
+    gitGraphIcon: () => '<i></i>',
   });
 });
 afterEach(() => {
@@ -80,7 +112,7 @@ test('opening nothing does nothing, and the Uncommitted Changes row opens at onc
   expect(gitGraphIsUncommittedOpen(stateOf())).toBe(false);
 });
 
-test('opening a commit shows it loading, reads it, and keeps its files, asking for the author\'s avatar', async () => {
+test("opening a commit shows it loading, reads it, and keeps its files, asking for the author's avatar", async () => {
   const state = stateOf();
   const host = body();
   gitGraphOpenDetails(project, state, host, { hash: 'h1', kind: 'commit' });
@@ -99,14 +131,23 @@ test('opening a commit shows it loading, reads it, and keeps its files, asking f
 
 test('a commit that cannot be read says why, or says it could not be loaded, and an answer that is stale is dropped', async () => {
   const state = stateOf();
-  for (const [answer, message] of [[{ ok: false, error: 'bad object' }, 'bad object'], [{ ok: false }, 'Could not load commit details.'], [null, 'Could not load commit details.']] as const) {
+  for (const [answer, message] of [
+    [{ ok: false, error: 'bad object' }, 'bad object'],
+    [{ ok: false }, 'Could not load commit details.'],
+    [null, 'Could not load commit details.'],
+  ] as const) {
     mocks.api.mockResolvedValue(answer);
     gitGraphOpenDetails(project, state, body(), { hash: 'h1' });
     await flush();
     expect(state.detailsData?.error).toBe(message);
   }
   const gates: ((value: unknown) => void)[] = [];
-  mocks.api.mockImplementation(() => new Promise((resolve) => { gates.push(resolve); }));
+  mocks.api.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        gates.push(resolve);
+      }),
+  );
   gitGraphOpenDetails(project, state, body(), { hash: 'first' });
   gitGraphOpenDetails(project, state, body(), { hash: 'second' });
   for (const release of gates) release({ ok: true, commit, files: [] });
@@ -143,14 +184,22 @@ test('a comparison is read from the older commit to the newer, with the working 
 
 test('a comparison that cannot be read says why, one that is stale is dropped, and one of another repository remembers it', async () => {
   const state = stateOf({ repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path] });
-  for (const [answer, message] of [[{ ok: false, error: 'no common ancestor' }, 'no common ancestor'], [undefined, 'Could not load comparison.']] as const) {
+  for (const [answer, message] of [
+    [{ ok: false, error: 'no common ancestor' }, 'no common ancestor'],
+    [undefined, 'Could not load comparison.'],
+  ] as const) {
     mocks.api.mockResolvedValue(answer);
     gitGraphOpenComparison(project, state, body(), { fromHash: 'aaa', toHash: 'bbb' });
     await flush();
     expect(state.detailsData?.error).toBe(message);
   }
   const gates: ((value: unknown) => void)[] = [];
-  mocks.api.mockImplementation(() => new Promise((resolve) => { gates.push(resolve); }));
+  mocks.api.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        gates.push(resolve);
+      }),
+  );
   gitGraphOpenComparison(project, state, body(), { fromHash: 'aaa', toHash: 'bbb' });
   gitGraphOpenComparison(project, state, body(), { fromHash: `r1:${'a'.repeat(40)}`, toHash: `r1:${'b'.repeat(40)}` });
   for (const release of gates) release({ ok: true, files: [] });
@@ -177,7 +226,11 @@ test('a docked panel is drawn in its host; with no host, or inline, the table is
 function scrollable(top: { row?: number; panel: number; bottom: number; origin?: number }, opts: { head?: boolean; rowClass?: boolean } = {}) {
   const wrap = body();
   wrap.className = 'gg-table-wrap';
-  if (opts.head !== false) { const head = wrap.appendChild(document.createElement('div')); head.className = 'gg-thead'; Object.defineProperty(head, 'offsetHeight', { value: 20 }); }
+  if (opts.head !== false) {
+    const head = wrap.appendChild(document.createElement('div'));
+    head.className = 'gg-thead';
+    Object.defineProperty(head, 'offsetHeight', { value: 20 });
+  }
   const row = wrap.appendChild(document.createElement('div'));
   if (opts.rowClass !== false) row.className = 'gg-row';
   const panel = wrap.appendChild(document.createElement('div'));
@@ -314,8 +367,7 @@ test('a file opened from the record goes through the file view, and so does the 
 test('a subject is linked at the matches of the Issue Regex only when it is set and valid, and a body is escaped, linked and made markdown on request', () => {
   const issue = { regex: 'PROJ-(\\d+)', url: 'https://issues.example/$1/$2' };
   expect(gitGraphLinkifySubject('Fix PROJ-12 and PROJ-7 now', issue)).toBe(
-    'Fix <a class="gg-link" data-gg-kind="link" href="https://issues.example/12/" target="_blank" rel="noopener">PROJ-12</a> and '
-    + '<a class="gg-link" data-gg-kind="link" href="https://issues.example/7/" target="_blank" rel="noopener">PROJ-7</a> now',
+    'Fix <a class="gg-link" data-gg-kind="link" href="https://issues.example/12/" target="_blank" rel="noopener">PROJ-12</a> and ' + '<a class="gg-link" data-gg-kind="link" href="https://issues.example/7/" target="_blank" rel="noopener">PROJ-7</a> now',
   );
   expect(gitGraphLinkifySubject('Fix PROJ-12', issue).endsWith('</a>')).toBe(true);
   expect(gitGraphLinkifySubject('a <b>', null)).toBe('a &lt;b&gt;');

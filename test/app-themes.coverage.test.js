@@ -47,7 +47,7 @@ test('a theme paints a plain slot, a border, a text on a fill, the accent and th
   assert.equal(A.slotColor(dark, { kind: 'scheme', text: 'dark' }), 'dark');
 });
 
-test('the custom properties of a manifest are declarations of the theme\'s values, one per line', () => {
+test("the custom properties of a manifest are declarations of the theme's values, one per line", () => {
   const manifest = { '--a': { kind: 'plain', text: '#ff0000' }, '--scheme': { kind: 'scheme', text: 'dark' } };
   assert.equal(A.themeVariables(null, manifest), '--a: #ff0000;\n--scheme: dark;');
   assert.equal(A.themeVariables(light, manifest), `--a: ${A.slotColor(light, manifest['--a'])};\n--scheme: light;`);
@@ -58,7 +58,10 @@ test('the code rules are those of the editor palette, without its colours', () =
   const rules = A.codeRules();
   const palette = A.editorPalette(light);
   assert.equal(rules.length, palette.rules.length);
-  assert.deepEqual(rules.map((rule) => rule.tags), palette.rules.map((rule) => rule.tags));
+  assert.deepEqual(
+    rules.map((rule) => rule.tags),
+    palette.rules.map((rule) => rule.tags),
+  );
   assert.deepEqual(rules[0], { kind: 'keyword', tags: ['keyword', 'operatorKeyword', 'modifier', 'self'] });
   rules[0].tags.push('changed');
   assert.equal(A.codeRules()[0].tags.length, 4);
@@ -107,7 +110,10 @@ test('an accent declaration is read without its !important, and a mix of the acc
   assert.equal(use.slot.kind, 'accentDecl');
   assert.equal(css.slice(use.start, use.end), '#ff0000');
   const bare = A.scanColors(':root { --accent: #00ff00 }');
-  assert.deepEqual(bare.map((u) => u.slot), [{ kind: 'accentDecl', text: '#00ff00 ' }]);
+  assert.deepEqual(
+    bare.map((u) => u.slot),
+    [{ kind: 'accentDecl', text: '#00ff00 ' }],
+  );
   const text = (mix) => A.scanColors(`.b { background: ${mix}; color: #ffffff; }`).map((u) => u.slot.kind);
   assert.ok(text('color-mix(in srgb, var(--accent) 70%, #111111)').includes('onFill'));
   assert.ok(!text('color-mix(in srgb, var(--accent) 30%, #111111)').includes('onFill'));
@@ -134,7 +140,11 @@ test('a high contrast theme keeps its contrast border', () => {
 
 // A theme of the test's own, for what no built-in theme has. The id must be new each time: the module keeps what it made of one.
 const madeUp = (id, type, colors, syntax = {}) => ({
-  id, name: id, category: 'test', type, ansi: [],
+  id,
+  name: id,
+  category: 'test',
+  type,
+  ansi: [],
   colors: { 'editor.background': '#101010', 'editor.foreground': '#cccccc', ...colors },
   syntax: { function: '#888888', keyword: '#aaaaaa', ...syntax },
 });

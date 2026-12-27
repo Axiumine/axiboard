@@ -21,18 +21,20 @@ test('attach and detach a worktree, including the main one, without touching the
     const attached = await worktrees.attachToProject(t.projectId, claude);
     assert.equal(attached.ok, true, attached.error);
     let rows = t.db.listProjectFolders(t.projectId);
-    assert.ok(rows.some(f => f.path === claude && f.mode === 'worktree' && f.sourcePath === t.app && f.branch === 'c1'));
-    const listed = byName(await worktrees.listProjectWorktrees(t.projectId)).get('app').worktrees.find(item => item.path === claude);
-    assert.equal(listed.kind, 'axiboard', 'an attached worktree is the project\'s');
+    assert.ok(rows.some((f) => f.path === claude && f.mode === 'worktree' && f.sourcePath === t.app && f.branch === 'c1'));
+    const listed = byName(await worktrees.listProjectWorktrees(t.projectId))
+      .get('app')
+      .worktrees.find((item) => item.path === claude);
+    assert.equal(listed.kind, 'axiboard', "an attached worktree is the project's");
     assert.equal(listed.attached, true);
 
     assert.equal((await worktrees.attachToProject(t.projectId, t.app)).ok, true);
     rows = t.db.listProjectFolders(t.projectId);
-    assert.ok(rows.some(f => f.path === t.app && f.mode === 'in-place'));
+    assert.ok(rows.some((f) => f.path === t.app && f.mode === 'in-place'));
 
     assert.equal((await worktrees.detachFromProject(t.projectId, claude)).ok, true);
     assert.ok(fs.existsSync(claude), 'the folder stays');
-    assert.ok(!t.db.listProjectFolders(t.projectId).some(f => f.path === claude));
+    assert.ok(!t.db.listProjectFolders(t.projectId).some((f) => f.path === claude));
   } finally {
     t.cleanup();
   }
@@ -41,12 +43,12 @@ test('attach and detach a worktree, including the main one, without touching the
 test('the project folder, once a repository of its own, is the tab\'s first repository, "project", never attached or removed from here', { skip }, async () => {
   const t = await setup();
   try {
-    let names = (await worktrees.listProjectWorktrees(t.projectId)).repositories.map(repo => repo.name);
+    let names = (await worktrees.listProjectWorktrees(t.projectId)).repositories.map((repo) => repo.name);
     assert.deepEqual(names, ['app', 'lib'], 'not a repository yet: not listed');
 
     makeRepo(t.project.root);
     const result = await worktrees.listProjectWorktrees(t.projectId);
-    names = result.repositories.map(repo => repo.name);
+    names = result.repositories.map((repo) => repo.name);
     assert.deepEqual(names, ['project', 'app', 'lib'], 'first, then the others by name');
     const own = result.repositories[0];
     assert.equal(own.project, true);
@@ -59,7 +61,7 @@ test('the project folder, once a repository of its own, is the tab\'s first repo
 
     // Attach is refused; detach does nothing; the folder is never changed from here.
     assert.match((await worktrees.attachToProject(t.projectId, t.project.root)).error, /part of the project already/);
-    assert.ok(!t.db.listProjectFolders(t.projectId).some(f => f.path === t.project.root));
+    assert.ok(!t.db.listProjectFolders(t.projectId).some((f) => f.path === t.project.root));
     assert.equal((await worktrees.detachFromProject(t.projectId, t.project.root)).ok, true);
     assert.ok(fs.existsSync(t.project.root));
     await assert.rejects(worktrees.removeWorktree(t.projectId, t.project.root), /main worktree|project folder/);
@@ -68,7 +70,7 @@ test('the project folder, once a repository of its own, is the tab\'s first repo
     const extra = path.join(t.base, 'extra-wt');
     gitIn(t.project.root, 'worktree', 'add', '-q', '-b', 'side', extra);
     const again = (await worktrees.listProjectWorktrees(t.projectId)).repositories[0];
-    assert.deepEqual(again.worktrees.map(w => w.path).sort(), [extra, t.project.root].sort());
+    assert.deepEqual(again.worktrees.map((w) => w.path).sort(), [extra, t.project.root].sort());
     const context = await worktrees.requireProjectRepository(t.projectId, extra);
     assert.equal(context.mainPath, t.project.root);
   } finally {
@@ -82,9 +84,9 @@ test('a linked worktree as the project folder cannot be moved or removed from th
     // The project folder made a worktree of an attached repository (a .git file).
     fs.rmSync(t.project.root, { recursive: true, force: true });
     gitIn(t.app, 'worktree', 'add', '-q', '-b', 'proj', t.project.root);
-    const app = (await worktrees.listProjectWorktrees(t.projectId)).repositories.find(repo => repo.name === 'app');
+    const app = (await worktrees.listProjectWorktrees(t.projectId)).repositories.find((repo) => repo.name === 'app');
     assert.ok(app, 'grouped with the repository it is a worktree of, under that name');
-    assert.equal(app.worktrees.find(w => w.path === t.project.root).projectFolder, true);
+    assert.equal(app.worktrees.find((w) => w.path === t.project.root).projectFolder, true);
     await assert.rejects(worktrees.removeWorktree(t.projectId, t.project.root), /project folder/);
     await assert.rejects(worktrees.moveWorktree(t.projectId, t.project.root, path.join(t.base, 'moved')), /project folder/);
     assert.ok(fs.existsSync(t.project.root));
@@ -137,7 +139,7 @@ test('settings keep patterns inside the repository and fall back to the defaults
   assert.deepEqual(settings.collapsedGroups, ['x']);
 });
 
-test('path templates use the extension\'s variables', () => {
+test("path templates use the extension's variables", () => {
   const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-tpl-')));
   try {
     const mainPath = path.join(base, 'repo');
@@ -148,7 +150,7 @@ test('path templates use the extension\'s variables', () => {
     fs.mkdirSync(path.join(base, 'wt', 'repo1'), { recursive: true });
     assert.equal(worktrees.suggestPathFor('$BASE_ROOT/wt/$BASE_NAME$INDEX', opts), path.join(base, 'wt', 'repo2'));
     assert.equal(worktrees.suggestPathFor('$PROJECT_ROOT/.repos/$REF_NAME-$BASE_NAME', opts), path.join(base, 'proj', '.repos', 'feat-a-b-repo'));
-    assert.equal(worktrees.suggestPathFor('trees/$REF_NAME', opts), path.join(base, 'trees', 'feat-a-b'), 'relative to the repository\'s parent');
+    assert.equal(worktrees.suggestPathFor('trees/$REF_NAME', opts), path.join(base, 'trees', 'feat-a-b'), "relative to the repository's parent");
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -161,7 +163,7 @@ test('merged worktrees: a branch merged after real work is not taken for a fresh
     commitIn(landed, 'feature.txt', 'feature\n');
     gitIn(t.app, 'merge', '-q', '--ff-only', 'landed');
     const result = await worktrees.mergedWorktrees(t.projectId, t.app, 'main');
-    const row = result.worktrees.find(item => item.branch === 'landed');
+    const row = result.worktrees.find((item) => item.branch === 'landed');
     assert.equal(row.eligible, true);
     assert.equal(row.fresh, false, 'at the tip of main, but with a commit of its own');
   } finally {
@@ -179,7 +181,7 @@ test('removing a missing worktree keeps the records of other missing ones', { sk
     fs.renameSync(b, away); // moved by hand: git cannot see it until repaired
     const removed = await worktrees.removeWorktree(t.projectId, a);
     assert.equal(removed.ok, true, removed.error);
-    const paths = (await git.worktreeList(t.app)).map(item => item.path);
+    const paths = (await git.worktreeList(t.app)).map((item) => item.path);
     assert.ok(!paths.includes(a), 'its record is gone');
     assert.ok(paths.includes(b), 'the other missing worktree keeps its record');
     assert.equal((await worktrees.repairWorktrees(t.projectId, t.app, [away])).ok, true, 'and can still be repaired');
@@ -188,7 +190,7 @@ test('removing a missing worktree keeps the records of other missing ones', { sk
   }
 });
 
-test('a symlinked attached folder is matched to git\'s real path', { skip: (skip || (process.platform === 'win32' && 'symlinks')) }, async () => {
+test("a symlinked attached folder is matched to git's real path", { skip: skip || (process.platform === 'win32' && 'symlinks') }, async () => {
   const t = await setup();
   try {
     const link = path.join(t.base, 'app-link');
@@ -271,11 +273,17 @@ test('worktreeChanges lists uncommitted files and the commits no remote has, and
     assert.equal(result.ok, true);
     assert.equal(result.branch, 'feat/x');
     assert.equal(result.isMain, false);
-    assert.deepEqual(result.changes.map(c => [c.path, c.status]).sort(), [['README.md', 'modified'], ['scratch.txt', 'untracked']]);
+    assert.deepEqual(result.changes.map((c) => [c.path, c.status]).sort(), [
+      ['README.md', 'modified'],
+      ['scratch.txt', 'untracked'],
+    ]);
     assert.equal(result.changesTotal, 2);
     assert.equal(result.unpushed.kind, 'remotes', 'no upstream: compared with every remote branch');
     assert.equal(result.unpushed.total, 2);
-    assert.deepEqual(result.unpushed.commits.map(c => c.subject), ['add two.txt', 'add one.txt']);
+    assert.deepEqual(
+      result.unpushed.commits.map((c) => c.subject),
+      ['add two.txt', 'add one.txt'],
+    );
     assert.equal(result.unpushed.commits[0].files, 1);
     assert.equal(result.unpushed.commits[0].insertions, 2);
     assert.ok(result.unpushed.commits[0].time > 0);
@@ -287,7 +295,10 @@ test('worktreeChanges lists uncommitted files and the commits no remote has, and
     const ahead = await worktrees.worktreeChanges(t.projectId, tree);
     assert.equal(ahead.unpushed.kind, 'upstream');
     assert.equal(ahead.unpushed.base, 'origin/feat/x');
-    assert.deepEqual(ahead.unpushed.commits.map(c => c.subject), ['add three.txt']);
+    assert.deepEqual(
+      ahead.unpushed.commits.map((c) => c.subject),
+      ['add three.txt'],
+    );
     assert.equal(ahead.ahead, 1);
 
     const diff = await worktrees.worktreeFileDiff(t.projectId, tree, 'README.md');
@@ -302,7 +313,7 @@ test('worktreeChanges lists uncommitted files and the commits no remote has, and
   }
 });
 
-test('worktreeChanges without a remote compares with the main worktree\'s branch, and refuses foreign folders', { skip }, async () => {
+test("worktreeChanges without a remote compares with the main worktree's branch, and refuses foreign folders", { skip }, async () => {
   const t = await setup();
   const stranger = makeRepo(path.join(t.base, 'stranger'));
   try {
@@ -312,7 +323,10 @@ test('worktreeChanges without a remote compares with the main worktree\'s branch
     const result = await worktrees.worktreeChanges(t.projectId, created.worktree.path);
     assert.equal(result.unpushed.kind, 'local');
     assert.equal(result.unpushed.base, 'main');
-    assert.deepEqual(result.unpushed.commits.map(c => c.subject), ['add solo.txt']);
+    assert.deepEqual(
+      result.unpushed.commits.map((c) => c.subject),
+      ['add solo.txt'],
+    );
     const main = await worktrees.worktreeChanges(t.projectId, t.app);
     assert.equal(main.unpushed.kind, 'none', 'the main worktree with no remote has nothing to compare with');
     await assert.rejects(worktrees.worktreeChanges(t.projectId, stranger), /not a worktree of this project/);

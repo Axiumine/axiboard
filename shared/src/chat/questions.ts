@@ -85,7 +85,4 @@ function replyOf(item: ChatItem, questions: Question[]): Reply | null {
   return { state: answered ? 'answered' : 'unanswered', answers };
 }
 
-export {
-  questionsOf,
-  replyOf,
-};
+export { questionsOf, replyOf };

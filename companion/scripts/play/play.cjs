@@ -76,16 +76,11 @@ async function login(env, fetchFn) {
       subjectToken: required(identity.value, 'GitHub answered without an identity token'),
     },
   });
-  const acting = await send(
-    fetchFn,
-    'acting as the service account',
-    `${IAM_URL}/${encodeURIComponent(account)}:generateAccessToken`,
-    {
-      method: 'POST',
-      token: required(federated.access_token, 'Google answered without a federated token'),
-      json: { scope: [PLAY_SCOPE] },
-    },
-  );
+  const acting = await send(fetchFn, 'acting as the service account', `${IAM_URL}/${encodeURIComponent(account)}:generateAccessToken`, {
+    method: 'POST',
+    token: required(federated.access_token, 'Google answered without a federated token'),
+    json: { scope: [PLAY_SCOPE] },
+  });
   return required(acting.accessToken, 'Google answered without an access token');
 }
 

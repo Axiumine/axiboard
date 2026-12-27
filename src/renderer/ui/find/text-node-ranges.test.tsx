@@ -39,9 +39,15 @@ describe('rangesOfMatches', () => {
 
   test('matches in increasing order each find their own nodes, and none gives none', () => {
     const nodes = spans('ab', 'cd', 'ef');
-    const found = rangesOfMatches(nodes, [{ from: 0, to: 1 }, { from: 2, to: 4 }, { from: 5, to: 6 }]);
-    expect(found.map(m => [m.from, m.to, m.range.startContainer === nodes.at(Math.floor(m.from / 2))?.node])).toEqual([
-      [0, 1, true], [2, 4, true], [5, 6, true],
+    const found = rangesOfMatches(nodes, [
+      { from: 0, to: 1 },
+      { from: 2, to: 4 },
+      { from: 5, to: 6 },
+    ]);
+    expect(found.map((m) => [m.from, m.to, m.range.startContainer === nodes.at(Math.floor(m.from / 2))?.node])).toEqual([
+      [0, 1, true],
+      [2, 4, true],
+      [5, 6, true],
     ]);
     expect(found.at(1)?.range.endContainer).toBe(nodes.at(1)?.node);
     expect(found.at(1)?.range.endOffset).toBe(2);

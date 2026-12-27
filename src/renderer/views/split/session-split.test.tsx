@@ -5,7 +5,10 @@
 // project, a CLI's form) and the menus that list them. The launchers, the dialog and the tile view are stubs.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-interface Form { overrides: unknown; onStart(chosen: unknown): Promise<unknown> }
+interface Form {
+  overrides: unknown;
+  onStart(chosen: unknown): Promise<unknown>;
+}
 type Project = { root: string; folders?: { path: string }[] };
 
 const mocks = vi.hoisted(() => ({
@@ -57,7 +60,7 @@ const keep = (id: string, session: Partial<SplitSourceSession> = {}): SplitSourc
 };
 /** The menu item with the label, or a failing test that names it. */
 function itemOf(items: SplitMenuItem[], label: string, nth = 0): SplitMenuItem {
-  const found = items.filter(item => item.label === label).at(nth);
+  const found = items.filter((item) => item.label === label).at(nth);
   if (!found) throw new Error(`No item "${label}"`);
   return found;
 }
@@ -77,7 +80,9 @@ beforeEach(() => {
   mocks.launchNew.mockResolvedValue('NEW');
   mocks.launchTerminal.mockResolvedValue('T2');
 });
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('what a session was launched with', () => {
   test('launchSpecTarget keeps the folder, project and track and nothing else', () => {
@@ -99,12 +104,18 @@ describe('what a session was launched with', () => {
       localStorage.setItem(KEY, text);
       expect(split.readLaunchSpecs()).toEqual({});
     }
-    localStorage.setItem(KEY, JSON.stringify({ v: 1, specs: {
-      good: { project: { projectPath: APP, projectId: 'p' }, options: { model: 'x' }, savedAt: '7' },
-      lost: { project: null, options: { model: 'y' }, savedAt: 'soon' },
-      noOptions: { project: {}, savedAt: 1 },
-      text: 'no',
-    } }));
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        v: 1,
+        specs: {
+          good: { project: { projectPath: APP, projectId: 'p' }, options: { model: 'x' }, savedAt: '7' },
+          lost: { project: null, options: { model: 'y' }, savedAt: 'soon' },
+          noOptions: { project: {}, savedAt: 1 },
+          text: 'no',
+        },
+      }),
+    );
     expect(split.readLaunchSpecs()).toEqual({
       good: { project: { projectPath: APP, projectId: 'p', trackId: null }, options: { model: 'x' }, savedAt: 7 },
       lost: { project: { projectPath: '', projectId: null, trackId: null }, options: { model: 'y' }, savedAt: 0 },
@@ -112,8 +123,12 @@ describe('what a session was launched with', () => {
   });
 
   test('a storage that refuses to write loses the spec without an error', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
-    expect(() => { split.rememberLaunchSpec('S1', {}, {}); }).not.toThrow();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    expect(() => {
+      split.rememberLaunchSpec('S1', {}, {});
+    }).not.toThrow();
     expect(split.readLaunchSpecs()).toEqual({});
   });
 
@@ -134,7 +149,15 @@ describe('what a session was launched with', () => {
 
   test('a session that changed id keeps what it was launched with, and nothing else moves', () => {
     split.rememberLaunchSpec('old', { projectPath: APP }, { model: 'x' });
-    for (const [from, to] of [[1, 'new'], ['old', 2], ['', 'new'], ['old', ''], ['old', 'old'], ['gone', 'new']] as const) split.rekeyLaunchSpec(from, to);
+    for (const [from, to] of [
+      [1, 'new'],
+      ['old', 2],
+      ['', 'new'],
+      ['old', ''],
+      ['old', 'old'],
+      ['gone', 'new'],
+    ] as const)
+      split.rekeyLaunchSpec(from, to);
     expect(Object.keys(stored())).toEqual(['old']);
     split.rekeyLaunchSpec('old', 'new');
     expect(Object.keys(stored())).toEqual(['new']);
@@ -188,11 +211,17 @@ describe('where a split runs and what it launches', () => {
   test('normalizeSplitKind keeps the four kinds, with the path of a terminal, and reads anything else as none', () => {
     const cases: Array<[unknown, SplitKind]> = [
       [{ terminal: true }, { terminal: true }],
-      [{ terminal: true, path: '/demo/docs' }, { terminal: true, path: '/demo/docs' }],
+      [
+        { terminal: true, path: '/demo/docs' },
+        { terminal: true, path: '/demo/docs' },
+      ],
       [{ terminal: true, path: '' }, { terminal: true }],
       [{ terminal: true, path: 4 }, { terminal: true }],
       [{ runtime: 'codex' }, { runtime: 'codex' }],
-      [{ runtime: 'codex', configure: true }, { runtime: 'codex', configure: true }],
+      [
+        { runtime: 'codex', configure: true },
+        { runtime: 'codex', configure: true },
+      ],
       [{ runtime: 'codex', configure: 1 }, { runtime: 'codex' }],
       [{ runtime: 'vim' }, null],
       [{ runtime: 5 }, null],
@@ -279,7 +308,7 @@ describe('splitSessionWithConfiguration', () => {
     expect(mocks.showDialog).not.toHaveBeenCalled();
   });
 
-  test('the session\'s own CLI: the form is filled with what it was launched with, without a worktree', async () => {
+  test("the session's own CLI: the form is filled with what it was launched with, without a worktree", async () => {
     keep('S1', { runtime: '' });
     split.rememberLaunchSpec('S1', { projectPath: APP, projectId: 'p', trackId: 't' }, { model: 'opus', worktree: true, runtime: 'claude' });
     await split.splitSessionWithConfiguration('S1');
@@ -318,18 +347,17 @@ describe('splitSessionWithConfiguration', () => {
 describe('the split menus', () => {
   const start = vi.fn<(kind: SplitKind) => unknown>();
   const CLIS = ['Claude', 'Codex', 'OpenCode'];
-  const labels = (items: SplitMenuItem[]): Array<string | undefined> => items.map(item => item.label);
-  beforeEach(() => { start.mockReset(); });
+  const labels = (items: SplitMenuItem[]): Array<string | undefined> => items.map((item) => item.label);
+  beforeEach(() => {
+    start.mockReset();
+  });
 
-  test('without a session: like Claude, each CLI, one terminal and each CLI\'s form', () => {
+  test("without a session: like Claude, each CLI, one terminal and each CLI's form", () => {
     const items = split.splitKindItems(null, start);
-    expect(labels(items)).toEqual(['Like this session', undefined, ...CLIS, 'Terminal', undefined, ...CLIS.map(name => `${name}, configure…`)]);
+    expect(labels(items)).toEqual(['Like this session', undefined, ...CLIS, 'Terminal', undefined, ...CLIS.map((name) => `${name}, configure…`)]);
     expect(itemOf(items, 'Like this session').hint).toBe('Claude');
     for (const item of items) item.onClick?.();
-    expect(start.mock.calls.map(call => call[0])).toEqual([
-      null, { runtime: 'claude' }, { runtime: 'codex' }, { runtime: 'opencode' }, { terminal: true },
-      { runtime: 'claude', configure: true }, { runtime: 'codex', configure: true }, { runtime: 'opencode', configure: true },
-    ]);
+    expect(start.mock.calls.map((call) => call[0])).toEqual([null, { runtime: 'claude' }, { runtime: 'codex' }, { runtime: 'opencode' }, { terminal: true }, { runtime: 'claude', configure: true }, { runtime: 'codex', configure: true }, { runtime: 'opencode', configure: true }]);
   });
 
   test('a terminal session says so, and a CLI session names its CLI', () => {
@@ -343,20 +371,22 @@ describe('the split menus', () => {
   test('a project with several folders gets a terminal in each, and one with a single folder or none gets one row', () => {
     keep('S1');
     mocks.projectForSession.mockReturnValue({ project: { root: '/demo/shop', folders: [{ path: '/demo/docs' }] } });
-    const rows = split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start).filter(item => item.label === 'Terminal');
+    const rows = split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start).filter((item) => item.label === 'Terminal');
     // The first row is the session's own folder; the project's own folder has no hint.
-    expect(rows.map(row => row.hint)).toEqual(['in demo/app', '', 'in demo/docs']);
+    expect(rows.map((row) => row.hint)).toEqual(['in demo/app', '', 'in demo/docs']);
     for (const row of rows) clickOf(row)();
-    expect(start.mock.calls.map(call => call[0])).toEqual([{ terminal: true }, { terminal: true, path: '/demo/shop' }, { terminal: true, path: '/demo/docs' }]);
+    expect(start.mock.calls.map((call) => call[0])).toEqual([{ terminal: true }, { terminal: true, path: '/demo/shop' }, { terminal: true, path: '/demo/docs' }]);
     mocks.projectForSession.mockReturnValue({ project: { root: APP } });
-    expect(split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start).filter(item => item.label === 'Terminal')).toHaveLength(1);
+    expect(split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start).filter((item) => item.label === 'Terminal')).toHaveLength(1);
     mocks.projectForSession.mockReturnValue(null);
-    expect(split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start).filter(item => item.label === 'Terminal')).toHaveLength(1);
+    expect(split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start).filter((item) => item.label === 'Terminal')).toHaveLength(1);
   });
 
-  test('projects that are not there yet leave the session\'s own terminal', () => {
-    mocks.projectForSession.mockImplementation(() => { throw new Error('not installed'); });
-    expect(split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start).filter(item => item.label === 'Terminal')).toHaveLength(1);
+  test("projects that are not there yet leave the session's own terminal", () => {
+    mocks.projectForSession.mockImplementation(() => {
+      throw new Error('not installed');
+    });
+    expect(split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start).filter((item) => item.label === 'Terminal')).toHaveLength(1);
   });
 
   test('no menu for no session, an archived one, or a project window', () => {
@@ -367,11 +397,11 @@ describe('the split menus', () => {
     expect(split.splitMenuItems({ sessionId: 'S1' })).toEqual([]);
   });
 
-  test('Split, Split right and Split down each hold the kinds, then the session window\'s items; all are the overview\'s to replace', () => {
+  test("Split, Split right and Split down each hold the kinds, then the session window's items; all are the overview's to replace", () => {
     mocks.windowItems.mockReturnValue([{ label: 'Open in new window' }]);
     const items = split.splitMenuItems({ sessionId: 'S1', runtime: 'codex' });
     expect(labels(items)).toEqual(['Split', 'Split right', 'Split down', 'Open in new window', undefined]);
-    expect(items.every(item => item.splitItem === true)).toBe(true);
+    expect(items.every((item) => item.splitItem === true)).toBe(true);
     expect([itemOf(items, 'Split').icon, itemOf(items, 'Split right').icon, itemOf(items, 'Split down').icon]).toEqual(['split:14', 'right:14', 'down:14']);
   });
 
@@ -391,7 +421,10 @@ describe('the split menus', () => {
 });
 
 test("the layouts of this window's page are the ones of its scope, not a session window's", () => {
-  const [page, away] = [{ id: 'L1', scope: 'main' }, { id: 'W1', scope: 'window:w1' }];
+  const [page, away] = [
+    { id: 'L1', scope: 'main' },
+    { id: 'W1', scope: 'window:w1' },
+  ];
   mocks.layouts.mockReturnValue([page, away]);
   expect(split.splitLayouts()).toEqual([page]);
 });

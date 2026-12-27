@@ -12,11 +12,32 @@ const h = require('./boot');
 
 /** @returns {import('../../src/main/main-types').DbModule} */
 const db = () => require(h.src('db.ts'));
-const fresh = (/** @type {Record<string, unknown>} */ stubs = {}, /** @type {import('./types').BootOptions} */ more = {}) => h.bootMain({ stubs, ...more, before: (ctx) => { db().setSetting('global', {}); more.before?.(ctx); } });
-const mainOf = (/** @type {Ctx} */ ctx) => h.need(ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))), 'the main window');
+const fresh = (/** @type {Record<string, unknown>} */ stubs = {}, /** @type {import('./types').BootOptions} */ more = {}) =>
+  h.bootMain({
+    stubs,
+    ...more,
+    before: (ctx) => {
+      db().setSetting('global', {});
+      more.before?.(ctx);
+    },
+  });
+const mainOf = (/** @type {Ctx} */ ctx) =>
+  h.need(
+    ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))),
+    'the main window',
+  );
 /** @returns {Map<string, import('./types').FakeSession>} */
 const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
-const quit = (/** @type {Ctx} */ ctx) => { const event = { prevented: false, preventDefault() { event.prevented = true; } }; ctx.electron.app.emit('before-quit', event); return event; };
+const quit = (/** @type {Ctx} */ ctx) => {
+  const event = {
+    prevented: false,
+    preventDefault() {
+      event.prevented = true;
+    },
+  };
+  ctx.electron.app.emit('before-quit', event);
+  return event;
+};
 /** @returns {value is { keep(sessionId: string): boolean }} @param {unknown} value */
 const isKeeper = (value) => h.isRecord(value) && typeof value.keep === 'function';
 /** The buttons of the last dialog asked for. */
@@ -50,7 +71,14 @@ test('a quit with unsaved text that could not be kept asks first, and Keep Open 
 });
 
 test('a quit shuts down what runs: the servers, the watchers, the tasks and the sessions it started', async () => {
-  const ctx = await fresh({}, { before: (c) => { c.fakes.hc.found = { path: '/opt/hc', version: '1.2.3', source: 'path' }; } });
+  const ctx = await fresh(
+    {},
+    {
+      before: (c) => {
+        c.fakes.hc.found = { path: '/opt/hc', version: '1.2.3', source: 'path' };
+      },
+    },
+  );
   await ctx.flush();
   const win = mainOf(ctx);
   const sessions = sessionsOf(ctx);
@@ -59,15 +87,27 @@ test('a quit shuts down what runs: the servers, the watchers, the tasks and the 
   const tools = (/** @type {string} */ hash) => ({ launchId: null, tokenHash: hash });
   /** @type {string[]} */
   const cleared = [];
-  ctx.stubs['db.clearControlTokenHash'] = (/** @type {string} */ hash) => { cleared.push(hash); };
+  ctx.stubs['db.clearControlTokenHash'] = (/** @type {string} */ hash) => {
+    cleared.push(hash);
+  };
   sessions.set('stopped-at-close', { exited: false, tools: tools('h-closed'), opencode: true, pty: { kill: () => killed.push('closed') } });
   win.emit('closed');
   assert.deepEqual(killed, ['closed']);
   sessions.set('running', { exited: false, tools: tools('h-running'), pty: { kill: () => killed.push('running') } });
   sessions.set('exited', { exited: true, tools: tools('h-exited'), pty: { kill: () => killed.push('exited') } });
   sessions.set('in-hc', { exited: false, realSessionId: 'in-hc-real', tools: tools('h-hc'), pty: { detach: true, kill: () => killed.push('hc') } });
-  sessions.set('broken', { exited: false, tools: tools('h-broken'), pty: { kill() { throw new Error('gone'); } } });
-  ctx.fakes.hc.engine.close = () => { throw new Error('already closed'); };
+  sessions.set('broken', {
+    exited: false,
+    tools: tools('h-broken'),
+    pty: {
+      kill() {
+        throw new Error('gone');
+      },
+    },
+  });
+  ctx.fakes.hc.engine.close = () => {
+    throw new Error('already closed');
+  };
   const event = quit(ctx);
   assert.equal(event.prevented, false);
   assert.deepEqual(killed, ['closed', 'running']);
@@ -95,7 +135,18 @@ test('a quit shuts down what runs: the servers, the watchers, the tasks and the 
 test('herdr-core is closed with the app, and the language servers and the database go at the very end', async () => {
   /** @type {string[]} */
   const closed = [];
-  const ctx = await fresh({ 'db.closeDb': () => { closed.push('db'); } }, { before: (c) => { c.fakes.hc.found = { path: '/opt/hc', version: '1.2.3', source: 'path' }; } });
+  const ctx = await fresh(
+    {
+      'db.closeDb': () => {
+        closed.push('db');
+      },
+    },
+    {
+      before: (c) => {
+        c.fakes.hc.found = { path: '/opt/hc', version: '1.2.3', source: 'path' };
+      },
+    },
+  );
   await ctx.flush();
   quit(ctx);
   assert.equal(ctx.fakes.hc.closed, 1);
@@ -108,14 +159,28 @@ test('herdr-core is closed with the app, and the language servers and the databa
 test('a step of the quit that fails is logged, and the sessions are still stopped and herdr-core closed', async () => {
   /** @type {string[]} */
   const cleared = [];
-  const ctx = await fresh({ 'db.clearControlTokenHash': (/** @type {string} */ hash) => { cleared.push(hash); } }, {
-    before: (c) => {
-      c.fakes.hc.found = { path: '/opt/hc', version: '1.2.3', source: 'path' };
-      c.fakes.cbm.client.stop = () => { throw new Error('cbm gone'); };
-      const make = c.fakes.remote.make;
-      c.fakes.remote.make = (options) => ({ ...make(options), stop: async () => { throw new Error('port gone'); } });
+  const ctx = await fresh(
+    {
+      'db.clearControlTokenHash': (/** @type {string} */ hash) => {
+        cleared.push(hash);
+      },
     },
-  });
+    {
+      before: (c) => {
+        c.fakes.hc.found = { path: '/opt/hc', version: '1.2.3', source: 'path' };
+        c.fakes.cbm.client.stop = () => {
+          throw new Error('cbm gone');
+        };
+        const make = c.fakes.remote.make;
+        c.fakes.remote.make = (options) => ({
+          ...make(options),
+          stop: async () => {
+            throw new Error('port gone');
+          },
+        });
+      },
+    },
+  );
   await ctx.flush();
   /** @type {string[]} */
   const killed = [];
@@ -128,8 +193,15 @@ test('a step of the quit that fails is logged, and the sessions are still stoppe
   assert.deepEqual(killed, ['running']);
   assert.deepEqual(cleared.sort(), ['h-refusing', 'h-running']);
   assert.equal(ctx.fakes.hc.closed, 1);
-  const failures = ctx.logCalls.filter(([level]) => level === 'error').map(([, text, err]) => [text, h.record(err).message]).sort();
-  assert.deepEqual(failures, [['[quit] code graph failed', 'cbm gone'], ['[quit] phone server failed', 'port gone'], ['[quit] stopping refusing failed', 'already gone']]);
+  const failures = ctx.logCalls
+    .filter(([level]) => level === 'error')
+    .map(([, text, err]) => [text, h.record(err).message])
+    .sort();
+  assert.deepEqual(failures, [
+    ['[quit] code graph failed', 'cbm gone'],
+    ['[quit] phone server failed', 'port gone'],
+    ['[quit] stopping refusing failed', 'already gone'],
+  ]);
   assert.equal(ctx.fakes.control.stops, 1, 'the steps before and after the failing ones ran');
   sessions.clear();
 });
@@ -139,7 +211,11 @@ test('a database with much empty room is compacted before it is closed', async (
   /** @type {number[]} */
   const sizes = [];
   const bytes = () => Number(h.record(database.prepare('SELECT page_count * page_size AS n FROM pragma_page_count, pragma_page_size').get()).n);
-  const ctx = await fresh({ 'db.closeDb': () => { sizes.push(bytes()); } });
+  const ctx = await fresh({
+    'db.closeDb': () => {
+      sizes.push(bytes());
+    },
+  });
   database.exec('CREATE TABLE ballast (x)');
   database.prepare('INSERT INTO ballast SELECT zeroblob(1048576) FROM json_each(?)').run(JSON.stringify(Array.from({ length: 60 })));
   database.exec('DROP TABLE ballast');
@@ -152,8 +228,14 @@ test('a database with much empty room is compacted before it is closed', async (
 test('a language server that cannot be killed does not keep the database open', async () => {
   /** @type {string[]} */
   const closed = [];
-  const ctx = await fresh({ 'db.closeDb': () => { closed.push('db'); } });
-  ctx.first('createLspManager').result.killAll = () => { throw new Error('already gone'); };
+  const ctx = await fresh({
+    'db.closeDb': () => {
+      closed.push('db');
+    },
+  });
+  ctx.first('createLspManager').result.killAll = () => {
+    throw new Error('already gone');
+  };
   ctx.electron.app.emit('will-quit');
   assert.deepEqual(closed, ['db']);
   assert.ok(ctx.logCalls.some(([level, text, err]) => level === 'error' && text === '[quit] language servers failed' && h.record(err).message === 'already gone'));

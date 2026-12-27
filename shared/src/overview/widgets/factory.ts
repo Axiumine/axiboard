@@ -26,7 +26,12 @@ const openJob = ({ id }: { id: string }, at?: AskPlace): Action => ({ op: 'open-
 /** Whether a pull request is that of a job: by its address, which names the repository, or by the folder it was read from. */
 function isPullOf({ prNumber, prUrl = '', folder }: Pick<OpenJob, 'prNumber' | 'prUrl' | 'folder'>, { key, repoPath }: Pick<RepoPart<unknown>, 'key' | 'repoPath'>, number: number): boolean {
   if (prNumber !== number) return false;
-  return prUrl.replace(/^https?:\/\//, '').toLowerCase().startsWith(`${key}/`) || folder === repoPath;
+  return (
+    prUrl
+      .replace(/^https?:\/\//, '')
+      .toLowerCase()
+      .startsWith(`${key}/`) || folder === repoPath
+  );
 }
 
 /** “2 pull requests ready”: a job without one has a branch to merge by hand. */
@@ -45,8 +50,12 @@ function lineView({ jobs, board, running }: FactorySource): WidgetView {
   if (!jobs.length && !board.some(({ count }) => count)) return { state: 'empty', text: 'No jobs' };
   const parts = [waiting.length && `${countOf(waiting.length, 'job')} ${waiting.length === 1 ? 'needs' : 'need'} you`, ready.length && readyText(ready, 'PR')].filter(Boolean);
   const row: Row = {
-    key: 'jobs', icon: 'job', text: parts.join(' · ') || 'Nothing needs you', ...(waiting.length > 0 ? { tone: 'warn' } : ready.length > 0 && { tone: 'good' }),
-    ...(running > 0 && { detail: `${numberText(running)} running` }), open: FACTORY,
+    key: 'jobs',
+    icon: 'job',
+    text: parts.join(' · ') || 'Nothing needs you',
+    ...(waiting.length > 0 ? { tone: 'warn' } : ready.length > 0 && { tone: 'good' }),
+    ...(running > 0 && { detail: `${numberText(running)} running` }),
+    open: FACTORY,
   };
   return { state: 'ready', body: { kind: 'rows', rows: [row] } };
 }
@@ -55,7 +64,7 @@ const factory: WidgetDef = {
   ...CATALOG.factory,
   sources: ['factory'],
   shape: 'rows',
-  view: input => fromSources(input, ['factory'], ({ factory: source }) => lineView(source)),
+  view: (input) => fromSources(input, ['factory'], ({ factory: source }) => lineView(source)),
 };
 
 /** The jobs that wait for the user are in no column: their number is apart, beside the title. */
@@ -63,7 +72,11 @@ function boardView({ jobs, board: columns, running }: FactorySource): WidgetView
   const waiting = needsYou(jobs).length;
   if (!waiting && !columns.some(({ count }) => count)) return { state: 'empty', text: 'No jobs yet' };
   const figures = columns.map(({ key, label, count, first }): Figure => ({
-    key, value: numberText(count), label, open: FACTORY, ...(first.length > 0 && { items: first.map(job => ({ key: job.id, text: job.title, open: openJob(job) })) }),
+    key,
+    value: numberText(count),
+    label,
+    open: FACTORY,
+    ...(first.length > 0 && { items: first.map((job) => ({ key: job.id, text: job.title, open: openJob(job) })) }),
   }));
   const count = [`${numberText(running)} running`, waiting && `${numberText(waiting)} ${waiting === 1 ? 'needs' : 'need'} you`].filter(Boolean).join(' · ');
   return { state: 'ready', body: { kind: 'figures', figures }, count };
@@ -73,11 +86,17 @@ const board: WidgetDef = {
   ...CATALOG.board,
   sources: ['factory'],
   shape: 'figures',
-  view: input => fromSources(input, ['factory'], ({ factory: source }) => boardView(source)),
+  view: (input) => fromSources(input, ['factory'], ({ factory: source }) => boardView(source)),
 };
 
 /** What a job asks, and the button of its kind. */
-interface Ask { icon: IconName; tone: Tone; detail: string; lines?: number; button: RowButton }
+interface Ask {
+  icon: IconName;
+  tone: Tone;
+  detail: string;
+  lines?: number;
+  button: RowButton;
+}
 
 /** The lines of what an agent wrote that a card shows at most. */
 const MOST_LINES = 3;
@@ -85,7 +104,7 @@ const REASONS: ReadonlyMap<string, string> = new Map(Object.entries(REASON_LABEL
 
 /** The reason a job stopped for. One that this version does not know is told as it is. */
 function reasonOf({ humanReason, asks }: OpenJob): string {
-  const reason = humanReason ? REASONS.get(humanReason) ?? humanReason : 'It needs you';
+  const reason = humanReason ? (REASONS.get(humanReason) ?? humanReason) : 'It needs you';
   return asks ? `${reason}: ${asks}` : reason;
 }
 
@@ -109,11 +128,12 @@ const fneeds: WidgetDef = {
   ...CATALOG.fneeds,
   sources: ['factory'],
   shape: 'rows',
-  view: input => fromSources(input, ['factory'], ({ factory: { jobs } }) => {
-    const rows = jobsThatWait(jobs).map(job => needRow(job, input.now));
-    if (!rows.length) return { state: 'empty', text: 'The factory needs nothing' };
-    return { state: 'ready', body: { kind: 'rows', rows }, count: numberText(rows.length) };
-  }),
+  view: (input) =>
+    fromSources(input, ['factory'], ({ factory: { jobs } }) => {
+      const rows = jobsThatWait(jobs).map((job) => needRow(job, input.now));
+      if (!rows.length) return { state: 'empty', text: 'The factory needs nothing' };
+      return { state: 'ready', body: { kind: 'rows', rows }, count: numberText(rows.length) };
+    }),
 };
 
 /** One in its stage while nothing of it runs waits for something: when it is known, it is told. */
@@ -121,8 +141,13 @@ function runningRow(job: OpenJob, { paused, running, concurrency, today }: Facto
   const when = agoText(job.since, now);
   const waits = queuedNote(job, { startedToday: today.started, running, paused, settings: { dailyJobs: today.most, concurrency } });
   return {
-    key: job.id, icon: job.active ? 'play' : 'clock', tone: job.active ? 'busy' : 'neutral', text: job.title, ...(waits && { detail: waits, lines: 1 }),
-    state: [stageLabelOf(job), when, costOf(job)].filter(Boolean).join(' · '), open: openJob(job),
+    key: job.id,
+    icon: job.active ? 'play' : 'clock',
+    tone: job.active ? 'busy' : 'neutral',
+    text: job.title,
+    ...(waits && { detail: waits, lines: 1 }),
+    state: [stageLabelOf(job), when, costOf(job)].filter(Boolean).join(' · '),
+    open: openJob(job),
   };
 }
 
@@ -130,11 +155,12 @@ const fjobs: WidgetDef = {
   ...CATALOG.fjobs,
   sources: ['factory'],
   shape: 'rows',
-  view: input => fromSources(input, ['factory'], ({ factory: source }) => {
-    const rows = source.jobs.filter(({ isRunning }) => isRunning).map(job => runningRow(job, source, input.now));
-    if (!rows.length) return { state: 'empty', text: 'No jobs running' };
-    return { state: 'ready', body: { kind: 'rows', rows }, count: numberText(rows.length) };
-  }),
+  view: (input) =>
+    fromSources(input, ['factory'], ({ factory: source }) => {
+      const rows = source.jobs.filter(({ isRunning }) => isRunning).map((job) => runningRow(job, source, input.now));
+      if (!rows.length) return { state: 'empty', text: 'No jobs running' };
+      return { state: 'ready', body: { kind: 'rows', rows }, count: numberText(rows.length) };
+    }),
 };
 
 /** What the CLIs told that the runs cost; a run without a cost has no price to name, only that there is more. */
@@ -149,8 +175,12 @@ function todayRow({ today: { started, most, spending, until } }: FactorySource, 
   }
   const { usd, unmeasured } = isOver ? { usd: 0, unmeasured: 0 } : spending;
   return {
-    key: 'today', icon: 'money', text: `${spentText(usd, unmeasured)} of ${formatCost(spending.cap)} today`, share: usd / spending.cap,
-    ...(unmeasured > 0 && { detail: `The cost of ${countOf(unmeasured, 'run')} is not measured` }), open: FACTORY,
+    key: 'today',
+    icon: 'money',
+    text: `${spentText(usd, unmeasured)} of ${formatCost(spending.cap)} today`,
+    share: usd / spending.cap,
+    ...(unmeasured > 0 && { detail: `The cost of ${countOf(unmeasured, 'run')} is not measured` }),
+    open: FACTORY,
   };
 }
 
@@ -158,10 +188,13 @@ function modeView(source: FactorySource, now: number): WidgetView {
   const { paused, pausedWhy, quota, waitingFor, resources, running, concurrency, autonomy } = source;
   const chips = runChips({ paused, pausedWhy, quota, waitingFor, resources });
   const { code, name, description } = autonomyInfo(autonomy);
-  const why = chips.map(chip => chip.why ?? chip.title).find(Boolean);
+  const why = chips.map((chip) => chip.why ?? chip.title).find(Boolean);
   const goesOn: Pick<Row, 'icon' | 'tone'> = { icon: 'play', tone: running ? 'busy' : 'neutral' };
   const state: Row = {
-    key: 'state', ...(chips.length ? { icon: 'pause', tone: 'warn' } : goesOn), text: runHeadline(chips, running, concurrency), ...(why && { detail: why }),
+    key: 'state',
+    ...(chips.length ? { icon: 'pause', tone: 'warn' } : goesOn),
+    text: runHeadline(chips, running, concurrency),
+    ...(why && { detail: why }),
     buttons: [{ label: paused ? RUN_TEXT.resume : RUN_TEXT.pause, action: { op: 'factory', do: paused ? 'resume' : 'pause' } }],
   };
   const level: Row = { key: 'level', icon: 'shield', text: `${code} · ${name}`, detail: description, open: FACTORY };
@@ -172,15 +205,19 @@ const fmode: WidgetDef = {
   ...CATALOG.fmode,
   sources: ['factory'],
   shape: 'rows',
-  view: input => fromSources(input, ['factory'], ({ factory: source }) => modeView(source, input.now)),
+  view: (input) => fromSources(input, ['factory'], ({ factory: source }) => modeView(source, input.now)),
 };
 
-interface GroupSign { icon: IconName; tone: Tone; words: (count: number) => string }
+interface GroupSign {
+  icon: IconName;
+  tone: Tone;
+  words: (count: number) => string;
+}
 
 /** The groups of the tab's report by their names; the only other one is that of the jobs that are ready, named by what they have. */
 const GROUPS: ReadonlyMap<string, GroupSign> = new Map<string, GroupSign>([
   ['Merged', { icon: 'merge', tone: 'good', words: () => 'merged' }],
-  ['Needs you', { icon: 'question', tone: 'warn', words: count => (count === 1 ? 'needs you' : 'need you') }],
+  ['Needs you', { icon: 'question', tone: 'warn', words: (count) => (count === 1 ? 'needs you' : 'need you') }],
   ['Stopped', { icon: 'cross', tone: 'bad', words: () => 'stopped' }],
   ['Decided alone', { icon: 'check', tone: 'neutral', words: () => 'decided alone' }],
   ['Went on by itself', { icon: 'play', tone: 'neutral', words: () => 'went on alone' }],
@@ -203,7 +240,11 @@ function reportRow({ label, rows }: ReportGroup, jobs: readonly OpenJob[]): Row 
 }
 
 function reportView({ report, jobs }: FactorySource, now: number): WidgetView {
-  const rows = report ? reportGroups(report, jobs).filter(({ uncounted }) => !uncounted).map(group => reportRow(group, jobs)) : [];
+  const rows = report
+    ? reportGroups(report, jobs)
+        .filter(({ uncounted }) => !uncounted)
+        .map((group) => reportRow(group, jobs))
+    : [];
   if (!report || !rows.length) return { state: 'empty', text: 'Nothing new since your last look' };
   return { state: 'ready', body: { kind: 'rows', rows }, count: `since ${clockText(Date.parse(report.since), now)}` };
 }
@@ -213,7 +254,7 @@ const freport: WidgetDef = {
   ...CATALOG.freport,
   sources: ['factory'],
   shape: 'rows',
-  view: input => fromSources(input, ['factory'], ({ factory: source }) => reportView(source, input.now)),
+  view: (input) => fromSources(input, ['factory'], ({ factory: source }) => reportView(source, input.now)),
 };
 
 export { board, factory, fjobs, fmode, fneeds, freport, isPullOf, needRow, openJob };

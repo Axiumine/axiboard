@@ -10,11 +10,22 @@ import { Component } from 'react';
 import type { ErrorInfo, ReactElement, ReactNode } from 'react';
 import { reportError } from './report-error';
 
-interface BoundaryProps { children?: ReactNode }
-interface BoundaryState { failed: boolean; children: ReactNode }
+interface BoundaryProps {
+  children?: ReactNode;
+}
+interface BoundaryState {
+  failed: boolean;
+  children: ReactNode;
+}
 
 /** The first lines of React's component stack: the views the error passed through, without the whole tree. */
-const where = (info: ErrorInfo): string => (info.componentStack || '').trim().split('\n').slice(0, 3).map(line => line.trim()).join(' < ');
+const where = (info: ErrorInfo): string =>
+  (info.componentStack || '')
+    .trim()
+    .split('\n')
+    .slice(0, 3)
+    .map((line) => line.trim())
+    .join(' < ');
 
 export class IslandBoundary extends Component<BoundaryProps, BoundaryState> {
   override state: BoundaryState = { failed: false, children: this.props.children };
@@ -37,7 +48,9 @@ export class IslandBoundary extends Component<BoundaryProps, BoundaryState> {
     return (
       <div className="island-error" role="alert">
         <p>This part of the window could not be drawn.</p>
-        <button type="button" className="ws-btn ws-btn--sm" onClick={() => this.setState({ failed: false })}>Draw it again</button>
+        <button type="button" className="ws-btn ws-btn--sm" onClick={() => this.setState({ failed: false })}>
+          Draw it again
+        </button>
       </div>
     );
   }

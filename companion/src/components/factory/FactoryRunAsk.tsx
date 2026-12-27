@@ -43,7 +43,12 @@ export function useFactoryAsk(projectId: string, send: (action: FactoryRemoteAct
     const { title, message } = proposalConfirmation(proposal);
     Alert.alert(title, message, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Run it', onPress: () => { void run(proposal.action as FactoryRemoteAction); } },
+      {
+        text: 'Run it',
+        onPress: () => {
+          void run(proposal.action as FactoryRemoteAction);
+        },
+      },
     ]);
   };
   // The question box stays open with the words in it until the computer answered; its refusal is shown under the words.
@@ -59,7 +64,10 @@ export function useFactoryAsk(projectId: string, send: (action: FactoryRemoteAct
       setWaiting(false);
     }
   };
-  const closeAsk = () => { setError(null); setQuestion(null); };
+  const closeAsk = () => {
+    setError(null);
+    setQuestion(null);
+  };
 
   const button = supported ? <FactoryButton label="Ask the factory" disabled={busy || waiting} onPress={() => setQuestion('')} /> : null;
   const answer = (
@@ -76,7 +84,19 @@ export function useFactoryAsk(projectId: string, send: (action: FactoryRemoteAct
         </Section>
       ) : null}
       {asking ? (
-        <FactoryWordsSheet title="Ask the factory" placeholder="What happened to the last job?" confirm="Ask" text={question} onText={setQuestion} error={error} busy={waiting} onSend={(text) => { void ask(text); }} onClose={closeAsk} />
+        <FactoryWordsSheet
+          title="Ask the factory"
+          placeholder="What happened to the last job?"
+          confirm="Ask"
+          text={question}
+          onText={setQuestion}
+          error={error}
+          busy={waiting}
+          onSend={(text) => {
+            void ask(text);
+          }}
+          onClose={closeAsk}
+        />
       ) : null}
     </>
   );

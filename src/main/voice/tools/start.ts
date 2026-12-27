@@ -12,7 +12,10 @@ import type { Acted, Prepared, VoiceTool } from './kit';
 import type { Named, NamedThing } from './named';
 import { projectArgument } from './reads';
 
-export interface StartDeps { named: Named; sessions: Pick<VoiceSessions, 'withTask' | 'empty'> }
+export interface StartDeps {
+  named: Named;
+  sessions: Pick<VoiceSessions, 'withTask' | 'empty'>;
+}
 
 const CLIS: ReadonlySet<string> = new Set(['claude', 'codex', 'opencode']);
 
@@ -47,7 +50,7 @@ class OpenedAtOnce {
   /** Whether one more may be, which counts as opened. */
   isOneMore(): boolean {
     const now = Date.now();
-    this.#at = this.#at.filter(at => now - at < WITHIN_MS);
+    this.#at = this.#at.filter((at) => now - at < WITHIN_MS);
     if (this.#at.length >= MOST) return false;
     this.#at = [...this.#at, now];
     return true;
@@ -66,13 +69,13 @@ export function startTool({ named, sessions }: StartDeps): VoiceTool {
 
   /** Whether the user asked for it in full: a model may have made up the rest. */
   function isTheirs(given: string | undefined, choices: readonly string[], { isSure, isElsewhere }: NamedThing, conversation: VoiceConversation): boolean {
-    const names = [given ?? '', ...choices.filter(choice => !CLIS.has(choice))];
+    const names = [given ?? '', ...choices.filter((choice) => !CLIS.has(choice))];
     return isSure && !isElsewhere && conversation.said.asksFor(FOR_ONE, names) && conversation.isAskedFor({ action: OPEN, to: given, choices });
   }
 
   const prepare = async (args: StartArgs, conversation: VoiceConversation): Promise<Prepared> => {
     const { prompt, project: given, ...choices } = args;
-    const project = await named.project({ given, conversation, withChosen: ref => ({ ...args, project: ref }) });
+    const project = await named.project({ given, conversation, withChosen: (ref) => ({ ...args, project: ref }) });
     const { id, name } = project;
     const shown = { action: prompt === undefined ? 'New session in' : 'New session with a task in', name };
     if (prompt !== undefined) {

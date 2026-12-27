@@ -8,7 +8,9 @@ import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { Chips, PipelineChip, StateBadge, StateIcon, Tools, pipelineWords, stateMark } from './parts';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 describe('the state', () => {
@@ -40,8 +42,13 @@ describe('the state', () => {
 
 describe('pipelines', () => {
   test.each([
-    ['success', 'ok', 'passed'], ['failed', 'fail', 'failed'], ['running', 'wait', 'running'], ['waiting_for_resource', 'wait', 'pending'],
-    ['canceled', 'none', 'canceled'], ['manual', 'wait', 'waiting for a manual job'], ['strange_new_state', 'none', 'strange new state'],
+    ['success', 'ok', 'passed'],
+    ['failed', 'fail', 'failed'],
+    ['running', 'wait', 'running'],
+    ['waiting_for_resource', 'wait', 'pending'],
+    ['canceled', 'none', 'canceled'],
+    ['manual', 'wait', 'waiting for a manual job'],
+    ['strange_new_state', 'none', 'strange new state'],
   ])('%s is %s, "%s"', (status, kind, words) => {
     expect(pipelineWords(status)).toEqual({ kind, words });
   });
@@ -59,7 +66,7 @@ describe('pipelines', () => {
 describe('the chips of a row', () => {
   const chips = (extra: Parameters<typeof row>[1]): string[] => {
     const { container } = render(<Chips mr={row(1, extra)} />);
-    return [...container.querySelectorAll('.pr-badge')].map(badge => badge.textContent);
+    return [...container.querySelectorAll('.pr-badge')].map((badge) => badge.textContent);
   };
 
   test('an open, ready merge request with nothing known has only what blocks or allows its merge', () => {
@@ -67,10 +74,14 @@ describe('the chips of a row', () => {
   });
 
   test('a draft, its pipeline, its approval and what blocks it', () => {
-    expect(chips({
-      draft: true, pipeline: { id: 1, status: 'running', url: null }, approval: { approved: true, left: 0 },
-      mergeability: { code: 'draft_status', text: 'It is a draft', tone: 'blocked' },
-    })).toEqual(['Draft', 'Pipeline running', 'Approved']);
+    expect(
+      chips({
+        draft: true,
+        pipeline: { id: 1, status: 'running', url: null },
+        approval: { approved: true, left: 0 },
+        mergeability: { code: 'draft_status', text: 'It is a draft', tone: 'blocked' },
+      }),
+    ).toEqual(['Draft', 'Pipeline running', 'Approved']);
     expect(chips({ mergeability: { code: 'conflict', text: 'It has conflicts', tone: 'blocked' } })).toEqual(['It has conflicts']);
     expect(chips({ mergeability: { code: 'checking', text: 'Checking', tone: 'wait' } })).toEqual(['Checking']);
   });

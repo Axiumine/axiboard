@@ -180,12 +180,7 @@ export interface NormalizeOptions {
 /** A selector (looked up under the view's root, then in the document), or the node itself. */
 export type Target = string | Element | Document;
 
-export type AnyEventInit = MouseEventInit &
-  KeyboardEventInit &
-  WheelEventInit &
-  FocusEventInit &
-  InputEventInit &
-  CustomEventInit;
+export type AnyEventInit = MouseEventInit & KeyboardEventInit & WheelEventInit & FocusEventInit & InputEventInit & CustomEventInit;
 
 /** The interactions, the same for the legacy page and the React component. */
 export interface Interactions {

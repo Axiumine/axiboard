@@ -33,7 +33,11 @@ const EXECUTABLE = 'axiboard-speech';
  * @param {Run} [run]
  */
 function buildCoreMlProgram(file, run = execFileSync) {
-  const files = fs.readdirSync(SOURCE).filter(name => name.endsWith('.swift')).sort().map(name => path.join(SOURCE, name));
+  const files = fs
+    .readdirSync(SOURCE)
+    .filter((name) => name.endsWith('.swift'))
+    .sort()
+    .map((name) => path.join(SOURCE, name));
   // The oldest macOS that runs the models; the app runs on older ones, without them.
   const options = ['-swift-version', '5', '-O', '-j4', '-module-name', 'AxiboardSpeech', '-target', 'arm64-apple-macos14.0'];
   fs.mkdirSync(path.dirname(file), { recursive: true });

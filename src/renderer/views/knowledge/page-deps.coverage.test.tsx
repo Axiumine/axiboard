@@ -52,7 +52,7 @@ describe('the entries of pageDeps', () => {
     expect(pageDeps.projectEditors().get('p')).toBe('editor');
   });
 
-  test('the project page\'s selection and tabs', () => {
+  test("the project page's selection and tabs", () => {
     expect(pageDeps.selectedProject()).toEqual({ id: 'sel' });
     expect(pageDeps.findTreeProject('x')).toEqual({ id: 'found' });
     expect(mocks.helpers.findTreeProject).toHaveBeenCalledWith('x');
@@ -74,7 +74,7 @@ describe('the entries of pageDeps', () => {
     expect(pageDeps.flashSaved(null)).toBe('flashed');
   });
 
-  test('the Files tab\'s state and editor', () => {
+  test("the Files tab's state and editor", () => {
     expect(pageDeps.filesUi(project)).toEqual({ root: '/r' });
     expect(pageDeps.filesState(project, '/r')).toEqual({ selected: 'a.ts' });
     expect(mocks.filesState).toHaveBeenCalledWith(project, '/r');

@@ -14,8 +14,8 @@ import type { Message } from './model';
 import { must } from '../../../../testing/must';
 import { exactly } from '../../../../testing/test-dom';
 
-vi.mock('../../ui/context-menu', async importOriginal => ({ ...await importOriginal<typeof import('../../ui/context-menu')>(), showContextMenu: vi.fn() }));
-vi.mock('../../ui/form-dialog', async importOriginal => ({ ...await importOriginal<typeof import('../../ui/form-dialog')>(), confirmDestructive: vi.fn() }));
+vi.mock('../../ui/context-menu', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../ui/context-menu')>()), showContextMenu: vi.fn() }));
+vi.mock('../../ui/form-dialog', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../ui/form-dialog')>()), confirmDestructive: vi.fn() }));
 
 let world: World;
 let rig: Rig;
@@ -44,7 +44,10 @@ const menu = (): MenuItem[] => menuOf(vi.mocked(showContextMenu));
 /** A row of a menu that is there: none of the falsy stand-ins a menu may hold. */
 const itemOf = (row: MenuEntry): MenuItem => must(row || null, 'the menu row');
 const entry = (label: string): MenuItem => menuEntry(vi.mocked(showContextMenu), label);
-const press = async (title: string): Promise<void> => { fireEvent.click(screen.getByRole('button', { name: title })); await flush(); };
+const press = async (title: string): Promise<void> => {
+  fireEvent.click(screen.getByRole('button', { name: title }));
+  await flush();
+};
 
 describe('the header', () => {
   test('the description says "opened this", with no Author badge', () => {
@@ -103,13 +106,17 @@ describe('the text', () => {
 });
 
 describe('the reactions', () => {
-  const reactions = [{ content: 'HEART', count: 2, mine: true }, { content: 'EYES', count: 1, mine: false }, { content: 'UNKNOWN', count: 4, mine: false }];
+  const reactions = [
+    { content: 'HEART', count: 2, mine: true },
+    { content: 'EYES', count: 1, mine: false },
+    { content: 'UNKNOWN', count: 4, mine: false },
+  ];
 
   test('chips show the emoji and the count; mine is pressed', () => {
     const { container } = draw(comment({ reactions }));
     const chips = [...container.querySelectorAll<HTMLButtonElement>('.pr-reaction')];
-    expect(chips.map(chip => chip.textContent)).toEqual(['❤️2', '👀1', 'UNKNOWN4']);
-    expect(chips.map(chip => chip.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    expect(chips.map((chip) => chip.textContent)).toEqual(['❤️2', '👀1', 'UNKNOWN4']);
+    expect(chips.map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
     expect(chips[0]?.className).toContain('mine');
     expect(chips[0]?.title).toBe('Take your reaction back');
     expect(chips[1]?.title).toBe('React too');
@@ -121,7 +128,7 @@ describe('the reactions', () => {
 
   test('they are off when the account may not react', () => {
     const { container } = draw(comment({ reactions, can: { update: false, delete: false, minimize: false, react: false } }));
-    expect([...container.querySelectorAll<HTMLButtonElement>('.pr-reaction')].every(chip => chip.disabled)).toBe(true);
+    expect([...container.querySelectorAll<HTMLButtonElement>('.pr-reaction')].every((chip) => chip.disabled)).toBe(true);
   });
 
   test('a click gives a reaction or takes it back', async () => {
@@ -163,8 +170,10 @@ describe('the More menu', () => {
     entry('Copy link').onClick?.();
     expect(world.api.writeClipboard).toHaveBeenCalledWith(comment().url);
     expect(entry('Delete').danger).toBe(true);
-    expect(must(entry('Hide').submenu).map(item => menuText(itemOf(item)))).toEqual(['Spam', 'Abuse', 'Off topic', 'Outdated', 'Duplicate', 'Resolved']);
-    act(() => { entry('Edit').onClick?.(); });
+    expect(must(entry('Hide').submenu).map((item) => menuText(itemOf(item)))).toEqual(['Spam', 'Abuse', 'Off topic', 'Outdated', 'Duplicate', 'Resolved']);
+    act(() => {
+      entry('Edit').onClick?.();
+    });
     expect(ctx.detail.editing).toBe('C1');
   });
 
@@ -236,14 +245,14 @@ describe('editing', () => {
     expect(ctx.detail.editing).toBeNull();
   });
 
-  test('saving the description sends it as the issue\'s body', async () => {
+  test("saving the description sends it as the issue's body", async () => {
     draw(head().message, {}, { editing: 'I1' });
     await press('Update description');
     expect(world.api.editIssue).toHaveBeenCalledWith('p1', PATH, { kind: 'body', issueId: 'I1', body: 'The cart breaks' });
   });
 
   test.each([
-    ['GitHub\'s own words', { error: 'Resource not accessible' }, 'Resource not accessible'],
+    ["GitHub's own words", { error: 'Resource not accessible' }, 'Resource not accessible'],
     ['words of its own when there are none', { ok: false }, 'GitHub did not take the change.'],
   ])('a refusal shows %s in the editor and keeps the edit open', async (_name, answer, words) => {
     world.api.editIssue.mockResolvedValue(answer);

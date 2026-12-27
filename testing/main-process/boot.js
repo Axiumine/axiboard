@@ -112,13 +112,43 @@ const isSpied = (/** @type {string} */ name) => SPIED_NAMES.has(name) || SPIED_P
 
 // The modules main.ts requires that create other modules' parts themselves (main.ts passes them its state).
 const REWIRED = [
-  'app/session-alert-wiring', 'app/session-control-wiring', 'app/session-tools-server', 'ipc/attachments',
-  'app/main-window', 'app/app-menu', 'app/lsp-wiring', 'app/app-ipc-wiring', 'app/files-wiring', 'app/opened-files-state',
-  'app/own-windows', 'app/page-tools-wiring', 'app/window-keeping', 'app/phone-files', 'app/phone-methods', 'app/cli-tools-wiring',
-  'app/data-boot', 'app/folder-trust', 'app/guarded', 'app/projects-ipc-wiring', 'app/repo-wiring', 'app/knowledge-wiring',
-  'app/process-usage-wiring', 'app/claude-accounts-wiring', 'app/settings-wiring',
-  'app/window-boot', 'app/activity-sweeps', 'app/alerts-boot', 'app/session-pty-boot', 'app/launch-boot', 'app/session-boot',
-  'app/watch-boot', 'app/lifecycle-boot', 'app/voice-boot', 'app/remote-boot', 'app/files-boot', 'app/owned-session',
+  'app/session-alert-wiring',
+  'app/session-control-wiring',
+  'app/session-tools-server',
+  'ipc/attachments',
+  'app/main-window',
+  'app/app-menu',
+  'app/lsp-wiring',
+  'app/app-ipc-wiring',
+  'app/files-wiring',
+  'app/opened-files-state',
+  'app/own-windows',
+  'app/page-tools-wiring',
+  'app/window-keeping',
+  'app/phone-files',
+  'app/phone-methods',
+  'app/cli-tools-wiring',
+  'app/data-boot',
+  'app/folder-trust',
+  'app/guarded',
+  'app/projects-ipc-wiring',
+  'app/repo-wiring',
+  'app/knowledge-wiring',
+  'app/process-usage-wiring',
+  'app/claude-accounts-wiring',
+  'app/settings-wiring',
+  'app/window-boot',
+  'app/activity-sweeps',
+  'app/alerts-boot',
+  'app/session-pty-boot',
+  'app/launch-boot',
+  'app/session-boot',
+  'app/watch-boot',
+  'app/lifecycle-boot',
+  'app/voice-boot',
+  'app/remote-boot',
+  'app/files-boot',
+  'app/owned-session',
 ];
 
 /** @type {import('./types').World} */
@@ -137,12 +167,23 @@ function prepare() {
   delete process.env.CLAUDE_CONFIG_DIR;
   fs.mkdirSync(process.env.HOME, { recursive: true });
   fs.mkdirSync(path.join(root, 'tmp'), { recursive: true });
-  process.on('exit', () => { try { fs.rmSync(root, { recursive: true, force: true }); } catch { /* the folder is gone already */ } });
+  process.on('exit', () => {
+    try {
+      fs.rmSync(root, { recursive: true, force: true });
+    } catch {
+      /* the folder is gone already */
+    }
+  });
   // tsx would read some of the sources as ES modules and break a require cycle: every source is compiled to CommonJS, as the build does.
   /** @type {import('./types').ModuleLoader['_extensions'][string]} */
   const compile = (mod, filename) => {
     const { code } = esbuild.transformSync(fs.readFileSync(filename, 'utf8'), {
-      loader: filename.endsWith('x') ? 'tsx' : 'ts', format: 'cjs', sourcefile: filename, sourcemap: 'inline', target: 'node24', jsx: 'automatic',
+      loader: filename.endsWith('x') ? 'tsx' : 'ts',
+      format: 'cjs',
+      sourcefile: filename,
+      sourcemap: 'inline',
+      target: 'node24',
+      jsx: 'automatic',
     });
     mod._compile(code, filename);
   };
@@ -155,13 +196,28 @@ function prepare() {
 /** Timers main and its modules ask for are kept: nothing runs until a test fires it. */
 function installTimers() {
   const handle = (/** @type {import('./types').TimerEntry} */ entry) => ({
-    unref() { entry.unref = true; return this; }, ref() { return this; }, hasRef() { return !entry.unref; }, refresh() {}, [Symbol.toPrimitive]() { return entry.id; },
+    unref() {
+      entry.unref = true;
+      return this;
+    },
+    ref() {
+      return this;
+    },
+    hasRef() {
+      return !entry.unref;
+    },
+    refresh() {},
+    [Symbol.toPrimitive]() {
+      return entry.id;
+    },
   });
-  const add = (/** @type {boolean} */ repeat) => (/** @type {(...args: unknown[]) => unknown} */ fn, ms = 0, /** @type {unknown[]} */ ...args) => {
-    const entry = { id: world.timers.length + 1, fn: () => fn(...args), ms, repeat, cleared: false, unref: false };
-    world.timers.push(entry);
-    return handle(entry);
-  };
+  const add =
+    (/** @type {boolean} */ repeat) =>
+    (/** @type {(...args: unknown[]) => unknown} */ fn, ms = 0, /** @type {unknown[]} */ ...args) => {
+      const entry = { id: world.timers.length + 1, fn: () => fn(...args), ms, repeat, cleared: false, unref: false };
+      world.timers.push(entry);
+      return handle(entry);
+    };
   const clear = (/** @type {unknown} */ timer) => {
     const entry = world.timers.find((t) => t.id === Number(timer));
     if (entry) entry.cleared = true;
@@ -267,11 +323,19 @@ async function bootMain(options = {}) {
   const made = createFakes(host);
   /** @type {import('./types').Ctx} */
   const ctx = {
-    ...fake, ...host, stubs: { 'session-cache.populateCacheViaWorker': () => {}, ...stubs }, timers: world.timers, root: world.root, cache: { wrapped: new WeakMap(), functions: new WeakMap() },
+    ...fake,
+    ...host,
+    stubs: { 'session-cache.populateCacheViaWorker': () => {}, ...stubs },
+    timers: world.timers,
+    root: world.root,
+    cache: { wrapped: new WeakMap(), functions: new WeakMap() },
     fakes: made.fakes,
     leaf: { ...made.leaf, ...(options.leaf || {}) },
     patches: { ...made.patches, ...patches },
-    flush: async () => { await Promise.all(fake.readyRuns); for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve)); },
+    flush: async () => {
+      await Promise.all(fake.readyRuns);
+      for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+    },
     until: async (done, what = 'the awaited change') => {
       const limit = Date.now() + 20000;
       while (!(await done())) {
@@ -282,7 +346,11 @@ async function bootMain(options = {}) {
     platformAs: async (name, run) => {
       const had = need(Object.getOwnPropertyDescriptor(process, 'platform'));
       Object.defineProperty(process, 'platform', { value: name, configurable: true });
-      try { return await run(); } finally { Object.defineProperty(process, 'platform', had); }
+      try {
+        return await run();
+      } finally {
+        Object.defineProperty(process, 'platform', had);
+      }
     },
     recorded: (name, key) => wiredCalls(ctx.calls, name, key),
     first: (name, key) => {
@@ -311,7 +379,14 @@ async function bootMain(options = {}) {
     Object.defineProperty(process, name, { value, configurable: true, writable: true, enumerable: true });
     restore.push(() => (had ? Object.defineProperty(process, name, had) : Reflect.deleteProperty(process, name)));
   };
-  for (const [name, value] of Object.entries(env)) { const old = process.env[name]; process.env[name] = value; restore.push(() => { if (old === undefined) delete process.env[name]; else process.env[name] = old; }); }
+  for (const [name, value] of Object.entries(env)) {
+    const old = process.env[name];
+    process.env[name] = value;
+    restore.push(() => {
+      if (old === undefined) delete process.env[name];
+      else process.env[name] = old;
+    });
+  }
   setProcess('platform', platform);
   setProcess('argv', argv);
   if (packaged) setProcess('resourcesPath', path.join(world.root, 'resources'));

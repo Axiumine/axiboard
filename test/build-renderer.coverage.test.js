@@ -12,7 +12,10 @@ const { runScript } = require('../testing/script-runner');
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'build-renderer.mjs');
-const ADDONS = fs.readdirSync(path.join(ROOT, 'src', 'renderer', 'editor', 'addons')).filter((f) => f.endsWith('.ts')).map((f) => f.replace(/\.ts$/, ''));
+const ADDONS = fs
+  .readdirSync(path.join(ROOT, 'src', 'renderer', 'editor', 'addons'))
+  .filter((f) => f.endsWith('.ts'))
+  .map((f) => f.replace(/\.ts$/, ''));
 
 const ESBUILD = `
 import { createRequire } from 'node:module';
@@ -60,13 +63,7 @@ test('the build runs Vite, then the theme boot script and the classic copy, and 
   assert.equal(lines[3], 'THEME @openuidev/react-components/theme');
   assert.equal(lines[4], 'renderer: 2 pages (index.html, git.html) and 1 classic script built apart in out/renderer');
   const written = result.writes.map((w) => path.relative(ROOT, w.file));
-  assert.deepEqual(written, [
-    path.join('build', 'licenses', 'meta', 'theme-boot.json'),
-    path.join('out', 'renderer', 'genui-device.html'),
-    path.join('build', 'licenses', 'meta', 'genui-device.json'),
-    path.join('out', 'renderer', 'project-icon.js'),
-    path.join('build', 'licenses', 'meta', 'renderer-common.json'),
-  ]);
+  assert.deepEqual(written, [path.join('build', 'licenses', 'meta', 'theme-boot.json'), path.join('out', 'renderer', 'genui-device.html'), path.join('build', 'licenses', 'meta', 'genui-device.json'), path.join('out', 'renderer', 'project-icon.js'), path.join('build', 'licenses', 'meta', 'renderer-common.json')]);
   // The page of a paired device: everything inside, nothing from outside, and a script that cannot end its own tag.
   const page = result.writes[1].text;
   assert.ok(page.includes("default-src 'none'"));
@@ -77,7 +74,15 @@ test('the build runs Vite, then the theme boot script and the classic copy, and 
   assert.deepEqual(Object.keys(common.outputs['out/renderer/project-icon.js'].inputs), ['src/common/project-icon.ts']);
   // The copy is the module as a classic script: its types are stripped and its links into node_modules go up one folder more.
   const copy = result.writes[3].utf8;
-  assert.equal(/:\s*(string|number|boolean)\b/.test(copy.split('\n').filter((line) => !line.trim().startsWith('//')).join('\n')), false);
+  assert.equal(
+    /:\s*(string|number|boolean)\b/.test(
+      copy
+        .split('\n')
+        .filter((line) => !line.trim().startsWith('//'))
+        .join('\n'),
+    ),
+    false,
+  );
   assert.equal(copy.includes('(../node_modules/'), false);
   assert.equal(copy.includes('export type'), false);
 });

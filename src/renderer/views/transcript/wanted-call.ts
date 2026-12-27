@@ -10,7 +10,10 @@ export interface WantedCall {
   at: string;
 }
 
-interface Call { id: string; at: string }
+interface Call {
+  id: string;
+  at: string;
+}
 
 function callsOf(entry: JsonlEntry): Call[] {
   const blocks: unknown = entry.message?.content || entry.content;
@@ -21,7 +24,7 @@ function callsOf(entry: JsonlEntry): Call[] {
 /** The id of the call to mark; none when nothing was called before that time. */
 export function findCall(entries: readonly JsonlEntry[], { id, at }: WantedCall): string | undefined {
   const calls = entries.flatMap(callsOf);
-  if (calls.some(call => call.id === id)) return id;
+  if (calls.some((call) => call.id === id)) return id;
   const time = Date.parse(at);
-  return calls.findLast(call => Date.parse(call.at) <= time)?.id;
+  return calls.findLast((call) => Date.parse(call.at) <= time)?.id;
 }

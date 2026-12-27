@@ -10,7 +10,12 @@ import type { PickItem, SidePickerOptions } from './side-picker';
 import { queryOf } from '../../../../testing/test-dom';
 import { unchecked } from '../../../../testing/stand-in';
 
-const settle = () => act(async () => { await new Promise<void>((resolve) => { setTimeout(resolve, 0); }); });
+const settle = () =>
+  act(async () => {
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  });
 
 afterEach(() => {
   closeOpenSidePicker();
@@ -27,13 +32,15 @@ function open(overrides: Partial<SidePickerOptions> = {}) {
     anchor,
     current: new Map(),
     read: () => Promise.resolve({ ok: true, items: [] }),
-    onClose: (chosen) => { closed.push([...chosen]); },
+    onClose: (chosen) => {
+      closed.push([...chosen]);
+    },
     ...overrides,
   });
   return { anchor, closed };
 }
 
-const options = (): string[] => [...document.querySelectorAll('.pr-side-menu input[data-key]')].map(i => i.getAttribute('data-key') ?? '');
+const options = (): string[] => [...document.querySelectorAll('.pr-side-menu input[data-key]')].map((i) => i.getAttribute('data-key') ?? '');
 const filter = (): HTMLInputElement => queryOf(document, '.pr-side-search', HTMLInputElement);
 const body = (): string => document.querySelector('.pr-side-options')?.textContent ?? '';
 
@@ -56,22 +63,51 @@ describe('what it reads', () => {
 
   test('an answer that comes after a newer question, or after it closed, is dropped', async () => {
     const pending: Array<(value: { ok: boolean; items: PickItem[] }) => void> = [];
-    open({ read: () => new Promise((resolve) => { pending.push(resolve); }) });
-    await act(async () => { fireEvent.input(filter(), { target: { value: 'dev' } }); await new Promise<void>((done) => { setTimeout(done, 300); }); });
+    open({
+      read: () =>
+        new Promise((resolve) => {
+          pending.push(resolve);
+        }),
+    });
+    await act(async () => {
+      fireEvent.input(filter(), { target: { value: 'dev' } });
+      await new Promise<void>((done) => {
+        setTimeout(done, 300);
+      });
+    });
     expect(pending).toHaveLength(2);
-    await act(async () => { pending[1]?.({ ok: true, items: [{ id: 'new' }] }); await Promise.resolve(); });
+    await act(async () => {
+      pending[1]?.({ ok: true, items: [{ id: 'new' }] });
+      await Promise.resolve();
+    });
     expect(options()).toEqual(['new']);
-    await act(async () => { pending[0]?.({ ok: true, items: [{ id: 'stale' }] }); await Promise.resolve(); });
+    await act(async () => {
+      pending[0]?.({ ok: true, items: [{ id: 'stale' }] });
+      await Promise.resolve();
+    });
     expect(options()).toEqual(['new']);
     closeOpenSidePicker();
-    await act(async () => { pending[1]?.({ ok: true, items: [{ id: 'late' }] }); await Promise.resolve(); });
+    await act(async () => {
+      pending[1]?.({ ok: true, items: [{ id: 'late' }] });
+      await Promise.resolve();
+    });
     expect(document.querySelector('.pr-side-menu')).toBeNull();
   });
 });
 
 describe('what it lists', () => {
   test('labels with their own filter placeholder, keyed by id', async () => {
-    open({ side: 'labels', read: () => Promise.resolve({ ok: true, items: [{ id: 'l1', name: 'bug', color: 'ff0000' }, { id: 'l2', name: 'ui', color: '00ff00' }] }) });
+    open({
+      side: 'labels',
+      read: () =>
+        Promise.resolve({
+          ok: true,
+          items: [
+            { id: 'l1', name: 'bug', color: 'ff0000' },
+            { id: 'l2', name: 'ui', color: '00ff00' },
+          ],
+        }),
+    });
     await settle();
     expect(options()).toEqual(['l1', 'l2']);
     expect(filter().placeholder).toBe('Filter labels');
@@ -83,7 +119,13 @@ describe('what it lists', () => {
     await settle();
     expect(filter().placeholder).toBe('Type a name');
     expect(body()).toContain('No one else to ask');
-    await act(async () => { fireEvent.input(filter(), { target: { value: 'zed' } }); filter().value = 'zed'; await new Promise<void>((done) => { setTimeout(done, 300); }); });
+    await act(async () => {
+      fireEvent.input(filter(), { target: { value: 'zed' } });
+      filter().value = 'zed';
+      await new Promise<void>((done) => {
+        setTimeout(done, 300);
+      });
+    });
     expect(body()).toBe('Nothing found.');
   });
 
@@ -94,11 +136,25 @@ describe('what it lists', () => {
   });
 
   test('a person with a name shows it, and ticking boxes changes what is handed over', async () => {
-    const { closed } = open({ side: 'assignees', read: () => Promise.resolve({ ok: true, items: [{ id: 'a1', login: 'dev-two', name: 'Dev Two' }, { id: 'a2', login: 'dev-three' }] }) });
+    const { closed } = open({
+      side: 'assignees',
+      read: () =>
+        Promise.resolve({
+          ok: true,
+          items: [
+            { id: 'a1', login: 'dev-two', name: 'Dev Two' },
+            { id: 'a2', login: 'dev-three' },
+          ],
+        }),
+    });
     await settle();
     expect(document.querySelector('.pr-side-options')?.textContent).toContain('Dev Two');
     const [first, second] = unchecked<[HTMLInputElement, HTMLInputElement]>([...document.querySelectorAll<HTMLInputElement>('.pr-side-menu input[data-key]')]);
-    act(() => { fireEvent.click(first); fireEvent.click(second); fireEvent.click(first); });
+    act(() => {
+      fireEvent.click(first);
+      fireEvent.click(second);
+      fireEvent.click(first);
+    });
     closeOpenSidePicker();
     expect(closed).toEqual([['a2']]);
   });
@@ -108,7 +164,9 @@ describe('closing', () => {
   test('a key other than Escape leaves it open', async () => {
     open();
     await settle();
-    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); });
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    });
     expect(document.querySelector('.pr-side-menu')).not.toBeNull();
   });
 
@@ -121,7 +179,9 @@ describe('closing', () => {
     const second = open({ current: new Map([['two', { id: 'two' }]]) });
     await settle();
     expect(document.querySelectorAll('.pr-side-menu')).toHaveLength(2);
-    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
     expect(document.querySelectorAll('.pr-side-menu')).toHaveLength(0);
     expect(first.closed).toEqual([['one']]);
     expect(second.closed).toEqual([['two']]);
@@ -131,15 +191,19 @@ describe('closing', () => {
   test('an event that reaches it after it closed does not close it again', async () => {
     const heard: EventListener[] = [];
     const add = document.addEventListener.bind(document);
-    vi.spyOn(document, 'addEventListener').mockImplementation(unchecked<typeof document.addEventListener>((type: string, listener: EventListener, options?: unknown) => {
-      if (type === 'keydown') heard.push(listener);
-      add(type, listener, unchecked<AddEventListenerOptions>(options));
-    }));
+    vi.spyOn(document, 'addEventListener').mockImplementation(
+      unchecked<typeof document.addEventListener>((type: string, listener: EventListener, options?: unknown) => {
+        if (type === 'keydown') heard.push(listener);
+        add(type, listener, unchecked<AddEventListenerOptions>(options));
+      }),
+    );
     const { closed } = open();
     await settle();
     closeOpenSidePicker();
     expect(closed).toHaveLength(1);
-    act(() => { for (const listener of heard) listener(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    act(() => {
+      for (const listener of heard) listener(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
     expect(closed).toHaveLength(1);
   });
 });

@@ -21,7 +21,10 @@ const shortOf = (title: string): string => (title.length > HINT_MAX ? `${title.s
 
 async function linkOne(sessionId: string): Promise<void> {
   const address = await showPromptDialog({
-    title: 'Link a pull request', label: 'Address on GitHub', placeholder: 'https://github.com/owner/repo/pull/12', confirm: 'Link',
+    title: 'Link a pull request',
+    label: 'Address on GitHub',
+    placeholder: 'https://github.com/owner/repo/pull/12',
+    confirm: 'Link',
     help: 'The pull requests that Claude Code makes are linked by themselves.',
   });
   if (!address) return;
@@ -35,12 +38,10 @@ export function pullRequestMenuItems(session: { sessionId: string; type?: string
   const link: PullRequestMenuItem = { label: 'Link pull request…', onClick: () => linkOne(sessionId) };
   const linked = pullRequestsOf(sessionId);
   if (!linked.length) return [link];
-  return [{
-    label: 'Pull requests',
-    submenu: [
-      ...linked.map(pr => ({ label: `Open ${nameOf(pr)}`, hint: shortOf(pr.title), onClick: () => window.api.openExternal(pr.url) })),
-      link,
-      ...linked.map(pr => ({ label: `Unlink ${nameOf(pr)}`, onClick: () => window.api.unlinkPullRequest(sessionId, pr.url) })),
-    ],
-  }];
+  return [
+    {
+      label: 'Pull requests',
+      submenu: [...linked.map((pr) => ({ label: `Open ${nameOf(pr)}`, hint: shortOf(pr.title), onClick: () => window.api.openExternal(pr.url) })), link, ...linked.map((pr) => ({ label: `Unlink ${nameOf(pr)}`, onClick: () => window.api.unlinkPullRequest(sessionId, pr.url) }))],
+    },
+  ];
 }

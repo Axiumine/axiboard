@@ -18,9 +18,15 @@ const P = project();
 const rows = (data: unknown[][]) => ({ cols: ['qn', 'name', 'label', 'file', 'hop', 'risk'], rows: data });
 const data = () => knTraceState(knState(P), '/work/api');
 const traced = (extra: Record<string, unknown> = {}) => ({
-  function: 'shop.charge', callers: rows([['a.up', 'up', 'Function', 'a.ts', 1, 'HIGH'], ['a.up2', 'up2', null, null, 1, null]]), callees: rows([['a.down', 'down', 'Function', 'd.ts', undefined, 'LOW']]), ...extra,
+  function: 'shop.charge',
+  callers: rows([
+    ['a.up', 'up', 'Function', 'a.ts', 1, 'HIGH'],
+    ['a.up2', 'up2', null, null, 1, null],
+  ]),
+  callees: rows([['a.down', 'down', 'Function', 'd.ts', undefined, 'LOW']]),
+  ...extra,
 });
-const queries = () => h.calls.filter(c => c[0] === 'knowledgeQuery').map(c => fieldsOf(c[1][3]));
+const queries = () => h.calls.filter((c) => c[0] === 'knowledgeQuery').map((c) => fieldsOf(c[1][3]));
 const trace = async (init: Record<string, unknown> = {}, answer: unknown = traced()) => {
   h.answers.knowledgeQuery = () => answer;
   Object.assign(data(), init);
@@ -43,13 +49,18 @@ describe('the graph', () => {
     expect(view.container.querySelector('.kn-node--root')?.getAttribute('title')).toBe('shop.charge');
     const node = (id: string) => pick(view.container, `[data-kn-node="${id}"]`);
     expect(node('c/a.up').getAttribute('title')).toBe('a.up · HIGH');
-    act(() => { fireEvent.click(node('root')); });
+    act(() => {
+      fireEvent.click(node('root'));
+    });
     expect(view.container.querySelector('.kn-node-bar-name')?.textContent).toBe('shop.charge');
     expect(view.container.querySelector('[data-kn-act="node-trace"]')).toBeNull();
     fireEvent.click(pick(view.container, '[data-kn-act="node-code"]'));
     expect(open).toHaveBeenCalledWith(P, '/work/api', 'shop.charge');
     h.answers.knowledgeQuery = () => traced({ callers: rows([['b.far', 'far', 'Function', 'b.ts', 1, null]]), callees: rows([]) });
-    await act(async () => { fireEvent.click(node('c/a.up')); await Promise.resolve(); });
+    await act(async () => {
+      fireEvent.click(node('c/a.up'));
+      await Promise.resolve();
+    });
     await settle();
     expect(node('c/a.up').className).toContain('selected');
     expect(view.container.querySelector('.kn-node-bar')?.textContent).toContain('a.up');
@@ -63,9 +74,14 @@ describe('the graph', () => {
     await run(view);
     h.answers.knowledgeQuery = () => traced({ callers: rows([]), callees: rows([]) });
     const node = (id: string) => pick(view.container, `[data-kn-node="${id}"]`);
-    await act(async () => { fireEvent.click(node('c/a.up2')); await Promise.resolve(); });
+    await act(async () => {
+      fireEvent.click(node('c/a.up2'));
+      await Promise.resolve();
+    });
     await settle();
-    act(() => { fireEvent.click(node('c/a.up2')); });
+    act(() => {
+      fireEvent.click(node('c/a.up2'));
+    });
     expect(node('c/a.up2').className).toContain('selected');
     expect(view.container.querySelector('.kn-node-bar .kn-risk')).toBeNull();
   });
@@ -74,10 +90,17 @@ describe('the graph', () => {
     const view = await trace({ name: 'shop.charge', label: 'Charge' });
     await run(view);
     const waiting: (() => void)[] = [];
-    h.answers.knowledgeQuery = () => new Promise((resolve) => { waiting.push(() => { resolve(traced()); }); });
+    h.answers.knowledgeQuery = () =>
+      new Promise((resolve) => {
+        waiting.push(() => {
+          resolve(traced());
+        });
+      });
     fireEvent.click(pick(view.container, '[data-kn-node="c/a.up"]'));
     view.container.remove();
-    waiting.forEach(done => { done(); });
+    waiting.forEach((done) => {
+      done();
+    });
     await settle();
     expect(view.container.querySelector('.kn-graph')).not.toBeNull();
   });
@@ -92,10 +115,17 @@ describe('the form', () => {
   test('a trace that ends after the view went away draws nothing more', async () => {
     const view = await trace({ name: 'shop.charge' });
     const waiting: (() => void)[] = [];
-    h.answers.knowledgeQuery = () => new Promise((resolve) => { waiting.push(() => { resolve(traced()); }); });
+    h.answers.knowledgeQuery = () =>
+      new Promise((resolve) => {
+        waiting.push(() => {
+          resolve(traced());
+        });
+      });
     fireEvent.submit(pick(view.container, 'form'));
     view.container.remove();
-    waiting.forEach(done => { done(); });
+    waiting.forEach((done) => {
+      done();
+    });
     await settle();
     expect(view.container.querySelector('.kn-graph')).toBeNull();
   });
@@ -105,7 +135,7 @@ describe('the lists', () => {
   test('both sides with their hop, risk, name and file; one side only for a direction; a side with nothing says None', async () => {
     const view = await trace({ name: 'shop.charge', show: 'list' });
     await run(view);
-    expect([...view.container.querySelectorAll('.kn-trace-side .ws-card-title')].map(e => e.textContent)).toEqual(['Called by', 'Calls']);
+    expect([...view.container.querySelectorAll('.kn-trace-side .ws-card-title')].map((e) => e.textContent)).toEqual(['Called by', 'Calls']);
     expect(view.container.querySelector('[data-kn-trace="c0"] .kn-risk')?.textContent).toBe('HIGH');
     expect(view.container.querySelector('[data-kn-trace="c1"] .kn-risk')?.textContent).toBe('');
     expect(view.container.querySelector('[data-kn-trace="c1"] .kn-result-where')?.textContent).toBe('');
@@ -117,11 +147,11 @@ describe('the lists', () => {
     fireEvent.change(pick(view.container, '[data-kn-field="direction"]'), { target: { value: 'inbound' } });
     h.answers.knowledgeQuery = () => traced({ callers: rows([]) });
     await run(view);
-    expect([...view.container.querySelectorAll('.kn-trace-side .ws-card-title')].map(e => e.textContent)).toEqual(['Called by']);
+    expect([...view.container.querySelectorAll('.kn-trace-side .ws-card-title')].map((e) => e.textContent)).toEqual(['Called by']);
     expect(view.container.querySelector('.kn-trace-side')?.textContent).toContain('None');
     fireEvent.change(pick(view.container, '[data-kn-field="direction"]'), { target: { value: 'outbound' } });
     await run(view);
-    expect([...view.container.querySelectorAll('.kn-trace-side .ws-card-title')].map(e => e.textContent)).toEqual(['Calls']);
+    expect([...view.container.querySelectorAll('.kn-trace-side .ws-card-title')].map((e) => e.textContent)).toEqual(['Calls']);
   });
 
   test('Graph and List switch the way of showing, and ask again only when a name is typed; the steps are read from the form', async () => {
@@ -153,7 +183,17 @@ describe('the lists', () => {
 
 describe('what a trace can answer', () => {
   test('a name that is not one symbol offers the choices, and a choice traces it', async () => {
-    const view = await trace({ name: 'charge' }, { status: 'ambiguous', message: 'Two functions', suggestions: [{ qualified_name: 'a.charge', name: 'charge' }, { qualified_name: 'b.charge', name: 'charge' }] });
+    const view = await trace(
+      { name: 'charge' },
+      {
+        status: 'ambiguous',
+        message: 'Two functions',
+        suggestions: [
+          { qualified_name: 'a.charge', name: 'charge' },
+          { qualified_name: 'b.charge', name: 'charge' },
+        ],
+      },
+    );
     await run(view);
     expect(view.container.querySelector('.ws-help')?.textContent).toBe('Two functions');
     h.answers.knowledgeQuery = () => traced();
@@ -173,10 +213,17 @@ describe('what a trace can answer', () => {
     await run(view);
     expect(view.container.querySelector('.kn-notice-error')?.textContent).toBe('unknown function');
     const waiting: (() => void)[] = [];
-    h.answers.knowledgeQuery = () => new Promise((resolve) => { waiting.push(() => { resolve(traced()); }); });
+    h.answers.knowledgeQuery = () =>
+      new Promise((resolve) => {
+        waiting.push(() => {
+          resolve(traced());
+        });
+      });
     fireEvent.submit(pick(view.container, 'form'));
     expect(view.container.querySelector('.kn-loading')?.textContent).toBe('Tracing…');
-    waiting.forEach(done => { done(); });
+    waiting.forEach((done) => {
+      done();
+    });
     await settle();
   });
 
@@ -207,7 +254,13 @@ describe('what a trace can answer', () => {
 describe('the recorded call paths', () => {
   const importer = async () => {
     const view = await trace({});
-    return { view, click: async () => { fireEvent.click(pick(view.container, '[data-kn-act="import-traces"]')); await settle(); } };
+    return {
+      view,
+      click: async () => {
+        fireEvent.click(pick(view.container, '[data-kn-act="import-traces"]'));
+        await settle();
+      },
+    };
   };
 
   test('a file is read, what was recorded is said, and what was left out', async () => {
@@ -226,7 +279,9 @@ describe('the recorded call paths', () => {
     await click();
     expect(view.container.querySelector('.kn-trace-notice')).toBeNull();
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => {
+      alerts.push(String(text));
+    });
     h.answers.knowledgeImportTracesFile = () => ({ error: 'not JSON' });
     await click();
     expect(alerts).toEqual(['not JSON']);

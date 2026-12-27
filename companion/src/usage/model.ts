@@ -11,7 +11,10 @@ export function limitRows(usage: any): { rows: LimitRow[]; note?: string } {
   if (usage._error) return { rows: [], note: usage.message || 'Could not read the usage.' };
   if (usage._rateLimited) return { rows: [], note: `Asked too often; try again in ${Math.max(1, Math.ceil((usage.retryAfterSeconds || 60) / 60))} minutes.` };
   const row = (label: string, percent: number, reset: string | null | undefined, severity?: string): LimitRow => ({
-    label, percent, reset: reset || null, warning: severity === 'warning' || severity === 'critical' || percent >= 90,
+    label,
+    percent,
+    reset: reset || null,
+    warning: severity === 'warning' || severity === 'critical' || percent >= 90,
   });
   if (Array.isArray(usage.limits) && usage.limits.length) {
     return { rows: usage.limits.map((l: any) => row(l.label, Math.floor(l.percent), l.reset, l.severity)) };

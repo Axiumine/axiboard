@@ -22,18 +22,28 @@ let roots: Renderer[] = [];
 
 function Page({ projectId = 'p', names, inView = true }: Shown) {
   const answers = useSources(projectId, names, inView);
-  useLayoutEffect(() => { seen = answers; });
+  useLayoutEffect(() => {
+    seen = answers;
+  });
   return null;
 }
 
 async function show(props: Shown, root = createRoot()): Promise<Renderer> {
   if (!roots.includes(root)) roots.push(root);
-  await act(async () => { root.render(<Page {...props} />); });
+  await act(async () => {
+    root.render(<Page {...props} />);
+  });
   return root;
 }
 
-const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
-const does = (what: () => unknown) => act(async () => { await what(); });
+const pass = (ms: number) =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(ms);
+  });
+const does = (what: () => unknown) =>
+  act(async () => {
+    await what();
+  });
 
 /** What was asked of the computer since the last time, as “plan” or “plan!” when it was forced. */
 function asked(): string[] {
@@ -55,7 +65,10 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  for (const root of roots) await act(async () => { root.unmount(); });
+  for (const root of roots)
+    await act(async () => {
+      root.unmount();
+    });
   roots = [];
   // Another computer: nothing is left of the answers.
   computer.changes();
@@ -148,9 +161,17 @@ describe('the sources of what is on screen', () => {
 
   it('do not fail when the connection goes while they are read', async () => {
     let refuse: (error: Error) => void = () => undefined;
-    computer.answers({ 'read-overview-source': () => new Promise((_resolve, reject) => { refuse = reject; }) });
+    computer.answers({
+      'read-overview-source': () =>
+        new Promise((_resolve, reject) => {
+          refuse = reject;
+        }),
+    });
     await show({ names: ['plan'] });
-    await does(() => { computer.lost(); refuse(new Error('The connection was lost')); });
+    await does(() => {
+      computer.lost();
+      refuse(new Error('The connection was lost'));
+    });
     expect(seen.plan).toBeUndefined();
     computer.answers({ 'read-overview-source': () => ready('back') });
     await does(() => computer.offers('read-overview-source'));
@@ -158,13 +179,21 @@ describe('the sources of what is on screen', () => {
   });
 
   it('say why they could not be read, over the last answer', async () => {
-    computer.answers({ 'read-overview-source': () => { throw new TimeoutError('read-overview-source took too long'); } });
+    computer.answers({
+      'read-overview-source': () => {
+        throw new TimeoutError('read-overview-source took too long');
+      },
+    });
     await show({ names: ['plan'] });
     expect(seen.plan).toEqual({ state: 'error', message: 'The computer took too long to answer.' });
     computer.answers({ 'read-overview-source': () => ready('read') });
     await does(() => readSourcesAgain('p', ['plan']));
     const { readAt } = seen.plan as { readAt: number };
-    computer.answers({ 'read-overview-source': () => { throw new Error('The database is locked'); } });
+    computer.answers({
+      'read-overview-source': () => {
+        throw new Error('The database is locked');
+      },
+    });
     await does(() => readSourcesAgain('p', ['plan']));
     expect(seen.plan).toEqual({ state: 'error', message: 'The database is locked', last: { value: 'read', readAt } });
   });
@@ -172,10 +201,17 @@ describe('the sources of what is on screen', () => {
   it('go with the computer they were read from', async () => {
     await show({ names: ['plan'] });
     const old = await show({ projectId: 'old', names: ['plan'] });
-    await act(async () => { old.unmount(); });
+    await act(async () => {
+      old.unmount();
+    });
     asked();
     let isAnswered = false;
-    computer.answers({ 'read-overview-source': () => new Promise((resolve) => { if (isAnswered) resolve(ready('other')); }) });
+    computer.answers({
+      'read-overview-source': () =>
+        new Promise((resolve) => {
+          if (isAnswered) resolve(ready('other'));
+        }),
+    });
     await does(() => computer.changes());
     expect(seen.plan).toBeUndefined();
     expect(asked()).toEqual(['plan']);
@@ -213,13 +249,22 @@ describe('sources read again on purpose', () => {
     let hasEnded = false;
     const pull = () => {
       hasEnded = false;
-      void refreshSources('p', { onScreen: ['plan', 'pulls'], all: ['plan', 'pulls'] }).then(() => { hasEnded = true; });
+      void refreshSources('p', { onScreen: ['plan', 'pulls'], all: ['plan', 'pulls'] }).then(() => {
+        hasEnded = true;
+      });
     };
     await does(pull);
     expect(hasEnded).toBe(true);
 
     let answer: (value: unknown) => void = () => undefined;
-    computer.answers({ 'read-overview-source': (_id: string, name: string) => (name === 'pulls' ? new Promise((resolve) => { answer = resolve; }) : ready()) });
+    computer.answers({
+      'read-overview-source': (_id: string, name: string) =>
+        name === 'pulls'
+          ? new Promise((resolve) => {
+              answer = resolve;
+            })
+          : ready(),
+    });
     await does(pull);
     await pass(9_900);
     expect(hasEnded).toBe(false);

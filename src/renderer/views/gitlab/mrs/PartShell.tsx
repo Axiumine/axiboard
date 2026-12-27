@@ -19,7 +19,16 @@ export interface ShellProps<T> {
 export function PartShell<T>({ part, what, retry, more, children }: Readonly<ShellProps<T>>): ReactElement {
   if (part.data === null) {
     if (part.error) {
-      return <Empty title={`Could not read the ${what}`}>{part.error}<div><button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={retry}>Try again</button></div></Empty>;
+      return (
+        <Empty title={`Could not read the ${what}`}>
+          {part.error}
+          <div>
+            <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={retry}>
+              Try again
+            </button>
+          </div>
+        </Empty>
+      );
     }
     return <Reading what={what} />;
   }
@@ -29,7 +38,11 @@ export function PartShell<T>({ part, what, retry, more, children }: Readonly<She
       {part.truncated ? (
         <div className="pr-muted">
           {`Only the first ${what} are shown. `}
-          {more ? <button type="button" className="pr-link-btn" data-act="more" onClick={more}>Open all on GitLab</button> : null}
+          {more ? (
+            <button type="button" className="pr-link-btn" data-act="more" onClick={more}>
+              Open all on GitLab
+            </button>
+          ) : null}
         </div>
       ) : null}
       {part.error ? <div className="pr-muted is-error">{part.error}</div> : null}

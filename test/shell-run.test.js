@@ -25,10 +25,7 @@ function fakeChild() {
 test('onStdout gets every stdout chunk as text and the result still holds all of it', async () => {
   const child = fakeChild();
   const chunks = [];
-  const running = runThroughShell(
-    { binary: 'claude', args: ['-p'], stdin: '', cwd: '/tmp', env: {}, launch: { shell: '/bin/zsh' }, onStdout: (c) => chunks.push(c) },
-    { spawn: () => child, platform: 'linux' },
-  );
+  const running = runThroughShell({ binary: 'claude', args: ['-p'], stdin: '', cwd: '/tmp', env: {}, launch: { shell: '/bin/zsh' }, onStdout: (c) => chunks.push(c) }, { spawn: () => child, platform: 'linux' });
   child.stdout.emit('data', Buffer.from('one\n'));
   child.stdout.emit('data', 'two\n');
   child.emit('close', 0);
@@ -53,7 +50,16 @@ test('`started` hears of the process as soon as there is one, and not of a spawn
 async function argsIn(shell, spec) {
   const child = fakeChild();
   let given;
-  const running = runThroughShell({ binary: 'claude', args: ['--version'], launch: { shell }, ...spec }, { spawn: (file, args) => { given = [file, ...args]; return child; }, platform: 'linux' });
+  const running = runThroughShell(
+    { binary: 'claude', args: ['--version'], launch: { shell }, ...spec },
+    {
+      spawn: (file, args) => {
+        given = [file, ...args];
+        return child;
+      },
+      platform: 'linux',
+    },
+  );
   child.emit('close', 0);
   await running;
   return given;
@@ -74,7 +80,10 @@ test('a command as typed reaches each shell without quotes round the program, wh
 
 /** A home whose shell knows `claude` only as an alias or as a function. */
 const KNOWN_AS = { alias: 'alias claude="$HOME/own/claude"', function: 'claude() { "$HOME/own/claude" "$@"; }' };
-for (const [shell, file] of [['/bin/zsh', '.zshrc'], ['/bin/bash', '.bash_profile']]) {
+for (const [shell, file] of [
+  ['/bin/zsh', '.zshrc'],
+  ['/bin/bash', '.bash_profile'],
+]) {
   for (const [kind, line] of Object.entries(KNOWN_AS)) {
     test(`a command as typed finds ${kind === 'alias' ? 'an alias' : 'a function'} of ${shell}, as a session does`, { skip: !fs.existsSync(shell) }, async (t) => {
       const home = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-shell-'));

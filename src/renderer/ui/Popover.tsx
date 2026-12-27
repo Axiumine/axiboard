@@ -56,7 +56,9 @@ export function Popover({ anchor, className, children, onClose, closeOnEscape = 
     const onDown = (e: Event) => {
       if (!el.current?.contains(nodeOf(e.target)) && e.target !== anchor) closeRef.current();
     };
-    const onKey = (e: KeyboardEvent) => { if (closeOnEscape && e.key === 'Escape') closeRef.current(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (closeOnEscape && e.key === 'Escape') closeRef.current();
+    };
     const timer = setTimeout(() => {
       doc.addEventListener('mousedown', onDown);
       doc.addEventListener('keydown', onKey);
@@ -68,5 +70,10 @@ export function Popover({ anchor, className, children, onClose, closeOnEscape = 
     };
   }, [anchor, closeOnEscape, target.document]);
 
-  return createPortal(<div className={className} data-react-owned="" ref={el}>{children}</div>, target.body);
+  return createPortal(
+    <div className={className} data-react-owned="" ref={el}>
+      {children}
+    </div>,
+    target.body,
+  );
 }

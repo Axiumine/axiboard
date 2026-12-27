@@ -60,14 +60,23 @@ test('a message to "all" wakes the squad but the sender and the sessions without
   app.member('ended', 'ended', 'lead', null);
   app.noTools.add('dev2');
   assert.deepEqual(await send(app, 'dev1', 'all'), { ok: true, value: { number: 1 } });
-  assert.deepEqual(app.woken, [['lead', wakeLine('0001', 'dev1')], ['docs', wakeLine('0001', 'dev1')]]);
+  assert.deepEqual(app.woken, [
+    ['lead', wakeLine('0001', 'dev1')],
+    ['docs', wakeLine('0001', 'dev1')],
+  ]);
   for (const reader of ['lead', 'dev2', 'docs']) assert.equal((await app.call(reader, 'read_messages')).value.length, 1, reader);
   assert.deepEqual((await app.call('dev1', 'read_messages')).value, [], 'not its own');
 });
 
 test('a name outside the squad, or "parent" for a session nobody started, is refused, and nothing is sent', async () => {
   const app = createMessagingSquad();
-  for (const [caller, to] of [['lead', 'stranger'], ['lead', 'nobody'], ['lead', 'parent'], ['stranger', 'lead'], ['dev1', 'Lead']]) {
+  for (const [caller, to] of [
+    ['lead', 'stranger'],
+    ['lead', 'nobody'],
+    ['lead', 'parent'],
+    ['stranger', 'lead'],
+    ['dev1', 'Lead'],
+  ]) {
     assert.deepEqual(await send(app, caller, to), { ok: false, error: NOT_IN_SQUAD }, `${caller} → ${to}`);
   }
   assert.deepEqual([app.woken, app.notified], [[], []]);
@@ -82,7 +91,11 @@ test('a session of any CLI without the tools cannot be sent a message, nor one t
   assert.deepEqual(app.woken, []);
   app.noTools.delete('dev2');
   assert.equal((await send(app, 'lead', 'dev2')).ok, true);
-  assert.deepEqual((await app.call('dev2', 'read_messages')).value.map(message => message.number), [1], 'nothing was stored before');
+  assert.deepEqual(
+    (await app.call('dev2', 'read_messages')).value.map((message) => message.number),
+    [1],
+    'nothing was stored before',
+  );
 });
 
 test('a session alone becomes the lead of a squad of its own when it first sends a message', async () => {
@@ -128,21 +141,22 @@ test('set_status and claim_files: what each one does, and the files it holds, in
   const app = createMessagingSquad();
   app.live.get('dev1').projectPath = '/Users/demo/app';
   app.live.get('dev2').projectPath = '/Users/demo/app/src';
-  assert.deepEqual(await app.call('dev1', 'set_status', { issue: 'The parser', next: 'Write the tests' }),
-    { ok: true, value: { issue: 'The parser', next: 'Write the tests', at: '2026-12-02T10:00:00.000Z' } });
+  assert.deepEqual(await app.call('dev1', 'set_status', { issue: 'The parser', next: 'Write the tests' }), { ok: true, value: { issue: 'The parser', next: 'Write the tests', at: '2026-12-02T10:00:00.000Z' } });
   const until = new Date(MESSAGE_AT + 60 * 60_000).toISOString();
   assert.deepEqual(await app.call('dev1', 'claim_files', { paths: ['src/'] }), { ok: true, value: { conflicts: [] } });
   // dev2 runs in src: its relative path is the same file.
-  assert.deepEqual(await app.call('dev2', 'claim_files', { paths: ['parse.js'], minutes: 30 }),
-    { ok: true, value: { conflicts: [{ path: '/Users/demo/app/src/', by: 'dev1', until }] } });
+  assert.deepEqual(await app.call('dev2', 'claim_files', { paths: ['parse.js'], minutes: 30 }), { ok: true, value: { conflicts: [{ path: '/Users/demo/app/src/', by: 'dev1', until }] } });
 
   const rows = (await app.call('lead', 'list_sessions')).value;
-  const row = name => rows.find(one => one.name === name);
+  const row = (name) => rows.find((one) => one.name === name);
   assert.equal(row('dev1').status.next, 'Write the tests');
   assert.deepEqual(row('dev1').claims, [{ path: '/Users/demo/app/src/', until }]);
   assert.deepEqual(row('dev2').claims, [{ path: '/Users/demo/app/src/parse.js', until: new Date(MESSAGE_AT + 30 * 60_000).toISOString() }]);
   assert.deepEqual([row('lead').status, row('lead').claims], [null, []]);
-  assert.equal(rows.some(one => one.name === 'stranger'), false);
+  assert.equal(
+    rows.some((one) => one.name === 'stranger'),
+    false,
+  );
 
   const story = fs.readFileSync(path.join(app.squadsDir, 'squad', 'story.md'), 'utf8');
   assert.ok(story.includes('### dev1\n\nIssue: The parser\nNext: Write the tests\n'), story);
@@ -150,7 +164,10 @@ test('set_status and claim_files: what each one does, and the files it holds, in
 
   assert.deepEqual(await app.call('dev1', 'release_files'), { ok: true, value: { released: 1 } });
   assert.deepEqual(await app.call('dev2', 'release_files', { paths: ['/Users/demo/app/src/parse.js', 'other.js'] }), { ok: true, value: { released: 1 } });
-  assert.deepEqual((await app.call('lead', 'list_sessions')).value.flatMap(one => one.claims), []);
+  assert.deepEqual(
+    (await app.call('lead', 'list_sessions')).value.flatMap((one) => one.claims),
+    [],
+  );
   assert.deepEqual(app.errors, []);
 });
 
@@ -159,7 +176,10 @@ test('a session alone that sets its status or claims files is the lead of a squa
   assert.equal((await app.call('lead', 'claim_files', { paths: ['README.md'] })).ok, true);
   assert.deepEqual(app.saved, [['lead', { launchedBy: null, squadId: 'squad-1', squadName: 'lead' }]]);
   const [row] = (await app.call('lead', 'list_sessions')).value;
-  assert.deepEqual(row.claims.map(claim => claim.path), ['/Users/demo/app/README.md']);
+  assert.deepEqual(
+    row.claims.map((claim) => claim.path),
+    ['/Users/demo/app/README.md'],
+  );
 });
 
 // --- Any call ---
@@ -168,13 +188,27 @@ test('tools() are the tools of session-control-tools.js, and each one can be cal
   const app = createSquad();
   assert.equal(app.control.tools(), TOOLS);
   const args = {
-    start_session: { prompt: 'Do the work' }, read_session: { sessionId: 'child' }, wait_for_sessions: { sessionIds: ['child'] }, stop_session: { sessionId: 'child' },
-    send_message: { to: 'sibling', subject: 'Task: parser', body: 'Write it.' }, claim_files: { paths: ['src/'] },
+    start_session: { prompt: 'Do the work' },
+    read_session: { sessionId: 'child' },
+    wait_for_sessions: { sessionIds: ['child'] },
+    stop_session: { sessionId: 'child' },
+    send_message: { to: 'sibling', subject: 'Task: parser', body: 'Write it.' },
+    claim_files: { paths: ['src/'] },
   };
-  args.show_ui = { title: 'Pick', ui: 'root = Stack([t])\nt = TextContent("Hi")' }; args.notify_user = { title: 'Tests pass' }; args.send_to_devices = { to: ['Phone'], text: 'Look' }; args.schedule_task = { name: 'Later', prompt: 'Do the work', at: new Date(Date.now() + 7 * 86400000).toISOString() };
-  args.update_plan = { changes: [{ op: 'add_todo', text: 'Later' }] }; args.search_sessions = { query: 'parser' }; args.search_actions = {}; args.read_activity = {}; args.read_action = { id: 1 }; args.update_sessions = { changes: [{ sessionId: 'child', op: 'star' }] }; args.update_project = { op: 'set', name: 'Renamed' }; args.open_in_axiboard = { op: 'project_tab', tab: 'plan' };
+  args.show_ui = { title: 'Pick', ui: 'root = Stack([t])\nt = TextContent("Hi")' };
+  args.notify_user = { title: 'Tests pass' };
+  args.send_to_devices = { to: ['Phone'], text: 'Look' };
+  args.schedule_task = { name: 'Later', prompt: 'Do the work', at: new Date(Date.now() + 7 * 86400000).toISOString() };
+  args.update_plan = { changes: [{ op: 'add_todo', text: 'Later' }] };
+  args.search_sessions = { query: 'parser' };
+  args.search_actions = {};
+  args.read_activity = {};
+  args.read_action = { id: 1 };
+  args.update_sessions = { changes: [{ sessionId: 'child', op: 'star' }] };
+  args.update_project = { op: 'set', name: 'Renamed' };
+  args.open_in_axiboard = { op: 'project_tab', tab: 'plan' };
   // Those that ask the user first are called with their answers in manage-*.test.js.
-  for (const { name } of TOOLS.filter(t => !['add_project_folder', 'read_tasks', 'run_task', 'update_schedules'].includes(t.name))) assert.equal((await app.call('lead', name, args[name])).ok, true, name);
+  for (const { name } of TOOLS.filter((t) => !['add_project_folder', 'read_tasks', 'run_task', 'update_schedules'].includes(t.name))) assert.equal((await app.call('lead', name, args[name])).ok, true, name);
 });
 
 test('an unknown tool and wrong arguments are refused', async () => {
@@ -189,7 +223,9 @@ test('an unknown tool and wrong arguments are refused', async () => {
 
 test('a call never throws: an unexpected error is logged, and what failed is not told', async () => {
   const app = createSquad();
-  app.tail = async () => { throw new Error('/Users/demo/secret cannot be read'); };
+  app.tail = async () => {
+    throw new Error('/Users/demo/secret cannot be read');
+  };
   assert.deepEqual(await app.call('lead', 'read_session', { sessionId: 'child' }), { ok: false, error: FAILED });
   assert.match(String(app.errors[0].at(-1)), /cannot be read/);
   assert.deepEqual(await app.call('lead', { toString: 1 }, {}), { ok: false, error: FAILED });
@@ -292,26 +328,52 @@ test("read_plan and update_plan work on the caller's project, or the one it name
   };
   assert.deepEqual(await value('read_plan'), { project: { id: 'p1', name: 'App' }, phases: [], openTodos: 0, archived: { phases: 0, todos: 0 } });
 
-  const update = await value('update_plan', { changes: [
-    { op: 'add_phase', text: 'Phase 1: Build', ref: 'a' },
-    { op: 'add_item', phase: 'a', text: 'Tables', done: true, after: null },
-    { op: 'add_item', phase: 'a', text: 'Store', after: '' },
-    { op: 'add_todo', text: 'Ask about the icon' },
-  ] });
+  const update = await value('update_plan', {
+    changes: [
+      { op: 'add_phase', text: 'Phase 1: Build', ref: 'a' },
+      { op: 'add_item', phase: 'a', text: 'Tables', done: true, after: null },
+      { op: 'add_item', phase: 'a', text: 'Store', after: '' },
+      { op: 'add_todo', text: 'Ask about the icon' },
+    ],
+  });
   assert.deepEqual(update, { changed: true, added: ['entry-1', 'entry-2', 'entry-3', 'entry-4'], refs: { a: 'entry-1' } });
   let plan = await value('read_plan', { phases: ['entry-1'], todos: true });
-  assert.deepEqual(plan.phases, [{ id: 'entry-1', title: 'Phase 1: Build', done: false, items: [
-    { id: 'entry-3', text: 'Store', done: false }, { id: 'entry-2', text: 'Tables', done: true },
-  ] }], '"after": "" is the first place');
+  assert.deepEqual(
+    plan.phases,
+    [
+      {
+        id: 'entry-1',
+        title: 'Phase 1: Build',
+        done: false,
+        items: [
+          { id: 'entry-3', text: 'Store', done: false },
+          { id: 'entry-2', text: 'Tables', done: true },
+        ],
+      },
+    ],
+    '"after": "" is the first place',
+  );
   assert.deepEqual(plan.todos, [{ id: 'entry-4', text: 'Ask about the icon' }]);
   // The tick is the caller's.
   await value('update_plan', { changes: [{ op: 'set_done', id: 'entry-3', done: true }] });
-  assert.deepEqual(app.planDb.planRows.links.map(link => [link.itemText, link.sessionId, link.entryId]), [['Tables', 'lead', 'entry-2'], ['Store', 'lead', 'entry-3']]);
+  assert.deepEqual(
+    app.planDb.planRows.links.map((link) => [link.itemText, link.sessionId, link.entryId]),
+    [
+      ['Tables', 'lead', 'entry-2'],
+      ['Store', 'lead', 'entry-3'],
+    ],
+  );
 
   // Another project, by name or id.
   await value('update_plan', { project: 'other', changes: [{ op: 'add_todo', text: 'Elsewhere' }] });
-  assert.deepEqual((await value('read_plan', { project: 'p2', todos: true })).todos.map(todo => todo.text), ['Elsewhere']);
-  assert.deepEqual((await value('read_plan', { todos: true })).todos.map(todo => todo.text), ['Ask about the icon']);
+  assert.deepEqual(
+    (await value('read_plan', { project: 'p2', todos: true })).todos.map((todo) => todo.text),
+    ['Elsewhere'],
+  );
+  assert.deepEqual(
+    (await value('read_plan', { todos: true })).todos.map((todo) => todo.text),
+    ['Ask about the icon'],
+  );
 });
 
 test('the plan tools refuse what they cannot do, in a sentence', async () => {

@@ -14,7 +14,9 @@ import { first } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 async function draw(prepare: (ctl: GitlabController) => void = () => {}) {
@@ -119,17 +121,26 @@ describe('a project that is ready', () => {
     const { container, pick } = await draw();
     expect(container.querySelector('.git-workspace-nav')).toBeNull();
     expect(pick('#gitlab-view .git-tab-title').textContent).toBe('Merge requests');
-    const pipelines = await draw((ctl) => { ctl.state.view = 'pipelines'; });
+    const pipelines = await draw((ctl) => {
+      ctl.state.view = 'pipelines';
+    });
     expect(pipelines.pick('#gitlab-view #gitlab-pipelines')).not.toBeNull();
   });
 
   test('has no remote picker for one remote, and one for several', async () => {
     expect((await draw()).container.querySelector('.gitlab-remote')).toBeNull();
     resetGitlabTabStates();
-    world.api.getGitlabStatus.mockResolvedValue(ready({ remotes: [{ name: 'origin', host: 'gitlab.com', slug: 'acme/widgets' }, { name: 'upstream', host: 'gitlab.com', slug: 'org/widgets' }] }));
+    world.api.getGitlabStatus.mockResolvedValue(
+      ready({
+        remotes: [
+          { name: 'origin', host: 'gitlab.com', slug: 'acme/widgets' },
+          { name: 'upstream', host: 'gitlab.com', slug: 'org/widgets' },
+        ],
+      }),
+    );
     const { pick, ctl } = await draw();
     const select = unchecked<HTMLSelectElement>(pick('.gitlab-remote select'));
-    expect([...select.options].map(option => option.textContent)).toEqual(['origin (acme/widgets)', 'upstream (org/widgets)']);
+    expect([...select.options].map((option) => option.textContent)).toEqual(['origin (acme/widgets)', 'upstream (org/widgets)']);
     fireEvent.change(select, { target: { value: 'upstream' } });
     await flush();
     expect(world.api.getGitlabStatus).toHaveBeenLastCalledWith('p1', PATH, { remote: 'upstream' });
@@ -138,7 +149,9 @@ describe('a project that is ready', () => {
 });
 
 test('a seam that was not filled stops the tab with a plain message', async () => {
-  pageDeps.repoPaths = () => { throw new Error('The GitLab views are not set up'); };
+  pageDeps.repoPaths = () => {
+    throw new Error('The GitLab views are not set up');
+  };
   const ctl = new GitlabController(PROJECT);
   render(<GitlabTab ctl={ctl} />);
   await expect(ctl.open()).rejects.toThrow('The GitLab views are not set up');

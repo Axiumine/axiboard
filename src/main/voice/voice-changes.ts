@@ -38,7 +38,11 @@ export interface VoiceChangesDeps {
   view: { list(sessionId: string): SessionChangeRow[]; undo(sessionId: string, id: number): Promise<UndoAnswer> };
 }
 
-export interface OnScreen { action: ScreenAction; app: string; outcome: 'done' | 'failed' | 'stopped' }
+export interface OnScreen {
+  action: ScreenAction;
+  app: string;
+  outcome: 'done' | 'failed' | 'stopped';
+}
 
 /** 'cannot-undo': the last thing is one that nothing takes back; the one before it is left alone. */
 export type Undone = { did: 'nothing-to-undo' } | { did: 'undone' | 'cannot-undo'; what: InWords } | { did: 'not-undone'; what: InWords; why: InWords };
@@ -60,8 +64,16 @@ export class VoiceChanges {
 
   sessionStarted(sessionId: string, projectId: string): void {
     this.#deps.log().record({
-      sessionId: VOICE_ID, projectId: null, tool: 'start_session', op: 'start_session',
-      targetType: 'session', targetId: sessionId, targetProjectId: projectId, before: {}, after: {}, confirmed: true,
+      sessionId: VOICE_ID,
+      projectId: null,
+      tool: 'start_session',
+      op: 'start_session',
+      targetType: 'session',
+      targetId: sessionId,
+      targetProjectId: projectId,
+      before: {},
+      after: {},
+      confirmed: true,
     });
   }
 
@@ -69,8 +81,16 @@ export class VoiceChanges {
   onScreen({ step, place }: Pick<ApprovedStep, 'step' | 'place'>, { action, app, outcome }: OnScreen): void {
     if (!step.apps.includes(app)) refuse('The step does not name this app.');
     this.#deps.log().record({
-      sessionId: VOICE_ID, projectId: null, tool: 'screen', op: action,
-      targetType: 'screen', targetId: app, targetProjectId: null, before: {}, after: { step: place, outcome }, confirmed: true,
+      sessionId: VOICE_ID,
+      projectId: null,
+      tool: 'screen',
+      op: action,
+      targetType: 'screen',
+      targetId: app,
+      targetProjectId: null,
+      before: {},
+      after: { step: place, outcome },
+      confirmed: true,
     });
   }
 
@@ -96,10 +116,22 @@ export class VoiceChanges {
   async #whyNot({ at, what }: SessionChangeRow): Promise<string | null> {
     const ago = Date.now() - at;
     if (ago <= LATELY_MS || this.#deps.mayUndo()) return null;
-    const details = [{ label: 'What', value: visible(what) }, { label: 'When', value: agoText(ago) }];
-    const asked = this.#deps.confirmations().request({
-      sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'undo_change', title: 'Undo something of a while ago', details, answers: 'voice-or-click',
-    }, { timeoutMs: ANSWER_MS });
+    const details = [
+      { label: 'What', value: visible(what) },
+      { label: 'When', value: agoText(ago) },
+    ];
+    const asked = this.#deps.confirmations().request(
+      {
+        sessionId: VOICE_ID,
+        from: VOICE_NAME,
+        client: VOICE_NAME,
+        tool: 'undo_change',
+        title: 'Undo something of a while ago',
+        details,
+        answers: 'voice-or-click',
+      },
+      { timeoutMs: ANSWER_MS },
+    );
     if (!asked) return 'Another question of the voice waits for you: answer that one first.';
     const answer = await asked.answer;
     if (answer === 'yes') return null;

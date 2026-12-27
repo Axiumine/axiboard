@@ -15,7 +15,7 @@ const CACHE_SORTS = ['last_accessed_at', 'created_at', 'size_in_bytes'];
 const CACHES_PAGE = 30;
 
 /** Whether `text` holds DEL or a character up to the code `upTo`. */
-const hasControl = (text: string, upTo: number): boolean => Array.from(text).some(c => c === '\x7f' || c.charCodeAt(0) <= upTo);
+const hasControl = (text: string, upTo: number): boolean => Array.from(text).some((c) => c === '\x7f' || c.charCodeAt(0) <= upTo);
 const isCacheRef = (v: unknown): v is string => typeof v === 'string' && /^refs\/(heads|tags|pull)\/\S{1,250}$/.test(v) && !hasControl(v, 0x20);
 const isCacheKey = (v: unknown): boolean => typeof v === 'string' && v.length <= 512 && !hasControl(v, 0x1f);
 
@@ -31,7 +31,14 @@ export function normalizeCache(c: GhCache) {
   };
 }
 
-interface CacheAsk { remote?: string | null; ref?: string | null; key?: string | null; sort?: string; direction?: string; page?: unknown }
+interface CacheAsk {
+  remote?: string | null;
+  ref?: string | null;
+  key?: string | null;
+  sort?: string;
+  direction?: string;
+  page?: unknown;
+}
 
 function cacheQuery({ remote = null, ref = null, key = null, sort = 'last_accessed_at', direction = 'desc', page = 1 }: CacheAsk) {
   return { remote, ref, key, sort, direction, page };
@@ -56,12 +63,18 @@ function cacheSearch({ ref, key, sort, direction }: CacheQuery, pageNo: number):
   return params.join('&');
 }
 
-interface CacheList { actions_caches?: (GhCache | null)[]; total_count?: number }
-interface CacheUsage { active_caches_count?: number; active_caches_size_in_bytes?: number }
+interface CacheList {
+  actions_caches?: (GhCache | null)[];
+  total_count?: number;
+}
+interface CacheUsage {
+  active_caches_count?: number;
+  active_caches_size_in_bytes?: number;
+}
 
 function cachesIn(json: CacheList | null) {
   return {
-    caches: (json?.actions_caches || []).filter(present).map(c => normalizeCache(c)),
+    caches: (json?.actions_caches || []).filter(present).map((c) => normalizeCache(c)),
     total: json?.total_count || 0,
   };
 }
@@ -79,10 +92,7 @@ export async function caches(dir: string, asked: CacheAsk = {}) {
   if (refusal) return bad(refusal);
   const { target, failure } = await withTarget(dir, query.remote);
   if (failure) return failure;
-  const [list, usage] = await Promise.all([
-    restJson<CacheList | null>(target, `${repoPath(target)}/actions/caches?${cacheSearch(query, pageNo)}`),
-    restJson<CacheUsage | null>(target, `${repoPath(target)}/actions/cache/usage`),
-  ]);
+  const [list, usage] = await Promise.all([restJson<CacheList | null>(target, `${repoPath(target)}/actions/caches?${cacheSearch(query, pageNo)}`), restJson<CacheUsage | null>(target, `${repoPath(target)}/actions/cache/usage`)]);
   if (!list.ok) return { ...reword(list), ...pr.targetSummary(target) };
   return {
     ok: true,
@@ -109,7 +119,7 @@ export function normalizeRunner(r: GhRunner) {
     status: runnerStatus(r),
     busy: !!r.busy,
     ephemeral: !!r.ephemeral,
-    labels: (r.labels || []).filter(present).map(l => ({ name: l.name || '', custom: l.type === 'custom' })),
+    labels: (r.labels || []).filter(present).map((l) => ({ name: l.name || '', custom: l.type === 'custom' })),
   };
 }
 
@@ -125,7 +135,7 @@ export async function runners(dir: string, { remote = null }: { remote?: string 
   if (!info.repo.isAdmin) return { ok: true, ...pr.targetSummary(target), admin: false, runners: [], total: 0, repo: info.repo };
   const list = await restPages<GhRunner | null>(target, `${repoPath(target)}/actions/runners`, 'runners', { max: 3 });
   if (!list.ok) return { ...reword(list), ...pr.targetSummary(target) };
-  return { ok: true, ...pr.targetSummary(target), admin: true, runners: list.items.filter(present).map(r => normalizeRunner(r)), total: list.total, repo: info.repo, rate: rateNow() };
+  return { ok: true, ...pr.targetSummary(target), admin: true, runners: list.items.filter(present).map((r) => normalizeRunner(r)), total: list.total, repo: info.repo, rate: rateNow() };
 }
 
 export const DEPLOYMENTS_QUERY = `query($owner: String!, $repo: String!, $envs: [String!], $after: String) {
@@ -172,10 +182,10 @@ interface DeploymentsRepository {
 }
 
 function environmentsOf(repository: DeploymentsRepository, list: ReturnType<typeof normalizeDeployment>[]) {
-  return (repository.environments?.nodes || []).filter(present).map(e => ({
+  return (repository.environments?.nodes || []).filter(present).map((e) => ({
     id: e.databaseId,
     name: e.name,
-    active: list.find(d => d.environment === e.name && d.state === 'active') || null,
+    active: list.find((d) => d.environment === e.name && d.state === 'active') || null,
   }));
 }
 
@@ -185,7 +195,7 @@ function nextPageOf(pageInfo: { hasNextPage?: boolean; endCursor?: string | null
 
 function deploymentsPage(repository: DeploymentsRepository) {
   const connection = repository.deployments || {};
-  const list = (connection.nodes || []).filter(present).map(d => normalizeDeployment(d));
+  const list = (connection.nodes || []).filter(present).map((d) => normalizeDeployment(d));
   return {
     environments: environmentsOf(repository, list),
     deployments: list,
@@ -194,7 +204,11 @@ function deploymentsPage(repository: DeploymentsRepository) {
   };
 }
 
-interface DeploymentsAsk { remote?: string | null; environment?: string | null; after?: string | null }
+interface DeploymentsAsk {
+  remote?: string | null;
+  environment?: string | null;
+  after?: string | null;
+}
 
 function deploymentsQuery({ remote = null, environment = null, after = null }: DeploymentsAsk) {
   return { remote, environment, after };
@@ -204,7 +218,7 @@ const isEnvironment = (v: unknown): boolean => typeof v === 'string' && !!v && v
 
 async function readDeployments(target: Target, environment: string | null, after: string | null) {
   const variables = { owner: target.owner, repo: target.repo, envs: environment ? [environment] : null, after: after || null };
-  return await pr.graphql(target, DEPLOYMENTS_QUERY, variables) as GqlAnswer<{ repository: DeploymentsRepository }>;
+  return (await pr.graphql(target, DEPLOYMENTS_QUERY, variables)) as GqlAnswer<{ repository: DeploymentsRepository }>;
 }
 
 /**

@@ -17,7 +17,14 @@ const starting = (startSquad: Mock<(request: unknown) => unknown>): Mock<(reques
   Object.assign(window, { api: { startSquad } });
   return startSquad;
 };
-const PROJECT = { id: 'p', name: 'Demo', tracks: [{ id: 't', name: 'Track', status: 'open' }, { id: 'u', name: 'Old', status: 'done' }] };
+const PROJECT = {
+  id: 'p',
+  name: 'Demo',
+  tracks: [
+    { id: 't', name: 'Track', status: 'open' },
+    { id: 'u', name: 'Old', status: 'done' },
+  ],
+};
 
 beforeEach(() => {
   stubs.loadProjects.mockReset();
@@ -35,14 +42,24 @@ afterEach(() => {
 
 test('closing while the squad starts leaves the second close with nothing to do', async () => {
   let finish: (value: unknown) => void = () => {};
-  const startSquad = starting(vi.fn(() => new Promise((resolve) => { finish = resolve; })));
+  const startSquad = starting(
+    vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    ),
+  );
   showSquadDialog(PROJECT);
   fireEvent.change(instance(document.getElementById('sq-goal'), HTMLTextAreaElement), { target: { value: 'ship it' } });
   fireEvent.click(screen.getByText('Start squad'));
   expect(startSquad).toHaveBeenCalledTimes(1);
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(document.querySelector('.schedule-dialog')).toBeNull();
-  await act(async () => { finish({ sessions: [{}] }); await Promise.resolve(); });
+  await act(async () => {
+    finish({ sessions: [{}] });
+    await Promise.resolve();
+  });
   expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
 });
 
@@ -64,6 +81,6 @@ test('the presets are read from a module without a default export too', async ()
   const fresh = await import('./squad-dialog');
   fresh.showSquadDialog(PROJECT);
   const options = [...document.querySelectorAll<HTMLOptionElement>('#sq-preset option')];
-  expect(options.map(o => o.value)).toEqual(['pair']);
+  expect(options.map((o) => o.value)).toEqual(['pair']);
   expect(document.querySelectorAll('select[data-member]')).toHaveLength(1);
 });

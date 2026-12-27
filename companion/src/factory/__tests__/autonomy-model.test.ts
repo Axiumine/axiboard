@@ -96,7 +96,7 @@ describe('applyState', () => {
 });
 
 describe('levelChanged', () => {
-  it('reads the engine\'s answer', () => {
+  it("reads the engine's answer", () => {
     expect(levelChanged('The level is now L3.')).toBe(true);
     expect(levelChanged('Nothing')).toBe(false);
     expect(levelChanged(null)).toBe(false);
@@ -108,7 +108,9 @@ describe('runChoice', () => {
     expect(runChoice(2)).toEqual({ label: 'Apply and run 2 marked items now', disabled: false, hint: null });
     expect(runChoice(1).label).toBe('Apply and run 1 marked item now');
     expect(runChoice(0)).toEqual({
-      label: 'Apply and run the marked items now', disabled: true, hint: 'Nothing is marked: mark items in the plan, the todos or the issues, or use Run the queue.',
+      label: 'Apply and run the marked items now',
+      disabled: true,
+      hint: 'Nothing is marked: mark items in the plan, the todos or the issues, or use Run the queue.',
     });
   });
 });

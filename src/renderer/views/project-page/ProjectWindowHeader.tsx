@@ -30,10 +30,7 @@ export interface WindowHeaderModel {
 export function windowHeaderModel(project: ShellProject, tabName: string): WindowHeaderModel {
   const win = present(projectWindow(), 'project window');
   const note = win.tab === 'note';
-  const label = win.compare ? 'Compare'
-    : win.file ? (pathBasename(win.file.path) || win.file.path)
-      : note ? 'Note'
-        : (PROJECT_WINDOW_TAB_LABELS[tabName] || 'Overview');
+  const label = win.compare ? 'Compare' : win.file ? pathBasename(win.file.path) || win.file.path : note ? 'Note' : PROJECT_WINDOW_TAB_LABELS[tabName] || 'Overview';
   document.title = `${project.name} · ${label}`;
   const state = call.groupState(call.projectSessionsAll(project));
   const tabs = !note && !win.compare && !win.file;
@@ -47,14 +44,16 @@ function WindowTabs({ project, tabName }: Readonly<{ project: ShellProject; tabN
   const vcs = vcsOf(project.id);
   return (
     <nav className="ws-window-tabs" aria-label={`Tabs of ${project.name}`}>
-      {PROJECT_WINDOW_TAB_ORDER.filter(tab => tab !== hidden && (tab !== 'git' || vcs.git) && (tab !== 'hg' || vcs.hg)).map(tab => (
+      {PROJECT_WINDOW_TAB_ORDER.filter((tab) => tab !== hidden && (tab !== 'git' || vcs.git) && (tab !== 'hg' || vcs.hg)).map((tab) => (
         <button
           key={tab}
           type="button"
           className={`ws-window-tab-btn${tab === tabName ? ' active' : ''}`}
           data-window-tab={tab}
           aria-current={tab === tabName ? 'page' : undefined}
-          onClick={() => { void own.switchProjectWindowTab(project, tab); }}
+          onClick={() => {
+            void own.switchProjectWindowTab(project, tab);
+          }}
         >
           {PROJECT_WINDOW_TAB_LABELS[tab]}
         </button>
@@ -74,9 +73,13 @@ export function ProjectWindowHeader({ model, draw = 0 }: { model: WindowHeaderMo
       <div className="ws-title-row">
         {htmlElements(call.markHtml(project, 26))}
         <div className="ws-title-line">
-          <span className="ws-title" title={project.name}>{project.name}</span>
+          <span className="ws-title" title={project.name}>
+            {project.name}
+          </span>
           {tabs ? null : <span className="ws-window-tab">{label}</span>}
-          <span className="ws-title-status"><HeaderStatusDot project={project} state={state} /></span>
+          <span className="ws-title-status">
+            <HeaderStatusDot project={project} state={state} />
+          </span>
         </div>
         {tabs ? <WindowTabs project={project} tabName={tabName} /> : null}
         <span className="ws-flex"></span>

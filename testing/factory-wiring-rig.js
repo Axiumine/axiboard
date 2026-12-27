@@ -33,16 +33,22 @@ const OUTPUTS = {
 const SHA = 'a'.repeat(40);
 const BUILDER = 'builder-run-1';
 const resultLine = (/** @type {unknown} */ structured) => `${JSON.stringify({ type: 'result', is_error: false, structured_output: structured, total_cost_usd: 0.1, session_id: BUILDER, duration_ms: 5 })}\n`;
-const codexEvents = (/** @type {unknown} */ structured) => [
-  { type: 'thread.started', thread_id: 'codex-thread-1' },
-  { type: 'item.completed', item: { type: 'agent_message', text: JSON.stringify(structured) } },
-  { type: 'turn.completed', usage: { input_tokens: 100, cached_input_tokens: 10, output_tokens: 20, reasoning_output_tokens: 5 } },
-].map((event) => `${JSON.stringify(event)}\n`).join('');
-const opencodeEvents = (/** @type {unknown} */ structured) => [
-  { type: 'step_start', part: {} },
-  { type: 'text', part: { text: JSON.stringify(structured) } },
-  { type: 'step_finish', part: { reason: 'stop', cost: 0, tokens: { input: 10, output: 5, reasoning: 1, cache: { read: 2, write: 0 } } } },
-].map((event) => `${JSON.stringify(event)}\n`).join('');
+const codexEvents = (/** @type {unknown} */ structured) =>
+  [
+    { type: 'thread.started', thread_id: 'codex-thread-1' },
+    { type: 'item.completed', item: { type: 'agent_message', text: JSON.stringify(structured) } },
+    { type: 'turn.completed', usage: { input_tokens: 100, cached_input_tokens: 10, output_tokens: 20, reasoning_output_tokens: 5 } },
+  ]
+    .map((event) => `${JSON.stringify(event)}\n`)
+    .join('');
+const opencodeEvents = (/** @type {unknown} */ structured) =>
+  [
+    { type: 'step_start', part: {} },
+    { type: 'text', part: { text: JSON.stringify(structured) } },
+    { type: 'step_finish', part: { reason: 'stop', cost: 0, tokens: { input: 10, output: 5, reasoning: 1, cache: { read: 2, write: 0 } } } },
+  ]
+    .map((event) => `${JSON.stringify(event)}\n`)
+    .join('');
 const FAILED = { code: 1, stdout: '', stderr: 'boom\n', timedOut: false, cancelled: false };
 const GITHUB = { host: 'github.com', owner: 'o', repo: 'r', remote: 'origin' };
 const MERGED = { stdout: JSON.stringify({ number: 5, url: 'https://github.test/o/r/pull/5', state: 'MERGED', isDraft: false, headRefOid: SHA, baseRefName: 'main', mergeable: 'UNKNOWN' }), stderr: '', code: 0 };
@@ -54,33 +60,64 @@ function rig(/** @type {import('node:test').TestContext} */ t, /** @type {import
   const db = memoryDatabase();
   /** @type {import('./factory-wiring-fakes').Seen} */
   const seen = { emitted: [], warned: [], sent: [], launched: [], applied: [], shell: [], git: [], gh: [], usage: 0, codexUsage: 0, sinks: [], fetched: [], cbm: [], awake: [], keptSettings: new Map() };
-  const projects = [{ id: 'p1', name: 'Alpha' }, { id: 'p2', name: 'Beta' }];
+  const projects = [
+    { id: 'p1', name: 'Alpha' },
+    { id: 'p2', name: 'Beta' },
+  ];
   /** @type {unknown[]} A run is a result, or 'fail' (the inferred type is the one of OUTPUTS' values). */
   const runs = [...(over.runs ?? Object.values(OUTPUTS))];
   const deps = {
-    dataDir, db, listProjects: () => projects, log: { warn: (/** @type {unknown[]} */ ...args) => seen.warned.push(args) },
-    emit: (/** @type {unknown[]} */ ...event) => seen.emitted.push(event), addSink: (/** @type {unknown} */ sink) => seen.sinks.push(sink), wrappers,
+    dataDir,
+    db,
+    listProjects: () => projects,
+    log: { warn: (/** @type {unknown[]} */ ...args) => seen.warned.push(args) },
+    emit: (/** @type {unknown[]} */ ...event) => seen.emitted.push(event),
+    addSink: (/** @type {unknown} */ sink) => seen.sinks.push(sink),
+    wrappers,
     projects: {
       planTools: () => ({
         read: () => ({ ok: true, phases: [], todos: [{ id: 't1', text: 'Add the thing', done: false, archivedAt: null }] }),
-        applyOps: (/** @type {unknown[]} */ ...args) => { seen.applied.push(args); return over.applied ?? { ok: true, changed: true }; },
+        applyOps: (/** @type {unknown[]} */ ...args) => {
+          seen.applied.push(args);
+          return over.applied ?? { ok: true, changed: true };
+        },
       }),
       projectGitFolders: () => [{ path: '/repo' }, { path: '/second' }],
-      claudeAccountOf: () => '/home/me/.claude-work', envFilesFor: async () => ['/repo/.axiboard.env'], launchContext: () => null,
+      claudeAccountOf: () => '/home/me/.claude-work',
+      envFilesFor: async () => ['/repo/.axiboard.env'],
+      launchContext: () => null,
     },
     claudeAccounts: { ids: () => ['default', '/home/me/.claude-work'], has: () => true, configDir: () => '/home/me/.claude-work' },
-    notifications: { send: (/** @type {unknown[]} */ ...args) => { seen.sent.push(args); return over.send ?? { id: 1 }; } },
-    sessionLauncher: { launch: async (/** @type {ShellSpec} */ spec) => { seen.launched.push(spec); return over.launch ?? { sessionId: spec.sessionId }; } },
+    notifications: {
+      send: (/** @type {unknown[]} */ ...args) => {
+        seen.sent.push(args);
+        return over.send ?? { id: 1 };
+      },
+    },
+    sessionLauncher: {
+      launch: async (/** @type {ShellSpec} */ spec) => {
+        seen.launched.push(spec);
+        return over.launch ?? { sessionId: spec.sessionId };
+      },
+    },
     shell: {
-      resolveShell: () => ({ path: '/bin/bash' }), isWslShell: () => false, claudeAccountPrefix: () => 'export CLAUDE_CONFIG_DIR=x; ',
+      resolveShell: () => ({ path: '/bin/bash' }),
+      isWslShell: () => false,
+      claudeAccountPrefix: () => 'export CLAUDE_CONFIG_DIR=x; ',
       effectiveShellProfileId: () => 'bash',
     },
-    cleanPtyEnv: { PATH: '/usr/bin' }, isTokenVar: () => false,
+    cleanPtyEnv: { PATH: '/usr/bin' },
+    isTokenVar: () => false,
     getSetting: (/** @type {string} */ key) => seen.keptSettings.get(key) ?? null,
-    setSetting: (/** @type {string} */ key, /** @type {unknown} */ value) => { seen.keptSettings.set(key, value); },
+    setSetting: (/** @type {string} */ key, /** @type {unknown} */ value) => {
+      seen.keptSettings.set(key, value);
+    },
     // The app's session with CBM: `over.cbm(tool, args)` answers a call, and `over.cbmBinary` is where its program is.
     cbm: {
-      call: async (/** @type {string} */ tool, /** @type {unknown} */ args) => { seen.cbm.push([tool, args]); return over.cbm ? over.cbm(tool, args) : { projects: [] }; },
+      call: async (/** @type {string} */ tool, /** @type {unknown} */ args) => {
+        seen.cbm.push([tool, args]);
+        return over.cbm ? over.cbm(tool, args) : { projects: [] };
+      },
       // tools/list, which the graph server reads (`over.cbmTools` is CBM's list of tools).
       request: async (/** @type {string} */ method) => ({ tools: method === 'tools/list' ? (over.cbmTools ?? []) : [] }),
       refresh: () => (over.cbmBinary === undefined ? null : { path: over.cbmBinary, ok: true }),
@@ -107,10 +144,16 @@ function rig(/** @type {import('node:test').TestContext} */ t, /** @type {import
       if (command === 'show') return { code: 128, stdout: '', stderr: 'fatal: no package.json' };
       return { code: 0, stdout: command === 'diff' ? 'DIFF' : '', stderr: '' };
     },
-    gh: async (/** @type {string[]} */ args) => { seen.gh.push(args); return over.gh ? over.gh(args) : { stdout: '', stderr: '', code: 0 }; },
+    gh: async (/** @type {string[]} */ args) => {
+      seen.gh.push(args);
+      return over.gh ? over.gh(args) : { stdout: '', stderr: '', code: 0 };
+    },
     targetFor: async (/** @type {string} */ folder, /** @type {string | null} */ remote) => over.targetFor?.(folder, remote) ?? (over.target ? { target: over.target } : { failure: { error: 'no github remote', code: 'no-github-remote' } }),
     repoArg: (/** @type {{ owner: string, repo: string }} */ target) => `${target.owner}/${target.repo}`,
-    fetchUsage: async () => { seen.usage += 1; return { five_hour: { utilization: 5 }, seven_day: { utilization: 10 } }; },
+    fetchUsage: async () => {
+      seen.usage += 1;
+      return { five_hour: { utilization: 5 }, seven_day: { utilization: 10 } };
+    },
     runShell: async (/** @type {ShellSpec} */ spec) => {
       seen.shell.push(spec);
       if (spec.binary === 'sh') return shellAnswer(spec, { stdout: 'checks ok\n' });
@@ -139,29 +182,62 @@ function rig(/** @type {import('node:test').TestContext} */ t, /** @type {import
       const installed = { claude: over.noClaude ? null : '/opt/bin/claude', codex: over.codex ?? null, opencode: over.opencode ?? null };
       return installed[name] ?? null;
     },
-    fetchCodexUsage: async () => { seen.codexUsage += 1; return over.codexUsage ?? null; },
+    fetchCodexUsage: async () => {
+      seen.codexUsage += 1;
+      return over.codexUsage ?? null;
+    },
     codexAuthMode: () => over.codexAuth ?? 'chatgpt',
     codexHome: () => '/home/me/.codex',
     platform: over.platform ?? 'darwin',
-    env: { PATH: '/usr/bin' }, home: '/home/me', now: () => new Date(clock), newId: () => 'session-new',
+    env: { PATH: '/usr/bin' },
+    home: '/home/me',
+    now: () => new Date(clock),
+    newId: () => 'session-new',
     // OpenRouter answers what `over.fetch(url)` says; the keychain is a reversible stand-in.
-    fetch: async (/** @type {string} */ url, /** @type {{ headers?: unknown }} */ init) => { seen.fetched.push([url, init.headers]); return over.fetch ? over.fetch(url) : { ok: false, status: 500, json: async () => ({}) }; },
-    secrets: over.secrets ?? systemSecrets(() => ({
-      isAsyncEncryptionAvailable: async () => over.keychain !== false,
-      encryptStringAsync: async (text) => Buffer.from(`sealed:${text}`),
-      decryptStringAsync: async (data) => ({ result: data.toString().replace(/^sealed:/, ''), shouldReEncrypt: false }),
-    })),
+    fetch: async (/** @type {string} */ url, /** @type {{ headers?: unknown }} */ init) => {
+      seen.fetched.push([url, init.headers]);
+      return over.fetch ? over.fetch(url) : { ok: false, status: 500, json: async () => ({}) };
+    },
+    secrets:
+      over.secrets ??
+      systemSecrets(() => ({
+        isAsyncEncryptionAvailable: async () => over.keychain !== false,
+        encryptStringAsync: async (text) => Buffer.from(`sealed:${text}`),
+        decryptStringAsync: async (data) => ({ result: data.toString().replace(/^sealed:/, ''), shouldReEncrypt: false }),
+      })),
     statfs: async () => ({ bavail: 10_000_000, bsize: 4096 }),
     // A folder of the project has its .git here unless a test says it has not (the folders in these tests are not on the disk).
     exists: (/** @type {string} */ file) => (over.exists ? over.exists(file) : file.endsWith('/.git') || fs.existsSync(file)),
     realpath: (/** @type {string} */ file) => fs.realpathSync(file),
     sleep: async () => undefined,
-    powerSaveBlocker: () => ({ start: (/** @type {string} */ type) => { seen.awake.push(type); return 7; }, stop: (/** @type {number} */ id) => { seen.awake.push(id); } }),
+    powerSaveBlocker: () => ({
+      start: (/** @type {string} */ type) => {
+        seen.awake.push(type);
+        return 7;
+      },
+      stop: (/** @type {number} */ id) => {
+        seen.awake.push(id);
+      },
+    }),
     machine: over.machine ?? (() => ({ load: 0.5, cpus: 4, freeMb: 8000 })),
   };
   const ipc = fakeIpc();
   const factory = buildFactory(ipc.ipcMain, deps, io);
-  return { ...seen, seen, dataDir, db, deps, io, ipc, factory, projects, advance: (/** @type {number} */ ms) => { clock += ms; }, store: new FactoryStore(db) };
+  return {
+    ...seen,
+    seen,
+    dataDir,
+    db,
+    deps,
+    io,
+    ipc,
+    factory,
+    projects,
+    advance: (/** @type {number} */ ms) => {
+      clock += ms;
+    },
+    store: new FactoryStore(db),
+  };
 }
 
 /** A list the test had to give. @template T @param {T | undefined} value */
@@ -209,8 +285,23 @@ function saveOther(/** @type {WiringRig} */ r, /** @type {string} */ id, /** @ty
   /** @type {import('./factory-wiring-fakes').WorkItem} */
   const item = { key: `todo:${id}`, source: 'todo', id, title: `Other ${id}`, body: 'x', provenance: { trusted: true } };
   r.store.saveJob({
-    id: `00${id}-other`, projectId: 'p1', seq: Number(id), item, folder: '/repo', stage, level: 'pr', round: 1, roundLimit: 3, surfaces: [], reviewers: {}, reviews: {},
-    baseBranch: 'main', dependsOn: [], costUsd: 0, createdAt: '2026-12-18T09:00:00.000Z', updatedAt: '2026-12-18T09:00:00.000Z',
+    id: `00${id}-other`,
+    projectId: 'p1',
+    seq: Number(id),
+    item,
+    folder: '/repo',
+    stage,
+    level: 'pr',
+    round: 1,
+    roundLimit: 3,
+    surfaces: [],
+    reviewers: {},
+    reviews: {},
+    baseBranch: 'main',
+    dependsOn: [],
+    costUsd: 0,
+    createdAt: '2026-12-18T09:00:00.000Z',
+    updatedAt: '2026-12-18T09:00:00.000Z',
   });
 }
 
@@ -219,13 +310,46 @@ function savePrReady(/** @type {WiringRig} */ r) {
   /** @type {import('./factory-wiring-fakes').WorkItem} */
   const item = { key: 'todo:t1', source: 'todo', id: 't1', title: 'Add the thing', body: 'Add the thing', provenance: { trusted: true } };
   r.store.saveJob({
-    id: '001-add', projectId: 'p1', seq: 1, item, folder: '/repo', stage: 'pr-ready', level: 'pr', round: 1, roundLimit: 3, surfaces: [], reviewers: {}, reviews: {},
-    baseBranch: 'main', pr: { number: 5, url: 'https://github.test/o/r/pull/5' }, dependsOn: [], costUsd: 0,
-    createdAt: '2026-12-18T09:00:00.000Z', updatedAt: '2026-12-18T09:00:00.000Z',
+    id: '001-add',
+    projectId: 'p1',
+    seq: 1,
+    item,
+    folder: '/repo',
+    stage: 'pr-ready',
+    level: 'pr',
+    round: 1,
+    roundLimit: 3,
+    surfaces: [],
+    reviewers: {},
+    reviews: {},
+    baseBranch: 'main',
+    pr: { number: 5, url: 'https://github.test/o/r/pull/5' },
+    dependsOn: [],
+    costUsd: 0,
+    createdAt: '2026-12-18T09:00:00.000Z',
+    updatedAt: '2026-12-18T09:00:00.000Z',
   });
 }
 
 module.exports = {
-  BUILDER, FAILED, opencodeEvents, GITHUB, MERGED, OUTPUTS, SETTINGS, SHA, claudePrompt, codexEvents, enable, jobsOf, quiet, resultLine, rig, saveOther, savePrReady,
-  stageOf, until, untilAsync,
+  BUILDER,
+  FAILED,
+  opencodeEvents,
+  GITHUB,
+  MERGED,
+  OUTPUTS,
+  SETTINGS,
+  SHA,
+  claudePrompt,
+  codexEvents,
+  enable,
+  jobsOf,
+  quiet,
+  resultLine,
+  rig,
+  saveOther,
+  savePrReady,
+  stageOf,
+  until,
+  untilAsync,
 };

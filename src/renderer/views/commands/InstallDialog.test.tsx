@@ -14,7 +14,10 @@ import { partly } from '../../../../testing/stand-in';
 import { callsOf } from '../../../../testing/must';
 import type { CommandCatalog } from '../../../../shared/src/command-catalog-model';
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function ask(action: Confirm['action']) {
   const act = vi.fn<(action: string) => void>();
@@ -45,7 +48,10 @@ test('Enter on Cancel cancels, as Escape does', async () => {
 async function openTab(runs: InstallersState['runs'] = {}) {
   const list: InstallersState = {
     installers: [{ id: 'd1', origin: 'default', url: 'https://github.com/obra/superpowers', description: 'Skills.', category: 'Workflow' }],
-    runs, settings: { ...DEFAULT_SETTINGS, timeoutMin: 20 }, changedDefaults: 0, clis: ['claude'],
+    runs,
+    settings: { ...DEFAULT_SETTINGS, timeoutMin: 20 },
+    changedDefaults: 0,
+    clis: ['claude'],
   };
   const runInstaller = vi.fn();
   const send = vi.fn();

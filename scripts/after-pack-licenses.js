@@ -128,10 +128,10 @@ async function packedPackages(archive, wait) {
  * @param {{ download?: (options: Parameters<typeof import('@electron/get').downloadArtifact>[0]) => Promise<string> }} [options]
  * @returns {Promise<{ license: Buffer, chromium: Buffer }>}
  */
-async function fetchElectronLicenses({ platform, arch }, { download = options => require('@electron/get').downloadArtifact(options) } = {}) {
+async function fetchElectronLicenses({ platform, arch }, { download = (options) => require('@electron/get').downloadArtifact(options) } = {}) {
   const { version } = require('electron/package.json');
   /** @param {string} dir */
-  const read = dir => ({ license: fs.readFileSync(path.join(dir, 'LICENSE')), chromium: fs.readFileSync(path.join(dir, 'LICENSES.chromium.html')) });
+  const read = (dir) => ({ license: fs.readFileSync(path.join(dir, 'LICENSE')), chromium: fs.readFileSync(path.join(dir, 'LICENSES.chromium.html')) });
   if (platform === process.platform && arch === process.arch) return read(path.join(path.dirname(require.resolve('electron/package.json')), 'dist'));
   const zip = await download({
     version,
@@ -164,14 +164,14 @@ async function afterPack(context, { appDir = path.join(__dirname, '..'), fetchEl
   const licenses = path.join(resources, 'licenses');
 
   /** @param {string} name */
-  const generated = name => path.join(appDir, 'build', 'licenses', name);
+  const generated = (name) => path.join(appDir, 'build', 'licenses', name);
   for (const name of [OUTPUTS.notices, OUTPUTS.packages]) {
     // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- paths of the build itself (electron-builder's context, constants), no user input
     if (!fs.existsSync(generated(name))) throw new Error(`build/licenses/${name} is missing: npm run bundle makes it`);
   }
   /** @type {Set<string>} */
   const covered = new Set(JSON.parse(fs.readFileSync(generated(OUTPUTS.packages), 'utf8')));
-  const uncovered = (await packedPackages(path.join(resources, 'app.asar'), archiveWait)).filter(p => !covered.has(p));
+  const uncovered = (await packedPackages(path.join(resources, 'app.asar'), archiveWait)).filter((p) => !covered.has(p));
   if (uncovered.length) {
     throw new Error(`The app has packages that its third-party notices do not cover (run npm run bundle again):\n  ${uncovered.join('\n  ')}`);
   }
@@ -199,7 +199,7 @@ async function afterPack(context, { appDir = path.join(__dirname, '..'), fetchEl
   if (fs.existsSync(path.join(bin, platform === 'win32' ? 'herdr-core.exe' : 'herdr-core'))) {
     needed.push(path.join(licenses, 'herdr-core', 'LICENSE'), path.join(licenses, 'herdr-core', 'THIRD-PARTY-NOTICES'));
   }
-  const missing = needed.filter(file => !fs.existsSync(file)).map(file => path.relative(appOutDir, file).split(path.sep).join('/'));
+  const missing = needed.filter((file) => !fs.existsSync(file)).map((file) => path.relative(appOutDir, file).split(path.sep).join('/'));
   if (missing.length) throw new Error(`The app lacks the licences of what it carries:\n  ${missing.join('\n  ')}`);
 
   log(`  • licences in ${path.relative(appOutDir, licenses)}`);

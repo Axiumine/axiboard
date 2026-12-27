@@ -76,9 +76,9 @@ function addressed({ db, hasTools }: Deps, callerId: string, to: string): { to: 
   if (to === OWNER) return { to, wakes: [] };
   const { squadId, launchedBy } = db.getMeta(callerId) ?? {};
   const members = squadId ? db.squadMembers(squadId) : [];
-  if (to === ALL) return { to, wakes: members.filter(member => member.sessionId !== callerId && hasTools(member.sessionId)) };
-  const name = to === PARENT ? members.find(member => member.sessionId === launchedBy)?.squadName : to;
-  const member = name && members.find(one => one.squadName === name);
+  if (to === ALL) return { to, wakes: members.filter((member) => member.sessionId !== callerId && hasTools(member.sessionId)) };
+  const name = to === PARENT ? members.find((member) => member.sessionId === launchedBy)?.squadName : to;
+  const member = name && members.find((one) => one.squadName === name);
   if (!member) refuse(NOT_IN_SQUAD);
   if (!hasTools(member.sessionId)) refuse(NO_TOOLS);
   return { to: member.squadName, wakes: [member] };

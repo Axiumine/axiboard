@@ -16,7 +16,12 @@ export function CopyButton({ text, label = 'Copy text' }: Readonly<{ text: strin
       type="button"
       className="chat-copy"
       aria-label={copied ? 'Copied' : label}
-      onClick={() => { void Promise.resolve(window.api.writeClipboard(text)).then(() => setCopied(true), () => {}); }}
+      onClick={() => {
+        void Promise.resolve(window.api.writeClipboard(text)).then(
+          () => setCopied(true),
+          () => {},
+        );
+      }}
     >
       {copied ? 'Copied' : 'Copy'}
     </button>

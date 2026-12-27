@@ -12,11 +12,7 @@ import { textOf } from './knowledge-text';
 import type { AdrOpts, CompareOpts, Dict, PromptArgs } from './knowledge-types';
 
 // The tools a folder can be asked anything of: none of them writes.
-export const READ_TOOLS = new Set<string>([
-  'search_graph', 'search_code', 'trace_path', 'get_code_snippet', 'get_file_outline',
-  'get_graph_schema', 'get_architecture', 'query_graph', 'detect_changes', 'index_status',
-  'check_index_coverage',
-]);
+export const READ_TOOLS = new Set<string>(['search_graph', 'search_code', 'trace_path', 'get_code_snippet', 'get_file_outline', 'get_graph_schema', 'get_architecture', 'query_graph', 'detect_changes', 'index_status', 'check_index_coverage']);
 // Arguments the module sets itself; anything the caller passes for them is dropped.
 const OWNED_ARGS = new Set<string>(['project', 'repo_path', 'base_project', 'target_project', 'format', 'name']);
 // Arguments that name a file of the folder: relative to it, never out of it.
@@ -109,7 +105,7 @@ function cleanSections(value: unknown): Record<string, string> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Sections must map a heading to its text');
   const out: Record<string, string> = {};
   for (const [heading, body] of Object.entries(fieldsIn(value))) {
-    if (typeof body !== 'string') throw new Error('A section\'s text must be a string');
+    if (typeof body !== 'string') throw new Error("A section's text must be a string");
     out[heading.slice(0, 200)] = body;
   }
   return out;
@@ -117,7 +113,7 @@ function cleanSections(value: unknown): Record<string, string> {
 
 /** The record's new text, within what it may hold. */
 function recordText(content: unknown): string {
-  if (typeof content !== 'string') throw new Error('The decision record\'s text is missing');
+  if (typeof content !== 'string') throw new Error("The decision record's text is missing");
   if (Buffer.byteLength(content) > ADR_MAX_BYTES) throw new Error(`A decision record holds at most ${ADR_MAX_BYTES} bytes`);
   return content;
 }

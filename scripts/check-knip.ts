@@ -21,21 +21,7 @@ import { countBy, parseFlags, runRatchet, STDIO, type Io } from './gates/ratchet
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The issue lists of Knip's JSON report that name one finding per entry. */
-const KINDS = [
-  'files',
-  'dependencies',
-  'devDependencies',
-  'optionalPeerDependencies',
-  'unlisted',
-  'binaries',
-  'unresolved',
-  'exports',
-  'types',
-  'enumMembers',
-  'namespaceMembers',
-  'catalog',
-  'subpaths',
-] as const;
+const KINDS = ['files', 'dependencies', 'devDependencies', 'optionalPeerDependencies', 'unlisted', 'binaries', 'unresolved', 'exports', 'types', 'enumMembers', 'namespaceMembers', 'catalog', 'subpaths'] as const;
 
 interface Named {
   readonly name: string;
@@ -47,10 +33,7 @@ type Issue = { readonly file: string; readonly duplicates?: readonly (readonly N
 
 /** Every finding of a Knip JSON report as a key. */
 function keysOf(report: { readonly issues: readonly Issue[] }): string[] {
-  return report.issues.flatMap((issue) => [
-    ...KINDS.flatMap((kind) => (issue[kind] ?? []).map((entry) => `${issue.file}::${kind}::${entry.name}`)),
-    ...(issue.duplicates ?? []).map((group) => `${issue.file}::duplicates::${group.map((e) => e.name).join('|')}`),
-  ]);
+  return report.issues.flatMap((issue) => [...KINDS.flatMap((kind) => (issue[kind] ?? []).map((entry) => `${issue.file}::${kind}::${entry.name}`)), ...(issue.duplicates ?? []).map((group) => `${issue.file}::duplicates::${group.map((e) => e.name).join('|')}`)]);
 }
 
 /** Knip's report over `root`. Knip exits 1 when it finds anything, so only its output says whether it ran. */

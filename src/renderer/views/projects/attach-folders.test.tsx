@@ -19,10 +19,14 @@ let before: ListEnv;
 
 beforeEach(() => {
   attached = [];
-  before = setListEnv(partly<ListEnv>({
-    pathBasename: (path: string) => String(path.split('/').at(-1)),
-    attachFolderFlow: async (_project: PProject, mode: string, folder: string) => { attached.push([folder, mode]); },
-  }));
+  before = setListEnv(
+    partly<ListEnv>({
+      pathBasename: (path: string) => String(path.split('/').at(-1)),
+      attachFolderFlow: async (_project: PProject, mode: string, folder: string) => {
+        attached.push([folder, mode]);
+      },
+    }),
+  );
   vi.stubGlobal('api', {
     browseFolders: async () => PICKED,
     getFolderGitStatus: async (folder: string) => ({ git: REPOS.includes(folder), branch: 'main' }),
@@ -30,21 +34,34 @@ beforeEach(() => {
     findFolderRepositories: async () => ({ repos: [] }),
   });
 });
-afterEach(() => { setListEnv(before); vi.unstubAllGlobals(); });
+afterEach(() => {
+  setListEnv(before);
+  vi.unstubAllGlobals();
+});
 
 async function answerWith(button: string): Promise<void> {
   let run: Promise<void> | undefined;
-  await act(async () => { run = attachFolderAsk(project); await new Promise(resolve => setTimeout(resolve, 0)); });
+  await act(async () => {
+    run = attachFolderAsk(project);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   expect(document.querySelectorAll('.np-ask-dialog')).toHaveLength(1);
   expect(document.querySelector('.np-ask-dialog h3')?.textContent).toBe('web, api');
   expect(document.querySelector('.np-ask-dialog .add-project-hint')?.textContent).toBe('These are 2 git repositories. How should the project work in them?');
-  await act(async () => { document.querySelector<HTMLButtonElement>(button)?.click(); await run; });
+  await act(async () => {
+    document.querySelector<HTMLButtonElement>(button)?.click();
+    await run;
+  });
   expect(document.querySelector('.np-ask-dialog')).toBeNull();
 }
 
 test('one answer holds for every repository, and a plain folder attaches as it is', async () => {
   await answerWith('.np-ask-btn[data-mode="worktree"]');
-  expect(attached).toEqual([['/code/web', 'worktree'], ['/code/docs', 'in-place'], ['/code/api', 'worktree']]);
+  expect(attached).toEqual([
+    ['/code/web', 'worktree'],
+    ['/code/docs', 'in-place'],
+    ['/code/api', 'worktree'],
+  ]);
 });
 
 test('Cancel attaches none of them', async () => {
@@ -56,5 +73,5 @@ test('New project adds every folder picked, in order, and none twice', async () 
   const controller = new NewProjectController();
   await controller.browse();
   await controller.browse();
-  expect(controller.folders.map(folder => folder.path)).toEqual(PICKED);
+  expect(controller.folders.map((folder) => folder.path)).toEqual(PICKED);
 });

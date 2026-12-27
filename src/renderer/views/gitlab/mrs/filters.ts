@@ -5,13 +5,25 @@
 import { DEFAULT_SORT } from './model';
 import type { Filters, MrState } from './model';
 
-export const STATE_TABS: readonly [state: MrState, label: string][] = [['opened', 'Open'], ['merged', 'Merged'], ['closed', 'Closed'], ['all', 'All']];
-
-export const SORTS: readonly [key: string, label: string][] = [
-  ['created-desc', 'Newest'], ['created-asc', 'Oldest'], ['updated-desc', 'Recently updated'], ['updated-asc', 'Least recently updated'],
+export const STATE_TABS: readonly [state: MrState, label: string][] = [
+  ['opened', 'Open'],
+  ['merged', 'Merged'],
+  ['closed', 'Closed'],
+  ['all', 'All'],
 ];
 
-export const DRAFTS: readonly [value: Filters['draft'], label: string][] = [['', 'Drafts and ready'], ['yes', 'Drafts only'], ['no', 'Ready only']];
+export const SORTS: readonly [key: string, label: string][] = [
+  ['created-desc', 'Newest'],
+  ['created-asc', 'Oldest'],
+  ['updated-desc', 'Recently updated'],
+  ['updated-asc', 'Least recently updated'],
+];
+
+export const DRAFTS: readonly [value: Filters['draft'], label: string][] = [
+  ['', 'Drafts and ready'],
+  ['yes', 'Drafts only'],
+  ['no', 'Ready only'],
+];
 
 /** The options of a call that reads a page of the list. */
 export function listOptions(filters: Filters, page: number): Record<string, unknown> {
@@ -38,7 +50,7 @@ export function isOn(filters: Filters, key: FilterKey): boolean {
 }
 
 /** Whether any filter or search is on (the state is the tabs'). */
-export const anyOn = (filters: Filters): boolean => filters.search !== '' || (['author', 'assignee', 'reviewer', 'labels', 'milestone', 'draft', 'target'] as const).some(key => isOn(filters, key));
+export const anyOn = (filters: Filters): boolean => filters.search !== '' || (['author', 'assignee', 'reviewer', 'labels', 'milestone', 'draft', 'target'] as const).some((key) => isOn(filters, key));
 
 /** The filters with none on, in the state they have. */
 export const cleared = (filters: Filters): Filters => ({ ...filters, author: '', assignee: '', reviewer: '', labels: [], milestone: '', draft: '', target: '', search: '' });

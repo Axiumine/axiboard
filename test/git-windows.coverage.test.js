@@ -21,10 +21,22 @@ function setup(over = {}) {
     createPageWindow: (kind, spec, options) => {
       const win = new EventEmitter();
       Object.assign(win, {
-        kind, spec, options, sent: [], destroyed: false, focused: 0, loaded: null,
-        isDestroyed() { return win.destroyed; },
-        focus() { win.focused += 1; },
-        loadFile(file, opts) { win.loaded = [file, opts.query]; },
+        kind,
+        spec,
+        options,
+        sent: [],
+        destroyed: false,
+        focused: 0,
+        loaded: null,
+        isDestroyed() {
+          return win.destroyed;
+        },
+        focus() {
+          win.focused += 1;
+        },
+        loadFile(file, opts) {
+          win.loaded = [file, opts.query];
+        },
         webContents: { send: (...args) => win.sent.push(args) },
       });
       created.push(win);
@@ -52,7 +64,10 @@ test('a Compare window opens for two to four commits, with their labels and subj
   const query = JSON.parse(s.created[0].loaded[1].compare);
   assert.deepEqual(query, { repo: '/repo', hashes: HASHES, labels: ['A'.repeat(60), ''], subjects: ['subject', ''] });
   assert.deepEqual(JSON.parse(s.created[1].loaded[1].compare).labels, ['', '', '', '']);
-  assert.deepEqual(s.created.map((w) => w.options.offset), [0, 24]);
+  assert.deepEqual(
+    s.created.map((w) => w.options.offset),
+    [0, 24],
+  );
   assert.equal(s.created[0].loaded[1].tab, 'git');
   assert.equal(s.handlers.get('open-git-compare-window')(null, 'p1', '/repo', HASHES), true);
   s.created[0].emit('closed');
@@ -62,10 +77,17 @@ test('a Compare window opens for two to four commits, with their labels and subj
 test('a Compare window needs a project, a repository and two to four valid hashes', () => {
   const s = setup();
   const cases = [
-    [null, '/r', HASHES], ['', '/r', HASHES], ['x'.repeat(201), '/r', HASHES],
-    ['p', null, HASHES], ['p', '', HASHES], ['p', 'x'.repeat(4097), HASHES],
-    ['p', '/r', 'abcd'], ['p', '/r', ['abcd']], ['p', '/r', ['abcd', 'abcd', 'abcd', 'abcd', 'abcd']],
-    ['p', '/r', ['abcd', 'not-hex']], ['p', '/r', ['abcd', 7]],
+    [null, '/r', HASHES],
+    ['', '/r', HASHES],
+    ['x'.repeat(201), '/r', HASHES],
+    ['p', null, HASHES],
+    ['p', '', HASHES],
+    ['p', 'x'.repeat(4097), HASHES],
+    ['p', '/r', 'abcd'],
+    ['p', '/r', ['abcd']],
+    ['p', '/r', ['abcd', 'abcd', 'abcd', 'abcd', 'abcd']],
+    ['p', '/r', ['abcd', 'not-hex']],
+    ['p', '/r', ['abcd', 7]],
   ];
   for (const args of cases) assert.equal(s.openGitCompareWindow(...args), false, JSON.stringify(args));
   assert.equal(s.created.length, 0);
@@ -74,17 +96,43 @@ test('a Compare window needs a project, a repository and two to four valid hashe
 test('gitFileWindowSpec trims a diff, a working file and a revision, and refuses the rest', () => {
   const s = setup();
   assert.deepEqual(s.gitFileWindowSpec({ kind: 'diff', path: 'a.txt', fromRev: 'abcd^', toRev: 'ef01', status: 'modified', label: 'L'.repeat(70), subject: 'S' }), {
-    kind: 'diff', path: 'a.txt', oldPath: null, status: 'modified', fromRev: 'abcd^', toRev: 'ef01', label: 'L'.repeat(60), subject: 'S',
+    kind: 'diff',
+    path: 'a.txt',
+    oldPath: null,
+    status: 'modified',
+    fromRev: 'abcd^',
+    toRev: 'ef01',
+    label: 'L'.repeat(60),
+    subject: 'S',
   });
   assert.deepEqual(s.gitFileWindowSpec({ kind: 'working', path: 'b.txt', oldPath: 'old.txt', fromRev: 'HEAD', status: 'BAD STATUS' }), {
-    kind: 'working', path: 'b.txt', oldPath: 'old.txt', status: null, fromRev: 'HEAD', toRev: null, label: '', subject: '',
+    kind: 'working',
+    path: 'b.txt',
+    oldPath: 'old.txt',
+    status: null,
+    fromRev: 'HEAD',
+    toRev: null,
+    label: '',
+    subject: '',
   });
   assert.equal(s.gitFileWindowSpec({ kind: 'revision', path: 'c.txt', toRev: 'abcd', status: 5 }).fromRev, null);
   const refused = [
-    null, undefined, 'file', { kind: 'other', path: 'a' }, { kind: 'diff' }, { kind: 'diff', path: '' }, { kind: 'diff', path: 'x'.repeat(4097), fromRev: 'abcd' },
-    { kind: 'diff', path: 'a', oldPath: 5, fromRev: 'abcd' }, { kind: 'diff', path: 'a', oldPath: 'x'.repeat(4097), fromRev: 'abcd' },
-    { kind: 'diff', path: 'a', fromRev: 7 }, { kind: 'diff', path: 'a', fromRev: 'not hex' }, { kind: 'diff', path: 'a', fromRev: 'abcd', toRev: 'abcd^' },
-    { kind: 'diff', path: 'a' }, { kind: 'working', path: 'a' }, { kind: 'revision', path: 'a', fromRev: 'abcd' }, { kind: 'revision', path: 'a', toRev: 5 },
+    null,
+    undefined,
+    'file',
+    { kind: 'other', path: 'a' },
+    { kind: 'diff' },
+    { kind: 'diff', path: '' },
+    { kind: 'diff', path: 'x'.repeat(4097), fromRev: 'abcd' },
+    { kind: 'diff', path: 'a', oldPath: 5, fromRev: 'abcd' },
+    { kind: 'diff', path: 'a', oldPath: 'x'.repeat(4097), fromRev: 'abcd' },
+    { kind: 'diff', path: 'a', fromRev: 7 },
+    { kind: 'diff', path: 'a', fromRev: 'not hex' },
+    { kind: 'diff', path: 'a', fromRev: 'abcd', toRev: 'abcd^' },
+    { kind: 'diff', path: 'a' },
+    { kind: 'working', path: 'a' },
+    { kind: 'revision', path: 'a', fromRev: 'abcd' },
+    { kind: 'revision', path: 'a', toRev: 5 },
   ];
   for (const file of refused) assert.equal(s.gitFileWindowSpec(file), null, JSON.stringify(file));
 });
@@ -94,7 +142,10 @@ test('a file window opens lower for each one, and only for a valid project, repo
   const file = { kind: 'revision', path: 'a.txt', toRev: 'abcd' };
   assert.equal(s.openGitFileWindow('p1', '/repo', file), true);
   assert.equal(s.handlers.get('open-git-file-window')(null, 'p1', '/repo', file), true);
-  assert.deepEqual(s.created.map((w) => w.options.offset), [0, 24]);
+  assert.deepEqual(
+    s.created.map((w) => w.options.offset),
+    [0, 24],
+  );
   assert.deepEqual(JSON.parse(s.created[0].loaded[1].file), { repo: '/repo', kind: 'revision', path: 'a.txt', oldPath: null, status: null, fromRev: null, toRev: 'abcd', label: '', subject: '' });
   assert.equal(s.openGitFileWindow(null, '/repo', file), false);
   assert.equal(s.openGitFileWindow('', '/repo', file), false);
@@ -117,7 +168,15 @@ test('a Changes window comes forward, or takes the focus when there is no way to
   bare.openGitChangesWindow('p1', '/repo');
   assert.equal(bare.created[0].focused, 1);
   assert.equal(s.handlers.get('open-git-changes-window')(null, 'p2', '/repo'), true);
-  for (const [id, repo] of [[null, '/r'], ['', '/r'], ['x'.repeat(201), '/r'], ['p', null], ['p', ''], ['p', 'x'.repeat(4097)]]) assert.equal(s.openGitChangesWindow(id, repo), false);
+  for (const [id, repo] of [
+    [null, '/r'],
+    ['', '/r'],
+    ['x'.repeat(201), '/r'],
+    ['p', null],
+    ['p', ''],
+    ['p', 'x'.repeat(4097)],
+  ])
+    assert.equal(s.openGitChangesWindow(id, repo), false);
 });
 
 test('a Changes window keeps its repository watched every four minutes until it closes, and a failed watch is let be', () => {

@@ -3,12 +3,43 @@
 // What main answers about a project's plan (src/main/plan-store.ts), as the Plan and Todos tabs read it
 // (views/project-page/plan-model.ts).
 
-export interface PlanItem { id?: string; line: number; text: string; done: boolean; archivedAt?: string | null }
-export interface PlanPhase { id?: string; line: number; title: string; headingDone?: boolean | null; done: boolean; ticked: number; items: PlanItem[]; archivedAt?: string | null }
-export interface PlanSummary { phases: PlanPhase[]; done: number; total: number; next: { id?: string; line: number; title?: string } | null }
+export interface PlanItem {
+  id?: string;
+  line: number;
+  text: string;
+  done: boolean;
+  archivedAt?: string | null;
+}
+export interface PlanPhase {
+  id?: string;
+  line: number;
+  title: string;
+  headingDone?: boolean | null;
+  done: boolean;
+  ticked: number;
+  items: PlanItem[];
+  archivedAt?: string | null;
+}
+export interface PlanSummary {
+  phases: PlanPhase[];
+  done: number;
+  total: number;
+  next: { id?: string; line: number; title?: string } | null;
+}
 /** What the archive holds: counted apart, as the window has its phases and todos only while it shows them. */
-export interface PlanArchive { phases: number; phasesDone: number; todos: number; todosDone: number }
-export interface PlanLink { file: string; itemText: string; sessionId: string; kind: string; at: string }
+export interface PlanArchive {
+  phases: number;
+  phasesDone: number;
+  todos: number;
+  todosDone: number;
+}
+export interface PlanLink {
+  file: string;
+  itemText: string;
+  sessionId: string;
+  kind: string;
+  at: string;
+}
 
 /** get-project-plan's answer when it worked. */
 export interface PlanData {

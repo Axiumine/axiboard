@@ -40,7 +40,10 @@ export function pushAction(branch: string, upstream: string | null | undefined, 
 function forcePush(push: GraphAction | null): GraphAction | null {
   if (!push) return null;
   return {
-    ...push, label: `Force ${push.label.charAt(0).toLowerCase()}${push.label.slice(1)} (with lease)`, params: { ...push.params, force: 'lease' }, destructive: true,
+    ...push,
+    label: `Force ${push.label.charAt(0).toLowerCase()}${push.label.slice(1)} (with lease)`,
+    params: { ...push.params, force: 'lease' },
+    destructive: true,
     confirm: 'This replaces the branch on the remote with yours. Commits there that yours does not have are lost. It is refused if the remote changed since it was last fetched.',
   };
 }

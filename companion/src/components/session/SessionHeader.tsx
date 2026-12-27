@@ -37,22 +37,13 @@ function goBack() {
  * `compact` is the narrower one in that tab's bar: 34pt, and only the icons
  * when `iconsOnly`.
  */
-export function SegmentedControl<T extends SessionsSegment = SessionTab>({ tab, onChange, waiting, compact, iconsOnly, keys }: {
-  tab: T; onChange: (tab: T) => void; waiting: boolean; compact?: boolean; iconsOnly?: boolean; keys?: readonly T[];
-}) {
+export function SegmentedControl<T extends SessionsSegment = SessionTab>({ tab, onChange, waiting, compact, iconsOnly, keys }: { tab: T; onChange: (tab: T) => void; waiting: boolean; compact?: boolean; iconsOnly?: boolean; keys?: readonly T[] }) {
   return (
     <View style={[styles.segments, compact && styles.segmentsCompact]} accessibilityRole="tablist">
       {TABS.filter(({ key }) => (keys ?? CHAT_TERMINAL).includes(key)).map(({ key, label, icon }) => {
         const on = key === tab;
         return (
-          <Pressable
-            key={key}
-            onPress={() => onChange(key as T)}
-            style={[styles.segment, compact ? styles.segmentCompact : styles.segmentWide, on && styles.segmentOn]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={key === 'chat' && waiting ? `${label}, waiting for you` : label}
-          >
+          <Pressable key={key} onPress={() => onChange(key as T)} style={[styles.segment, compact ? styles.segmentCompact : styles.segmentWide, on && styles.segmentOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={key === 'chat' && waiting ? `${label}, waiting for you` : label}>
             <Ionicons name={icon} size={16} color={on ? colors.text : colors.textDim} />
             {iconsOnly ? null : <Text style={[styles.segmentText, compact && styles.segmentTextCompact, on && styles.segmentTextOn]}>{label}</Text>}
             {key === 'chat' && waiting ? <View style={styles.pip} /> : null}
@@ -76,7 +67,9 @@ export function LaunchedBy({ session }: { session: Session | undefined }) {
   const text = `Launched by ${sessionTitle(launcher)}`;
   return (
     <Pressable onPress={() => openSession(launcher.sessionId)} style={({ pressed }) => [styles.launched, pressed && styles.launchedPressed]} accessibilityRole="link" accessibilityLabel={text}>
-      <Text style={styles.launchedText} numberOfLines={1}>{text}</Text>
+      <Text style={styles.launchedText} numberOfLines={1}>
+        {text}
+      </Text>
       <Ionicons name="chevron-forward" size={14} color={colors.textDim} />
     </Pressable>
   );
@@ -89,7 +82,19 @@ export function LaunchedBy({ session }: { session: Session | undefined }) {
  * has no chat). `onFind` adds a search button (find in what is shown).
  * `back` false: a window of its own, which goes nowhere.
  */
-export function SessionHeader({ back = true, title, subtitle, state, onMore, onFind, finding = false, tab, onTab, showTabs, session }: {
+export function SessionHeader({
+  back = true,
+  title,
+  subtitle,
+  state,
+  onMore,
+  onFind,
+  finding = false,
+  tab,
+  onTab,
+  showTabs,
+  session,
+}: {
   back?: boolean;
   title: string;
   subtitle: string;
@@ -117,12 +122,26 @@ export function SessionHeader({ back = true, title, subtitle, state, onMore, onF
         ) : null}
         <View style={[styles.dot, { backgroundColor: dot, borderColor: state === 'idle' ? colors.textFaint : dot }]} />
         <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={`${title}, ${subtitle}`}>
-          <Text style={styles.title} numberOfLines={1}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
         <ContextMeter usage={context} />
-        {onFind ? <View style={styles.more}><HeaderButton icon={finding ? 'close' : 'search-outline'} accessibilityLabel={finding ? 'Close find' : 'Find'} onPress={onFind} /></View> : null}
-        {onMore ? <View style={styles.more}><HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Session actions" onPress={onMore} /></View> : null}
+        {onFind ? (
+          <View style={styles.more}>
+            <HeaderButton icon={finding ? 'close' : 'search-outline'} accessibilityLabel={finding ? 'Close find' : 'Find'} onPress={onFind} />
+          </View>
+        ) : null}
+        {onMore ? (
+          <View style={styles.more}>
+            <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Session actions" onPress={onMore} />
+          </View>
+        ) : null}
       </View>
       <LaunchedBy session={session} />
       {showTabs ? (

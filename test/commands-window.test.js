@@ -15,20 +15,37 @@ function setup() {
   let open = null;
   let sink = null;
   const { commandsWindows } = createCommandsWindow(
-    { handle: (channel, fn) => { if (channel === 'open-commands-window') open = info => fn(null, info); } },
-    (fn) => { sink = fn; },
+    {
+      handle: (channel, fn) => {
+        if (channel === 'open-commands-window') open = (info) => fn(null, info);
+      },
+    },
+    (fn) => {
+      sink = fn;
+    },
     () => ({
-      bringForward: win => forward.push(win),
-      appPaths: { page: name => `/app/${name}` },
+      bringForward: (win) => forward.push(win),
+      appPaths: { page: (name) => `/app/${name}` },
       createPageWindow: (kind, spec, { offset }) => {
-        const win = { kind, title: spec.title, offset, sent: [], gone: false, isDestroyed: () => win.gone, webContents: { send: (...event) => win.sent.push(event) },
-          loadFile: (file, { query }) => Object.assign(win, { file, query }), on: (event, fn) => { win[event] = fn; } };
+        const win = {
+          kind,
+          title: spec.title,
+          offset,
+          sent: [],
+          gone: false,
+          isDestroyed: () => win.gone,
+          webContents: { send: (...event) => win.sent.push(event) },
+          loadFile: (file, { query }) => Object.assign(win, { file, query }),
+          on: (event, fn) => {
+            win[event] = fn;
+          },
+        };
         made.push(win);
         return win;
       },
     }),
   );
-  return { made, forward, commandsWindows, open: info => open(info), emit: (channel, ...args) => sink(channel, args) };
+  return { made, forward, commandsWindows, open: (info) => open(info), emit: (channel, ...args) => sink(channel, args) };
 }
 
 test('the page is told of its session, the folder as it is', () => {
@@ -40,7 +57,10 @@ test('the page is told of its session, the folder as it is', () => {
   open({ sessionId: 's2' });
   assert.equal(made[1].title, 'Commands');
   assert.deepEqual(made[1].query, { session: 's2', title: '' });
-  assert.deepEqual(made.map(win => win.offset), [0, 24]);
+  assert.deepEqual(
+    made.map((win) => win.offset),
+    [0, 24],
+  );
 });
 
 test('without a session there is no window', () => {
@@ -68,7 +88,10 @@ test("it hears the session's state, newer docs and the installers, and nothing e
   open({ sessionId: 's2' });
   made[1].gone = true;
   for (const channel of ['cli-busy-state', 'terminal-notification', 'command-catalog-updated', 'installers-changed', 'terminal-data']) emit(channel, 's1', 1);
-  assert.deepEqual(made[0].sent.map(([channel]) => channel), ['cli-busy-state', 'terminal-notification', 'command-catalog-updated', 'installers-changed']);
+  assert.deepEqual(
+    made[0].sent.map(([channel]) => channel),
+    ['cli-busy-state', 'terminal-notification', 'command-catalog-updated', 'installers-changed'],
+  );
   assert.deepEqual(made[0].sent[0], ['cli-busy-state', 's1', 1]);
   assert.deepEqual(made[1].sent, []);
 });

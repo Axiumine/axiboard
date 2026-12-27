@@ -60,7 +60,9 @@ test('worktreeAdd creates the branch once and reuses it; remove keeps the branch
     await git.worktreeAdd(repo, target, 'feature-x');
     assert.equal((await git.status(target)).branch, 'feature-x');
   } finally {
-    try { await git.worktreeRemove(repo, target, { force: true }); } catch {}
+    try {
+      await git.worktreeRemove(repo, target, { force: true });
+    } catch {}
     fs.rmSync(path.dirname(path.dirname(target)), { recursive: true, force: true });
     fs.rmSync(repo, { recursive: true, force: true });
   }
@@ -75,14 +77,20 @@ test('a dirty worktree is refused without force and reported as dirty', { skip: 
     fs.writeFileSync(path.join(target, 'notes.txt'), 'unsaved\n');
     assert.equal((await git.status(target)).dirty, true);
     let caught = null;
-    try { await git.worktreeRemove(repo, target); } catch (err) { caught = err; }
+    try {
+      await git.worktreeRemove(repo, target);
+    } catch (err) {
+      caught = err;
+    }
     assert.ok(caught, 'refused');
     assert.equal(git.isDirtyWorktreeError(caught), true);
     assert.ok(fs.existsSync(target), 'still there');
     await git.worktreeRemove(repo, target, { force: true });
     assert.ok(!fs.existsSync(target));
   } finally {
-    try { await git.worktreeRemove(repo, target, { force: true }); } catch {}
+    try {
+      await git.worktreeRemove(repo, target, { force: true });
+    } catch {}
     fs.rmSync(path.dirname(target), { recursive: true, force: true });
     fs.rmSync(repo, { recursive: true, force: true });
   }
@@ -100,8 +108,8 @@ test('snapshot reports the branch, working changes, line counts, and recent comm
     assert.equal(info.detached, false);
     assert.equal(info.dirty, true);
     assert.equal(info.changes.length, 2);
-    assert.equal(info.changes.find(change => change.path === 'README.md').status, 'modified');
-    assert.equal(info.changes.find(change => change.path === 'notes.txt').status, 'untracked');
+    assert.equal(info.changes.find((change) => change.path === 'README.md').status, 'modified');
+    assert.equal(info.changes.find((change) => change.path === 'notes.txt').status, 'untracked');
     assert.ok(info.stats.insertions >= 4);
     assert.equal(info.commits[0].subject, 'init');
     assert.equal(info.commits[0].author, 'Test');
@@ -130,7 +138,7 @@ test('fileDiff reads tracked and untracked changes but refuses unchanged files',
   }
 });
 
-test('a user\'s color.ui=always does not colour the diff or the snapshot', { skip: !haveGit && 'git not installed' }, async () => {
+test("a user's color.ui=always does not colour the diff or the snapshot", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   // The same as color.ui = always in the user's global git config.
   const saved = { ...process.env };
@@ -145,7 +153,8 @@ test('a user\'s color.ui=always does not colour the diff or the snapshot', { ski
     assert.ok(info.stats.insertions >= 1);
   } finally {
     for (const key of ['GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0']) {
-      if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key];
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
     }
     fs.rmSync(repo, { recursive: true, force: true });
   }
@@ -196,7 +205,7 @@ test('logWithParents reports parent hashes and degrades to [] on an unborn HEAD'
   }
 });
 
-test('logWithParents reports a merge commit\'s two parents and honours skip/limit', { skip: !haveGit && 'git not installed' }, async () => {
+test("logWithParents reports a merge commit's two parents and honours skip/limit", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   try {
     await git.run(['checkout', '-q', '-b', 'topic'], repo);
@@ -210,7 +219,7 @@ test('logWithParents reports a merge commit\'s two parents and honours skip/limi
     await git.run(['merge', '--no-ff', '-q', '-m', 'merge topic', 'topic'], repo);
 
     const all = await git.logWithParents(repo, { revspec: ['--all'] });
-    const merge = all.find(c => c.subject === 'merge topic');
+    const merge = all.find((c) => c.subject === 'merge topic');
     assert.equal(merge.parents.length, 2);
 
     const paged = await git.logWithParents(repo, { revspec: 'main', skip: 1, limit: 1 });
@@ -228,12 +237,18 @@ test('logWithParents reports a merge commit\'s two parents and honours skip/limi
 // just naturally-ordered fixture commits.
 test('logWithParents orders by author date vs. commit date against real out-of-order timestamps', { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
-  const commitWithDates = (branch, message, authorDate, committerDate) => new Promise((resolve, reject) => {
-    require('child_process').execFile('git', ['commit', '--allow-empty', '-q', '-m', message], {
-      cwd: repo,
-      env: { ...process.env, GIT_AUTHOR_DATE: authorDate, GIT_COMMITTER_DATE: committerDate },
-    }, (err) => (err ? reject(err) : resolve()));
-  });
+  const commitWithDates = (branch, message, authorDate, committerDate) =>
+    new Promise((resolve, reject) => {
+      require('child_process').execFile(
+        'git',
+        ['commit', '--allow-empty', '-q', '-m', message],
+        {
+          cwd: repo,
+          env: { ...process.env, GIT_AUTHOR_DATE: authorDate, GIT_COMMITTER_DATE: committerDate },
+        },
+        (err) => (err ? reject(err) : resolve()),
+      );
+    });
   try {
     await git.run(['checkout', '-q', '-b', 'branch-a'], repo);
     await commitWithDates('branch-a', 'authored early, committed late', '2021-06-01T00:00:00', '2023-01-01T00:00:00');
@@ -290,16 +305,16 @@ test('forEachRef decodes heads/remotes/tags, marks HEAD, and degrades to empty o
     await git.run(['push', '-q', 'origin', 'main', 'feature'], repo);
 
     const refs = await git.forEachRef(repo);
-    const main = refs.heads.find(h => h.name === 'main');
-    const feature = refs.heads.find(h => h.name === 'feature');
+    const main = refs.heads.find((h) => h.name === 'main');
+    const feature = refs.heads.find((h) => h.name === 'feature');
     assert.equal(main.isHead, true);
     assert.equal(feature.isHead, false);
 
-    assert.ok(refs.remotes.find(r => r.remote === 'origin' && r.name === 'main'));
-    assert.ok(!refs.remotes.find(r => r.name === 'HEAD'), 'the remote\'s own default-branch pointer is filtered out');
+    assert.ok(refs.remotes.find((r) => r.remote === 'origin' && r.name === 'main'));
+    assert.ok(!refs.remotes.find((r) => r.name === 'HEAD'), "the remote's own default-branch pointer is filtered out");
 
-    const annotated = refs.tags.find(t => t.name === 'v1');
-    const lightweight = refs.tags.find(t => t.name === 'v1-lightweight');
+    const annotated = refs.tags.find((t) => t.name === 'v1');
+    const lightweight = refs.tags.find((t) => t.name === 'v1-lightweight');
     assert.equal(annotated.annotated, true);
     assert.equal(lightweight.annotated, false);
     assert.equal(lightweight.hash, main.hash);
@@ -318,7 +333,7 @@ test('forEachRef decodes heads/remotes/tags, marks HEAD, and degrades to empty o
   }
 });
 
-test('stashList resolves each stash\'s base commit and, when present, its source branch', { skip: !haveGit && 'git not installed' }, async () => {
+test("stashList resolves each stash's base commit and, when present, its source branch", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   try {
     const head = await git.run(['rev-parse', 'HEAD'], repo);
@@ -363,7 +378,7 @@ test('configListIncludes round-trips a value with an embedded newline via -z par
   try {
     await git.run(['config', 'axiboard.multiline', 'line one\nline two'], repo);
     const entries = await git.configListIncludes(repo);
-    const entry = entries.find(item => item.key === 'axiboard.multiline');
+    const entry = entries.find((item) => item.key === 'axiboard.multiline');
     assert.ok(entry, 'entry present');
     assert.equal(entry.value, 'line one\nline two');
   } finally {
@@ -371,7 +386,7 @@ test('configListIncludes round-trips a value with an embedded newline via -z par
   }
 });
 
-test('blobAtRevision reads a file\'s content at a given revision and stays contained to the repo', { skip: !haveGit && 'git not installed' }, async () => {
+test("blobAtRevision reads a file's content at a given revision and stays contained to the repo", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   try {
     const first = await git.run(['rev-parse', 'HEAD'], repo);
@@ -387,7 +402,7 @@ test('blobAtRevision reads a file\'s content at a given revision and stays conta
   }
 });
 
-test('blobAtRevision normalizes a backslash-style relative path to git\'s forward-slash pathspec form', { skip: !haveGit && 'git not installed' }, async () => {
+test("blobAtRevision normalizes a backslash-style relative path to git's forward-slash pathspec form", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   try {
     fs.mkdirSync(path.join(repo, 'sub'));
@@ -429,7 +444,7 @@ test('isShallowRepo reports true only for a shallow clone', { skip: !haveGit && 
   }
 });
 
-test('rootCommitHashes finds the repo\'s root and degrades to [] on an unborn HEAD', { skip: !haveGit && 'git not installed' }, async () => {
+test("rootCommitHashes finds the repo's root and degrades to [] on an unborn HEAD", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   try {
     const first = await git.run(['rev-parse', 'HEAD'], repo);

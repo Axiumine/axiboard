@@ -35,27 +35,36 @@ async function mergedWith(changes, mergeCommit) {
 test('the merge the engine makes alone is told once, with the pull request, the tests and the revert by its short hash', async () => {
   const { notices, job } = await mergedWith([{ status: 'M', path: 'src/a.ts' }], COMMIT);
   assert.equal(job.stage, 'merged');
-  assert.deepEqual(notices, [
-    'merged-alone|Merged by itself into main: Item t1. Pull request #7. Nobody read it before it was merged. No test changed with it. To undo it, run git revert -m 1 abcdef0.',
-  ]);
+  assert.deepEqual(notices, ['merged-alone|Merged by itself into main: Item t1. Pull request #7. Nobody read it before it was merged. No test changed with it. To undo it, run git revert -m 1 abcdef0.']);
 });
 
 test('the notice counts the files of tests the change touched, and says when git could not tell', async () => {
-  const one = await mergedWith([{ status: 'M', path: 'src/a.ts' }, { status: 'M', path: 'test/a.test.js' }], COMMIT);
+  const one = await mergedWith(
+    [
+      { status: 'M', path: 'src/a.ts' },
+      { status: 'M', path: 'test/a.test.js' },
+    ],
+    COMMIT,
+  );
   assert.match(one.notices[0], /Nobody read it before it was merged\. One test file changed with it\. To undo/);
-  const two = await mergedWith([{ status: 'A', path: 'test/a.test.js' }, { status: 'D', path: 'src/b.spec.ts' }], COMMIT);
+  const two = await mergedWith(
+    [
+      { status: 'A', path: 'test/a.test.js' },
+      { status: 'D', path: 'src/b.spec.ts' },
+    ],
+    COMMIT,
+  );
   assert.match(two.notices[0], /2 test files changed with it\./);
-  const unknown = await mergedWith(async () => { throw new Error('git broke at /Users/me/repo'); }, COMMIT);
+  const unknown = await mergedWith(async () => {
+    throw new Error('git broke at /Users/me/repo');
+  }, COMMIT);
   assert.match(unknown.notices[0], /Whether a test changed with it could not be read\./);
   assert.doesNotMatch(unknown.notices[0], /Users/);
 });
 
 test('the words of the notice when the merge commit or the tests are not known: it says so instead of guessing, and leaves out a pull request it does not have', () => {
   const job = { baseBranch: 'main', item: { title: 'T' }, pr: PR };
-  assert.equal(
-    mergedAloneText(job, { commit: null, tests: null }),
-    'Merged by itself into main: T. Pull request #7. Nobody read it before it was merged. Whether a test changed with it could not be read. To undo it, run git revert -m 1 on the merge commit of the pull request.',
-  );
+  assert.equal(mergedAloneText(job, { commit: null, tests: null }), 'Merged by itself into main: T. Pull request #7. Nobody read it before it was merged. Whether a test changed with it could not be read. To undo it, run git revert -m 1 on the merge commit of the pull request.');
   assert.match(mergedAloneText({ ...job, pr: undefined }, { commit: COMMIT, tests: 0 }), /^Merged by itself into main: T\. Nobody read it/);
 });
 
@@ -75,9 +84,7 @@ test('a merge that is held back says what to do: the notice carries the sentence
   h.job({ ...MERGING, item: h.item('todo:t1') });
   await h.settle();
   assert.equal(h.stage('001-job'), 'pr-ready');
-  assert.deepEqual(h.notices(), [
-    'pr-ready|Pull request ready: Item t1. The consent to merge alone is not in place for this project, so the engine leaves the merge to you.',
-  ]);
+  assert.deepEqual(h.notices(), ['pr-ready|Pull request ready: Item t1. The consent to merge alone is not in place for this project, so the engine leaves the merge to you.']);
   h.cleanup();
 });
 
@@ -86,9 +93,7 @@ test('a merge that fails says what happened and what to do, and a plain pull req
   h.deps.gitOps.merge = async () => ({ ok: false, conflict: 'CONFLICT in a.ts' });
   h.job({ ...MERGING, item: h.item('todo:t1') });
   await h.settle();
-  assert.deepEqual(h.notices(), [
-    'needs-human|The merge needs you: Item t1. Merging main into the branch has conflicts. The details are in merge-conflict.log. Merge it yourself, or open the job and send it back.',
-  ]);
+  assert.deepEqual(h.notices(), ['needs-human|The merge needs you: Item t1. Merging main into the branch has conflicts. The details are in merge-conflict.log. Merge it yourself, or open the job and send it back.']);
   h.cleanup();
   const plain = createRig();
   plain.enable();
@@ -101,9 +106,23 @@ test('a merge that fails says what happened and what to do, and a plain pull req
 
 test('paths of tests: folders and file names of the usual languages, and nothing that only looks like one', () => {
   const tests = [
-    'test/a.js', 'tests/a.py', 'src/__tests__/a.ts', 'spec/a_spec.rb', 'e2e/login.ts', 'a/b/c.test.ts', 'a/b/c.spec.tsx', 'pkg/a_test.go',
-    'pkg/test_a.py', 'Sources/Tests/AppTests.swift', 'app/src/test/java/FooTest.java', 'lib/a_spec.rb',
-    'src/foo.tests.js', 'Foo.Tests/Bar.cs', 'pkg/a_tests.go', 'tests-e2e/a.ts', 'src/Foo.Spec.ts',
+    'test/a.js',
+    'tests/a.py',
+    'src/__tests__/a.ts',
+    'spec/a_spec.rb',
+    'e2e/login.ts',
+    'a/b/c.test.ts',
+    'a/b/c.spec.tsx',
+    'pkg/a_test.go',
+    'pkg/test_a.py',
+    'Sources/Tests/AppTests.swift',
+    'app/src/test/java/FooTest.java',
+    'lib/a_spec.rb',
+    'src/foo.tests.js',
+    'Foo.Tests/Bar.cs',
+    'pkg/a_tests.go',
+    'tests-e2e/a.ts',
+    'src/Foo.Spec.ts',
   ];
   assert.equal(testsAmong(tests), tests.length);
   const others = ['src/latest/a.ts', 'src/contest.ts', 'src/testing.ts', 'src/attest.js', 'README.md', 'src/protest/a.ts'];

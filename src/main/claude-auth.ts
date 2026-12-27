@@ -46,7 +46,6 @@ export interface MappedLimit {
 
 type UsageResult = Record<string, unknown> & { limits?: MappedLimit[] };
 
-
 /** CLAUDE_CONFIG_DIR of an account: null when unset. */
 type ConfigDir = string | null;
 const ownConfigDir = (): ConfigDir => process.env.CLAUDE_CONFIG_DIR || null;
@@ -88,7 +87,11 @@ function askKeychain(service: string): Promise<ClaudeCredentials | null | undefi
           fail(err);
           return;
         }
-        try { resolve(JSON.parse(stdout.trim()) as ClaudeCredentials); } catch (parseError) { fail(parseError); }
+        try {
+          resolve(JSON.parse(stdout.trim()) as ClaudeCredentials);
+        } catch (parseError) {
+          fail(parseError);
+        }
       });
     } catch (err) {
       fail(err);
@@ -160,10 +163,7 @@ function mapLimits(apiUsage: ApiUsage, usage: UsageResult): void {
     if (l.percent === null || l.percent === undefined) continue;
     const named = fieldsOf(fieldsOf(l.scope).model).display_name;
     const model = named ? asText(named) : null;
-    const label = l.kind === 'session' ? 'Current session'
-      : l.kind === 'weekly_all' ? 'Week (all models)'
-      : model ? `Week (${model})`
-      : 'Week';
+    const label = l.kind === 'session' ? 'Current session' : l.kind === 'weekly_all' ? 'Week (all models)' : model ? `Week (${model})` : 'Week';
     out.push({
       kind: l.kind ? asText(l.kind) : null,
       label,
@@ -211,7 +211,7 @@ export async function fetchUsage(configDir?: ConfigDir): Promise<ApiUsage | Rate
 
   const res = await fetch('https://api.anthropic.com/api/oauth/usage', {
     headers: {
-      'Authorization': `Bearer ${oauth.accessToken}`,
+      Authorization: `Bearer ${oauth.accessToken}`,
       'Content-Type': 'application/json',
       'User-Agent': 'claude-code/2.1.74',
       'anthropic-beta': 'oauth-2025-04-20',

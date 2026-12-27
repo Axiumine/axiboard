@@ -73,7 +73,10 @@ export function onMarkdownClick(event: MouseEvent<HTMLElement>, sessionId: strin
   if (path && sessionId) void openFileRef(sessionId, path, { x: event.clientX, y: event.clientY });
 }
 
-interface CopySlot { host: Element; code: string }
+interface CopySlot {
+  host: Element;
+  code: string;
+}
 
 const NO_SLOTS: CopySlot[] = [];
 
@@ -97,8 +100,12 @@ function useMarkup(text: string, colours: boolean) {
   useEffect(() => {
     if (!made.loads.length) return undefined;
     let drawn = true;
-    void Promise.all(made.loads).then((loaded) => { if (drawn && loaded.includes(true)) setArrived(made.round + 1); });
-    return () => { drawn = false; };
+    void Promise.all(made.loads).then((loaded) => {
+      if (drawn && loaded.includes(true)) setArrived(made.round + 1);
+    });
+    return () => {
+      drawn = false;
+    };
   }, [made]);
   return made.markup;
 }
@@ -111,15 +118,12 @@ export const ChatMarkdown = memo(function ChatMarkdown({ text, sessionId, small 
   const markup = useMemo(() => ({ __html: html }), [html]);
   const root = useRef<HTMLDivElement>(null);
   const [slots, setSlots] = useState(NO_SLOTS);
-  useLayoutEffect(() => { setSlots(copySlots(present(root.current, 'the message'))); }, [markup]);
+  useLayoutEffect(() => {
+    setSlots(copySlots(present(root.current, 'the message')));
+  }, [markup]);
   return (
     <>
-      <div
-        ref={root}
-        className={'jsonl-text chat-markdown' + (small ? ' chat-markdown-small' : '')}
-        onClick={(event) => onMarkdownClick(event, sessionId)}
-        dangerouslySetInnerHTML={markup}
-      />
+      <div ref={root} className={'jsonl-text chat-markdown' + (small ? ' chat-markdown-small' : '')} onClick={(event) => onMarkdownClick(event, sessionId)} dangerouslySetInnerHTML={markup} />
       {slots.map(({ host, code }, i) => createPortal(<CopyButton text={code} label="Copy code" />, host, String(i)))}
     </>
   );

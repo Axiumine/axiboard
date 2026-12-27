@@ -13,11 +13,23 @@ export function percent(share: number): `${number}%` {
   return `${Math.round(Math.max(0, Math.min(1, share)) * 10000) / 100}%`;
 }
 
-export function Button({ label, spoken, onPress, disabled, danger, stop, small }: {
+export function Button({
+  label,
+  spoken,
+  onPress,
+  disabled,
+  danger,
+  stop,
+  small,
+}: {
   label: string;
   /** What a screen reader says, when the label alone does not tell which one it is. */
   spoken?: string;
-  onPress?: () => void; disabled?: boolean; danger?: boolean; stop?: boolean; small?: boolean;
+  onPress?: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  stop?: boolean;
+  small?: boolean;
 }) {
   return (
     <Pressable
@@ -39,21 +51,20 @@ const CARDS: Record<Card, string> = { memory: 'Memory', disk: 'Disk', graphs: 'C
 export function CardHead({ card, title, full, onFill }: { card: Card; title?: string; full: boolean; onFill: (card: Card) => void }) {
   return (
     <View style={styles.head}>
-      <Text style={styles.label} accessibilityRole="header">{title ?? CARDS[card]}</Text>
-      <Pressable
-        onPress={() => onFill(card)}
-        hitSlop={12}
-        style={({ pressed }) => [styles.fill, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={`${full ? 'Back to all' : 'Fill the page'}: ${CARDS[card]}`}
-      >
+      <Text style={styles.label} accessibilityRole="header">
+        {title ?? CARDS[card]}
+      </Text>
+      <Pressable onPress={() => onFill(card)} hitSlop={12} style={({ pressed }) => [styles.fill, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${full ? 'Back to all' : 'Fill the page'}: ${CARDS[card]}`}>
         <Ionicons name={full ? 'contract-outline' : 'expand-outline'} size={17} color={colors.textDim} />
       </Pressable>
     </View>
   );
 }
 
-const VIEWS: { view: TableView; label: string }[] = [{ view: 'ram', label: 'RAM' }, { view: 'disk', label: 'Disk' }];
+const VIEWS: { view: TableView; label: string }[] = [
+  { view: 'ram', label: 'RAM' },
+  { view: 'disk', label: 'Disk' },
+];
 
 /** Which table is under the cards, or both, each under its card. */
 export function ViewBar({ view, merged, onShow }: { view: TableView; merged: boolean; onShow: (change: { view?: TableView; merged?: boolean }) => void }) {
@@ -63,14 +74,7 @@ export function ViewBar({ view, merged, onShow }: { view: TableView; merged: boo
         {VIEWS.map((item) => {
           const on = merged || view === item.view;
           return (
-            <Pressable
-              key={item.view}
-              onPress={() => onShow({ view: item.view })}
-              disabled={merged}
-              style={[styles.segment, on && styles.segmentOn, merged && styles.disabled]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on, disabled: merged }}
-            >
+            <Pressable key={item.view} onPress={() => onShow({ view: item.view })} disabled={merged} style={[styles.segment, on && styles.segmentOn, merged && styles.disabled]} accessibilityRole="tab" accessibilityState={{ selected: on, disabled: merged }}>
               <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{item.label}</Text>
             </Pressable>
           );

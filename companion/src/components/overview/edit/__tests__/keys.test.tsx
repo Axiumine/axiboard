@@ -31,7 +31,11 @@ jest.mock('@/overview/edit/computer', () => ({
   isUnderDialog: () => mockIsUnderDialog,
 }));
 
-const LAYOUT: readonly Placed[] = [{ id: 'plan', x: 0, y: 0, w: 4, h: 6 }, { id: 'phases', x: 4, y: 0, w: 4, h: 6 }, { id: 'todos', x: 0, y: 6, w: 6, h: 8 }];
+const LAYOUT: readonly Placed[] = [
+  { id: 'plan', x: 0, y: 0, w: 4, h: 6 },
+  { id: 'phases', x: 4, y: 0, w: 4, h: 6 },
+  { id: 'todos', x: 0, y: 6, w: 6, h: 8 },
+];
 
 let day = 0;
 let page: OverviewScreen;
@@ -51,16 +55,19 @@ const placeOf = (id: string) => {
 const order = () => items().map(({ id }) => id);
 
 /** The widgets get their place in the page, under the first row of the editor; in the list each is 60 high. */
-const layOut = () => act(async () => {
-  for (const { props } of page.all(({ type, props: { onLayout } }) => type === 'View' && typeof onLayout === 'function')) {
-    props.onLayout({ persist: () => {}, nativeEvent: { layout: { x: 0, y: 40, width: 360, height: items().length * 60 } } });
-  }
-});
+const layOut = () =>
+  act(async () => {
+    for (const { props } of page.all(({ type, props: { onLayout } }) => type === 'View' && typeof onLayout === 'function')) {
+      props.onLayout({ persist: () => {}, nativeEvent: { layout: { x: 0, y: 40, width: 360, height: items().length * 60 } } });
+    }
+  });
 
 const compose = async (width: number, height: number) => {
   page = newOverview({ width });
   await page.draw();
-  await act(async () => { askEdit('p'); });
+  await act(async () => {
+    askEdit('p');
+  });
   await page.tap('Continue');
   await page.isHigh(height);
   await layOut();
@@ -129,11 +136,15 @@ describe('the keys in the grid', () => {
 
   it('leave the editor with Escape, but not from a dialog over it, which closes alone', async () => {
     mockIsUnderDialog = true;
-    await act(async () => { expect(back.press()).toBe(true); });
+    await act(async () => {
+      expect(back.press()).toBe(true);
+    });
     await page.pass(100);
     expect(page.has('Add widgets')).toBe(true);
     mockIsUnderDialog = false;
-    await act(async () => { back.press(); });
+    await act(async () => {
+      back.press();
+    });
     await page.pass(100);
     expect(page.has('Add widgets')).toBe(false);
   });

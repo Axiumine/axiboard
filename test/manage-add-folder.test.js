@@ -12,7 +12,11 @@ const { createAddProjectFolder } = require(srcPaths.file('src/main/manage/add-pr
 
 const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-folders-')));
 after(() => fs.rmSync(base, { recursive: true, force: true }));
-const dir = name => { const folder = path.join(base, name); fs.mkdirSync(folder, { recursive: true }); return folder; };
+const dir = (name) => {
+  const folder = path.join(base, name);
+  fs.mkdirSync(folder, { recursive: true });
+  return folder;
+};
 const one = dir('one');
 const two = dir('two');
 
@@ -23,7 +27,7 @@ function appWith() {
     'attach-project-folder': () => ({ ok: true }),
   });
   world.reply = () => true;
-  return { ...createManageApp(world), sent: channel => world.asked.filter(([name]) => name === channel) };
+  return { ...createManageApp(world), sent: (channel) => world.asked.filter(([name]) => name === channel) };
 }
 
 test('a project is made after a yes to its name and real folders, and no .env is copied', async () => {
@@ -32,10 +36,24 @@ test('a project is made after a yes to its name and real folders, and no .env is
   fs.symlinkSync(one, link);
   const done = await use('add_project_folder', { op: 'create_project', name: ' Tools ', folders: [{ path: link }, { path: two, mode: 'worktree', branch: 'next' }] });
   assert.deepEqual(done.project, { id: 'new', name: 'Tools' });
-  assert.deepEqual(sent('create-project'), [['create-project', { name: 'Tools', folders: [{ path: one, mode: 'in-place' }, { path: two, mode: 'worktree', branch: 'next' }] }]]);
+  assert.deepEqual(sent('create-project'), [
+    [
+      'create-project',
+      {
+        name: 'Tools',
+        folders: [
+          { path: one, mode: 'in-place' },
+          { path: two, mode: 'worktree', branch: 'next' },
+        ],
+      },
+    ],
+  ]);
   const [question] = world.questions;
   assert.equal(question.title, 'Create the project "Tools"');
-  assert.deepEqual(question.details.map(row => [row.label, row.value]).slice(0, 2), [['Folder', one], ['New worktree of', `${two} on the branch "next"`]]);
+  assert.deepEqual(question.details.map((row) => [row.label, row.value]).slice(0, 2), [
+    ['Folder', one],
+    ['New worktree of', `${two} on the branch "next"`],
+  ]);
   assert.match(question.details.at(-1).value, /will trust these folders in every account/);
   const row = world.changes.get(done.changeId);
   assert.deepEqual([row.op, row.targetType, row.confirmed, row.after], ['create_project', 'project', true, { folders: [one, two] }]);
@@ -63,8 +81,8 @@ test('folders are attached one at a time, and one that fails says why', async ()
 
 test('what is refused before the user is asked', async () => {
   const { refused, world } = appWith();
-  const attach = more => refused('add_project_folder', { op: 'attach_folder', project: 'Shop', ...more });
-  const create = more => refused('add_project_folder', { op: 'create_project', ...more });
+  const attach = (more) => refused('add_project_folder', { op: 'attach_folder', project: 'Shop', ...more });
+  const create = (more) => refused('add_project_folder', { op: 'create_project', ...more });
   assert.equal(await create({}), '"create_project" needs "name".');
   assert.equal(await create({ name: '  ' }), '"create_project" needs "name".');
   assert.match(await create({ name: 'a\nb' }), /name/);
@@ -82,15 +100,24 @@ test('what is refused before the user is asked', async () => {
 test('a folder that changed while the user was asked is not attached', async () => {
   const { refused, world, sent } = appWith();
   const gone = dir('gone');
-  world.reply = () => { fs.rmdirSync(gone); return true; };
+  world.reply = () => {
+    fs.rmdirSync(gone);
+    return true;
+  };
   assert.equal(await refused('add_project_folder', { op: 'attach_folder', project: 'Shop', folders: [{ path: gone }] }), 'A folder changed after the user was asked, so nothing was done.');
   assert.deepEqual(sent('attach-project-folder'), []);
 });
 
 test('a home folder that is not there still keeps what is above it out', async () => {
   const add = createAddProjectFolder({
-    app: { ask: () => ({}) }, projects: { listProjects: () => [] }, askUser: async () => {}, record: () => 1,
-    refuse: message => { throw new Error(message); }, home: () => path.join(base, 'one', 'no-home'),
+    app: { ask: () => ({}) },
+    projects: { listProjects: () => [] },
+    askUser: async () => {},
+    record: () => 1,
+    refuse: (message) => {
+      throw new Error(message);
+    },
+    home: () => path.join(base, 'one', 'no-home'),
   });
   await assert.rejects(add({ id: 'lead' }, { op: 'create_project', name: 'x', folders: [{ path: one }] }), /too wide/);
 });
@@ -101,8 +128,14 @@ test('the home folder and what is above it are refused by another path too', asy
   // A second way to the same folders, which the real path does not undo: as a firmlink of macOS.
   fs.symlinkSync(path.dirname(home), path.join(other, 'Users'));
   const add = createAddProjectFolder({
-    app: { ask: () => ({}) }, projects: { listProjects: () => [] }, askUser: async () => {}, record: () => 1,
-    refuse: message => { throw new Error(message); }, home: () => home,
+    app: { ask: () => ({}) },
+    projects: { listProjects: () => [] },
+    askUser: async () => {},
+    record: () => 1,
+    refuse: (message) => {
+      throw new Error(message);
+    },
+    home: () => home,
   });
   await assert.rejects(add({ id: 'lead' }, { op: 'create_project', name: 'x', folders: [{ path: other }] }), /too wide/);
 });

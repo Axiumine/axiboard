@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
 import { itemOf, offState, repositoryOf, stateOf } from './merge-queue.scenarios';
-import {
-  adviceText, canTurnOn, checkText, gateText, headline, landingChoices, landingText, rejectionText, sharedText, turnOffQuestion, turnOnEffects, waitingCount,
-} from '../../../../shared/src/merge-queue-text';
+import { adviceText, canTurnOn, checkText, gateText, headline, landingChoices, landingText, rejectionText, sharedText, turnOffQuestion, turnOnEffects, waitingCount } from '../../../../shared/src/merge-queue-text';
 
 describe('what waits for the user', () => {
   test('is the rejected commits, a push to approve and a queue that gave up', () => {
@@ -38,9 +36,13 @@ describe('the line of what the queue does', () => {
 
 test('each rejection says why and what can be done', () => {
   expect(rejectionText('check-failed')).toBe('The check failed with this commit.');
-  const rejected = (over = {}, reason: 'check-failed' | 'conflict' = 'check-failed', retry = true) => itemOf('a', {
-    state: 'rejected', sessionId: 's1', failure: { reason, summary: '', gate: null, failedTest: null, files: [], hasLog: false, retry }, ...over,
-  });
+  const rejected = (over = {}, reason: 'check-failed' | 'conflict' = 'check-failed', retry = true) =>
+    itemOf('a', {
+      state: 'rejected',
+      sessionId: 's1',
+      failure: { reason, summary: '', gate: null, failedTest: null, files: [], hasLog: false, retry },
+      ...over,
+    });
   expect(adviceText(rejected())).toContain('fix it and send a new commit');
   expect(adviceText(rejected({}, 'conflict'))).toContain('solve the conflict in its worktree');
   expect(adviceText(rejected({ sessionId: null }))).toMatch(/^No session is known to have sent it/);
@@ -82,7 +84,7 @@ describe('turning the queue on', () => {
   });
 
   test('offers three ways to land, which name the branch', () => {
-    expect(landingChoices(repositoryOf(), 'integration').map(choice => choice.landing)).toEqual(['direct', 'approve', 'integration']);
+    expect(landingChoices(repositoryOf(), 'integration').map((choice) => choice.landing)).toEqual(['direct', 'approve', 'integration']);
     expect(landingChoices(repositoryOf({ branch: null }), 'integration')[0]?.label).toContain('the default branch');
   });
 

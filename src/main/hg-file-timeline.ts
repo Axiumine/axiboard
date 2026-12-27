@@ -14,8 +14,7 @@ const MAX_ENTRIES = 200;
 const HASH = /^[0-9a-f]{7,64}$/i;
 const NO_NODE = /^0+$/;
 // Fields are ended by NUL, records by RS; in the lists \x01 ends a name and \x02 parts a copy from its source.
-const TEMPLATE = '{node}\\0{p1node} {p2node}\\0{author|person}\\0{author|email}\\0{date|hgdate}\\0'
-  + '{file_adds % "{file}\\x01"}\\0{file_dels % "{file}\\x01"}\\0{file_copies % "{name}\\x02{source}\\x01"}\\0{desc|firstline}\\x1e';
+const TEMPLATE = '{node}\\0{p1node} {p2node}\\0{author|person}\\0{author|email}\\0{date|hgdate}\\0' + '{file_adds % "{file}\\x01"}\\0{file_dels % "{file}\\x01"}\\0{file_copies % "{name}\\x02{source}\\x01"}\\0{desc|firstline}\\x1e';
 
 interface Location {
   root: string;
@@ -113,8 +112,7 @@ function inRepo(root: string, value: string): string {
 }
 
 /** A file as a commit has it; '' when it has none. */
-const show = (root: string, rev: string, file: string): Promise<string> =>
-  readHg(['cat', `--rev=${rev}`, '--', literal(file)], root, { raw: true }).catch(() => '');
+const show = (root: string, rev: string, file: string): Promise<string> => readHg(['cat', `--rev=${rev}`, '--', literal(file)], root, { raw: true }).catch(() => '');
 
 function committed(projectPath: string, relativePath: string): Location {
   const where = locate(projectPath, relativePath);
@@ -133,7 +131,11 @@ async function getHgFileTimelineDiff(projectPath: string, relativePath: string, 
   const before = names.oldPath ? inRepo(where.root, names.oldPath) : current;
   if (hash === null || hash === undefined) {
     let newContent = '';
-    try { newContent = fs.readFileSync(path.join(where.root, current), 'utf8'); } catch { /* gone from disk */ }
+    try {
+      newContent = fs.readFileSync(path.join(where.root, current), 'utf8');
+    } catch {
+      /* gone from disk */
+    }
     return { ok: true, oldContent: await show(where.root, '.', current), newContent, path: current };
   }
   if (!HASH.test(hash)) throw new Error('Invalid commit');

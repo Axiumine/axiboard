@@ -38,7 +38,7 @@ export interface Picking {
 
 function between({ parsed }: Picking, a: number, b: number): number[] {
   const [lo, hi] = a < b ? [a, b] : [b, a];
-  return DiffModel.changedLineIndices(parsed).filter(i => i >= lo && i <= hi);
+  return DiffModel.changedLineIndices(parsed).filter((i) => i >= lo && i <= hi);
 }
 
 /** Pick or drop the line pressed on, and go on doing that to the lines dragged over. */
@@ -46,9 +46,13 @@ function startDrag({ store, state, key, picked }: Picking, index: number): void 
   const on = !picked.has(index);
   store.drag = { anchor: index, on, base: new Set(picked) };
   state.pickAnchor = { key, index };
-  if (on) picked.add(index); else picked.delete(index);
+  if (on) picked.add(index);
+  else picked.delete(index);
   store.emit();
-  const stop = (): void => { store.drag = null; stopListening(); };
+  const stop = (): void => {
+    store.drag = null;
+    stopListening();
+  };
   const stopListening = listenOnBothWindows('document', 'mouseup', stop);
 }
 
@@ -76,14 +80,21 @@ function dragOver(picking: Picking, event: React.MouseEvent): void {
   const range = new Set(between(picking, drag.anchor, Number(line.dataset.index)));
   picked.clear();
   for (const i of drag.base) picked.add(i);
-  for (const i of range) { if (drag.on) picked.add(i); else picked.delete(i); }
+  for (const i of range) {
+    if (drag.on) picked.add(i);
+    else picked.delete(i);
+  }
   store.emit();
 }
 
 /** The mouse handlers of a diff pane whose lines can be picked. */
 export function pickingHandlers(picking: Picking): Pick<React.HTMLAttributes<HTMLDivElement>, 'onMouseDown' | 'onMouseOver'> {
   return {
-    onMouseDown: (event) => { pressLine(picking, event); },
-    onMouseOver: (event) => { dragOver(picking, event); },
+    onMouseDown: (event) => {
+      pressLine(picking, event);
+    },
+    onMouseOver: (event) => {
+      dragOver(picking, event);
+    },
   };
 }

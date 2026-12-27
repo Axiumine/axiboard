@@ -57,13 +57,7 @@ function makeCheck(dir: string): string | null {
 }
 
 /** The first of the file-based checks to apply, in the order a project of that kind is most likely to mean it. */
-const CHECKS: readonly ((dir: string) => string | null)[] = [
-  nodeCheck,
-  (dir) => (fs.existsSync(path.join(dir, 'Cargo.toml')) ? 'cargo test' : null),
-  (dir) => (fs.existsSync(path.join(dir, 'go.mod')) ? 'go test ./...' : null),
-  pythonCheck,
-  makeCheck,
-];
+const CHECKS: readonly ((dir: string) => string | null)[] = [nodeCheck, (dir) => (fs.existsSync(path.join(dir, 'Cargo.toml')) ? 'cargo test' : null), (dir) => (fs.existsSync(path.join(dir, 'go.mod')) ? 'go test ./...' : null), pythonCheck, makeCheck];
 
 /** The command that runs the tests of the repository at `dir`, or '' when its files say none. */
 function detectCheckCommand(dir: string): string {

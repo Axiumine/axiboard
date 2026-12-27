@@ -18,15 +18,30 @@ import { lspFoundText, lspServersHtml, renderProjectLanguageServers } from './pr
 import type { ServerRow } from './project-lsp-settings';
 
 const row = (over: Partial<ServerRow> = {}): ServerRow => ({
-  id: 'go', label: 'Go', languages: ['go', 'mod'], enabled: false, found: null, installed: false,
-  command: 'gopls', install: 'go install example.test/gopls@latest', ...over,
+  id: 'go',
+  label: 'Go',
+  languages: ['go', 'mod'],
+  enabled: false,
+  found: null,
+  installed: false,
+  command: 'gopls',
+  install: 'go install example.test/gopls@latest',
+  ...over,
 });
 
 const props = (over: Partial<LspSectionProps> = {}): LspSectionProps => ({
-  state: { kind: 'rows', rows: [] }, off: false, onSwitchOn: vi.fn(), onToggle: vi.fn(() => Promise.resolve(false)), onCopy: vi.fn(), foundText: lspFoundText, ...over,
+  state: { kind: 'rows', rows: [] },
+  off: false,
+  onSwitchOn: vi.fn(),
+  onToggle: vi.fn(() => Promise.resolve(false)),
+  onCopy: vi.fn(),
+  foundText: lspFoundText,
+  ...over,
 });
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('lspFoundText', () => {
   test('is empty for no detection and for one without counts, and lists the four most common extensions', () => {
@@ -66,7 +81,7 @@ describe('lspServersHtml', () => {
     const html = lspServersHtml([row({ label: '<b>"x"&</b>', enabled: true, installed: true, command: 'a<b' })]);
     expect(html).toContain('<b>&lt;b&gt;&quot;x&quot;&amp;&lt;/b&gt;</b>');
     expect(html).toContain('>a&lt;b</span>');
-    expect(lspServersHtml([row({ enabled: true })], s => `[${s}]`)).toContain('data-server="[go]"');
+    expect(lspServersHtml([row({ enabled: true })], (s) => `[${s}]`)).toContain('data-server="[go]"');
   });
 });
 
@@ -85,7 +100,9 @@ describe('LspSection', () => {
     fireEvent.click(button);
     expect(onCopy).toHaveBeenCalledWith('go install example.test/gopls@latest');
     expect(button.textContent).toBe('Copied');
-    act(() => { vi.advanceTimersByTime(1500); });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
     expect(button.textContent).toBe('Copy install command');
   });
 
@@ -98,7 +115,10 @@ describe('LspSection', () => {
     expect(onSwitchOn).toHaveBeenCalledTimes(1);
     const second = render(<LspSection {...props({ onToggle, state: { kind: 'rows', rows: [row({ enabled: true })] } })} />);
     const input = queryOf(second.container, '.ws-lsp-toggle', HTMLInputElement);
-    await act(() => { fireEvent.click(input); return Promise.resolve(); });
+    await act(() => {
+      fireEvent.click(input);
+      return Promise.resolve();
+    });
     expect(onToggle).toHaveBeenCalledWith('go', false);
     expect(input.checked).toBe(true);
   });
@@ -112,14 +132,18 @@ describe('LspSection', () => {
 });
 
 describe('renderProjectLanguageServers', () => {
-  const setApi = (api: Record<string, unknown>): void => { Object.assign(window, { api: api }); };
+  const setApi = (api: Record<string, unknown>): void => {
+    Object.assign(window, { api: api });
+  };
   let el: HTMLElement;
   beforeEach(() => {
     vi.clearAllMocks();
     setHtml(document.body, '<div id="lsp"></div>');
     el = must(document.getElementById('lsp'));
   });
-  afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'api');
+  });
 
   test('a page without an element or without the servers call draws nothing', async () => {
     setApi({ lspProjectServers: () => Promise.resolve([]) });
@@ -154,7 +178,10 @@ describe('renderProjectLanguageServers', () => {
     });
     await renderProjectLanguageServers({ id: 'p' }, el);
     const input = queryOf(el, '.ws-lsp-toggle', HTMLInputElement);
-    await act(() => { fireEvent.click(input); return Promise.resolve(); });
+    await act(() => {
+      fireEvent.click(input);
+      return Promise.resolve();
+    });
     expect(h.alertOnTarget).toHaveBeenCalledWith('Cannot save');
     expect(input.checked).toBe(true);
     fireEvent.click(must(el.querySelector('.ws-lsp-copy')));

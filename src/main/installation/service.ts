@@ -42,11 +42,13 @@ export class Installation {
 
   /** How a part is now; `null` for a part there is not. */
   check(id: unknown): Promise<InstallationRow> | null {
-    const part = this.#deps.parts.find(one => one.id === id);
+    const part = this.#deps.parts.find((one) => one.id === id);
     if (!part) return null;
     const asked = this.#asked.get(part.id);
     if (asked) return asked;
-    const answer = this.#inTurn(part).finally(() => { this.#asked.delete(part.id); });
+    const answer = this.#inTurn(part).finally(() => {
+      this.#asked.delete(part.id);
+    });
     this.#asked.set(part.id, answer);
     return answer;
   }
@@ -54,9 +56,12 @@ export class Installation {
   /** The time limit starts with the check, not while it waits for its turn. */
   async #inTurn(part: PartCheck): Promise<InstallationRow> {
     if (this.#free > 0) this.#free -= 1;
-    else await new Promise<void>((resolve) => { this.#waiting.push(resolve); });
+    else
+      await new Promise<void>((resolve) => {
+        this.#waiting.push(resolve);
+      });
     try {
-      return { id: part.id, label: part.label, ...await this.#answerOf(part) };
+      return { id: part.id, label: part.label, ...(await this.#answerOf(part)) };
     } finally {
       const next = this.#waiting.shift();
       if (next) next();

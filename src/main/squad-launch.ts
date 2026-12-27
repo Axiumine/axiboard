@@ -53,9 +53,7 @@ export interface SquadDb {
   rekeySessionLaunch(oldId: string, newId: string): void;
 }
 
-export type SquadResult =
-  | { error: string }
-  | { squadId: string; sessions: SquadSession[]; error?: string };
+export type SquadResult = { error: string } | { squadId: string; sessions: SquadSession[]; error?: string };
 
 export interface SquadRequest {
   projectId?: unknown;
@@ -81,7 +79,7 @@ const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
  * recorded under the old id follow it now; a later one is resolvePendingLaunches's.
  */
 function followLead(db: SquadDb, squadId: string, lead: SquadSession): void {
-  const now = db.squadMembers(squadId).find(member => member.squadName === lead.name)?.sessionId;
+  const now = db.squadMembers(squadId).find((member) => member.squadName === lead.name)?.sessionId;
   if (!now || now === lead.sessionId) return;
   db.rekeySessionLaunch(lead.sessionId, now);
   lead.sessionId = now;
@@ -94,21 +92,22 @@ function followLead(db: SquadDb, squadId: string, lead: SquadSession): void {
  * started ones, which keep running, and the error with the member's name.
  * `db` (db.js: squadMembers, rekeySessionLaunch) follows the lead's new id.
  */
-export async function launchSquad({ launcher, plan, place, newId, db = null }: {
-  launcher: SquadLauncher;
-  plan: SquadMember[];
-  place: SquadPlace;
-  newId: () => string;
-  db?: SquadDb | null;
-}): Promise<SquadResult> {
+export async function launchSquad({ launcher, plan, place, newId, db = null }: { launcher: SquadLauncher; plan: SquadMember[]; place: SquadPlace; newId: () => string; db?: SquadDb | null }): Promise<SquadResult> {
   const squadId = newId();
   const sessions: SquadSession[] = [];
   let error: string | null = null;
   for (const member of plan) {
-    const launched = await launcher.launch({
-      mode: 'new', projectPath: place.projectPath, projectId: place.projectId, trackId: place.trackId,
-      runtime: member.runtime, initialPrompt: member.initialPrompt,
-    }, { launch: { squadId, squadName: member.name, launchedBy: sessions[0]?.sessionId ?? null } });
+    const launched = await launcher.launch(
+      {
+        mode: 'new',
+        projectPath: place.projectPath,
+        projectId: place.projectId,
+        trackId: place.trackId,
+        runtime: member.runtime,
+        initialPrompt: member.initialPrompt,
+      },
+      { launch: { squadId, squadName: member.name, launchedBy: sessions[0]?.sessionId ?? null } },
+    );
     if (launched.error) {
       if (!sessions.length) return { error: launched.error };
       error = `${member.name} could not start: ${launched.error}`;

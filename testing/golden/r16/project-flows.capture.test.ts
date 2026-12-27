@@ -56,7 +56,10 @@ const PAGE = '<!doctype html><html><body><script src="session-config.js"></scrip
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
   test(`project flows legacy golden: ${name}`, { skip }, async () => {
     const legacy = await golden.loadLegacy({
-      html: PAGE, results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true },
+      html: PAGE,
+      results: scenario.results,
+      time: NOW,
+      dialogs: { confirm: scenario.confirm ?? true },
     });
     const win = legacy.window;
     const world = createWorld(legacy.document);
@@ -69,24 +72,38 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
       world,
       async call(fn, ...args) {
         let out: unknown;
-        await legacy.run(() => { out = Reflect.apply(pageFn(win[fn], fn), win, args); });
+        await legacy.run(() => {
+          out = Reflect.apply(pageFn(win[fn], fn), win, args);
+        });
         return out;
       },
       async start(fn, ...args): Promise<Started> {
         const box: Started = { done: Promise.resolve() };
-        await legacy.run(() => { box.done = Promise.resolve(Reflect.apply(pageFn(win[fn], fn), win, args)); });
+        await legacy.run(() => {
+          box.done = Promise.resolve(Reflect.apply(pageFn(win[fn], fn), win, args));
+        });
         return box;
       },
-      click: async (sel) => { await legacy.click(sel); },
-      input: async (sel, value) => { await legacy.input(sel, value); },
-      keydown: async (sel, key) => { await legacy.keydown(sel, key); },
-      check: (sel, on) => legacy.run(w => {
-        const el = w.document.querySelector(sel);
-        if (!isCheckable(el)) throw new TypeError(`${sel} has no checked state`);
-        el.checked = on;
-        el.dispatchEvent(new w.Event('change', { bubbles: true }));
-      }),
-      focusWindow: () => legacy.run(w => { w.dispatchEvent(new w.Event('focus')); }),
+      click: async (sel) => {
+        await legacy.click(sel);
+      },
+      input: async (sel, value) => {
+        await legacy.input(sel, value);
+      },
+      keydown: async (sel, key) => {
+        await legacy.keydown(sel, key);
+      },
+      check: (sel, on) =>
+        legacy.run((w) => {
+          const el = w.document.querySelector(sel);
+          if (!isCheckable(el)) throw new TypeError(`${sel} has no checked state`);
+          el.checked = on;
+          el.dispatchEvent(new w.Event('change', { bubbles: true }));
+        }),
+      focusWindow: () =>
+        legacy.run((w) => {
+          w.dispatchEvent(new w.Event('focus'));
+        }),
       tick: (ms) => legacy.tick(ms),
       now: () => win.Date.now(),
       settle: () => golden.settle(),
@@ -99,7 +116,7 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
           calls: legacy.fake.take(),
           effects: world.effects.splice(0),
           dialogs: legacy.dialogs.splice(0),
-          focus: active && active !== legacy.document.body ? (active.id || active.className) : null,
+          focus: active && active !== legacy.document.body ? active.id || active.className : null,
           extra: extra === undefined ? undefined : plainValue(extra),
         });
       },

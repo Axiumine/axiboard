@@ -66,7 +66,9 @@ const RETRY_MS = 10 * 60_000;
 const FORGET_MS = 24 * 60 * 60_000;
 const CLIS = ['claude', 'codex', 'opencode'];
 
-const refuse = (message: string): never => { throw new QueueError('refused', message); };
+const refuse = (message: string): never => {
+  throw new QueueError('refused', message);
+};
 
 export class Fixers {
   readonly #deps: FixerDeps;
@@ -127,7 +129,7 @@ export class Fixers {
     await this.#deps.sessions.ready();
     const { enabled, repository } = readSettings(this.#deps.store, projectId);
     if (!enabled || !repository) return refuse('The merge queue of this project is not on.');
-    const entry = this.#deps.view(projectId).status?.entries.find(one => one.id === entryId);
+    const entry = this.#deps.view(projectId).status?.entries.find((one) => one.id === entryId);
     if (!entry || !isRejected(entry)) return refuse('There is no rejected commit of that name.');
     if (entry.submittedBy === FACTORY_SENDER) return refuse('The software factory sent it: its own builder deals with it.');
     return this.#inTurn(projectId, repository, entry);
@@ -148,7 +150,7 @@ export class Fixers {
   }
 
   #sessions(): Sessions {
-    return { members: id => this.#deps.host.squadMembers(id), running: this.#deps.sessions.running() };
+    return { members: (id) => this.#deps.host.squadMembers(id), running: this.#deps.sessions.running() };
   }
 
   #followed(): Followed[] {
@@ -157,7 +159,7 @@ export class Fixers {
       const { enabled, repository } = readSettings(this.#deps.store, id);
       const status = enabled && repository ? this.#deps.view(id).status : null;
       if (!repository || !status) continue;
-      found.set(repository, { repository, status, projectIds: [...found.get(repository)?.projectIds ?? [], id] });
+      found.set(repository, { repository, status, projectIds: [...(found.get(repository)?.projectIds ?? []), id] });
     }
     return [...found.values()];
   }
@@ -171,7 +173,7 @@ export class Fixers {
   /** Records of entries that left the queue a day ago or more. */
   #forgetGone({ repository, status }: Followed): void {
     const fixes = readFixes(this.#deps.store, repository);
-    const there = new Set(status.entries.map(entry => entry.id));
+    const there = new Set(status.entries.map((entry) => entry.id));
     const gone = [...fixes].filter(([id, record]) => !there.has(id) && this.#deps.now() - record.at > FORGET_MS);
     if (!gone.length) return;
     for (const [id] of gone) fixes.delete(id);
@@ -182,7 +184,7 @@ export class Fixers {
   async #deal(followed: Followed, entry: QueueEntry): Promise<void> {
     const sent = addressOf(entry.submittedBy ?? '') !== null || entry.session !== null;
     if (!sent || !this.fixOf(followed.repository, entry)?.offered) return;
-    const auto = followed.projectIds.find(id => this.auto(id));
+    const auto = followed.projectIds.find((id) => this.auto(id));
     if (auto) await this.#dealByItself(followed, entry, auto);
     else this.#tell(followed, entry, 'Nobody is dealing with a rejected commit', 'Open the Queue tab to start a fixer, or withdraw it.');
   }
@@ -199,8 +201,7 @@ export class Fixers {
   #mayStart(record: FixRecord | undefined): boolean {
     if (record?.failedAt && this.#deps.now() - record.failedAt < RETRY_MS) return false;
     const sessions = this.#sessions();
-    const working = this.#followed().flatMap(other => [...readFixes(this.#deps.store, other.repository)]
-      .filter(([id, fix]) => other.status.entries.some(entry => entry.id === id && isRejected(entry)) && fixerOf(sessions, fix)));
+    const working = this.#followed().flatMap((other) => [...readFixes(this.#deps.store, other.repository)].filter(([id, fix]) => other.status.entries.some((entry) => entry.id === id && isRejected(entry)) && fixerOf(sessions, fix)));
     return working.length < AT_ONCE;
   }
 
@@ -224,7 +225,7 @@ export class Fixers {
   }
 
   #publish({ repository, projectIds, status }: Followed): void {
-    const view = JSON.stringify(status.entries.map(entry => this.fixOf(repository, entry)));
+    const view = JSON.stringify(status.entries.map((entry) => this.fixOf(repository, entry)));
     if (this.#said.get(repository) === view) return;
     this.#said.set(repository, view);
     for (const id of projectIds) this.#deps.emit(id);
@@ -240,7 +241,7 @@ export class Fixers {
   async #cliFor(projectId: string, sender: string | null): Promise<string> {
     const { sessions, quotaFull } = this.#deps;
     const wanted = (sender ? sessions.runtimeOf(sender) : null) ?? 'claude';
-    const cli = [wanted, ...CLIS].find(one => sessions.isCliEnabled(one)) ?? refuse("No agent is turned on in Axiboard's settings.");
+    const cli = [wanted, ...CLIS].find((one) => sessions.isCliEnabled(one)) ?? refuse("No agent is turned on in Axiboard's settings.");
     if (await quotaFull(projectId, cli)) refuse('There is not enough quota left for a new session.');
     return cli;
   }
@@ -250,7 +251,7 @@ export class Fixers {
     const { sessions, host } = this.#deps;
     const { agentSessions, agentSessionsMaxRunning: most = Infinity } = sessions.settingsFor(repository);
     if (!agentSessions) refuse(TURNED_OFF);
-    const started = sessions.running().filter(one => starterIdOf(host.getMeta(one.sessionId)?.launchedBy)).length;
+    const started = sessions.running().filter((one) => starterIdOf(host.getMeta(one.sessionId)?.launchedBy)).length;
     if (started >= most) refuse(`${started} sessions started by sessions are already running (limit ${most}).`);
   }
 
@@ -276,10 +277,7 @@ export class Fixers {
   /** `fixer-<n>` in the squad of the sender, or in one of its own. */
   #addressFor(repository: string, entry: QueueEntry): { squadId: string; name: string } {
     const squadId = addressOf(entry.submittedBy ?? '')?.squadId ?? this.#deps.newId();
-    const taken = new Set([
-      ...this.#deps.host.squadMembers(squadId).map(member => `${member.squadName}@${squadId}`),
-      ...[...readFixes(this.#deps.store, repository).values()].map(record => record.owner),
-    ]);
+    const taken = new Set([...this.#deps.host.squadMembers(squadId).map((member) => `${member.squadName}@${squadId}`), ...[...readFixes(this.#deps.store, repository).values()].map((record) => record.owner)]);
     let number = 1;
     while (taken.has(ownerOf({ squadId, name: `fixer-${number}` }))) number += 1;
     return { squadId, name: `fixer-${number}` };

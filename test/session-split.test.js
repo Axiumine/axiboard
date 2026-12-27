@@ -12,9 +12,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 // Objects made inside the vm have its prototypes; compare plain copies.
-const plain = value => JSON.parse(JSON.stringify(value));
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 /** The source of a top-level function: from its header to its closing brace. */
 function body(source, header) {
@@ -26,9 +26,9 @@ function body(source, header) {
 function memoryStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
   return {
-    getItem: key => (data.has(key) ? data.get(key) : null),
+    getItem: (key) => (data.has(key) ? data.get(key) : null),
     setItem: (key, value) => data.set(key, String(value)),
-    removeItem: key => data.delete(key),
+    removeItem: (key) => data.delete(key),
   };
 }
 
@@ -43,12 +43,15 @@ function load({ sessions = [], storage = memoryStorage() } = {}) {
     console,
     localStorage: storage,
     Date: { now: () => ++clock },
-    sessionMap: new Map(sessions.map(s => [s.sessionId, s])),
+    sessionMap: new Map(sessions.map((s) => [s.sessionId, s])),
     openSessions: new Map(),
     // utils.js
     LAUNCH_CLIS: ['claude', 'codex', 'opencode'],
-    harnessLabel: id => ({ claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' })[id] || id,
-    resolveDefaultSessionOptions: async project => { calls.defaults.push(plain(project)); return { ...DEFAULTS }; },
+    harnessLabel: (id) => ({ claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' })[id] || id,
+    resolveDefaultSessionOptions: async (project) => {
+      calls.defaults.push(plain(project));
+      return { ...DEFAULTS };
+    },
     launchNewSession: async (project, options, opts) => {
       calls.launched.push(plain({ project, options, opts }));
       return 'NEW';
@@ -62,8 +65,8 @@ function load({ sessions = [], storage = memoryStorage() } = {}) {
     sessionWindowMenuItems: () => [],
   });
   vm.runInContext(legacyScript('session-split.js'), context);
-  const run = code => vm.runInContext(code, context);
-  const place = id => calls.placed.push(id);
+  const run = (code) => vm.runInContext(code, context);
+  const place = (id) => calls.placed.push(id);
   return { context, calls, run, place, storage };
 }
 
@@ -71,9 +74,20 @@ test('a split keeps CLI, folder, project and track and drops worktree, fork and 
   const session = { sessionId: 'S1', projectPath: APP, projectId: 'p', trackId: 't', runtime: 'codex' };
   const { context, calls, place } = load({ sessions: [session] });
   const launched = {
-    runtime: 'codex', codexModel: 'gpt-demo', codexSandbox: 'workspace-write', projectId: 'p', trackId: 't',
-    worktree: true, worktreeName: 'wt-1', forkFrom: 'S0', resumeExisting: true, continueFrom: 'S0',
-    scheduleId: 'sch-1', unattended: true, initialPrompt: 'Work on the todo', planItem: { line: 3 },
+    runtime: 'codex',
+    codexModel: 'gpt-demo',
+    codexSandbox: 'workspace-write',
+    projectId: 'p',
+    trackId: 't',
+    worktree: true,
+    worktreeName: 'wt-1',
+    forkFrom: 'S0',
+    resumeExisting: true,
+    continueFrom: 'S0',
+    scheduleId: 'sch-1',
+    unattended: true,
+    initialPrompt: 'Work on the todo',
+    planItem: { line: 3 },
     // Who launched the session belongs to that launch: a split has no parent.
     launch: { launchedBy: 'S0', squadId: 'sq', squadName: 'codex-1' },
   };
@@ -98,11 +112,13 @@ test('a split keeps CLI, folder, project and track and drops worktree, fork and 
   // Split starts the new session without taking the screen, then places it.
   const newId = await context.splitSession('S1', { place });
   assert.equal(newId, 'NEW');
-  assert.deepEqual(calls.launched, [{
-    project: { projectPath: APP, projectId: 'p', trackId: 't' },
-    options: { runtime: 'codex', codexModel: 'gpt-demo', codexSandbox: 'workspace-write' },
-    opts: { focus: false },
-  }]);
+  assert.deepEqual(calls.launched, [
+    {
+      project: { projectPath: APP, projectId: 'p', trackId: 't' },
+      options: { runtime: 'codex', codexModel: 'gpt-demo', codexSandbox: 'workspace-write' },
+      opts: { focus: false },
+    },
+  ]);
   assert.deepEqual(calls.placed, ['NEW']);
   assert.equal(calls.terminals.length, 0);
 });
@@ -171,7 +187,7 @@ test('a plain terminal splits into a new terminal in the same folder', async () 
 
 test('the session menu offers Split, Split right and Split down, each with what it starts', () => {
   const { context } = load();
-  const labels = items => plain(items).map(item => item.label || (item.sep ? '—' : ''));
+  const labels = (items) => plain(items).map((item) => item.label || (item.sep ? '—' : ''));
   const claude = { sessionId: 'S1', projectPath: APP, runtime: 'claude' };
   const terminal = { sessionId: 'T1', projectPath: APP, type: 'terminal' };
   for (const session of [claude, terminal]) {
@@ -179,37 +195,40 @@ test('the session menu offers Split, Split right and Split down, each with what 
     assert.deepEqual(labels(items), ['Split', 'Split right', 'Split down', '—']);
     // No more "New split session with configuration…": each split's submenu has the kinds.
     for (const item of items.slice(0, 3)) {
-      assert.deepEqual(labels(item.submenu), [
-        'Like this session', '—', 'Claude Code', 'Codex', 'OpenCode', 'Terminal', '—',
-        'Claude Code, configure…', 'Codex, configure…', 'OpenCode, configure…',
-      ]);
+      assert.deepEqual(labels(item.submenu), ['Like this session', '—', 'Claude Code', 'Codex', 'OpenCode', 'Terminal', '—', 'Claude Code, configure…', 'Codex, configure…', 'OpenCode, configure…']);
     }
   }
   // "Like this session" says what that is.
   assert.equal(context.splitMenuItems(claude)[0].submenu[0].hint, 'Claude Code');
   assert.equal(context.splitMenuItems(terminal)[0].submenu[0].hint, 'Terminal');
   // Marked, so the Session Overview can put its own in their place.
-  assert.ok(context.splitMenuItems(claude).every(item => item.splitItem === true));
+  assert.ok(context.splitMenuItems(claude).every((item) => item.splitItem === true));
   // Nothing for an archived session (its pane would be pruned) or no session.
   assert.deepEqual(labels(context.splitMenuItems({ sessionId: 'S4', projectPath: APP, archived: 1 })), []);
   assert.deepEqual(labels(context.splitMenuItems(null)), []);
 });
 
-test('each kind in a split\'s submenu starts that kind, in the direction of its split', async () => {
+test("each kind in a split's submenu starts that kind, in the direction of its split", async () => {
   const session = { sessionId: 'S1', projectPath: APP, projectId: 'p', trackId: 't', runtime: 'claude' };
   const { context, calls } = load({ sessions: [session] });
   const started = [];
-  context.splitSession = (id, options) => { started.push(plain({ id, ...options })); return Promise.resolve('X'); };
+  context.splitSession = (id, options) => {
+    started.push(plain({ id, ...options }));
+    return Promise.resolve('X');
+  };
   const down = context.splitMenuItems(session)[2].submenu;
-  const pick = label => down.find(item => item.label === label).onClick();
+  const pick = (label) => down.find((item) => item.label === label).onClick();
   for (const label of ['Like this session', 'Codex', 'Terminal', 'OpenCode, configure…']) pick(label);
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.deepEqual(started.map(s => [s.id, s.direction, s.kind]), [
-    ['S1', 'down', null],
-    ['S1', 'down', { runtime: 'codex' }],
-    ['S1', 'down', { terminal: true }],
-    ['S1', 'down', { runtime: 'opencode', configure: true }],
-  ]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(
+    started.map((s) => [s.id, s.direction, s.kind]),
+    [
+      ['S1', 'down', null],
+      ['S1', 'down', { runtime: 'codex' }],
+      ['S1', 'down', { terminal: true }],
+      ['S1', 'down', { runtime: 'opencode', configure: true }],
+    ],
+  );
   assert.equal(calls.launched.length, 0);
 });
 
@@ -217,12 +236,25 @@ test('a split offers a terminal in each folder of the project, as the New sessio
   const project = { id: 'p', root: '/Users/demo/Axiboard/shop', folders: [{ path: APP }, { path: '/work/api' }] };
   const session = { sessionId: 'S1', projectPath: APP, projectId: 'p', trackId: 't', runtime: 'claude' };
   const { context, calls, place } = load({ sessions: [session] });
-  context.projectForSession = s => (s.projectId === 'p' ? { project, byCwd: false } : null);
+  context.projectForSession = (s) => (s.projectId === 'p' ? { project, byCwd: false } : null);
   const started = [];
-  const terminals = from => plain(context.splitKindItems(from, kind => { started.push(plain(kind)); })).filter(item => item.label === 'Terminal');
+  const terminals = (from) =>
+    plain(
+      context.splitKindItems(from, (kind) => {
+        started.push(plain(kind));
+      }),
+    ).filter((item) => item.label === 'Terminal');
   // The session's folder first, then the project folder (no folder beside it) and the others, each once.
-  assert.deepEqual(terminals(session).map(item => item.hint), ['in demo/app', '', 'in work/api']);
-  for (const item of context.splitKindItems(session, kind => { started.push(plain(kind)); }).filter(i => i.label === 'Terminal')) item.onClick();
+  assert.deepEqual(
+    terminals(session).map((item) => item.hint),
+    ['in demo/app', '', 'in work/api'],
+  );
+  for (const item of context
+    .splitKindItems(session, (kind) => {
+      started.push(plain(kind));
+    })
+    .filter((i) => i.label === 'Terminal'))
+    item.onClick();
   assert.deepEqual(started, [{ terminal: true }, { terminal: true, path: project.root }, { terminal: true, path: '/work/api' }]);
   // It opens there, filed where the session is.
   assert.equal(await context.splitSession('S1', { place, kind: started[2] }), 'T2');
@@ -232,9 +264,15 @@ test('a split offers a terminal in each folder of the project, as the New sessio
   // A terminal's split has them too.
   assert.equal(terminals({ ...session, type: 'terminal' }).length, 3);
   // One row, as before, with no project, or with a project that is the session's folder only.
-  assert.deepEqual(terminals({ ...session, projectId: null }).map(item => item.hint), [undefined]);
+  assert.deepEqual(
+    terminals({ ...session, projectId: null }).map((item) => item.hint),
+    [undefined],
+  );
   project.folders = [];
-  assert.deepEqual(terminals({ ...session, projectPath: project.root }).map(item => item.hint), [undefined]);
+  assert.deepEqual(
+    terminals({ ...session, projectPath: project.root }).map((item) => item.hint),
+    [undefined],
+  );
 });
 
 test('a split of another kind runs in the same folder, project and track', async () => {
@@ -262,7 +300,7 @@ test('a split of another kind runs in the same folder, project and track', async
   assert.equal(calls.launched[2].options.model, 'opus');
 });
 
-test('a split\'s configure… opens the New session form for that CLI, filled in only for the session\'s own', async () => {
+test("a split's configure… opens the New session form for that CLI, filled in only for the session's own", async () => {
   const session = { sessionId: 'S1', projectPath: APP, projectId: 'p', trackId: 't', runtime: 'claude' };
   const { context, calls, place } = load({ sessions: [session] });
   context.rememberLaunchSpec('S1', { projectPath: APP, projectId: 'p', trackId: 't' }, { runtime: 'claude', model: 'opus' });
@@ -274,12 +312,18 @@ test('a split\'s configure… opens the New session form for that CLI, filled in
   };
   assert.equal(await context.splitSession('S1', { kind: { runtime: 'codex', configure: true }, place }), null);
   assert.equal(await context.splitSession('S1', { kind: { runtime: 'claude', configure: true }, place }), null);
-  assert.deepEqual(forms.map(f => [f.runtime, f.overrides.model ?? null, f.overrides.worktree]), [
-    ['codex', null, false],
-    ['claude', 'opus', false],
-  ]);
+  assert.deepEqual(
+    forms.map((f) => [f.runtime, f.overrides.model ?? null, f.overrides.worktree]),
+    [
+      ['codex', null, false],
+      ['claude', 'opus', false],
+    ],
+  );
   assert.deepEqual(forms[0].project, { projectPath: APP, projectId: 'p', trackId: 't' });
-  assert.deepEqual(calls.launched.map(l => l.options.runtime), ['codex', 'claude']);
+  assert.deepEqual(
+    calls.launched.map((l) => l.options.runtime),
+    ['codex', 'claude'],
+  );
   assert.deepEqual(calls.placed, ['NEW', 'NEW']);
 });
 
@@ -287,41 +331,55 @@ test('a plain terminal can start without being shown and gives its id', async ()
   // launchTerminalSession is TypeScript now (views/dialogs/session-launch.ts): it reads the page's globals
   // (window.crypto, the maps of the app shell, openRawTerminalSession...) when it runs.
   const opened = [];
-  const saved = Object.fromEntries(['window', 'pendingSessions', 'sessionMap', 'cachedProjects', 'cachedAllProjects']
-    .map(name => [name, Object.hasOwn(globalThis, name) ? { value: globalThis[name] } : null]));
+  const saved = Object.fromEntries(['window', 'pendingSessions', 'sessionMap', 'cachedProjects', 'cachedAllProjects'].map((name) => [name, Object.hasOwn(globalThis, name) ? { value: globalThis[name] } : null]));
   Object.assign(globalThis, {
-    pendingSessions: new Map(), sessionMap: new Map(), cachedProjects: [], cachedAllProjects: [],
+    pendingSessions: new Map(),
+    sessionMap: new Map(),
+    cachedProjects: [],
+    cachedAllProjects: [],
     window: {
       crypto: { randomUUID: () => 'T9' },
-      refreshSidebar() {}, pollActiveSessions() {},
-      openRawTerminalSession: async (session, opts) => { opened.push({ id: session.sessionId, opts }); return { ok: true }; },
+      refreshSidebar() {},
+      pollActiveSessions() {},
+      openRawTerminalSession: async (session, opts) => {
+        opened.push({ id: session.sessionId, opts });
+        return { ok: true };
+      },
     },
   });
   // R23e: it imports the page functions it calls; launchCalls is the module's seam for them.
   const launch = require(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'));
   const savedCalls = { ...launch.launchCalls };
   Object.assign(launch.launchCalls, {
-    injectPendingIntoTree() {}, refreshSidebar() {}, pollActiveSessions() {},
+    injectPendingIntoTree() {},
+    refreshSidebar() {},
+    pollActiveSessions() {},
     openRawTerminalSession: (...args) => globalThis.window.openRawTerminalSession(...args),
   });
   try {
     const { launchTerminalSession } = launch;
     assert.equal(await launchTerminalSession({ projectPath: APP }, { show: false }), 'T9');
     assert.equal(await launchTerminalSession({ projectPath: APP }), 'T9');
-    assert.deepEqual(plain(opened), [{ id: 'T9', opts: { show: false } }, { id: 'T9', opts: { show: true } }]);
+    assert.deepEqual(plain(opened), [
+      { id: 'T9', opts: { show: false } },
+      { id: 'T9', opts: { show: true } },
+    ]);
     globalThis.window.openRawTerminalSession = async () => ({ ok: false, error: 'no shell' });
     assert.equal(await launchTerminalSession({ projectPath: APP }), undefined);
   } finally {
     Object.assign(launch.launchCalls, savedCalls);
-    for (const [name, was] of Object.entries(saved)) { if (was) globalThis[name] = was.value; else delete globalThis[name]; }
+    for (const [name, was] of Object.entries(saved)) {
+      if (was) globalThis[name] = was.value;
+      else delete globalThis[name];
+    }
   }
 });
 
 test('the split hooks are in place', () => {
   // R24: the page's module entry as the classic tag of its bundle, its vendor tags where they were (testing/classic/pages.js).
   const html = require('../testing/classic/pages').withVendorTags(read('index.html'), 'index');
-  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(match => match[1]);
-  const at = name => scripts.indexOf(name);
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]);
+  const at = (name) => scripts.indexOf(name);
   // showSession, the layout model and the split (src/renderer/terminal, views/tiles, views/split)
   // come from the islands bundle, before every classic script.
   assert.equal(at('tile-layout-model.js'), -1);
@@ -335,9 +393,7 @@ test('the split hooks are in place', () => {
   // showSession, in the single view, once the terminal is visible and fitted.
   // (R23c: showSessionNow, the base of showSession's chain; syncTileLayout is imported.)
   const show = body(read('terminal-manager.js'), 'function showSessionNow(');
-  assert.ok(show.includes(
-    "      fitAndScroll(entry);\n      syncTileLayout(sessionId);\n",
-  ), show);
+  assert.ok(show.includes('      fitAndScroll(entry);\n      syncTileLayout(sessionId);\n'), show);
   // launchNewSession remembers what each session was launched with.
   // (app/shell/open-session.ts since R22a; `const options: Rec = ` is typed there.)
   // (R23c: launchNewSessionNow, the base of launchNewSession's chain; rememberLaunchSpec is imported.)

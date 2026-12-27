@@ -12,28 +12,35 @@ const { memoryEntries } = require('../shared/src/overview/memory-text');
 const texts = (markdown) => blocksOf(markdown).map(({ kind, text }) => `${kind}: ${text}`);
 
 test('a text becomes headings, items and paragraphs, and what only draws is left out', () => {
-  assert.deepEqual(texts([
-    '# The shop #', '', 'It sells', 'books.', '', '---', '- one', '  that goes on', '* [x] two', '12) three', '<!-- a note', 'of mine -->',
-    '| a | b |', '|---|---|', '| 1 | 2 |', '> said', '> more',
-  ].join('\n')), [
-    'heading: The shop', 'text: It sells books.', 'item: one that goes on', 'item: two', 'item: three', 'text: a · b', 'text: 1 · 2', 'text: said', 'text: more',
+  assert.deepEqual(texts(['# The shop #', '', 'It sells', 'books.', '', '---', '- one', '  that goes on', '* [x] two', '12) three', '<!-- a note', 'of mine -->', '| a | b |', '|---|---|', '| 1 | 2 |', '> said', '> more'].join('\n')), [
+    'heading: The shop',
+    'text: It sells books.',
+    'item: one that goes on',
+    'item: two',
+    'item: three',
+    'text: a · b',
+    'text: 1 · 2',
+    'text: said',
+    'text: more',
   ]);
-  assert.deepEqual(blocksOf('### Deep').map(({ level }) => level), [3]);
-  assert.deepEqual(blocksOf('Title\n=====\nText').map(({ text }) => text), ['Title', 'Text']);
+  assert.deepEqual(
+    blocksOf('### Deep').map(({ level }) => level),
+    [3],
+  );
+  assert.deepEqual(
+    blocksOf('Title\n=====\nText').map(({ text }) => text),
+    ['Title', 'Text'],
+  );
 });
 
 test('the marks of a text go, and the names of code keep theirs', () => {
-  assert.deepEqual(texts('Use **`npm ci`**, not *npm i*, in [the shop](https://example.com/a) for ~~old~~ snake_case_name and _this_.'), [
-    'text: Use npm ci, not npm i, in the shop for old snake_case_name and this.',
-  ]);
+  assert.deepEqual(texts('Use **`npm ci`**, not *npm i*, in [the shop](https://example.com/a) for ~~old~~ snake_case_name and _this_.'), ['text: Use npm ci, not npm i, in the shop for old snake_case_name and this.']);
   assert.deepEqual(texts('![a picture](x.png) here'), ['text: a picture here']);
   assert.deepEqual(texts('![](logo.png)'), [], 'a picture without words');
 });
 
 test('a piece of code keeps its lines, and is no part of the text around it', () => {
-  assert.deepEqual(texts('Run:\n```sh\nnpm ci\n\n  # not a title\n```\nThen go on.\n~~~\n- no item\n~~~'), [
-    'text: Run:', 'text: npm ci', 'text:   # not a title', 'text: Then go on.', 'text: - no item',
-  ]);
+  assert.deepEqual(texts('Run:\n```sh\nnpm ci\n\n  # not a title\n```\nThen go on.\n~~~\n- no item\n~~~'), ['text: Run:', 'text: npm ci', 'text:   # not a title', 'text: Then go on.', 'text: - no item']);
 });
 
 test('a long text ends after a whole word, and never within a letter of two', () => {
@@ -88,16 +95,27 @@ test('a day is read however it is written, but not where nobody can tell it from
 
 test('what is superseded is left out, wherever it says so, and a sentence with the word in it is not', () => {
   const markdown = [
-    '## 2026-12-01 ~~Use the old queue~~', 'It was so.',
-    '## 2026-12-02 (superseded) Blue', 'No.',
-    '## 2026-12-03 Green', '**Superseded** by the next one.',
-    '## 2026-12-04 Kept', 'The old one was superseded by this.',
-    '## ~~2026-12-05 Struck~~', 'No.',
-    '## 2026-12-06 All gone', '- ~~one~~', '- superseded: two',
-    '## 2026-12-07 Some gone', '- ~~one~~', '- two',
+    '## 2026-12-01 ~~Use the old queue~~',
+    'It was so.',
+    '## 2026-12-02 (superseded) Blue',
+    'No.',
+    '## 2026-12-03 Green',
+    '**Superseded** by the next one.',
+    '## 2026-12-04 Kept',
+    'The old one was superseded by this.',
+    '## ~~2026-12-05 Struck~~',
+    'No.',
+    '## 2026-12-06 All gone',
+    '- ~~one~~',
+    '- superseded: two',
+    '## 2026-12-07 Some gone',
+    '- ~~one~~',
+    '- two',
   ].join('\n');
   assert.deepEqual(memoryEntries(markdown, 10), [
-    { title: '2026-12-07 Some gone', text: 'two' }, { title: '2026-12-04 Kept', text: 'The old one was superseded by this.' }, { title: '2026-12-01 Use the old queue', text: 'It was so.' },
+    { title: '2026-12-07 Some gone', text: 'two' },
+    { title: '2026-12-04 Kept', text: 'The old one was superseded by this.' },
+    { title: '2026-12-01 Use the old queue', text: 'It was so.' },
   ]);
 });
 
@@ -117,6 +135,9 @@ test('under a heading without a day the latest line is the one to show', () => {
 });
 
 test('without headings every paragraph and every item is an entry; an empty file has none', () => {
-  assert.deepEqual(memoryEntries('2026-12-01 one\n\n2026-12-02 two\n\n~~2026-12-03 three~~', 5), [{ title: '2026-12-02 two', text: '' }, { title: '2026-12-01 one', text: '' }]);
+  assert.deepEqual(memoryEntries('2026-12-01 one\n\n2026-12-02 two\n\n~~2026-12-03 three~~', 5), [
+    { title: '2026-12-02 two', text: '' },
+    { title: '2026-12-01 one', text: '' },
+  ]);
   assert.deepEqual(memoryEntries('', 5), []);
 });

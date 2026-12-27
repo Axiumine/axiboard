@@ -49,8 +49,12 @@ function createWorkLog(liveState: LiveSessionsOptions['liveState']) {
     isRunning,
     look,
     stateOf: (id: string): SessionStateName => look(id).state,
-    started: (id: string): void => { if (isRunning(id)) started.add(id); },
-    worked: (id: string): void => { worked.add(id); },
+    started: (id: string): void => {
+      if (isRunning(id)) started.add(id);
+    },
+    worked: (id: string): void => {
+      worked.add(id);
+    },
     /** What ended is forgotten: reopened, it is not one we started. */
     ended: (id: string): void => {
       started.delete(id);
@@ -81,7 +85,12 @@ function createSessionIds(liveState: LiveSessionsOptions['liveState'], known: Se
    * even if another session is opened under its old id in the meantime.
    */
   function follow(givenId: string): FollowedSession {
-    const session: FollowedSession = { id: currentId(givenId), release: () => { followed.delete(session); } };
+    const session: FollowedSession = {
+      id: currentId(givenId),
+      release: () => {
+        followed.delete(session);
+      },
+    };
     followed.add(session);
     return session;
   }

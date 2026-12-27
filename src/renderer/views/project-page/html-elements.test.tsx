@@ -9,7 +9,9 @@ import { first, instance } from '../../../../testing/must';
 
 vi.mock('../../theme/react', () => ({
   Painted: ({ tag, props, children }: { tag: string; props: Record<string, unknown>; children?: ReactNode }) => (
-    <i data-painted={tag} data-class={String(props.className)}>{children}</i>
+    <i data-painted={tag} data-class={String(props.className)}>
+      {children}
+    </i>
   ),
 }));
 

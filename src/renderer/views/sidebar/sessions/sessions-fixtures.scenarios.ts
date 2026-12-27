@@ -115,11 +115,8 @@ export const fakeEnv: FakeEnv = {
     this.isDismissibleSession = undefined;
     this.scheduleChipHtml = undefined;
     this.launchChipHtml = undefined;
-    for (const fn of [
-      this.saveExpandedSlugs, this.leaveOutOfSearch, this.markUnread, this.clearUnread, this.refreshSidebar, this.selectSession,
-      this.forkSession, this.showContextMenu, this.showTaskPopover, this.showNewSessionPopover, this.showFolderScheduleMenu,
-      this.openSettingsViewer, this.decorateScheduleButton,
-    ]) fn.mockReset();
+    for (const fn of [this.saveExpandedSlugs, this.leaveOutOfSearch, this.markUnread, this.clearUnread, this.refreshSidebar, this.selectSession, this.forkSession, this.showContextMenu, this.showTaskPopover, this.showNewSessionPopover, this.showFolderScheduleMenu, this.openSettingsViewer, this.decorateScheduleButton])
+      fn.mockReset();
     this.getExpandedSlugs.mockReset().mockImplementation(() => this.expandedSlugs);
     this.sessionMemoryElement.mockReset().mockImplementation((sessionId) => {
       const element = document.createElement('span');
@@ -147,12 +144,37 @@ export function folderData(projectPath: string, sessions: SidebarSession[], extr
 /** A row as the model makes it, with every control drawn. */
 export function rowData(sessionId: string, extra: Partial<SessionRowData> = {}): SessionRowData {
   return {
-    kind: 'session', id: `si-${sessionId}`, sessionId, session: sessionData(sessionId), className: 'session-item', active: false,
-    folderLabel: '', title: `Summary of ${sessionId}`, starred: false, pinTitle: 'Pin session', pinColor: '', starHtml: '<svg data-star="outline"></svg>',
-    markTitle: 'Claude session', markIconHtml: '<svg data-mark="claude"></svg>', dotRunning: false, leaveOut: false, timeTitle: sessionId,
-    timeText: '1h ago', scheduleChipHtml: null, launchChipHtml: null, archiveButton: true, archiveTitle: 'Archive', forkButton: true,
-    unreadTitle: 'Mark as unread', unreadIconHtml: '<svg data-unread="mark"></svg>', dismissible: false, stopTitle: 'Stop session',
-    middleClass: 'session-middle session-middle--bare', owner: null, folder: null, ram: { props: { className: 'session-ram' }, text: '' },
+    kind: 'session',
+    id: `si-${sessionId}`,
+    sessionId,
+    session: sessionData(sessionId),
+    className: 'session-item',
+    active: false,
+    folderLabel: '',
+    title: `Summary of ${sessionId}`,
+    starred: false,
+    pinTitle: 'Pin session',
+    pinColor: '',
+    starHtml: '<svg data-star="outline"></svg>',
+    markTitle: 'Claude session',
+    markIconHtml: '<svg data-mark="claude"></svg>',
+    dotRunning: false,
+    leaveOut: false,
+    timeTitle: sessionId,
+    timeText: '1h ago',
+    scheduleChipHtml: null,
+    launchChipHtml: null,
+    archiveButton: true,
+    archiveTitle: 'Archive',
+    forkButton: true,
+    unreadTitle: 'Mark as unread',
+    unreadIconHtml: '<svg data-unread="mark"></svg>',
+    dismissible: false,
+    stopTitle: 'Stop session',
+    middleClass: 'session-middle session-middle--bare',
+    owner: null,
+    folder: null,
+    ram: { props: { className: 'session-ram' }, text: '' },
     ...extra,
   };
 }
@@ -163,15 +185,27 @@ export function slugData(id: string, rows: { promoted?: SessionRowData[]; rest?:
   const rest = rows.rest ?? [];
   const all = rows.all ?? [];
   return {
-    kind: 'slug', id, expanded: false, hasPromoted: promoted.length > 0, name: `Group ${id}`, hasRunning: promoted.length > 0, countText: `${promoted.length + rest.length + all.length} sessions`,
-    timeText: '2h ago', folder: '', promoted, rest, all, ordered: promoted.length > 0 ? [...promoted, ...rest] : all, ...extra,
+    kind: 'slug',
+    id,
+    expanded: false,
+    hasPromoted: promoted.length > 0,
+    name: `Group ${id}`,
+    hasRunning: promoted.length > 0,
+    countText: `${promoted.length + rest.length + all.length} sessions`,
+    timeText: '2h ago',
+    folder: '',
+    promoted,
+    rest,
+    all,
+    ordered: promoted.length > 0 ? [...promoted, ...rest] : all,
+    ...extra,
   };
 }
 
 /** A list of items, the older ones behind the "+ N older" toggle. */
 export function listData(folderKey: string, kind: SessionsListData['kind'], visible: SessionsListData['visible'], older: SessionsListData['older'] = []): SessionsListData {
-  const olderRows = older.flatMap(item => (item.kind === 'session' ? [item] : item.ordered));
-  return { id: `sessions-${folderKey}`, folderKey, kind, visible, older, olderCount: olderRows.filter(row => !row.session.archived).length, olderRows };
+  const olderRows = older.flatMap((item) => (item.kind === 'session' ? [item] : item.ordered));
+  return { id: `sessions-${folderKey}`, folderKey, kind, visible, older, olderCount: olderRows.filter((row) => !row.session.archived).length, olderRows };
 }
 
 /** A worktree under a folder. */
@@ -182,7 +216,17 @@ export function worktreeData(id: string, list: SessionsListData, extra: Partial<
 /** A folder with its list and worktrees. */
 export function folderModel(id: string, list: SessionsListData, extra: Partial<FolderData> = {}): FolderData {
   return {
-    project: folderData(`/work/${id}`, []), id, title: `/work/${id}`, shortName: id, inProject: false, branchMark: false, taskButtonHtml: null,
-    scheduleButtonHtml: '<button class="project-schedule-btn"></button>', collapsed: false, list, worktrees: [], ...extra,
+    project: folderData(`/work/${id}`, []),
+    id,
+    title: `/work/${id}`,
+    shortName: id,
+    inProject: false,
+    branchMark: false,
+    taskButtonHtml: null,
+    scheduleButtonHtml: '<button class="project-schedule-btn"></button>',
+    collapsed: false,
+    list,
+    worktrees: [],
+    ...extra,
   };
 }

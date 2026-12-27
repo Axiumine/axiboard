@@ -8,7 +8,14 @@ const { createRig, HEAD } = require('../testing/factory-engine-rig');
 
 const url = (n) => `https://example.test/pull/${n}`;
 const merging = (seq, over = {}) => ({
-  seq, stage: 'merging', level: 'merge', round: 1, worktree: `/wt/job${seq}`, branch: `job/00${seq}-job`, pr: { number: 6 + seq, url: url(6 + seq) }, ...over,
+  seq,
+  stage: 'merging',
+  level: 'merge',
+  round: 1,
+  worktree: `/wt/job${seq}`,
+  branch: `job/00${seq}-job`,
+  pr: { number: 6 + seq, url: url(6 + seq) },
+  ...over,
 });
 const view = (number, state, over = {}) => ({ number, url: url(number), state, isDraft: false, headRefOid: HEAD, baseRefName: 'main', mergeable: 'MERGEABLE', mergeCommit: null, ...over });
 
@@ -22,7 +29,10 @@ function rig(over = {}) {
 function github(h) {
   const merged = new Set();
   h.deps.github.prView = async (repo, number) => view(number, merged.has(number) ? 'MERGED' : 'OPEN');
-  h.deps.github.mergePr = async (repo, number) => { h.calls.push(['mergePr', repo, number]); merged.add(number); };
+  h.deps.github.mergePr = async (repo, number) => {
+    h.calls.push(['mergePr', repo, number]);
+    merged.add(number);
+  };
   return merged;
 }
 
@@ -46,7 +56,10 @@ test('two jobs that merge into the same base branch merge one after the other, t
   github(h);
   const seen = slowGate(h);
   const mergePr = h.deps.github.mergePr;
-  h.deps.github.mergePr = async (repo, number, head) => { seen.order.push(`merge ${number}`); return mergePr(repo, number, head); };
+  h.deps.github.mergePr = async (repo, number, head) => {
+    seen.order.push(`merge ${number}`);
+    return mergePr(repo, number, head);
+  };
   h.job(merging(1));
   h.job(merging(2));
   await h.settle();
@@ -63,7 +76,9 @@ test('two jobs that merge into different base branches do not wait for each othe
   h.job(merging(1));
   h.job(merging(2, { baseBranch: 'release' }));
   const merged = new Set();
-  h.deps.github.mergePr = async (repo, number) => { merged.add(number); };
+  h.deps.github.mergePr = async (repo, number) => {
+    merged.add(number);
+  };
   h.deps.github.prView = async (repo, number) => view(number, merged.has(number) ? 'MERGED' : 'OPEN', number === 8 ? { baseRefName: 'release' } : {});
   await h.settle();
   assert.equal(h.stage('001-job'), 'merged');
@@ -122,7 +137,11 @@ test('at the level that merges, a base with no protection, one GitHub did not an
 test('at the level that merges, a change to delicate files is merged, and the notice names them', async () => {
   const h = rig();
   github(h);
-  h.deps.gitOps.changes = async () => [{ status: 'M', path: 'db/migrations/1.sql' }, { status: 'M', path: 'src/auth.ts' }, { status: 'D', path: 'test/a.test.js' }];
+  h.deps.gitOps.changes = async () => [
+    { status: 'M', path: 'db/migrations/1.sql' },
+    { status: 'M', path: 'src/auth.ts' },
+    { status: 'D', path: 'test/a.test.js' },
+  ];
   h.deps.gitOps.packageChanges = async () => ({ dependencies: true, scripts: false });
   h.job({ ...APPROVING, item: h.item('todo:t1') });
   await h.settle();
@@ -152,7 +171,10 @@ test('at the level that merges, a no of the approver is work for the builder: it
     await h.settle();
     const job = h.get('001-job');
     assert.deepEqual([job.stage, job.round, asked], ['merged', 2, 2]);
-    const sent = h.deps.files.list(h.P, job.id).map((name) => h.deps.files.read(h.P, job.id, name)).join('\n');
+    const sent = h.deps.files
+      .list(h.P, job.id)
+      .map((name) => h.deps.files.read(h.P, job.id, name))
+      .join('\n');
     for (const text of told) assert.match(sent, text);
     assert.ok(!h.notices().some((notice) => notice.startsWith('needs-human')));
     h.cleanup();
@@ -177,7 +199,10 @@ test('a level lowered, or a consent taken back, while the checks of GitHub are r
     const h = rig();
     github(h);
     const read = h.deps.github.prChecks;
-    h.deps.github.prChecks = async (...args) => { change(h); return read(...args); };
+    h.deps.github.prChecks = async (...args) => {
+      change(h);
+      return read(...args);
+    };
     h.job(merging(1));
     await h.settle();
     assert.equal(h.stage('001-job'), 'pr-ready');
@@ -191,7 +216,10 @@ test('a level lowered, or a consent taken back, while the checks of GitHub are r
 function slowMerge(h, lag, last = 'MERGED') {
   let called = false;
   let looks = 0;
-  h.deps.github.mergePr = async (repo, number) => { h.calls.push(['mergePr', repo, number]); called = true; };
+  h.deps.github.mergePr = async (repo, number) => {
+    h.calls.push(['mergePr', repo, number]);
+    called = true;
+  };
   h.deps.github.prView = async (repo, number) => {
     if (!called) return view(number, 'OPEN');
     looks += 1;
@@ -205,7 +233,10 @@ test('a merge that GitHub shows late is waited for, and then told as a merge mad
   h.job({ ...merging(1), item: h.item('todo:t1') });
   await h.settle();
   assert.equal(h.stage('001-job'), 'merged');
-  assert.deepEqual(h.names('sleep'), [['sleep', 2000], ['sleep', 2000]]);
+  assert.deepEqual(h.names('sleep'), [
+    ['sleep', 2000],
+    ['sleep', 2000],
+  ]);
   assert.match(h.notices().at(-1), /^merged-alone\|Merged by itself into main: Item t1\. Pull request #7\..*git revert -m 1 fffffff\.$/);
   h.cleanup();
 });
@@ -240,8 +271,14 @@ test('a refusal of GitHub or git is a merge that needs the person, in words with
   for (const [name, where, message, expected] of refusals) {
     const h = rig();
     github(h);
-    if (where === 'push') h.deps.gitOps.push = async () => { throw new Error(message); };
-    else h.deps.github[where] = async () => { throw new Error(message); };
+    if (where === 'push')
+      h.deps.gitOps.push = async () => {
+        throw new Error(message);
+      };
+    else
+      h.deps.github[where] = async () => {
+        throw new Error(message);
+      };
     h.job({ ...merging(1), item: h.item('todo:t1') });
     if (where === 'markReady') h.deps.github.prView = async (repo, number) => view(number, 'OPEN', { isDraft: true });
     await h.settle();

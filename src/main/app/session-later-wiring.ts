@@ -115,5 +115,7 @@ export function wireSessionsLater(deps: LaterDeps, alerts: Alerts): void {
   });
   deps.ipcMain.handle('get-sessions-later', () => later.given());
   deps.ipcMain.handle('set-session-later', (_event: unknown, sessionId: unknown, value: unknown) => later.set(sessionId, value));
-  setInterval(() => { later.look(); }, LOOK_EVERY_MS).unref();
+  setInterval(() => {
+    later.look();
+  }, LOOK_EVERY_MS).unref();
 }

@@ -38,8 +38,14 @@ export function AttentionToast() {
       style={[styles.toast, { top: insets.top + spacing.sm }, alert.kind === 'attention' && styles.attention]}
       accessibilityRole="alert"
     >
-      <Text style={styles.title} numberOfLines={1}>{alert.title}</Text>
-      {alert.body ? <Text style={styles.text} numberOfLines={2}>{alert.body}</Text> : null}
+      <Text style={styles.title} numberOfLines={1}>
+        {alert.title}
+      </Text>
+      {alert.body ? (
+        <Text style={styles.text} numberOfLines={2}>
+          {alert.body}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }

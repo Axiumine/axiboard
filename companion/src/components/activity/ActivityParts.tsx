@@ -33,7 +33,9 @@ export function StatGrid({ stats }: { stats: readonly Stat[] }) {
     <View style={styles.grid}>
       {stats.map(({ label, value }) => (
         <View key={label} style={styles.tile} accessible accessibilityLabel={`${label}: ${value}`}>
-          <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+          <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
+            {value}
+          </Text>
           <Text style={styles.tileLabel}>{label}</Text>
         </View>
       ))}
@@ -46,10 +48,20 @@ export function Line({ title, detail, trailing, mono, danger, onPress }: { title
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [styles.line, pressed && styles.pressed]} accessibilityRole={onPress ? 'button' : undefined}>
       <View style={styles.lineBody}>
-        <Text style={[styles.lineTitle, mono && styles.mono, danger && styles.danger]} numberOfLines={2}>{title}</Text>
-        {detail ? <Text style={styles.lineDetail} numberOfLines={3}>{detail}</Text> : null}
+        <Text style={[styles.lineTitle, mono && styles.mono, danger && styles.danger]} numberOfLines={2}>
+          {title}
+        </Text>
+        {detail ? (
+          <Text style={styles.lineDetail} numberOfLines={3}>
+            {detail}
+          </Text>
+        ) : null}
       </View>
-      {trailing ? <Text style={styles.trailing} numberOfLines={1}>{trailing}</Text> : null}
+      {trailing ? (
+        <Text style={styles.trailing} numberOfLines={1}>
+          {trailing}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -87,7 +99,12 @@ export function ActivityButton({ label, onPress, busy, disabled }: { label: stri
 
 export const Note = ({ children }: { children: ReactNode }) => <Text style={styles.note}>{children}</Text>;
 export const Empty = ({ children }: { children: ReactNode }) => <Text style={styles.empty}>{children}</Text>;
-export const Failure = ({ error }: { error: unknown }) => (error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error instanceof Error ? error.message : String(error)}</Text> : null);
+export const Failure = ({ error }: { error: unknown }) =>
+  error ? (
+    <Text style={styles.error} accessibilityLiveRegion="polite">
+      {error instanceof Error ? error.message : String(error)}
+    </Text>
+  ) : null;
 export const Loading = () => <ActivityIndicator color={colors.accent} style={styles.loading} />;
 
 export const activityStyles = StyleSheet.create({

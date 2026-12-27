@@ -29,9 +29,7 @@ describe('what Codex is here', () => {
 
   test('says how it is logged in: a plan, or a key that is billed per token', () => {
     expect(codexLine(statusOf())).toBe('Codex 0.9.1, logged in with a ChatGPT plan.');
-    expect(codexLine(statusOf({ codex: { available: true, version: '0.9.1', auth: 'apikey', supported: true } }))).toBe(
-      'Codex 0.9.1, logged in with an API key: billed per token, quota not measured.',
-    );
+    expect(codexLine(statusOf({ codex: { available: true, version: '0.9.1', auth: 'apikey', supported: true } }))).toBe('Codex 0.9.1, logged in with an API key: billed per token, quota not measured.');
     expect(codexLine(statusOf({ codex: { available: true, version: null, auth: null, supported: true } }))).toBe('Codex, not logged in.');
   });
 

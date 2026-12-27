@@ -45,7 +45,10 @@ export class Drain {
 
   /** Starts a drain when the queue has something for one. */
   consider(status: QueueStatus): void {
-    const pending = status.entries.filter(entry => entry.state === 'queued' || entry.state === 'verifying').map(entry => entry.id).join(' ');
+    const pending = status.entries
+      .filter((entry) => entry.state === 'queued' || entry.state === 'verifying')
+      .map((entry) => entry.id)
+      .join(' ');
     if (!pending) this.reset();
     if (!status.paused) this.#recovered = null;
     if (!pending || this.#abort || this.#timer || this.#stopped || pending === this.#settled) return;
@@ -58,7 +61,7 @@ export class Drain {
    * program does that before it looks at the pause, and verifies nothing then.
    */
   #recovers({ entries }: QueueStatus, pending: string): boolean {
-    if (this.#recovered === pending || !entries.some(entry => entry.state === 'verifying')) return false;
+    if (this.#recovered === pending || !entries.some((entry) => entry.state === 'verifying')) return false;
     this.#recovered = pending;
     return true;
   }
@@ -131,6 +134,8 @@ export class Drain {
       return;
     }
     this.state = 'retrying';
-    this.#timer = setTimeout(() => { this.#timer = null; }, delay);
+    this.#timer = setTimeout(() => {
+      this.#timer = null;
+    }, delay);
   }
 }

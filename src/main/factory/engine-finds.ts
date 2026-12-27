@@ -48,7 +48,10 @@ async function findRedCi(ctx: EngineCtx, { projectId, folder, repo }: Place): Pr
   const failed = checks.failed.slice(0, NAMES_SHOWN).map(({ name, url }) => ({ name: short(name), url }));
   const names = failed.map(({ name }) => name).join(', ');
   if (ci?.names === names || (await isOpen(ctx, projectId, ci?.key))) return;
-  const pages = failed.map(({ url }) => url).filter((url) => url.startsWith('https://')).join(' ');
+  const pages = failed
+    .map(({ url }) => url)
+    .filter((url) => url.startsWith('https://'))
+    .join(' ');
   const key = addTodos(ctx, projectId, [`Repair the checks that fail on ${base}: ${names}. They fail at commit ${head.slice(0, 7)}. ${pages}`.trim()], true).join('');
   keepFound(ctx, projectId, { ci: { key, names } });
 }

@@ -27,7 +27,8 @@ const INSTALL = {
     linux: 'curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh | bash',
   },
   hc: {
-    mac: 'curl -fsSL https://releases.herdr.dev/core/install.sh | sh', linux: 'curl -fsSL https://releases.herdr.dev/core/install.sh | sh',
+    mac: 'curl -fsSL https://releases.herdr.dev/core/install.sh | sh',
+    linux: 'curl -fsSL https://releases.herdr.dev/core/install.sh | sh',
     windows: 'irm https://releases.herdr.dev/core/install.ps1 | iex',
   },
 } as const satisfies Record<string, ByPlatform>;
@@ -63,7 +64,7 @@ function appsOf(platform: string): { shared: RegExp; own?: RegExp } {
 /** `file` as a terminal runs it, or null when that would tell a folder that is not one of the system's for apps. */
 function programInShell(file: string, { platform, home }: Computer): string | null {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character or the last one, with nothing repeated
-  if (NOT_PLAIN.some(sign => sign.test(file))) return null;
+  if (NOT_PLAIN.some((sign) => sign.test(file))) return null;
   const rules = platform === 'win32' ? path.win32 : path.posix;
   const { shared, own } = appsOf(platform);
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored patterns whose one repetition stops at the next slash
@@ -129,7 +130,7 @@ function startFile(shell: string, { platform, home }: Computer, exists: (file: s
   if (name !== 'bash') return undefined;
   if (platform !== 'darwin') return '~/.bashrc';
   // macOS opens login shells. A new .bash_profile would hide a .profile that is there.
-  return `~/${BASH_LOGIN.find(file => exists(path.posix.join(home, file))) ?? BASH_LOGIN[0]}`;
+  return `~/${BASH_LOGIN.find((file) => exists(path.posix.join(home, file))) ?? BASH_LOGIN[0]}`;
 }
 
 /** Adds a folder of the home at the end of the PATH of the user's shell, for good; nothing for another folder or shell. */

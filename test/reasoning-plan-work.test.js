@@ -17,16 +17,31 @@ const { Refusal } = require(srcPaths.file('session-control-messages'));
 const { NotSeen } = require(srcPaths.file('src/main/screen/not-seen'));
 
 const contentOf = (...steps) => planContent({ goal: 'x', steps }, resolve);
-const withSessions = (...prompts) => step({ sessions: prompts.map(prompt => ({ project: 'App', prompt })) });
+const withSessions = (...prompts) => step({ sessions: prompts.map((prompt) => ({ project: 'App', prompt })) });
 
 /** A plan in the hands of PlanWork. `end(id, state)` ends the work of a session; `refuses` is thrown by the next start. */
 function working(...steps) {
   const world = { startedFor: [], waits: new Map(), refuses: null, told: 0, errors: [], whyNoScreen: 'It is turned off.', left: '', followed: 0, onScreen: [], screen: '', beforeScreenEnds: () => {}, holdsAfter: 0, release: () => {} };
   const ofStep = new Map();
-  const plans = new PlanProposals({ changed: plan => work.follow(plan) });
-  const screen = { whyNot: () => world.whyNoScreen, whatLeft: () => world.left, follow: () => { world.followed++; }, carryOut: async (approved, signal) => { world.onScreen.push([approved.step.text, signal.aborted]); world.beforeScreenEnds(); return world.screen; } };
+  const plans = new PlanProposals({ changed: (plan) => work.follow(plan) });
+  const screen = {
+    whyNot: () => world.whyNoScreen,
+    whatLeft: () => world.left,
+    follow: () => {
+      world.followed++;
+    },
+    carryOut: async (approved, signal) => {
+      world.onScreen.push([approved.step.text, signal.aborted]);
+      world.beforeScreenEnds();
+      return world.screen;
+    },
+  };
   const work = new PlanWork({
-    plans, changed: () => { world.told++; }, log: { error: (...args) => world.errors.push(args) },
+    plans,
+    changed: () => {
+      world.told++;
+    },
+    log: { error: (...args) => world.errors.push(args) },
     sessions: {
       startThoseOf: async (approved) => {
         plans.check(approved);
@@ -39,31 +54,48 @@ function working(...steps) {
           world.refuses = null;
           if (err) throw err;
           started.push({ sessionId: prompt });
-          if (started.length === world.holdsAfter) await new Promise((go) => { world.release = go; });
+          if (started.length === world.holdsAfter)
+            await new Promise((go) => {
+              world.release = go;
+            });
         }
         return started;
       },
     },
     live: {
-      waitFor: ([id], { signal, until }) => new Promise((resolveWait) => {
-        assert.equal(until, 'idle');
-        signal.addEventListener('abort', () => { resolveWait(null); });
-        world.waits.set(id, resolveWait);
-      }),
+      waitFor: ([id], { signal, until }) =>
+        new Promise((resolveWait) => {
+          assert.equal(until, 'idle');
+          signal.addEventListener('abort', () => {
+            resolveWait(null);
+          });
+          world.waits.set(id, resolveWait);
+        }),
     },
   });
   work.useScreen(screen);
   const plan = plans.propose(contentOf(...steps), 'click');
-  const approve = (mode = 'do-it') => { const now = plans.current(); plans.inSight(now, 1, true); assert.equal(plans.approve(now, mode), 'approved'); return settled(); };
+  const approve = (mode = 'do-it') => {
+    const now = plans.current();
+    plans.inSight(now, 1, true);
+    assert.equal(plans.approve(now, mode), 'approved');
+    return settled();
+  };
   const states = () => plans.current().steps.map(({ state }) => state);
-  const end = async (id, state) => { world.waits.get(id)({ done: state ? [{ state }] : [] }); await settled(); };
+  const end = async (id, state) => {
+    world.waits.get(id)({ done: state ? [{ state }] : [] });
+    await settled();
+  };
   /** The click on "Done" of the step at this place, from 0, in the text there is; the one to do now if none is given. */
-  const done = (at = states().findIndex(state => state !== 'done')) => { const now = plans.current(); return work.stepDone(now, now.steps[at]?.id ?? ''); };
+  const done = (at = states().findIndex((state) => state !== 'done')) => {
+    const now = plans.current();
+    return work.stepDone(now, now.steps[at]?.id ?? '');
+  };
   const note = (at = 0) => work.noteOf(plans.current().steps[at].key);
   return Object.assign(world, { plans, work, plan, approve, states, end, note, done });
 }
 
-test('nothing begins before the yes; then a step\'s sessions work together, and the next waits for all of them', async () => {
+test("nothing begins before the yes; then a step's sessions work together, and the next waits for all of them", async () => {
   const world = working(withSessions('a', 'b'), withSessions('c'));
   await settled();
   assert.deepEqual([world.startedFor.length, world.done(), world.work.tryAgain()], [0, false, false]);
@@ -86,13 +118,19 @@ test('a session that waits for the user has not finished, nor one that takes lon
   assert.deepEqual(world.states(), ['running']);
 });
 
-test('a step with no session, and one that uses the screen, are the user\'s; a guided plan is theirs from end to end', async () => {
+test("a step with no session, and one that uses the screen, are the user's; a guided plan is theirs from end to end", async () => {
   const world = working(step(), step({ apps: ['Figma'] }), withSessions('a'));
   await world.approve();
   const yours = () => world.plans.current().steps.map(({ id }) => world.work.isYours(world.plans.current(), id));
   assert.deepEqual([yours(), world.work.tryAgain()], [[true, false, false], false]);
   assert.equal(world.done(), true);
-  assert.deepEqual([yours(), world.states()], [[false, true, false], ['done', 'waiting', 'waiting']]);
+  assert.deepEqual(
+    [yours(), world.states()],
+    [
+      [false, true, false],
+      ['done', 'waiting', 'waiting'],
+    ],
+  );
   world.done();
   await settled();
   assert.deepEqual([yours(), world.waits.has('a')], [[false, false, false], true]);
@@ -115,7 +153,12 @@ test('a session that does not start fails the step, with why; tried again, only 
 });
 
 test('why a step failed: a refusal in its words, a bug in none of its own', async () => {
-  for (const [err, note, logged] of [[new Refusal('Too many sessions.'), 'Too many sessions.', 0], [new NotSeen('Call look_at_screen again.', 'The window was closed.'), 'The window was closed.', 0], [new ReasoningProblem('Ollama is not running.', new Error('what it printed')), 'Ollama is not running.', 0], [new TypeError('secret'), 'Something went wrong, and it was not done.', 1]]) {
+  for (const [err, note, logged] of [
+    [new Refusal('Too many sessions.'), 'Too many sessions.', 0],
+    [new NotSeen('Call look_at_screen again.', 'The window was closed.'), 'The window was closed.', 0],
+    [new ReasoningProblem('Ollama is not running.', new Error('what it printed')), 'Ollama is not running.', 0],
+    [new TypeError('secret'), 'Something went wrong, and it was not done.', 1],
+  ]) {
     const world = working(withSessions('a'));
     world.refuses = err;
     await world.approve();
@@ -178,7 +221,9 @@ test('what a step on the screen ends with while the plan is paused stays: its ti
   const world = working(step({ text: 'apri', apps: ['Figma'] }));
   world.whyNoScreen = '';
   world.screen = 'Its time is over.';
-  world.beforeScreenEnds = () => { world.plans.pause(); };
+  world.beforeScreenEnds = () => {
+    world.plans.pause();
+  };
   await world.approve();
   assert.deepEqual([world.states(), world.note(), world.plans.current().state], [['failed'], 'Its time is over.', 'paused']);
 });
@@ -252,7 +297,10 @@ test('paused while its sessions start, a step waits as it is; going on starts on
 test('a step on the screen that a pause cuts short waits too, and is not one that failed', async () => {
   const world = working(step({ text: 'apri', apps: ['Figma'] }));
   world.whyNoScreen = '';
-  world.beforeScreenEnds = () => { world.plans.pause(); throw new Refusal('This call was cancelled.'); };
+  world.beforeScreenEnds = () => {
+    world.plans.pause();
+    throw new Refusal('This call was cancelled.');
+  };
   await world.approve();
   assert.deepEqual([world.states(), world.note()], [['stopped'], '']);
   world.beforeScreenEnds = () => {};

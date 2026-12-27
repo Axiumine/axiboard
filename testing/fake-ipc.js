@@ -17,8 +17,12 @@ function fakeIpc() {
   /** @type {Map<string, Fn>} */
   const listeners = new Map();
   const ipcMain = {
-    handle: (/** @type {string} */ channel, /** @type {Fn} */ fn) => { handlers.set(channel, fn); },
-    on: (/** @type {string} */ channel, /** @type {Fn} */ fn) => { listeners.set(channel, fn); },
+    handle: (/** @type {string} */ channel, /** @type {Fn} */ fn) => {
+      handlers.set(channel, fn);
+    },
+    on: (/** @type {string} */ channel, /** @type {Fn} */ fn) => {
+      listeners.set(channel, fn);
+    },
   };
   /**
    * @param {string} channel
@@ -34,8 +38,14 @@ function fakeIpc() {
 
 /** main.ts's wrappers without the logging: the event dropped by guarded, kept by guardedEvent. */
 const wrappers = {
-  guarded: (/** @type {Fn} */ fn) => async (/** @type {unknown} */ _event, /** @type {unknown[]} */ ...args) => fn(...args),
-  guardedEvent: (/** @type {Fn} */ fn) => async (/** @type {unknown} */ event, /** @type {unknown[]} */ ...args) => fn(event, ...args),
+  guarded:
+    (/** @type {Fn} */ fn) =>
+    async (/** @type {unknown} */ _event, /** @type {unknown[]} */ ...args) =>
+      fn(...args),
+  guardedEvent:
+    (/** @type {Fn} */ fn) =>
+    async (/** @type {unknown} */ event, /** @type {unknown[]} */ ...args) =>
+      fn(event, ...args),
 };
 
 /**
@@ -46,7 +56,11 @@ const wrappers = {
 function recorder(names, calls) {
   /** @type {Record<string, Fn>} */
   const out = {};
-  for (const name of names) out[name] = (...args) => { calls.push([name, args]); return { from: name }; };
+  for (const name of names)
+    out[name] = (...args) => {
+      calls.push([name, args]);
+      return { from: name };
+    };
   return out;
 }
 

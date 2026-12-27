@@ -19,9 +19,14 @@ const lines = new Map<string, Promise<void>>();
  */
 export function inOrder<T>(key: string, task: () => Promise<T>): Promise<T> {
   const run = (lines.get(key) ?? Promise.resolve()).then(task);
-  const end = run.then(() => undefined, () => undefined);
+  const end = run.then(
+    () => undefined,
+    () => undefined,
+  );
   lines.set(key, end);
-  void end.then(() => { if (lines.get(key) === end) lines.delete(key); });
+  void end.then(() => {
+    if (lines.get(key) === end) lines.delete(key);
+  });
   return run;
 }
 

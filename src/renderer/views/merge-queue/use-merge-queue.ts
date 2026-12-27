@@ -34,16 +34,19 @@ const isState = (answer: MergeQueueState | { error: string } | null | undefined)
 export function useQueueRequest(projectId: string): { error: string | null; busy: boolean; run: (request: () => Promise<object>) => Promise<void> } {
   const [error, setError] = useTabState<string | null>(projectId, 'mq-error', null);
   const [busy, setBusy] = useState(false);
-  const run = useCallback(async (request: () => Promise<object>): Promise<void> => {
-    setBusy(true);
-    try {
-      const answer = await request();
-      setError('error' in answer ? String(answer.error) : null);
-    } catch (cause) {
-      setError(errorMessage(cause));
-    }
-    setBusy(false);
-  }, [setError]);
+  const run = useCallback(
+    async (request: () => Promise<object>): Promise<void> => {
+      setBusy(true);
+      try {
+        const answer = await request();
+        setError('error' in answer ? String(answer.error) : null);
+      } catch (cause) {
+        setError(errorMessage(cause));
+      }
+      setBusy(false);
+    },
+    [setError],
+  );
   return { error, busy, run };
 }
 
@@ -56,20 +59,27 @@ export function useMergeQueue(projectId: string): MergeQueueLoad {
 
   useEffect(() => {
     let live = true;
-    const done = (why: string | null): void => { if (live) setError(why); };
+    const done = (why: string | null): void => {
+      if (live) setError(why);
+    };
     if (typeof api?.getMergeQueue !== 'function') {
       done('The merge queue is not available here.');
       return undefined;
     }
-    api.getMergeQueue(projectId).then((answer) => {
-      done(errorOf(answer));
-      if (live && isState(answer)) setState(answer);
-    }, (cause: unknown) => done(errorMessage(cause)));
-    return () => { live = false; };
+    api.getMergeQueue(projectId).then(
+      (answer) => {
+        done(errorOf(answer));
+        if (live && isState(answer)) setState(answer);
+      },
+      (cause: unknown) => done(errorMessage(cause)),
+    );
+    return () => {
+      live = false;
+    };
   }, [api, projectId, round, setState]);
 
-  const reload = useCallback(() => setRound(before => before + 1), []);
-  useIpcEvent(api?.onMergeQueueChanged, changed => {
+  const reload = useCallback(() => setRound((before) => before + 1), []);
+  useIpcEvent(api?.onMergeQueueChanged, (changed) => {
     if (changed === projectId) reload();
   });
   return { state: error === null ? state : null, error, reload };

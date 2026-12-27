@@ -4,9 +4,7 @@
 // told when it lands anyway, set aside while the queue is off. And only the commit that passed the checks is sent.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const {
-  rig, waiting, entry, QueueError, HEAD, NEXT, LANDED, MERGING, RECORD, WAITING,
-} = require('../testing/factory-engine-queue-rig');
+const { rig, waiting, entry, QueueError, HEAD, NEXT, LANDED, MERGING, RECORD, WAITING } = require('../testing/factory-engine-queue-rig');
 
 const soon = () => new Promise((resolve) => setImmediate(resolve));
 const HOLDS = 'The merge queue still holds an earlier commit of this job, so the engine leaves the merge to you.';
@@ -17,7 +15,10 @@ const told = (h, start) => h.notices().filter((text) => text.startsWith(start));
 const land = (q) => Object.assign(q.entries[0], { state: 'landed', landedCommit: LANDED });
 
 test('stopped or rejected while the queue checks its commit: the card says so, and a landing ends the job as merged', async () => {
-  for (const [action, stage] of [[{ op: 'stop' }, 'stopped'], [{ op: 'reject', reason: 'no' }, 'rejected']]) {
+  for (const [action, stage] of [
+    [{ op: 'stop' }, 'stopped'],
+    [{ op: 'reject', reason: 'no' }, 'rejected'],
+  ]) {
     const { h, q, later, get } = waiting({}, { state: 'verifying' });
     h.deps.github.commitChecks = async () => ({ state: 'pending', commit: LANDED, failed: [] });
     await h.engine.act(h.P, '001-job', action);
@@ -85,11 +86,7 @@ test('a record another look took care of is left as it is', async () => {
 });
 
 test('lowering what a job may do takes its commit back at once, also with every slot taken', async () => {
-  const cases = [
-    (h) => h.engine.revoke(h.P, 'merge'),
-    (h) => h.engine.setAutonomy(h.P, 'assisted'),
-    (h) => h.engine.saveSettings(h.P, { autonomy: 'assisted' }),
-  ];
+  const cases = [(h) => h.engine.revoke(h.P, 'merge'), (h) => h.engine.setAutonomy(h.P, 'assisted'), (h) => h.engine.saveSettings(h.P, { autonomy: 'assisted' })];
   for (const lower of cases) {
     const { h, q, get } = waiting();
     h.enable({ level: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z', concurrency: 1 });
@@ -113,7 +110,9 @@ test('lowering what a job may do takes its commit back at once, also with every 
 
 test('the queue turned off while it checks the commit: after feedback the job merges as without a queue', async () => {
   const { h, q, later, get } = waiting({}, { state: 'verifying' });
-  h.deps.github.mergePr = async () => { q.pr = { state: 'MERGED', mergeCommit: LANDED }; };
+  h.deps.github.mergePr = async () => {
+    q.pr = { state: 'MERGED', mergeCommit: LANDED };
+  };
   q.on = null;
   await h.settle();
   assert.equal(get().stage, 'needs-human');
@@ -216,7 +215,9 @@ test('a commit the queue took that is not the checked one is cancelled, and the 
 });
 
 test('one the queue does not let go is set aside, and a person is asked', async () => {
-  const { h, get } = movingAtSend((made) => { made.state = 'verifying'; });
+  const { h, get } = movingAtSend((made) => {
+    made.state = 'verifying';
+  });
   await h.settle();
   assert.equal(get().stage, 'needs-human');
   assert.equal(get().question, 'The merge queue took a commit that was not checked, and did not let it go.');
@@ -272,7 +273,7 @@ test('a person who merges the pull request while the commit waits gets the plain
   }
 });
 
-test('a pull request shown merged is told as the queue\'s once the queue says it landed', async () => {
+test("a pull request shown merged is told as the queue's once the queue says it landed", async () => {
   const slow = waiting({}, { state: 'verifying' });
   slow.q.pr = { state: 'MERGED', mergeCommit: LANDED };
   await slow.h.settle();

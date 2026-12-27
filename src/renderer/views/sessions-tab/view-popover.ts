@@ -67,7 +67,10 @@ function placeUnder(pop: HTMLElement, anchor: HTMLElement): void {
 }
 
 function toggle(host: PopoverHost, anchor: HTMLElement): void {
-  if (host.state.viewPopover) { host.own().closeSessionsViewPopover(); return; }
+  if (host.state.viewPopover) {
+    host.own().closeSessionsViewPopover();
+    return;
+  }
   // A page without the overview's panel (the sessions tab goldens' pages): no popover. Asked when called, as the
   // script did; every window of the app has it.
   if (!host.panel.available()) return;
@@ -78,7 +81,15 @@ function toggle(host: PopoverHost, anchor: HTMLElement): void {
   pop.setAttribute('aria-label', 'Filter and view');
   const panel: { at: HTMLDivElement | null } = { at: null };
   placeOverlay(pop, 'menu');
-  mountIsland(pop, createElement(SessionsViewPopover, { panelRef: node => { if (node) panel.at = node; } }), { sync: true });
+  mountIsland(
+    pop,
+    createElement(SessionsViewPopover, {
+      panelRef: (node) => {
+        if (node) panel.at = node;
+      },
+    }),
+    { sync: true },
+  );
   placeUnder(pop, anchor);
   const panelEl = present(panel.at || pop.querySelector<HTMLElement>('.ovp-in-bar'), '.ovp-in-bar');
   host.state.viewPopover = { pop, panel: panelEl, anchor };

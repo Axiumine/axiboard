@@ -40,8 +40,14 @@ export interface VoiceWindowOfApp {
 
 export function createVoiceWindow({ windows, screen, mainWindow, addSink, confirmations, immediate, board }: VoiceWindowWiringDeps): VoiceWindowOfApp {
   const window = new VoiceWindow({
-    createPageWindow: windows.createPageWindow, settingsOf: windows.toolWindowSettings, screen, page: page('voice.html'), mainWindow,
-    onFocus: () => { presence.isTheirs(); },
+    createPageWindow: windows.createPageWindow,
+    settingsOf: windows.toolWindowSettings,
+    screen,
+    page: page('voice.html'),
+    mainWindow,
+    onFocus: () => {
+      presence.isTheirs();
+    },
     onClosed: () => {
       presence.closed();
       immediate().dropList();
@@ -49,7 +55,10 @@ export function createVoiceWindow({ windows, screen, mainWindow, addSink, confir
     },
   });
   const presence = new Presence(window);
-  const waits = (): string | null => confirmations().list().find(({ sessionId }) => sessionId === VOICE_ID)?.id ?? waitsOn(board.view());
+  const waits = (): string | null =>
+    confirmations()
+      .list()
+      .find(({ sessionId }) => sessionId === VOICE_ID)?.id ?? waitsOn(board.view());
   addSink((channel, args) => {
     if (!HEARS.has(channel)) return;
     window.send(channel, args);
@@ -61,6 +70,8 @@ export function createVoiceWindow({ windows, screen, mainWindow, addSink, confir
       presence.isTheirs();
       window.open();
     },
-    show: () => { presence.show(); },
+    show: () => {
+      presence.show();
+    },
   };
 }

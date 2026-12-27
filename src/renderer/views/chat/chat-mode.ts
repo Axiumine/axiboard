@@ -13,7 +13,7 @@ function chatProject(sessionId: string) {
   const entry = openSessions.get(sessionId);
   if (!entry || entry.closed || entry.shadow) return null;
   const session = sessionMap().get(sessionId) || entry.session;
-  return session.type === 'terminal' ? null : projectHelpers().projectForSession(session)?.project ?? null;
+  return session.type === 'terminal' ? null : (projectHelpers().projectForSession(session)?.project ?? null);
 }
 
 export function isInChatMode(sessionId: string): boolean {

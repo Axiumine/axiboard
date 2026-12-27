@@ -36,9 +36,20 @@ function open(repos: readonly WorktreeRepo[] = [app, lib], start: WorktreeRepo =
   // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the test renders markup the app itself built, to read it back
   const view = render(<div dangerouslySetInnerHTML={{ __html: createDialogHtml(repos, start, {}, '') }} />);
   dialog = must(view.container.firstElementChild instanceof HTMLElement ? view.container.firstElementChild : null);
-  handle = wireCreateForm({ dialog, setError: (text) => { errors.push(text); } }, { projectId: 'p', repos: wired, start, api });
+  handle = wireCreateForm(
+    {
+      dialog,
+      setError: (text) => {
+        errors.push(text);
+      },
+    },
+    { projectId: 'p', repos: wired, start, api },
+  );
 }
-const flush = (ms = 0): Promise<void> => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const flush = (ms = 0): Promise<void> =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -62,10 +73,10 @@ describe('opening the form', () => {
     open();
     await flush();
     expect(document.activeElement).toBe(pick('#wt-c-branch'));
-    expect([...dialog.querySelectorAll('#wt-c-start option')].map(o => o.textContent)).toEqual(['HEAD of the main worktree (main)', 'main', 'dev', 'origin/x']);
+    expect([...dialog.querySelectorAll('#wt-c-start option')].map((o) => o.textContent)).toEqual(['HEAD of the main worktree (main)', 'main', 'dev', 'origin/x']);
     expect(pickOf(HTMLSelectElement, '#wt-c-existing').value).toBe('dev');
     expect(pickOf(HTMLInputElement, '#wt-c-local').value).toBe('x');
-    expect([...dialog.querySelectorAll<HTMLInputElement>('#wt-c-env input')].map(i => i.checked)).toEqual([true, false]);
+    expect([...dialog.querySelectorAll<HTMLInputElement>('#wt-c-env input')].map((i) => i.checked)).toEqual([true, false]);
     // The folder is suggested once the branches are in, after the pause.
     expect(pickOf(HTMLInputElement, '#wt-c-path').value).toBe('');
     await flush(150);
@@ -160,7 +171,10 @@ describe('the folder suggestion', () => {
     expect(path.value).toBe('');
     // The user types a folder while the answer is on its way.
     let release: (value: unknown) => void = () => {};
-    answers.suggestWorktreePath = () => new Promise((resolve) => { release = resolve; });
+    answers.suggestWorktreePath = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
     fireEvent.input(pickOf(HTMLInputElement, '#wt-c-branch'), { target: { value: 'b' } });
     await flush(150);
     fireEvent.input(path, { target: { value: '/typed' } });
@@ -174,7 +188,10 @@ describe('the folder suggestion', () => {
     await flush(200);
     const path = pickOf(HTMLInputElement, '#wt-c-path');
     const releases: ((value: unknown) => void)[] = [];
-    answers.suggestWorktreePath = () => new Promise((resolve) => { releases.push(resolve); });
+    answers.suggestWorktreePath = () =>
+      new Promise((resolve) => {
+        releases.push(resolve);
+      });
     fireEvent.input(pickOf(HTMLInputElement, '#wt-c-branch'), { target: { value: 'a' } });
     await flush(150);
     fireEvent.input(pickOf(HTMLInputElement, '#wt-c-branch'), { target: { value: 'b' } });
@@ -236,8 +253,14 @@ describe('Choose…, the repository and the submit', () => {
     await flush(200);
     const branchReleases: ((value: unknown) => void)[] = [];
     const envReleases: ((value: unknown) => void)[] = [];
-    answers.listWorktreeBranches = () => new Promise((resolve) => { branchReleases.push(resolve); });
-    answers.listEnvFiles = () => new Promise((resolve) => { envReleases.push(resolve); });
+    answers.listWorktreeBranches = () =>
+      new Promise((resolve) => {
+        branchReleases.push(resolve);
+      });
+    answers.listEnvFiles = () =>
+      new Promise((resolve) => {
+        envReleases.push(resolve);
+      });
     fireEvent.change(pickOf(HTMLSelectElement, '#wt-c-repo'), { target: { value: '1' } });
     fireEvent.change(pickOf(HTMLSelectElement, '#wt-c-repo'), { target: { value: '0' } });
     must(branchReleases[1])({ ...BRANCHES, local: [{ name: 'fresh' }] });
@@ -257,7 +280,7 @@ describe('Choose…, the repository and the submit', () => {
     expect(dialog.querySelector('#wt-c-repo')).toBeNull();
   });
 
-  test('Create worktree answers the error of the form, or git\'s, or the outcome', async () => {
+  test("Create worktree answers the error of the form, or git's, or the outcome", async () => {
     open();
     await flush(200);
     expect(await handle.submit()).toEqual({ error: 'Name the new branch.' });

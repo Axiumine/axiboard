@@ -8,18 +8,21 @@ type Strip = (value: unknown) => unknown;
 
 const withoutQuestions: Strip = (value) => {
   const { items } = fieldsOf(value);
-  return isList(items) ? { ...fieldsOf(value), items: items.map(item => (fieldsOf(item)['kind'] === 'question' ? { ...fieldsOf(item), text: null } : item)) } : value;
+  return isList(items) ? { ...fieldsOf(value), items: items.map((item) => (fieldsOf(item)['kind'] === 'question' ? { ...fieldsOf(item), text: null } : item)) } : value;
 };
 
 const withoutMessages: Strip = (value) => {
   const { unread } = fieldsOf(value);
-  return isList(unread) ? { ...fieldsOf(value), unread: unread.map(item => ({ ...fieldsOf(item), said: null })) } : value;
+  return isList(unread) ? { ...fieldsOf(value), unread: unread.map((item) => ({ ...fieldsOf(item), said: null })) } : value;
 };
 
 /** By source: on this computer a question comes without them already (open-questions.ts). */
 const STRIPS: Readonly<Record<'computer' | 'phone', ReadonlyMap<string, Strip>>> = {
   computer: new Map([['marks', withoutMessages]]),
-  phone: new Map([['marks', withoutMessages], ['waiting', withoutQuestions]]),
+  phone: new Map([
+    ['marks', withoutMessages],
+    ['waiting', withoutQuestions],
+  ]),
 };
 
 /** The answer of a source without them, the last value of one that failed too; as it is when it can hold none. */

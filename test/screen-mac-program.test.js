@@ -48,7 +48,9 @@ function signed(built, id) {
   sign(player, id);
   return { program: path.join(built, 'Contents', 'MacOS', 'axiboard-screen'), app: player };
 }
-after(() => { if (folder) fs.rmSync(folder, { recursive: true, force: true }); });
+after(() => {
+  if (folder) fs.rmSync(folder, { recursive: true, force: true });
+});
 
 /** Has `by` start the program, send it these bytes and wait; answers what it said and how it ended. The channel is closed once each was answered: a Mac at work may take its time. */
 function talk(by, sent, { close = true, to = program } = {}) {
@@ -86,40 +88,71 @@ function answersIn(bytes) {
   return answers;
 }
 
-const frames = (...commands) => Buffer.concat(commands.map((command) => {
-  const head = Buffer.from(JSON.stringify(command));
-  const lengths = Buffer.alloc(8);
-  lengths.writeUInt32BE(head.length);
-  return Buffer.concat([lengths, head]);
-}));
+const frames = (...commands) =>
+  Buffer.concat(
+    commands.map((command) => {
+      const head = Buffer.from(JSON.stringify(command));
+      const lengths = Buffer.alloc(8);
+      lengths.writeUInt32BE(head.length);
+      return Buffer.concat([lengths, head]);
+    }),
+  );
 
 test('it answers the app, for as long as the app is there, and looks at nothing by itself', { skip }, () => {
-  const { status, line, answers } = talk(app, frames(
-    { id: 1, do: 'hello', version: 1 }, { id: 2, do: 'windows' }, { id: 3, do: 'allow', app: 'Finder' }, { id: 4, do: 'look', window: '1' },
-    { id: 5, do: 'look-at-display' }, { id: 6, do: 'press', key: 'a' }, { id: 7, do: 'stop' }));
+  const { status, line, answers } = talk(app, frames({ id: 1, do: 'hello', version: 1 }, { id: 2, do: 'windows' }, { id: 3, do: 'allow', app: 'Finder' }, { id: 4, do: 'look', window: '1' }, { id: 5, do: 'look-at-display' }, { id: 6, do: 'press', key: 'a' }, { id: 7, do: 'stop' }));
   assert.equal(status, 0, 'it ends with the channel');
   // It was started again as responsible for itself, in the same process.
   assert.match(line, /--responsible-for-itself$/);
   const [hello, windows, ...others] = answers;
   assert.deepEqual(hello, { id: 1, ok: true, version: 1, can: ['see', 'act'] });
   assert.ok(windows.windows.length > 0);
-  assert.ok(windows.windows.every(({ title }) => title === undefined), 'no titles before it is unlocked');
+  assert.ok(
+    windows.windows.every(({ title }) => title === undefined),
+    'no titles before it is unlocked',
+  );
   // The screen may be locked while this runs, and that is said first.
-  const isShut = why => ['not-unlocked', 'screen-locked'].includes(why);
-  assert.deepEqual(others.map(({ id, ok, why }) => [id, ok, isShut(why) || why]), [[3, false, true], [4, false, true], [5, false, true], [6, false, 'unknown'], [7, true, undefined]]);
+  const isShut = (why) => ['not-unlocked', 'screen-locked'].includes(why);
+  assert.deepEqual(
+    others.map(({ id, ok, why }) => [id, ok, isShut(why) || why]),
+    [
+      [3, false, true],
+      [4, false, true],
+      [5, false, true],
+      [6, false, 'unknown'],
+      [7, true, undefined],
+    ],
+  );
 });
 
 test('it moves and types nothing without the permission of macOS and the yes of the user, and tells whose window is where', { skip }, () => {
   const at = { x: 300, y: 300 };
-  const { answers } = talk(app, frames(
-    { id: 1, do: 'hello', version: 1 }, { id: 10, do: 'let-go' }, { id: 2, do: 'begin', apps: ['Numbers'], seconds: 60 }, { id: 3, do: 'act', act: { act: 'click', at, button: 'left', times: 1 }, on: { id: '1', app: 'Numbers' } },
-    { id: 4, do: 'what-is', at }, { id: 5, do: 'let-go' }, { id: 6, do: 'copies' }, { id: 7, do: 'front' }, { id: 8, do: 'under', at }, { id: 9, do: 'end' }));
+  const { answers } = talk(
+    app,
+    frames(
+      { id: 1, do: 'hello', version: 1 },
+      { id: 10, do: 'let-go' },
+      { id: 2, do: 'begin', apps: ['Numbers'], seconds: 60 },
+      { id: 3, do: 'act', act: { act: 'click', at, button: 'left', times: 1 }, on: { id: '1', app: 'Numbers' } },
+      { id: 4, do: 'what-is', at },
+      { id: 5, do: 'let-go' },
+      { id: 6, do: 'copies' },
+      { id: 7, do: 'front' },
+      { id: 8, do: 'under', at },
+      { id: 9, do: 'end' },
+    ),
+  );
   const by = new Map(answers.map(({ id, ...answer }) => [id, answer]));
   assert.deepEqual(by.get(2), { ok: false, why: 'no-accessibility' });
   assert.deepEqual(by.get(3), { ok: true, act: { done: false, why: 'stopped', did: 0 } });
   for (const id of [4, 7, 9]) assert.deepEqual(by.get(id), { ok: true }, String(id));
   // Only the first thing that is asked may be that, and it says when it could not.
-  assert.deepEqual([by.get(10), by.get(5)], [{ ok: false, why: 'no-accessibility' }, { ok: false, why: 'not-allowed' }]);
+  assert.deepEqual(
+    [by.get(10), by.get(5)],
+    [
+      { ok: false, why: 'no-accessibility' },
+      { ok: false, why: 'not-allowed' },
+    ],
+  );
   assert.equal(typeof by.get(6).copies, 'number');
   const { target } = by.get(8);
   assert.match(target.id, /^\d+$/);
@@ -128,7 +161,10 @@ test('it moves and types nothing without the permission of macOS and the yes of 
 
 test('that of a version for everyone has them too, and takes the same permission of macOS', { skip }, () => {
   const { answers } = talk(everyone.app, frames({ id: 1, do: 'hello', version: 1 }, { id: 2, do: 'begin', apps: ['Numbers'], seconds: 60 }), { to: everyone.program });
-  assert.deepEqual(answers, [{ id: 1, ok: true, version: 1, can: ['see', 'act'] }, { id: 2, ok: false, why: 'no-accessibility' }]);
+  assert.deepEqual(answers, [
+    { id: 1, ok: true, version: 1, can: ['see', 'act'] },
+    { id: 2, ok: false, why: 'no-accessibility' },
+  ]);
 });
 
 test('the permission of whoever starts it is not its own', { skip }, () => {
@@ -136,7 +172,7 @@ test('the permission of whoever starts it is not its own', { skip }, () => {
   assert.deepEqual(answers.at(-1), { id: 2, ok: false, why: 'no-permission' });
 });
 
-test('the app\'s end of the channel and this one understand each other', { skip }, () => {
+test("the app's end of the channel and this one understand each other", { skip }, () => {
   const ours = path.join(folder, 'mac-program.js');
   require('esbuild').buildSync({ entryPoints: [srcPaths.file('src/main/screen/mac-program')], bundle: true, platform: 'node', format: 'cjs', outfile: ours });
   const script = `

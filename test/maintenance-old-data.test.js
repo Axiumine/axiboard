@@ -57,11 +57,12 @@ const SETUP = `
   const DAY = '2026-09-21';
   const ALL = ['activity', 'factory', 'plan'];
 `;
-const underElectron = script => run(`${SETUP}\n${script}`);
+const underElectron = (script) => run(`${SETUP}\n${script}`);
 
 test('the past of a project', { concurrency: 4 }, async (t) => {
   await Promise.all([
-    t.test('the activity goes up to the first moment of the day; what came after stays, in the same session too', () => underElectron(`
+    t.test('the activity goes up to the first moment of the day; what came after stays, in the same session too', () =>
+      underElectron(`
       did('before', '/work/p1', [OLD, OLD]);
       did('before-gone', '/work/p1', [OLD], { isThere: false });
       did('across', '/work/p1', [OLD, EDGE, NEW]);
@@ -87,8 +88,10 @@ test('the past of a project', { concurrency: 4 }, async (t) => {
       await remove('p1', '2026-01-01', ['activity']);
       assert.equal(store.keptSince('p1'), EDGE);
       await indexer.close();
-    `)),
-    t.test('the jobs that were over go, but those an open job builds on; the open and the stopped ones stay', () => underElectron(`
+    `),
+    ),
+    t.test('the jobs that were over go, but those an open job builds on; the open and the stopped ones stay', () =>
+      underElectron(`
       job('p1', 1, 'merged', OLD);
       job('p1', 2, 'rejected', OLD);
       job('p1', 3, 'merged', OLD);
@@ -106,8 +109,10 @@ test('the past of a project', { concurrency: 4 }, async (t) => {
       assert.deepEqual(factory.knownItems('p1'), ['todo:1', 'todo:2', 'todo:7']);
       assert.equal(factory.nextSeq('p1'), 8);
       assert.equal(factory.listJobs('p2').length, 1);
-    `)),
-    t.test('the plan loses its old archive and what was deleted long ago; what is active keeps its links', () => underElectron(`
+    `),
+    ),
+    t.test('the plan loses its old archive and what was deleted long ago; what is active keeps its links', () =>
+      underElectron(`
       entry('phase-old', 'phase', { archivedAt: OLD });
       entry('item-of-old', 'item', { phaseId: 'phase-old' });
       entry('phase-new', 'phase', { archivedAt: NEW });
@@ -138,8 +143,10 @@ test('the past of a project', { concurrency: 4 }, async (t) => {
       assert.deepEqual(rows('SELECT sha256 FROM plan_imports ORDER BY sha256').map(row => row.sha256), ['2', '3']);
       assert.deepEqual(rows('SELECT revision FROM plan_doc_revisions').map(row => row.revision), [2], 'the text it has now');
       assert.equal(db.listPlanEntries('p2').length, 1);
-    `)),
-    t.test('the room of a project and what its sessions did are measured by the worker, up to a moment', () => underElectron(`
+    `),
+    ),
+    t.test('the room of a project and what its sessions did are measured by the worker, up to a moment', () =>
+      underElectron(`
       did('mine', '/work/p1', [OLD, OLD, EDGE, NEW]);
       did('later', '/work/p1', [NEW]);
       did('other', '/work/p2', [OLD]);
@@ -156,8 +163,10 @@ test('the past of a project', { concurrency: 4 }, async (t) => {
         indexer.maintain = async () => answer;
         assert.deepEqual(await measure('p1', EDGE), { error });
       }
-    `)),
-    t.test('what a page asks is checked, the room is what the project has a share of, and a day is that of the user', () => underElectron(`
+    `),
+    ),
+    t.test('what a page asks is checked, the room is what the project has a share of, and a day is that of the user', () =>
+      underElectron(`
       did('mine', '/work/p1', [OLD, OLD, OLD]);
       did('other', '/work/p2', [OLD]);
       job('p1', 1, 'merged', OLD);
@@ -187,6 +196,7 @@ test('the past of a project', { concurrency: 4 }, async (t) => {
       // The worker cannot do it: the page hears why.
       indexer.maintain = async () => ({ error: 'database is locked' });
       assert.deepEqual(await remove('p1', DAY, ALL), { error: 'database is locked' });
-    `)),
+    `),
+    ),
   ]);
 });

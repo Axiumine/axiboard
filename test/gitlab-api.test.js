@@ -15,11 +15,19 @@ const TARGET = { host: 'gitlab.com', path: 'acme/team/widgets' };
 /** Sets up a fake glab; the calls it got are returned as they come. */
 function fake(answer) {
   const calls = [];
-  glab.init({ runGlab: async (args, opts = {}) => { calls.push({ args, input: opts.input, timeoutMs: opts.timeoutMs, env: opts.env }); return answer(args, opts, calls.length); } });
+  glab.init({
+    runGlab: async (args, opts = {}) => {
+      calls.push({ args, input: opts.input, timeoutMs: opts.timeoutMs, env: opts.env });
+      return answer(args, opts, calls.length);
+    },
+  });
   return calls;
 }
 const ok = (stdout) => ({ stdout, stderr: '', code: 0 });
-const headerLines = (headers) => Object.entries(headers).map(([name, value]) => name + ': ' + value + '\r\n').join('');
+const headerLines = (headers) =>
+  Object.entries(headers)
+    .map(([name, value]) => name + ': ' + value + '\r\n')
+    .join('');
 const withHeaders = (body, headers = {}, status = '200 OK') => ok('HTTP/2.0 ' + status + '\r\nContent-Type: application/json\r\n' + headerLines(headers) + '\r\n' + body);
 
 test('a REST read names the host and the endpoint, asks for the headers, and gives the JSON with the paging headers', async () => {
@@ -56,7 +64,9 @@ test('a change sends its body as JSON on stdin and waits the longer time for a c
 test('glab failing, glab missing and an answer that cannot be read are failures in plain words', async () => {
   fake(() => ({ stdout: '{"message":"404 Project Not Found"}', stderr: 'glab: 404 Project Not Found (HTTP 404)\n', code: 1 }));
   assert.equal((await api.restGet(TARGET, 'projects/x')).code, 'not-found');
-  fake(() => { throw Object.assign(new Error('x'), { code: 'glab-missing' }); });
+  fake(() => {
+    throw Object.assign(new Error('x'), { code: 'glab-missing' });
+  });
   assert.equal((await api.restGet(TARGET, 'projects/x')).code, 'glab-missing');
   fake(() => ok('not an http answer'));
   assert.deepEqual(await api.restGet(TARGET, 'projects/x'), { error: 'GitLab answered with something the app cannot read.', code: 'glab-failed' });
@@ -103,7 +113,9 @@ test('a GraphQL error, glab failing and an answer that cannot be read are failur
   assert.equal((await api.graphql('gitlab.com', 'query { x }')).code, 'glab-failed');
   fake(() => ok(''));
   assert.equal((await api.graphql('gitlab.com', 'query { x }')).code, 'glab-failed', 'no answer at all');
-  fake(() => { throw new Error('glab did not answer within 30 s'); });
+  fake(() => {
+    throw new Error('glab did not answer within 30 s');
+  });
   assert.equal((await api.graphql('gitlab.com', 'query { x }')).error, 'glab did not answer within 30 s');
 });
 

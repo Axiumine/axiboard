@@ -17,9 +17,13 @@ import * as pr from './pull-requests';
 import type { GqlConnection } from './pull-requests';
 import { isList } from '../common/unknown-values';
 
-interface BodyNode { body?: unknown }
+interface BodyNode {
+  body?: unknown;
+}
 
-interface ThreadNode { comments?: GqlConnection<BodyNode> | null }
+interface ThreadNode {
+  comments?: GqlConnection<BodyNode> | null;
+}
 
 /** One pull request as the texts query answers it. */
 export interface TextsNode {
@@ -80,13 +84,11 @@ export const FILES_QUERY = `query($owner: String!, $repo: String!, $number: Int!
 }`;
 
 function bodies(connection: GqlConnection<BodyNode> | null | undefined): string[] {
-  return ((connection && connection.nodes) || [])
-    .map(node => node && node.body)
-    .filter((body): body is string => typeof body === 'string' && !!body.trim());
+  return ((connection && connection.nodes) || []).map((node) => node && node.body).filter((body): body is string => typeof body === 'string' && !!body.trim());
 }
 
 function more(connection: GqlConnection<unknown> | null | undefined): boolean {
-  return !!connection && (connection.totalCount || 0) > ((connection.nodes || []).length);
+  return !!connection && (connection.totalCount || 0) > (connection.nodes || []).length;
 }
 
 /**
@@ -102,7 +104,7 @@ export function textsOf(node: TextsNode): PullRequestTexts {
     comments.push(...bodies(thread.comments));
     if (more(thread.comments)) truncated = true;
   }
-  const files = ((node.files && node.files.nodes) || []).map(f => f && f.path).filter((p): p is string => typeof p === 'string' && !!p);
+  const files = ((node.files && node.files.nodes) || []).map((f) => f && f.path).filter((p): p is string => typeof p === 'string' && !!p);
   return {
     number: node.number,
     updatedAt: node.updatedAt || null,
@@ -154,7 +156,9 @@ export async function texts(dir: string, { remote = null, numbers }: { remote?: 
   const { target, failure } = await pr.targetFor(dir, remote || null);
   if (failure) return failure;
   const variables: Record<string, unknown> = { owner: target.owner, repo: target.repo };
-  wanted.forEach((n, i) => { variables[`n${i}`] = n; });
+  wanted.forEach((n, i) => {
+    variables[`n${i}`] = n;
+  });
   const answer = await pr.graphql<{ repository: Record<string, TextsNode | null> }>(target, textsQuery(wanted.length), variables);
   if (!answer.ok) return answer;
   const items: PullRequestTexts[] = [];

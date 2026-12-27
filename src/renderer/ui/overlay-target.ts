@@ -67,7 +67,7 @@ function ownDocument(here: Window): Document {
 /** Is this node one the bridge routes as a menu or popover / as a dialog? (views/sidebar/two-windows.ts isMenu / isDialog) */
 export function overlayKindOf(node: Element | null | undefined): OverlayKind | null {
   if (!node?.classList) return null;
-  if (MENU_CLASSES.some(name => node.classList.contains(name))) return 'menu';
+  if (MENU_CLASSES.some((name) => node.classList.contains(name))) return 'menu';
   if (typeof node.className === 'string' && /-overlay(\s|$)/.test(node.className)) return 'dialog';
   return null;
 }
@@ -130,7 +130,10 @@ export function confirmOnTarget(message?: string, here?: Window): boolean {
 /** The native alert(), shown over the window the user is in. */
 export function alertOnTarget(message?: unknown, here?: Window): void {
   const other = lastInWindow();
-  if (other) { other.alert(message); return; }
+  if (other) {
+    other.alert(message);
+    return;
+  }
   asking('alert', here).alert(message);
 }
 

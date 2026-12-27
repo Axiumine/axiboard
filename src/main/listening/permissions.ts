@@ -7,10 +7,17 @@
 // (web-page.ts).
 import { isAppPage } from '../ipc/app-page';
 
-interface Contents { getType(): string }
+interface Contents {
+  getType(): string;
+}
 
 /** What a page asks for, as Electron says it: `mediaTypes` when it opens a device, `mediaType` when it only looks. */
-interface Asked { isMainFrame: boolean; requestingUrl?: string; mediaTypes?: readonly string[]; mediaType?: string }
+interface Asked {
+  isMainFrame: boolean;
+  requestingUrl?: string;
+  mediaTypes?: readonly string[];
+  mediaType?: string;
+}
 
 /** Electron's session, as far as this uses it. */
 export interface PermissionSession {
@@ -18,8 +25,7 @@ export interface PermissionSession {
   setPermissionCheckHandler(handler: (contents: Contents | null, permission: string, origin: string, asked: Asked) => boolean): void;
 }
 
-const isOurPage = (contents: Contents | null, { requestingUrl, isMainFrame }: Asked): boolean =>
-  contents !== null && isAppPage({ sender: contents, senderFrame: { url: requestingUrl ?? '', parent: isMainFrame ? null : 'a page' } });
+const isOurPage = (contents: Contents | null, { requestingUrl, isMainFrame }: Asked): boolean => contents !== null && isAppPage({ sender: contents, senderFrame: { url: requestingUrl ?? '', parent: isMainFrame ? null : 'a page' } });
 
 /** The microphone for the app's pages, the camera for nobody, and the rest as it is without this. */
 export function guardMicrophone(session: PermissionSession): void {
@@ -27,6 +33,5 @@ export function guardMicrophone(session: PermissionSession): void {
     const isSoundAlone = asked.mediaTypes?.length === 1 && asked.mediaTypes[0] === 'audio';
     answer(permission !== 'media' || (isSoundAlone && isOurPage(contents, asked)));
   });
-  session.setPermissionCheckHandler((contents, permission, _origin, asked) =>
-    permission !== 'media' || (asked.mediaType === 'audio' && isOurPage(contents, asked)));
+  session.setPermissionCheckHandler((contents, permission, _origin, asked) => permission !== 'media' || (asked.mediaType === 'audio' && isOurPage(contents, asked)));
 }

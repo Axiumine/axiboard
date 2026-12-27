@@ -11,17 +11,43 @@ import { startFileWindow } from './file-window';
 import { byId, callsOf, first, must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
-interface FakeView { options: Record<string, unknown>; text: string; focused: number; destroyed: boolean; dom: HTMLElement; state: unknown; dispatch: ReturnType<typeof vi.fn>; focus(): void; destroy(): void }
+interface FakeView {
+  options: Record<string, unknown>;
+  text: string;
+  focused: number;
+  destroyed: boolean;
+  dom: HTMLElement;
+  state: unknown;
+  dispatch: ReturnType<typeof vi.fn>;
+  focus(): void;
+  destroy(): void;
+}
 
 let made: FakeView[];
 let closeAsked: () => void;
 const openSearch = vi.fn();
 const api = {
   platform: 'darwin',
-  saveUntitledFile: vi.fn(), setUntitledDirty: vi.fn(), answerUntitledClose: vi.fn(), acknowledgeUntitledClose: vi.fn(), confirmUnsavedChanges: vi.fn(), writeClipboard: vi.fn(),
-  onUntitledCloseAsked: (callback: () => void) => { closeAsked = callback; return () => {}; },
-  readFileForPanel: vi.fn(), getFileChangeBase: vi.fn(() => Promise.resolve({ base: null })), watchFile: vi.fn(), unwatchFile: vi.fn(), onFileChanged: vi.fn(), onDraftChanged: vi.fn(),
-  getDraft: vi.fn(() => null), setDraft: vi.fn(() => ({ ok: true })), removeDraft: vi.fn(), getLanguageServers: vi.fn(() => Promise.resolve({})),
+  saveUntitledFile: vi.fn(),
+  setUntitledDirty: vi.fn(),
+  answerUntitledClose: vi.fn(),
+  acknowledgeUntitledClose: vi.fn(),
+  confirmUnsavedChanges: vi.fn(),
+  writeClipboard: vi.fn(),
+  onUntitledCloseAsked: (callback: () => void) => {
+    closeAsked = callback;
+    return () => {};
+  },
+  readFileForPanel: vi.fn(),
+  getFileChangeBase: vi.fn(() => Promise.resolve({ base: null })),
+  watchFile: vi.fn(),
+  unwatchFile: vi.fn(),
+  onFileChanged: vi.fn(),
+  onDraftChanged: vi.fn(),
+  getDraft: vi.fn(() => null),
+  setDraft: vi.fn(() => ({ ok: true })),
+  removeDraft: vi.fn(),
+  getLanguageServers: vi.fn(() => Promise.resolve({})),
 };
 
 /** A document as the viewer reads one, for text of one or more lines. */
@@ -39,10 +65,22 @@ function makeEditor(parent: Element, options: { doc?: string } & Record<string, 
   const dom = document.createElement('div');
   parent.appendChild(dom);
   const view: FakeView = {
-    options, text: options.doc ?? '', focused: 0, destroyed: false, dom, dispatch: vi.fn(),
-    get state() { return { doc: docOf(view.text), selection: { main: { head: view.text.length } } }; },
-    focus() { view.focused += 1; },
-    destroy() { view.destroyed = true; dom.remove(); },
+    options,
+    text: options.doc ?? '',
+    focused: 0,
+    destroyed: false,
+    dom,
+    dispatch: vi.fn(),
+    get state() {
+      return { doc: docOf(view.text), selection: { main: { head: view.text.length } } };
+    },
+    focus() {
+      view.focused += 1;
+    },
+    destroy() {
+      view.destroyed = true;
+      dom.remove();
+    },
   };
   made.push(view);
   return view;
@@ -55,12 +93,24 @@ const shown = (): FakeView => unchecked<FakeView>(made.at(-1));
 function write(text: string): void {
   const view = shown();
   view.text = text;
-  act(() => { (unchecked<(update: unknown) => void>(view.options['onChange']))({ state: view.state }); });
+  act(() => {
+    unchecked<(update: unknown) => void>(view.options['onChange'])({ state: view.state });
+  });
 }
 
-const settle = () => act(async () => { await new Promise(resolve => { setTimeout(resolve, 0); }); });
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  });
 const button = (title: string) => must(document.querySelector<HTMLButtonElement>(`.viewer-toolbar button[title="${title}"]`));
-const save = async () => { act(() => { button('Save changes').click(); }); await settle(); };
+const save = async () => {
+  act(() => {
+    button('Save changes').click();
+  });
+  await settle();
+};
 
 beforeEach(async () => {
   made = [];
@@ -70,12 +120,16 @@ beforeEach(async () => {
   vi.stubGlobal('alert', vi.fn());
   Object.assign(window, { api });
   bindPageVendors(() => ({
-    createCodeEditor: makeEditor, createEditableViewer: (parent: Element, doc: string, filename: string, options: Record<string, unknown> = {}) => makeEditor(parent, { doc, filename, ...options }),
-    cmGetText: (view: FakeView) => view.text, cmOpenSearch: openSearch,
+    createCodeEditor: makeEditor,
+    createEditableViewer: (parent: Element, doc: string, filename: string, options: Record<string, unknown> = {}) => makeEditor(parent, { doc, filename, ...options }),
+    cmGetText: (view: FakeView) => view.text,
+    cmOpenSearch: openSearch,
   }));
   history.replaceState(null, '', '/file-window.html?untitled=Untitled-1');
   document.body.innerHTML = '<div id="file-window"></div><button id="tool-window-pin"></button>';
-  await act(async () => { await startFileWindow(); });
+  await act(async () => {
+    await startFileWindow();
+  });
 });
 
 afterEach(() => {
@@ -84,7 +138,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('an empty Markdown editor, ready to paste in, with the app\'s toolbar and pin', () => {
+test("an empty Markdown editor, ready to paste in, with the app's toolbar and pin", () => {
   expect(document.title).toBe('Untitled-1');
   expect(document.querySelector('.viewer-toolbar-title')).toHaveTextContent('Untitled-1');
   expect(shown().options).toMatchObject({ doc: '', filename: 'Untitled-1.md', wrap: true });
@@ -109,13 +163,17 @@ test('main knows whether there is text to lose, and no copy of it is written', (
 
 test('the toolbar finds in the text and copies it', () => {
   write('hello');
-  act(() => { button('Find and replace (Ctrl+F)').click(); });
+  act(() => {
+    button('Find and replace (Ctrl+F)').click();
+  });
   expect(openSearch).toHaveBeenCalledWith(shown());
-  act(() => { button('Copy raw content').click(); });
+  act(() => {
+    button('Copy raw content').click();
+  });
   expect(api.writeClipboard).toHaveBeenCalledWith('hello');
 });
 
-test('saved, the window is the file\'s editor, where the cursor was, and stays in the editor', async () => {
+test("saved, the window is the file's editor, where the cursor was, and stays in the editor", async () => {
   localStorage.setItem('markdownPreviewMode', 'true');
   write('# Title\nbody');
   const untitled = shown();
@@ -139,9 +197,19 @@ test('saved, the window is the file\'s editor, where the cursor was, and stays i
 
 test('Cmd/Ctrl+S saves from the editor and from the toolbar, one dialog at a time', async () => {
   let picked: (result: unknown) => void = () => {};
-  api.saveUntitledFile.mockImplementation(() => new Promise(resolve => { picked = resolve; }));
-  act(() => { shown().dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true })); });
-  const press = (over: KeyboardEventInit) => act(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true, ...over })); });
+  api.saveUntitledFile.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        picked = resolve;
+      }),
+  );
+  act(() => {
+    shown().dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true }));
+  });
+  const press = (over: KeyboardEventInit) =>
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true, ...over }));
+    });
   press({ metaKey: true });
   expect(api.saveUntitledFile).toHaveBeenCalledTimes(1);
   picked({ canceled: true });

@@ -40,9 +40,7 @@ const OUT_DIR = path.join(APP_DIR, 'out/renderer');
 const META_FILE = path.join(APP_DIR, 'build/licenses/meta/renderer.json');
 
 /** The windows' pages: src/renderer/<page>.html. */
-export const PAGES = [
-  'index', 'file-window', 'commands', 'prompt-improver', 'stats', 'task-manager', 'notifications', 'web-window', 'annotations', 'listening', 'voice', 'screen-control', 'pptx-preview', 'project-icon',
-] as const;
+export const PAGES = ['index', 'file-window', 'commands', 'prompt-improver', 'stats', 'task-manager', 'notifications', 'web-window', 'annotations', 'listening', 'voice', 'screen-control', 'pptx-preview', 'project-icon'] as const;
 
 /** The copy's own text: the CSS links into node_modules as for a file one folder below the app folder (`../node_modules/`); out/renderer is two folders below it. */
 export function relink(text: string): string {
@@ -57,9 +55,7 @@ export function relink(text: string): string {
  */
 export function staticFiles(): Record<string, string> {
   const files: Record<string, string> = {};
-  const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => (
-    entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]
-  ));
+  const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
   for (const src of walk(LEGACY_DIR)) {
     if (/\.(js|html)$/.test(src) || src.endsWith('.d.ts')) continue;
     files[path.join(OUT_DIR, path.relative(LEGACY_DIR, src))] = src;
@@ -98,9 +94,7 @@ function classicTags(): Plugin {
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
-        return html
-          .replace(/<link\b(?![^>]*\bvite-ignore\b)([^>]*\brel="stylesheet"[^>]*)>/g, '<link$1 vite-ignore>')
-          .replace(/<script\b(?![^>]*\btype="module")(?![^>]*\bvite-ignore\b)([^>]*\bsrc="[^"]*"[^>]*)>/g, '<script$1 vite-ignore>');
+        return html.replace(/<link\b(?![^>]*\bvite-ignore\b)([^>]*\brel="stylesheet"[^>]*)>/g, '<link$1 vite-ignore>').replace(/<script\b(?![^>]*\btype="module")(?![^>]*\bvite-ignore\b)([^>]*\bsrc="[^"]*"[^>]*)>/g, '<script$1 vite-ignore>');
       },
     },
   };
@@ -155,9 +149,18 @@ export default defineConfig({
   // dependency with a copy of its own (@codemirror/lsp-client's marked) gets the editor's, as the add-ons' esbuild
   // bundles did until R24 (scripts/editor-chunks.mjs).
   resolve: { dedupe: SHARED_MODULES },
-  plugins: [classicTags(), relinkSharedPaths(), copyStatic(), devFiles(), licenseMeta({
-    appDir: APP_DIR, outDir: OUT_DIR, metaFile: META_FILE, copied: staticFiles,
-  })],
+  plugins: [
+    classicTags(),
+    relinkSharedPaths(),
+    copyStatic(),
+    devFiles(),
+    licenseMeta({
+      appDir: APP_DIR,
+      outDir: OUT_DIR,
+      metaFile: META_FILE,
+      copied: staticFiles,
+    }),
+  ],
   build: {
     outDir: OUT_DIR,
     emptyOutDir: true,
@@ -174,7 +177,7 @@ export default defineConfig({
         if (warning.code === 'MODULE_LEVEL_DIRECTIVE' && /[\\/]node_modules[\\/]/.test(warning.id ?? '')) return;
         warn(warning);
       },
-      input: Object.fromEntries(PAGES.map(page => [page, path.join(ROOT, `${page}.html`)])),
+      input: Object.fromEntries(PAGES.map((page) => [page, path.join(ROOT, `${page}.html`)])),
       output: {
         entryFileNames: 'islands-[name].js',
         chunkFileNames: 'chunks/[name]-[hash].js',

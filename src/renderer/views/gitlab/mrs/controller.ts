@@ -32,8 +32,8 @@ function apply(data: MrsData, answer: ListAnswer, more: boolean): void {
     data.error = answer.error || 'Could not read the merge requests.';
     return;
   }
-  const known = new Set(more ? data.items.map(item => item.iid) : []);
-  const added = (answer.items || []).filter(item => !known.has(item.iid));
+  const known = new Set(more ? data.items.map((item) => item.iid) : []);
+  const added = (answer.items || []).filter((item) => !known.has(item.iid));
   data.items = more ? [...data.items, ...added] : added;
   data.counts = answer.counts ?? data.counts;
   Object.assign(data, { nextPage: answer.nextPage ?? null, decorated: answer.decorated === true, error: null, loadedAt: Date.now() });
@@ -56,7 +56,9 @@ export class MrsController {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getVersion = (): number => this.version;
@@ -90,7 +92,10 @@ export class MrsController {
 
   /** Read what the view needs when it comes on screen. */
   async open(): Promise<void> {
-    void readLinks(this.project.id).then((links) => { this.data.links = links; this.bump(); });
+    void readLinks(this.project.id).then((links) => {
+      this.data.links = links;
+      this.bump();
+    });
     const wanted = wantedMrs.take(this.project.id, this.path);
     if (wanted) void this.showWanted(wanted);
     if (newMrs.take(this.project.id, this.path)) this.go({ kind: 'new' });
@@ -195,4 +200,3 @@ export const mrsDataOf = (projectId: string, path: string): MrsData | null => co
 export function resetMrsControllers(): void {
   controllers.clear();
 }
-

@@ -35,7 +35,17 @@ const CHANNELS = Object.keys(VALID);
 
 function setup() {
   const calls = [];
-  const registry = new Map(CHANNELS.map((channel) => [channel, { fn: (_e, ...args) => { calls.push([channel, ...args]); return { ok: true }; } }]));
+  const registry = new Map(
+    CHANNELS.map((channel) => [
+      channel,
+      {
+        fn: (_e, ...args) => {
+          calls.push([channel, ...args]);
+          return { ok: true };
+        },
+      },
+    ]),
+  );
   return { api: createRemoteApi({ getHandler: (channel) => registry.get(channel) || null }), calls };
 }
 

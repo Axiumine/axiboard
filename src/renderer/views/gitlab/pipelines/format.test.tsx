@@ -3,19 +3,17 @@
 // format.ts: the states of GitLab in the buckets of the Actions icons, durations, sizes and the words for what started a pipeline.
 import { describe, expect, test } from 'vitest';
 import { pipeline, job } from '../../../../../testing/pipelines-kit';
-import {
-  SOURCE_FILTERS, STATUS_FILTERS, bytes, isActive, isFinished, plural, refOf, seconds, shortSha, sourceWords, stateOf, titleOf, took,
-} from './format';
+import { SOURCE_FILTERS, STATUS_FILTERS, bytes, isActive, isFinished, plural, refOf, seconds, shortSha, sourceWords, stateOf, titleOf, took } from './format';
 
 describe('states', () => {
   test('each GitLab status has its bucket and its words', () => {
     expect(stateOf('success')).toMatchObject({ bucket: 'success', label: 'Passed', key: 'success' });
     expect(stateOf('failed')).toMatchObject({ bucket: 'failure', label: 'Failed' });
     expect(stateOf('running').bucket).toBe('running');
-    expect(['pending', 'created', 'preparing'].map(s => stateOf(s).bucket)).toEqual(['queued', 'queued', 'queued']);
-    expect(['waiting_for_resource', 'scheduled'].map(s => stateOf(s).bucket)).toEqual(['waiting', 'waiting']);
+    expect(['pending', 'created', 'preparing'].map((s) => stateOf(s).bucket)).toEqual(['queued', 'queued', 'queued']);
+    expect(['waiting_for_resource', 'scheduled'].map((s) => stateOf(s).bucket)).toEqual(['waiting', 'waiting']);
     expect(stateOf('manual').bucket).toBe('action');
-    expect(['canceled', 'cancelled'].map(s => stateOf(s).label)).toEqual(['Canceled', 'Canceled']);
+    expect(['canceled', 'cancelled'].map((s) => stateOf(s).label)).toEqual(['Canceled', 'Canceled']);
     expect(stateOf('canceling').bucket).toBe('running');
     expect(stateOf('skipped').bucket).toBe('skipped');
   });
@@ -66,7 +64,7 @@ describe('words', () => {
 
   test('the filters offered', () => {
     expect(STATUS_FILTERS[0]).toEqual({ value: 'running', label: 'Running' });
-    expect(STATUS_FILTERS.map(f => f.value)).toContain('waiting_for_resource');
-    expect(SOURCE_FILTERS.find(f => f.value === 'merge_request_event')?.label).toBe('Merge request');
+    expect(STATUS_FILTERS.map((f) => f.value)).toContain('waiting_for_resource');
+    expect(SOURCE_FILTERS.find((f) => f.value === 'merge_request_event')?.label).toBe('Merge request');
   });
 });

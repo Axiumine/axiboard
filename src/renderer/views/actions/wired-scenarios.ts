@@ -23,23 +23,33 @@ const SHA2 = '1234567890abcdef1234567890abcdef12345678';
 const runAnswer = (scenario: string) => (RUN[scenario].results as Results).getActionsRun;
 
 const deployment = (id: number, environment: string, state: string, extra: Record<string, unknown> = {}) => ({
-  id, environment, state, status: state, ref: 'main', sha: SHA, creator: 'dev-one', createdAt: '2026-01-10T10:00:00Z', ...extra,
+  id,
+  environment,
+  state,
+  status: state,
+  ref: 'main',
+  sha: SHA,
+  creator: 'dev-one',
+  createdAt: '2026-01-10T10:00:00Z',
+  ...extra,
 });
 
 const manage: Results = {
   getActionsCaches: ok({
-    ok: true, total: 1, perPage: 30, usage: { count: 1, size: 5 * 1024 ** 2 },
+    ok: true,
+    total: 1,
+    perPage: 30,
+    usage: { count: 1, size: 5 * 1024 ** 2 },
     caches: [{ id: 7, key: 'npm-linux-abc123', ref: 'refs/heads/main', size: 5 * 1024 ** 2, version: 'v1', createdAt: '2026-01-08T09:00:00Z', lastAccessedAt: '2026-01-10T11:00:00Z' }],
   }),
   getActionsRunners: ok({ ok: true, admin: true, runners: [{ id: 1, name: 'builder-01', os: 'Linux', status: 'idle', labels: [{ name: 'self-hosted', custom: false }] }] }),
   getActionsDeployments: ok({
-    ok: true, totalCount: 2,
+    ok: true,
+    totalCount: 2,
     environments: [{ name: 'production', active: { ref: 'v1.0', sha: SHA, createdAt: '2026-01-09T12:00:00Z', creator: 'dev-two', environmentUrl: 'https://shop.example.com' } }],
-    deployments: [
-      deployment(41, 'production', 'active', { ref: 'v1.0', actions: { runId: 900, jobId: 7 } }),
-      deployment(42, 'staging', 'inactive', { sha: SHA2, actions: { runId: 900, jobId: null } }),
-    ],
-    hasNextPage: false, endCursor: null,
+    deployments: [deployment(41, 'production', 'active', { ref: 'v1.0', actions: { runId: 900, jobId: 7 } }), deployment(42, 'staging', 'inactive', { sha: SHA2, actions: { runId: 900, jobId: null } })],
+    hasNextPage: false,
+    endCursor: null,
   }),
 };
 

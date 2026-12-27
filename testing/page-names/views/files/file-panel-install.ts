@@ -4,9 +4,21 @@
 // them (testing/page-names/README.md): the functions the other scripts call by name, and filePanelState and
 // currentPanelSessionId, which that script declared with `const` and `let` and the others read by name (window accessors).
 import {
-  applyBrowserFileAction, canManageBrowserEntry, currentPanel, fileTabsKey, getFilePanelState, handleClose, handleDiffSave,
-  initFilePanel, openDiffTab, openFileInPanel, openFileTab, rekeyFilePanelState, setSessionMcpActive,
-  switchPanel, toggleProjectBrowser,
+  applyBrowserFileAction,
+  canManageBrowserEntry,
+  currentPanel,
+  fileTabsKey,
+  getFilePanelState,
+  handleClose,
+  handleDiffSave,
+  initFilePanel,
+  openDiffTab,
+  openFileInPanel,
+  openFileTab,
+  rekeyFilePanelState,
+  setSessionMcpActive,
+  switchPanel,
+  toggleProjectBrowser,
 } from '../../../../src/renderer/views/files/file-panel';
 import { pageWindow } from '../../publish';
 
@@ -27,7 +39,9 @@ export function installFilePanel(target: Record<string, unknown> = pageWindow())
   Object.defineProperty(target, 'filePanelState', { get: getFilePanelState, configurable: true, enumerable: true });
   Object.defineProperty(target, 'currentPanelSessionId', {
     get: () => currentPanel.sessionId,
-    set: (value: string | null) => { currentPanel.sessionId = value; },
+    set: (value: string | null) => {
+      currentPanel.sessionId = value;
+    },
     configurable: true,
     enumerable: true,
   });

@@ -35,7 +35,7 @@ function filterPlaces(places: Place[], query: string): Place[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return places.filter((p) => {
     const text = `${p.file} ${p.text ?? ''} ${p.name ?? ''}`.toLowerCase();
-    return words.every(word => text.includes(word));
+    return words.every((word) => text.includes(word));
   });
 }
 
@@ -59,16 +59,25 @@ class PlaceList {
     this.input.setAttribute('aria-label', title);
     this.list.setAttribute('role', 'listbox');
     this.box.append(this.input, this.list);
-    this.input.addEventListener('input', () => { this.active = 0; this.render(); });
-    this.input.addEventListener('keydown', (e) => { this.onKey(e); });
-    this.input.addEventListener('blur', () => { this.close(false); });
+    this.input.addEventListener('input', () => {
+      this.active = 0;
+      this.render();
+    });
+    this.input.addEventListener('keydown', (e) => {
+      this.onKey(e);
+    });
+    this.input.addEventListener('blur', () => {
+      this.close(false);
+    });
   }
 
   open(parent: HTMLElement): void {
     if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
     parent.appendChild(this.box);
     this.isOpen = true;
-    openLists.set(parent, () => { this.close(false); });
+    openLists.set(parent, () => {
+      this.close(false);
+    });
     this.render();
     this.input.focus();
   }
@@ -87,11 +96,12 @@ class PlaceList {
     row.title = `${place.file}:${place.line + 1}`;
     const { file } = this.view.state.facet(editorContext);
     const where = `${shortFile(file, place.file)}:${place.line + 1}`;
-    row.append(
-      element('span', 'cm-place-text', place.text || place.name || where),
-      element('span', 'cm-symbol-container', place.name && place.text ? `${place.name}  ${where}` : where),
-    );
-    row.addEventListener('mousedown', (e) => { e.preventDefault(); this.active = index; this.accept(); });
+    row.append(element('span', 'cm-place-text', place.text || place.name || where), element('span', 'cm-symbol-container', place.name && place.text ? `${place.name}  ${where}` : where));
+    row.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      this.active = index;
+      this.accept();
+    });
     return row;
   }
 
@@ -120,12 +130,24 @@ class PlaceList {
 
   private onKey(e: KeyboardEvent): void {
     const keys: Record<string, () => void> = {
-      Escape: () => { this.close(); },
-      Enter: () => { this.accept(); },
-      ArrowDown: () => { this.move(1); },
-      ArrowUp: () => { this.move(-1); },
-      PageDown: () => { this.move(PAGE); },
-      PageUp: () => { this.move(-PAGE); },
+      Escape: () => {
+        this.close();
+      },
+      Enter: () => {
+        this.accept();
+      },
+      ArrowDown: () => {
+        this.move(1);
+      },
+      ArrowUp: () => {
+        this.move(-1);
+      },
+      PageDown: () => {
+        this.move(PAGE);
+      },
+      PageUp: () => {
+        this.move(-PAGE);
+      },
     };
     const run = Object.hasOwn(keys, e.key) ? keys[e.key] : undefined;
     if (!run) return;

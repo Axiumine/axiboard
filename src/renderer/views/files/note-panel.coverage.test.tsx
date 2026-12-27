@@ -12,7 +12,9 @@ import { unchecked } from '../../../../testing/stand-in';
 const alerts = vi.hoisted(() => ({ alertOnTarget: vi.fn() }));
 vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<object>()), alertOnTarget: alerts.alertOnTarget }));
 
-const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 interface Fake extends Omit<FilePanel, 'open' | 'flush' | 'destroy'> {
   options: PanelOptions;
@@ -34,9 +36,16 @@ async function load() {
   const { page } = await import('./page');
   page.newViewerPanel = (host, options) => {
     const panel = {
-      options, host, toolbar: { el: document.createElement('div') }, previewMode: false,
-      editorView: { focus: vi.fn(), requestMeasure: vi.fn() }, open: vi.fn(), goToLocation: vi.fn(),
-      isDirty: () => false, flush: vi.fn(() => Promise.resolve()), destroy: vi.fn(),
+      options,
+      host,
+      toolbar: { el: document.createElement('div') },
+      previewMode: false,
+      editorView: { focus: vi.fn(), requestMeasure: vi.fn() },
+      open: vi.fn(),
+      goToLocation: vi.fn(),
+      isDirty: () => false,
+      flush: vi.fn(() => Promise.resolve()),
+      destroy: vi.fn(),
     } as Fake;
     panels.push(panel);
     return panel;
@@ -100,12 +109,12 @@ test('a note with no text opens empty, and in preview mode the editor is not foc
   expect(panel.editorView?.focus).toHaveBeenCalledTimes(1);
   panel.previewMode = true;
   vi.mocked(unchecked<() => void>(panel.editorView?.focus)).mockClear();
-  await (unchecked<() => Promise<void>>(panel.options.onClose))();
+  await unchecked<() => Promise<void>>(panel.options.onClose)();
   await openProjectNote(project);
   expect(panel.editorView?.focus).not.toHaveBeenCalled();
 });
 
-test('asking again for the note on screen only focuses it, and another project\'s note has a panel of its own', async () => {
+test("asking again for the note on screen only focuses it, and another project's note has a panel of its own", async () => {
   const { openProjectNote } = await load();
   await openProjectNote(project);
   const panel = panelAt(0);
@@ -119,7 +128,7 @@ test('asking again for the note on screen only focuses it, and another project\'
   expect(panel.open).toHaveBeenCalledTimes(1);
 });
 
-const shownNotes = (): (string | null)[] => [...document.querySelectorAll<HTMLElement>('.note-float')].filter(el => !el.hidden).map(el => el.getAttribute('aria-label'));
+const shownNotes = (): (string | null)[] => [...document.querySelectorAll<HTMLElement>('.note-float')].filter((el) => !el.hidden).map((el) => el.getAttribute('aria-label'));
 
 test('a note shows only while its project is in front, and comes back with it', async () => {
   const { openProjectNote, showNotesOf } = await load();
@@ -136,7 +145,7 @@ test('a note shows only while its project is in front, and comes back with it', 
   showNotesOf(null);
   expect(shownNotes()).toEqual([]);
   showNotesOf('p1');
-  await (unchecked<() => Promise<void>>(panelAt(0).options.onClose))();
+  await unchecked<() => Promise<void>>(panelAt(0).options.onClose)();
   showNotesOf('p2');
   showNotesOf('p1');
   expect(shownNotes()).toEqual([]);
@@ -195,7 +204,12 @@ test('a note that cannot be made or read is told, and the panel stays shut', asy
 test('a read that a newer open of the same note has passed is dropped', async () => {
   const { openProjectNote } = await load();
   const gate: { release: (value: unknown) => void } = { release: () => undefined };
-  api.readFileForPanel.mockImplementationOnce(() => new Promise((resolve) => { gate.release = resolve; }));
+  api.readFileForPanel.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        gate.release = resolve;
+      }),
+  );
   const slow = openProjectNote(project);
   await tick();
   await openProjectNote(project);
@@ -326,7 +340,7 @@ test('a smaller window keeps the panel inside it, and the window flushes the typ
   window.dispatchEvent(new Event('resize'));
   window.dispatchEvent(new Event('beforeunload'));
   expect(panel.flush).toHaveBeenCalledTimes(1);
-  await (unchecked<() => Promise<void>>(panel.options.onClose))();
+  await unchecked<() => Promise<void>>(panel.options.onClose)();
   window.dispatchEvent(new Event('resize'));
   window.dispatchEvent(new Event('beforeunload'));
   expect(panel.flush).toHaveBeenCalledTimes(2);

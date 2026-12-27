@@ -21,7 +21,10 @@ function lengthOf({ value }: Figure): ValueLength {
 const wordsOf = ({ value, label }: Figure): string => `${value} ${label}`;
 
 /** The size of the letters of a figure: of its value, by how long it is, and of its word. */
-interface FigureFonts { value: Readonly<Record<ValueLength, number>>; word: number }
+interface FigureFonts {
+  value: Readonly<Record<ValueLength, number>>;
+  word: number;
+}
 
 /** The width of a text about as an app writes it, at a size. */
 type WidthOf = (text: string, size: number) => number;
@@ -101,7 +104,10 @@ function placeFigures(figures: readonly Figure[], room: FigureRoom, count = figu
 }
 
 /** What the figures count, by name, under each of them: in how many columns they stand, and how many names each has. */
-interface PlacedItems { columns: number; lines: number }
+interface PlacedItems {
+  columns: number;
+  lines: number;
+}
 
 /** A card of so many rows has the figures alone. */
 const ROWS_ALONE = 4;

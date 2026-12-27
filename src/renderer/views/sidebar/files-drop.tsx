@@ -59,12 +59,16 @@ function dropZone(sidebar: HTMLElement, setState: Dispatch<SetStateAction<ZoneSt
     shown = false;
     flushSync(() => setState((now) => ({ ...now, hidden: true, over: null })));
   };
-  const enter = () => { depth++; };
+  const enter = () => {
+    depth++;
+  };
   const leave = () => {
     depth = Math.max(0, depth - 1);
     if (!depth) hide();
   };
-  const hideIfShown = () => { if (shown) hide(); };
+  const hideIfShown = () => {
+    if (shown) hide();
+  };
   return { targetAt, show, hide, enter, leave, hideIfShown };
 }
 
@@ -72,9 +76,15 @@ type DropZone = ReturnType<typeof dropZone>;
 
 /** The paths of the files dropped; a file with none is left out. */
 function droppedPaths(e: DragEvent): string[] {
-  return Array.from(e.dataTransfer?.files || []).map((file) => {
-    try { return window.api.getPathForFile(file); } catch { return ''; }
-  }).filter(Boolean);
+  return Array.from(e.dataTransfer?.files || [])
+    .map((file) => {
+      try {
+        return window.api.getPathForFile(file);
+      } catch {
+        return '';
+      }
+    })
+    .filter(Boolean);
 }
 
 /** The sidebar's own drag events; returns the removal. */
@@ -143,9 +153,7 @@ export function SidebarFileDrop({ sidebar }: { sidebar: HTMLElement }) {
   useGlobalEvent('window', 'blur', zone.hideIfShown);
   useGlobalEvent('document', 'drop', zone.hideIfShown);
 
-  const style = state.box
-    ? { left: `${state.box.left}px`, top: `${state.box.top}px`, width: `${state.box.width}px`, height: `${state.box.height}px` }
-    : undefined;
+  const style = state.box ? { left: `${state.box.left}px`, top: `${state.box.top}px`, width: `${state.box.width}px`, height: `${state.box.height}px` } : undefined;
   // The same nodes index.html's markup had, the blank text between them included (a page's
   // textContent reads them): the zone ends #sidebar, before the line break that closes it.
   return createPortal(

@@ -48,12 +48,17 @@ test('on Windows the distributions of WSL are asked for in the background, after
   t.mock.method(childProcess, 'execSync', () => assert.fail('the app was stopped for wsl.exe'));
   const saved = process.env.SystemRoot;
   delete process.env.SystemRoot;
-  t.after(() => { if (saved !== undefined) process.env.SystemRoot = saved; });
+  t.after(() => {
+    if (saved !== undefined) process.env.SystemRoot = saved;
+  });
   const shells = load('win32');
   await shells.refreshShellProfiles();
   asked.length = 0;
   const profiles = await shells.discoverShellProfilesAsync();
-  assert.deepEqual(profiles.map((profile) => profile.id), ['cmd', 'wsl:Ubuntu', 'wsl:Debian']);
+  assert.deepEqual(
+    profiles.map((profile) => profile.id),
+    ['cmd', 'wsl:Ubuntu', 'wsl:Debian'],
+  );
   assert.deepEqual(asked, [{ program: WSL, args: ['--list', '--quiet'], options: { timeout: 5000, encoding: 'utf8', windowsHide: true } }]);
 });
 
@@ -66,11 +71,17 @@ test('on Windows a WSL that is not there, or does not answer, has no distributio
   });
   const saved = process.env.SystemRoot;
   process.env.SystemRoot = 'D:\\Windows';
-  t.after(() => { if (saved === undefined) delete process.env.SystemRoot; else process.env.SystemRoot = saved; });
+  t.after(() => {
+    if (saved === undefined) delete process.env.SystemRoot;
+    else process.env.SystemRoot = saved;
+  });
   const shells = load('win32');
   await shells.refreshShellProfiles();
   programs.length = 0;
-  assert.deepEqual((await shells.discoverShellProfilesAsync()).map((profile) => profile.id), ['cmd']);
+  assert.deepEqual(
+    (await shells.discoverShellProfilesAsync()).map((profile) => profile.id),
+    ['cmd'],
+  );
   assert.deepEqual(programs, [require('node:path').join('D:\\Windows', 'System32', 'wsl.exe')], 'the System32 of this Windows');
 });
 
@@ -78,7 +89,10 @@ test('elsewhere nothing is run for it: the profiles are those of /etc/shells', a
   fakeFiles(t, ['/bin/sh'], '/bin/sh\n');
   t.mock.method(childProcess, 'execFile', () => assert.fail('nothing is run on Linux'));
   const shells = load('linux');
-  assert.deepEqual((await shells.discoverShellProfilesAsync()).map((profile) => profile.id), ['sh']);
+  assert.deepEqual(
+    (await shells.discoverShellProfilesAsync()).map((profile) => profile.id),
+    ['sh'],
+  );
 });
 
 test('the refresh keeps its list for the callers that cannot wait, and two together make one discovery', async (t) => {
@@ -96,11 +110,17 @@ test('the refresh keeps its list for the callers that cannot wait, and two toget
   const [first, second] = await Promise.all([shells.refreshShellProfiles(), shells.refreshShellProfiles()]);
   assert.equal(runs, 1);
   assert.equal(first, second);
-  assert.deepEqual(shells.getShellProfiles().map((profile) => profile.id), ['cmd', 'wsl:Ubuntu']);
+  assert.deepEqual(
+    shells.getShellProfiles().map((profile) => profile.id),
+    ['cmd', 'wsl:Ubuntu'],
+  );
   distros = 'Ubuntu\r\nDebian\r\n';
   await shells.refreshShellProfiles();
   assert.equal(runs, 2, 'asked again later: the list is made again');
-  assert.deepEqual(shells.getShellProfiles().map((profile) => profile.id), ['cmd', 'wsl:Ubuntu', 'wsl:Debian']);
+  assert.deepEqual(
+    shells.getShellProfiles().map((profile) => profile.id),
+    ['cmd', 'wsl:Ubuntu', 'wsl:Debian'],
+  );
 });
 
 test('the first look that cannot wait has the list that was made as the module loaded, and runs no wsl.exe itself', async (t) => {
@@ -109,18 +129,26 @@ test('the first look that cannot wait has the list that was made as the module l
   t.mock.method(childProcess, 'execSync', () => assert.fail('the app was stopped for wsl.exe'));
   const shells = load('win32');
   await shells.refreshShellProfiles();
-  assert.deepEqual(shells.getShellProfiles().map((profile) => profile.id), ['cmd', 'wsl:Ubuntu']);
+  assert.deepEqual(
+    shells.getShellProfiles().map((profile) => profile.id),
+    ['cmd', 'wsl:Ubuntu'],
+  );
 });
 
 test('a listing that cannot be made as the module loads is said, and the app goes on', async (t) => {
   fakeFiles(t, [CMD]);
-  t.mock.method(childProcess, 'execFile', () => { throw new Error('spawn UNKNOWN'); });
+  t.mock.method(childProcess, 'execFile', () => {
+    throw new Error('spawn UNKNOWN');
+  });
   const warned = [];
   t.mock.method(console, 'warn', (...args) => warned.push(args));
   const shells = load('win32');
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(warned, [['[shell-profiles] could not list the shells', 'spawn UNKNOWN']]);
-  assert.deepEqual(shells.getShellProfiles().map((profile) => profile.id), ['cmd']);
+  assert.deepEqual(
+    shells.getShellProfiles().map((profile) => profile.id),
+    ['cmd'],
+  );
 });
 
 test('nothing is listed as the module loads where there is no wsl.exe to ask', async (t) => {
@@ -141,7 +169,11 @@ test('a wsl.exe that fails or does not answer once leaves the distributions the 
   assert.deepEqual(await ids(), ['cmd', 'wsl:Ubuntu', 'wsl:Debian'], 'wsl.exe failed');
   answer = (callback) => callback(Object.assign(new Error('timed out'), { killed: true, signal: 'SIGTERM' }));
   assert.deepEqual(await ids(), ['cmd', 'wsl:Ubuntu', 'wsl:Debian'], 'wsl.exe did not answer in time');
-  assert.deepEqual(shells.getShellProfiles().map((profile) => profile.id), ['cmd', 'wsl:Ubuntu', 'wsl:Debian'], 'what the callers that cannot wait read');
+  assert.deepEqual(
+    shells.getShellProfiles().map((profile) => profile.id),
+    ['cmd', 'wsl:Ubuntu', 'wsl:Debian'],
+    'what the callers that cannot wait read',
+  );
   answer = (callback) => callback(null, 'Ubuntu\r\n');
   assert.deepEqual(await ids(), ['cmd', 'wsl:Ubuntu'], 'wsl.exe answered with fewer');
   answer = (callback) => callback(null, '');
@@ -155,7 +187,10 @@ function heldWsl(t) {
   const asked = [];
   const stopped = []; // counted, not thrown: a failing wsl.exe is caught
   t.mock.method(childProcess, 'execFile', (program, args, options, callback) => asked.push(callback));
-  t.mock.method(childProcess, 'execSync', (command) => { stopped.push(command); return ''; });
+  t.mock.method(childProcess, 'execSync', (command) => {
+    stopped.push(command);
+    return '';
+  });
   return { asked, stopped, answer: (out) => asked.at(-1)(null, out), fail: () => asked.at(-1)(new Error('timed out')) };
 }
 
@@ -279,7 +314,9 @@ test('the ids a saved value is checked against wait for the listing under way, a
 
 test('a listing that cannot be made leaves the choices with the shells that are known', async (t) => {
   fakeFiles(t, [CMD]);
-  t.mock.method(childProcess, 'execFile', () => { throw new Error('spawn UNKNOWN'); });
+  t.mock.method(childProcess, 'execFile', () => {
+    throw new Error('spawn UNKNOWN');
+  });
   t.mock.method(console, 'warn', () => {});
   const shells = load('win32');
   assert.deepEqual(ids(await shells.shellProfileChoices({ shellProfile: 'wsl:Ubuntu' })), ['cmd', 'wsl:Ubuntu']);

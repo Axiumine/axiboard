@@ -17,14 +17,22 @@ export interface Checkout {
 }
 
 const textOf = (file: string): string => {
-  try { return fs.readFileSync(file, 'utf8').trim(); } catch { return ''; }
+  try {
+    return fs.readFileSync(file, 'utf8').trim();
+  } catch {
+    return '';
+  }
 };
 
 /** The checkout whose .git entry is in `dir`, or null. */
 function checkoutAt(dir: string): Checkout | null {
   const meta = path.join(dir, '.git');
   let stat: fs.Stats;
-  try { stat = fs.statSync(meta); } catch { return null; }
+  try {
+    stat = fs.statSync(meta);
+  } catch {
+    return null;
+  }
   if (stat.isDirectory()) return { top: dir, common: realOrResolved(meta), linked: false };
   const text = textOf(meta);
   const pointer = text.startsWith('gitdir:') ? text.slice('gitdir:'.length).trim() : '';

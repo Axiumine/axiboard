@@ -26,7 +26,9 @@ const REPO = '/demo';
 let projects = 0;
 let P = '';
 /** Main says that another remote was chosen. */
-const choose = (remote: string, service: ForgeName = 'github'): void => { must(api.onChosenRemoteChanged.mock.calls[0])[0](P, service, REPO, remote); };
+const choose = (remote: string, service: ForgeName = 'github'): void => {
+  must(api.onChosenRemoteChanged.mock.calls[0])[0](P, service, REPO, remote);
+};
 
 /** What each of GitHub's views holds of the repository, read from `remote`. */
 function read(remote: string | null): { pulls: Map<string, unknown>; issues: Map<string, unknown>; actions: Map<string, unknown> } {
@@ -36,7 +38,7 @@ function read(remote: string | null): { pulls: Map<string, unknown>; issues: Map
   actTabState(P).repos.set(REPO, unchecked({ remote }));
   return maps;
 }
-const kept = (maps: Record<string, Map<string, unknown>>): string[] => Object.keys(maps).filter(name => must(maps[name]).has(REPO));
+const kept = (maps: Record<string, Map<string, unknown>>): string[] => Object.keys(maps).filter((name) => must(maps[name]).has(REPO));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -49,7 +51,11 @@ beforeEach(() => {
   for (const reset of [resetActionsTabState, resetIssuesState, resetGitlabTabStates, resetMrsControllers, resetIssuesTabState]) reset();
   installChosenRemotes();
 });
-afterEach(() => { vi.runOnlyPendingTimers(); vi.useRealTimers(); Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('on GitHub', () => {
   test('every view drops what it read from another remote; the one on screen is drawn again', () => {
@@ -111,7 +117,9 @@ describe('on GitHub', () => {
 
 describe('on GitLab', () => {
   const ready = (remote: string) => unchecked<never>({ state: 'ready', target: { remote } });
-  const hold = (status: unknown, remote: string | null = null): void => { gitlabTabState(P).repos.set(REPO, { status: unchecked<never>(status), loading: false, remote, readAt: 1 }); };
+  const hold = (status: unknown, remote: string | null = null): void => {
+    gitlabTabState(P).repos.set(REPO, { status: unchecked<never>(status), loading: false, remote, readAt: 1 });
+  };
 
   test.each<[string, unknown, string | null, boolean]>([
     ['read from the usual one', ready('origin'), null, false],
@@ -128,8 +136,28 @@ describe('on GitLab', () => {
   });
 
   test.each([
-    ['an issue', () => { const data = issuesDataFor(P, REPO); data.view = { kind: 'new' }; data.draft = unchecked({ title: 'A title' }); return () => { data.draft = null; }; }],
-    ['a merge request', () => { const { data } = mrsController(partly({ id: P }), REPO, unchecked({ remote: 'origin', path: 'demo/shop', remotes: [] })); data.view = unchecked({ kind: 'new' }); data.draft = unchecked({ title: 'A title' }); return () => { data.draft = null; }; }],
+    [
+      'an issue',
+      () => {
+        const data = issuesDataFor(P, REPO);
+        data.view = { kind: 'new' };
+        data.draft = unchecked({ title: 'A title' });
+        return () => {
+          data.draft = null;
+        };
+      },
+    ],
+    [
+      'a merge request',
+      () => {
+        const { data } = mrsController(partly({ id: P }), REPO, unchecked({ remote: 'origin', path: 'demo/shop', remotes: [] }));
+        data.view = unchecked({ kind: 'new' });
+        data.draft = unchecked({ title: 'A title' });
+        return () => {
+          data.draft = null;
+        };
+      },
+    ],
   ])('%s being written keeps the remote it is of, whatever is chosen, until it is closed', (_name, write) => {
     hold(ready('origin'));
     const close = write();

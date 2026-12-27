@@ -21,7 +21,10 @@ jest.mock('@/store/connection', () => ({
   request: (method: string, params?: unknown[]) => mockRequest(method, params),
   useCapability: () => mockSupported,
   useConnection: Object.assign((pick: (s: unknown) => unknown) => pick({ status: { state: 'online' } }), { getState: () => ({ refreshLive: async () => {} }) }),
-  onDesktopEvent: (listener: (event: string) => void) => { mockListeners.add(listener); return () => mockListeners.delete(listener); },
+  onDesktopEvent: (listener: (event: string) => void) => {
+    mockListeners.add(listener);
+    return () => mockListeners.delete(listener);
+  },
 }));
 jest.mock('@/remote/query', () => ({ queryClient: {} }));
 jest.mock('@/projects/queries', () => ({ act: jest.fn() }));
@@ -42,11 +45,24 @@ async function probe(): Promise<void> {
   clients.push(client);
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(<QueryClientProvider client={client}><Probe onAnswer={(vcs) => { seen = vcs; }} /></QueryClientProvider>); });
+  await act(async () => {
+    renderer.render(
+      <QueryClientProvider client={client}>
+        <Probe
+          onAnswer={(vcs) => {
+            seen = vcs;
+          }}
+        />
+      </QueryClientProvider>,
+    );
+  });
   await settle();
 }
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
 
 beforeEach(() => {
   mockRequest.mockReset();
@@ -55,7 +71,9 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => { for (const renderer of mounted.splice(0)) renderer.unmount(); });
+  await act(async () => {
+    for (const renderer of mounted.splice(0)) renderer.unmount();
+  });
   for (const client of clients.splice(0)) client.clear();
 });
 
@@ -74,10 +92,14 @@ describe('which of Git and Mercurial a project has', () => {
     expect(mockRequest).toHaveBeenCalledWith('get-project-vcs', ['p1']);
     expect(seen).toEqual({ git: false, hg: true });
     mockRequest.mockResolvedValue({ ok: true, git: true, hg: true });
-    await act(async () => { for (const listener of mockListeners) listener('sessions-changed'); });
+    await act(async () => {
+      for (const listener of mockListeners) listener('sessions-changed');
+    });
     await settle();
     expect(mockRequest).toHaveBeenCalledTimes(1);
-    await act(async () => { for (const listener of mockListeners) listener('projects-changed'); });
+    await act(async () => {
+      for (const listener of mockListeners) listener('projects-changed');
+    });
     await settle();
     expect(seen).toEqual({ git: true, hg: true });
   });
@@ -101,7 +123,10 @@ describe('the tabs of a project', () => {
   const tabsOf = (vcs: VcsTabs) => PROJECT_TABS.filter(({ key }) => vcsTabShown(key, vcs));
 
   it('have Git and Mercurial each only with a repository of theirs', () => {
-    const keys = (vcs: VcsTabs) => tabsOf(vcs).map(({ key }) => key).filter((key) => key === 'git' || key === 'hg' || key === 'files');
+    const keys = (vcs: VcsTabs) =>
+      tabsOf(vcs)
+        .map(({ key }) => key)
+        .filter((key) => key === 'git' || key === 'hg' || key === 'files');
     expect(keys({ git: true, hg: false })).toEqual(['files', 'git']);
     expect(keys({ git: false, hg: true })).toEqual(['files', 'hg']);
     expect(keys({ git: true, hg: true })).toEqual(['files', 'git', 'hg']);
@@ -145,7 +170,7 @@ describe('on a Mercurial repository', () => {
     expect(labels('.hgignore')).toEqual([]);
   });
 
-  it('starts a session in a worktree as the project\'s own', async () => {
+  it("starts a session in a worktree as the project's own", async () => {
     mockRequest.mockResolvedValue({ sessionId: 's1' });
     const open = jest.fn();
     await startInWorktree('hg:p1', '/code/app-fix', 'terminal', open);

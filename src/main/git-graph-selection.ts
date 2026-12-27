@@ -9,7 +9,7 @@ import type { GraphOptions, GraphRefs } from './git-graph-service';
 function picked(selection: string[] | null | undefined): (name: string) => boolean {
   if (!Array.isArray(selection)) return () => true;
   const names = new Set(selection);
-  return name => names.has(name);
+  return (name) => names.has(name);
 }
 
 /**
@@ -23,15 +23,15 @@ export function selectedRefs(refs: Partial<GraphRefs> | null, opts: GraphOptions
   const branch = picked(opts.branches);
   const tagged = picked(opts.tags);
   return {
-    heads: heads.filter(head => branch(head.name)),
-    remotes: opts.showRemote === false ? [] : remotes.filter(remote => branch(`${remote.remote}/${remote.name}`)),
-    tags: opts.showTags === false ? [] : tags.filter(tag => tagged(tag.name)),
+    heads: heads.filter((head) => branch(head.name)),
+    remotes: opts.showRemote === false ? [] : remotes.filter((remote) => branch(`${remote.remote}/${remote.name}`)),
+    tags: opts.showTags === false ? [] : tags.filter((tag) => tagged(tag.name)),
   };
 }
 
 /** The branches and tags the selection names one by one: they are looked up before git log. */
 export function namedRefs({ branches, tags }: GraphOptions): string[] {
-  return [branches, tags].flatMap(names => (Array.isArray(names) ? names : []));
+  return [branches, tags].flatMap((names) => (Array.isArray(names) ? names : []));
 }
 
 /**
@@ -50,9 +50,9 @@ export function buildRevspec(opts: GraphOptions, selected: GraphRefs): string[] 
     if (opts.showRemote) args.push('--remotes');
   } else {
     // By their full names: a tag can have the name of a branch.
-    args.push(...selected.heads.map(head => `refs/heads/${head.name}`), ...selected.remotes.map(remote => `refs/remotes/${remote.remote}/${remote.name}`));
+    args.push(...selected.heads.map((head) => `refs/heads/${head.name}`), ...selected.remotes.map((remote) => `refs/remotes/${remote.remote}/${remote.name}`));
   }
-  if (Array.isArray(opts.tags)) args.push(...selected.tags.map(tag => `refs/tags/${tag.name}`));
+  if (Array.isArray(opts.tags)) args.push(...selected.tags.map((tag) => `refs/tags/${tag.name}`));
   else if (allBranches && opts.showTags !== false) args.push('--tags');
   if (!args.length && !opts.includeReflogCommits) return null;
   if (opts.includeReflogCommits) args.push('--reflog');

@@ -7,7 +7,9 @@ import { pick, setHtml } from '../../../../testing/dom-query';
 import { ROOT, installApi, loadTab } from '../../../../testing/files-tab-coverage-world';
 import { bindFileList } from './file-list-events';
 
-const flush = async () => { for (let i = 0; i < 12; i += 1) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 12; i += 1) await Promise.resolve();
+};
 const paste = vi.fn(async () => {});
 const menu = vi.fn();
 const key = vi.fn();
@@ -15,21 +17,31 @@ let list: HTMLElement;
 let api: ReturnType<typeof installApi<'getPathForFile'>>;
 
 const setup = (platform = 'linux'): void => {
-  api = installApi({ getPathForFile: (file: File) => {
-    if (file.name === 'broken') throw new Error('no path');
-    return file.name;
-  } }, platform);
+  api = installApi(
+    {
+      getPathForFile: (file: File) => {
+        if (file.name === 'broken') throw new Error('no path');
+        return file.name;
+      },
+    },
+    platform,
+  );
   setHtml(document.body, '<div id="list"><div class="ws-file-row is-dir" data-rel="docs"><span></span></div><div class="ws-file-row" data-rel="docs/a.md"></div><div class="ws-file-row" data-rel="top.md"></div></div>');
   list = pick(document.body, '#list');
   bindFileList(list, { menu, key, paste });
 };
-beforeEach(() => { paste.mockClear(); menu.mockClear(); key.mockClear(); setup(); });
+beforeEach(() => {
+  paste.mockClear();
+  menu.mockClear();
+  key.mockClear();
+  setup();
+});
 
 const at = (rel: string): HTMLElement => pick(list, `[data-rel="${rel}"]`);
-const marked = (): string[] => [...document.querySelectorAll<HTMLElement>('.is-drop')].map(el => el.dataset.rel ?? el.id);
+const marked = (): string[] => [...document.querySelectorAll<HTMLElement>('.is-drop')].map((el) => el.dataset.rel ?? el.id);
 /** A drag of files of these names (their path, to the stand-in), or of something else. */
 function drag(type: 'dragEnter' | 'dragOver' | 'dragLeave' | 'drop', target: Element, names: string[] | null, related: Node | null = null) {
-  const dataTransfer = { types: names ? ['Files'] : ['text/plain'], files: (names ?? []).map(name => ({ name })), dropEffect: 'none' };
+  const dataTransfer = { types: names ? ['Files'] : ['text/plain'], files: (names ?? []).map((name) => ({ name })), dropEffect: 'none' };
   const event = createEvent[type](target, { dataTransfer });
   Object.defineProperty(event, 'relatedTarget', { value: related });
   fireEvent(target, event);
@@ -52,7 +64,7 @@ describe('the menu and the keys', () => {
 });
 
 describe('files dragged from outside', () => {
-  test('the folder they would go into is outlined: a folder, a file\'s folder, or the tree; a copy cursor, never a move', () => {
+  test("the folder they would go into is outlined: a folder, a file's folder, or the tree; a copy cursor, never a move", () => {
     const over = drag('dragOver', pick(at('docs'), 'span'), []);
     expect(over.event.defaultPrevented).toBe(true);
     expect(over.dataTransfer.dropEffect).toBe('copy');

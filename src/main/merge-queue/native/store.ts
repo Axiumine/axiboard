@@ -116,7 +116,7 @@ function writeAtomic(file: string, content: string): void {
 function appendEvents(dir: string, events: QueueEvent[]): void {
   if (!events.length) return;
   const file = path.join(dir, 'events.jsonl');
-  const added = events.map(event => `${JSON.stringify(event)}\n`).join('');
+  const added = events.map((event) => `${JSON.stringify(event)}\n`).join('');
   const before = readText(file) ?? '';
   if (before.length + added.length <= MAX_EVENT_BYTES) {
     fs.appendFileSync(file, added);
@@ -148,8 +148,7 @@ export async function setAsideCut(dir: string): Promise<void> {
     if (!isCut(file)) return;
     const aside = `state.unreadable-${Date.now()}.json`;
     replace(file, path.join(dir, aside));
-    const detail = `The state of the merge queue could not be read and was set aside as ${FOLDER}/${aside}. ` +
-      'The queue starts again empty: submit the waiting commits again.';
+    const detail = `The state of the merge queue could not be read and was set aside as ${FOLDER}/${aside}. ` + 'The queue starts again empty: submit the waiting commits again.';
     appendEvents(dir, [{ at: Date.now(), kind: 'other', entryId: null, batch: null, commit: null, durationSeconds: null, detail }]);
   } finally {
     held.release();
@@ -163,11 +162,11 @@ const isOver = ({ state, reason }: StoredEntry): boolean => state === 'landed' |
  * are kept; one that an entry in flight still waits for stays, as an unknown one counts as landed.
  */
 function prune(state: State): void {
-  const waited = new Set(state.entries.filter(entry => entry.state === 'queued' || entry.state === 'verifying').flatMap(entry => entry.after));
-  const cancelled = state.entries.filter(entry => entry.reason === 'cancelled');
+  const waited = new Set(state.entries.filter((entry) => entry.state === 'queued' || entry.state === 'verifying').flatMap((entry) => entry.after));
+  const cancelled = state.entries.filter((entry) => entry.reason === 'cancelled');
   const over = state.entries.filter(isOver).sort((a, b) => Number(a.finishedAt) - Number(b.finishedAt));
-  const gone = new Set([...cancelled, ...over.slice(0, -MAX_OVER)].filter(entry => !waited.has(entry.id)));
-  if (gone.size) state.entries = state.entries.filter(entry => !gone.has(entry));
+  const gone = new Set([...cancelled, ...over.slice(0, -MAX_OVER)].filter((entry) => !waited.has(entry.id)));
+  if (gone.size) state.entries = state.entries.filter((entry) => !gone.has(entry));
 }
 
 /** Changes the state under its lock: written only when it is not what it was, then its events. */
@@ -177,7 +176,7 @@ export async function updateState<T>(dir: string, change: (state: State, emit: E
     const state = readState(dir);
     const before = JSON.stringify(state);
     const events: QueueEvent[] = [];
-    const result = change(state, event => events.push({ at: Date.now(), batch: null, commit: null, durationSeconds: null, detail: null, ...event }));
+    const result = change(state, (event) => events.push({ at: Date.now(), batch: null, commit: null, durationSeconds: null, detail: null, ...event }));
     prune(state);
     const after = JSON.stringify(state);
     if (after !== before) writeAtomic(path.join(dir, 'state.json'), after);

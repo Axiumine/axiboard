@@ -9,9 +9,7 @@ import { flushSync } from 'react-dom';
 import * as DiffModel from '../../../../shared/src/git-diff-model';
 import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
-import {
-  GIT_SIDES, gitDiffKey, gitDiffSide, gitEditKey, gitSelectedItem, gitSelectionKey, gitSideItems, gitSideLists, gitVcsOf,
-} from './changes-model';
+import { GIT_SIDES, gitDiffKey, gitDiffSide, gitEditKey, gitSelectedItem, gitSelectionKey, gitSideItems, gitSideLists, gitVcsOf } from './changes-model';
 import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item } from './changes-model';
 import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-mode';
 import { canDiscardTarget, ignoreAsking, ignoreLabel, isFolderEntry } from './folder-entry';
@@ -30,12 +28,20 @@ const GIT_CHANGES_VIEW_KEY = 'gitChangesView';
 /** 'list' or 'tree'; one preference for every project. */
 export function gitChangesViewMode(): 'list' | 'tree' {
   let stored: string | null = null;
-  try { stored = localStorage.getItem(GIT_CHANGES_VIEW_KEY); } catch { /* storage may be blocked */ }
+  try {
+    stored = localStorage.getItem(GIT_CHANGES_VIEW_KEY);
+  } catch {
+    /* storage may be blocked */
+  }
   return stored === 'list' ? 'list' : 'tree';
 }
 
 export function setGitChangesViewMode(mode: string): void {
-  try { localStorage.setItem(GIT_CHANGES_VIEW_KEY, mode); } catch { /* storage may be blocked */ }
+  try {
+    localStorage.setItem(GIT_CHANGES_VIEW_KEY, mode);
+  } catch {
+    /* storage may be blocked */
+  }
 }
 
 /** The shared per-project state (gitTabState, which the other Git views read too). */
@@ -45,12 +51,10 @@ export function tabState(projectId: string): object {
 }
 
 export const gitCanStage = (): boolean => typeof window !== 'undefined' && typeof window.api?.stageProjectGitFiles === 'function';
-export const gitCanCommit = (): boolean => typeof window !== 'undefined' && typeof window.api?.runGitGraphAction === 'function' ;
+export const gitCanCommit = (): boolean => typeof window !== 'undefined' && typeof window.api?.runGitGraphAction === 'function';
 export const gitCanDiscard = (): boolean => typeof window !== 'undefined' && typeof window.api?.discardProjectGitFiles === 'function';
 export const gitCanIgnore = (): boolean => typeof window !== 'undefined' && typeof window.api?.ignoreProjectGitPaths === 'function';
-export const gitCanEdit = (change: GitChange): boolean =>
-  typeof window !== 'undefined' && typeof window.api?.readProjectGitEditFile === 'function'
-  && editorGlobal('createUnifiedMergeViewer') !== null && !!ChangeActions.canEdit(change);
+export const gitCanEdit = (change: GitChange): boolean => typeof window !== 'undefined' && typeof window.api?.readProjectGitEditFile === 'function' && editorGlobal('createUnifiedMergeViewer') !== null && !!ChangeActions.canEdit(change);
 export const gitTrashName = (): string => (typeof window !== 'undefined' && window.api?.platform === 'win32' ? 'Recycle Bin' : 'Trash');
 
 type Mode = 'loading' | 'repos' | 'error';
@@ -81,7 +85,9 @@ export class GitTabStore {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getSnapshot = (): number => this.version;
@@ -89,7 +95,9 @@ export class GitTabStore {
   /** Draw again now, as the legacy code did when it repainted. */
   emit(): void {
     this.version++;
-    flushSync(() => { for (const listener of [...this.listeners]) listener(); });
+    flushSync(() => {
+      for (const listener of [...this.listeners]) listener();
+    });
   }
 }
 
@@ -99,7 +107,10 @@ const live = new Set<GitTabStore>();
 
 export function storeFor(project: Project, body: HTMLElement): GitTabStore {
   let store = stores.get(body);
-  if (!store) { store = new GitTabStore(project, body); stores.set(body, store); }
+  if (!store) {
+    store = new GitTabStore(project, body);
+    stores.set(body, store);
+  }
   store.project = project;
   live.add(store);
   return store;
@@ -108,7 +119,7 @@ export function storeFor(project: Project, body: HTMLElement): GitTabStore {
 /** The stores of a project whose body is on the page now. */
 function liveStores(projectId: string): GitTabStore[] {
   for (const store of [...live]) if (!store.body.isConnected) live.delete(store);
-  return [...live].filter(store => store.project.id === projectId);
+  return [...live].filter((store) => store.project.id === projectId);
 }
 
 export const existingStore = (body: HTMLElement): GitTabStore | undefined => stores.get(body);
@@ -117,8 +128,7 @@ export const existingStore = (body: HTMLElement): GitTabStore | undefined => sto
 export function currentRepo(state: GitTabState): GitRepo | null {
   const repositories = state.repositories || [];
   if (!repositories.length) return null;
-  return repositories.find(item => item.path === state.selectedRepo)
-    || repositories.find(item => item.git && !item.error) || repositories.find(item => item.git) || repositories[0];
+  return repositories.find((item) => item.path === state.selectedRepo) || repositories.find((item) => item.git && !item.error) || repositories.find((item) => item.git) || repositories[0];
 }
 
 // --- What a paint decides (the non-DOM half of paintGitRepository / paintGitChanges / paintGitDiff) ---
@@ -134,8 +144,7 @@ export function requestDiff(store: GitTabStore, state: GitTabState, repo: GitRep
   const key = gitDiffKey(repo, side, change.path);
   const cached = state.diffs.get(key);
   const selectedKey = gitSelectionKey(side, change.path);
-  const stillSelected = (): boolean => body.isConnected && state.selectedRepo === repo.path
-    && (state.selectedFiles.get(repo.path) === selectedKey || state.selectedFiles.get(repo.path) === change.path);
+  const stillSelected = (): boolean => body.isConnected && state.selectedRepo === repo.path && (state.selectedFiles.get(repo.path) === selectedKey || state.selectedFiles.get(repo.path) === change.path);
   // A diff read before the last refresh stays on screen while it is read
   // again, and is drawn again only if it changed.
   if (cached && !(cached.stale && !cached.refreshing)) return;
@@ -150,20 +159,22 @@ export function requestDiff(store: GitTabStore, state: GitTabState, repo: GitRep
     store.emit();
     body.scrollTop = scroll;
   };
-  Promise.resolve(window.api.getProjectGitDiff(project.id, repo.path, change.path, gitDiffSide(side))).then((result) => {
-    if (result?.ok) {
-      const diff = result.diff || '';
-      settle({ diff, truncated: !!result.truncated, diffId: result.diffId || null, parsed: DiffModel.parseUnifiedDiff(diff) });
-    } else {
-      settle({ error: result?.error || 'Could not load this diff.' });
-    }
-  }).catch((err: unknown) => settle({ error: saidOr(err, 'Could not load this diff.') }));
+  Promise.resolve(window.api.getProjectGitDiff(project.id, repo.path, change.path, gitDiffSide(side)))
+    .then((result) => {
+      if (result?.ok) {
+        const diff = result.diff || '';
+        settle({ diff, truncated: !!result.truncated, diffId: result.diffId || null, parsed: DiffModel.parseUnifiedDiff(diff) });
+      } else {
+        settle({ error: result?.error || 'Could not load this diff.' });
+      }
+    })
+    .catch((err: unknown) => settle({ error: saidOr(err, 'Could not load this diff.') }));
 }
 
 /** The selection, and a file in edit mode that is no longer changed leaves edit mode (paintGitChanges). */
 export function prepareChanges(store: GitTabStore, state: GitTabState, repo: GitRepo, repaintDiff = true): void {
   for (const [key, session] of [...state.editors]) {
-    if (!key.startsWith(`${repo.path}\0`) || repo.changes.some(c => gitEditKey(repo, c.path) === key) || gitEditDirty(session)) continue;
+    if (!key.startsWith(`${repo.path}\0`) || repo.changes.some((c) => gitEditKey(repo, c.path) === key) || gitEditDirty(session)) continue;
     state.editors.delete(key);
     gitDropEditDraft(session);
     gitDropEditSession(session);
@@ -212,9 +223,16 @@ export async function refreshRepositories(store: GitTabStore, { quiet = false }:
   }
   const scroll = store.body.scrollTop;
   let result: GitInfoAnswer | null | undefined;
-  try { result = await window.api.getProjectGitInfo(project.id); } catch { result = { ok: false }; }
+  try {
+    result = await window.api.getProjectGitInfo(project.id);
+  } catch {
+    result = { ok: false };
+  }
   if (!quiet) store.refreshing = Math.max(0, store.refreshing - 1);
-  if (!result?.ok) { if (!quiet && store.body.isConnected) store.emit(); return; }
+  if (!result?.ok) {
+    if (!quiet && store.body.isConnected) store.emit();
+    return;
+  }
   for (const entry of state.diffs.values()) entry.stale = true;
   state.repositories = result.repositories || [];
   if (!store.body.isConnected) return;
@@ -248,7 +266,7 @@ async function afterStaging(store: GitTabStore, repo: GitRepo, item: Item | null
   if (result && result.ok === false && result.code !== 'STALE') alertOnTarget(result.error || 'Git could not do this.');
   if (item) {
     const lists = gitSideLists(repo.changes);
-    const index = (lists[item.side] || []).findIndex(c => c.path === item.change.path);
+    const index = (lists[item.side] || []).findIndex((c) => c.path === item.change.path);
     state.selectionHint.set(repo.path, { side: item.side, path: item.change.path, index: Math.max(0, index) });
   }
   await refreshRepositories(store);
@@ -259,21 +277,31 @@ async function afterStaging(store: GitTabStore, repo: GitRepo, item: Item | null
 }
 
 /** Stage or unstage, and the row the selection goes on from, when one asked. */
-export interface StageRequest { stage: boolean; item?: Item | null }
+export interface StageRequest {
+  stage: boolean;
+  item?: Item | null;
+}
 
 export async function gitStageFiles(store: GitTabStore, repo: GitRepo, changes: GitChange[], { stage, item = null }: StageRequest): Promise<void> {
   const state = tabState(store.project.id);
   if (state.busy || !changes.length) return;
   setBusy(store, state, true);
-  const paths = [...new Set(changes.flatMap(c => (!stage && c.oldPath ? [c.path, c.oldPath] : [c.path])))];
+  const paths = [...new Set(changes.flatMap((c) => (!stage && c.oldPath ? [c.path, c.oldPath] : [c.path])))];
   let result: ActionResult | null | undefined;
-  try { result = await window.api.stageProjectGitFiles(store.project.id, repo.path, paths, stage); } catch (err) { result = { ok: false, error: messageOf(err) }; }
+  try {
+    result = await window.api.stageProjectGitFiles(store.project.id, repo.path, paths, stage);
+  } catch (err) {
+    result = { ok: false, error: messageOf(err) };
+  }
   setBusy(store, state, false);
   await afterStaging(store, repo, item, result);
 }
 
 /** The lines picked in the diff that is on screen. */
-export interface PickedLines { cached: DiffEntry; lines: number[] }
+export interface PickedLines {
+  cached: DiffEntry;
+  lines: number[];
+}
 
 export async function gitStageLines(store: GitTabStore, repo: GitRepo, item: Item, { cached, lines }: PickedLines): Promise<void> {
   const state = tabState(store.project.id);
@@ -297,7 +325,7 @@ async function confirmLegacy(question: ChangeActions.Question): Promise<boolean>
 /** What a row's action answered, to tell: its error, what could not go to the Trash, and `note`; '' when there is nothing to tell. */
 function resultNotice(result: ActionResult | null | undefined, failure: string, note: string): string {
   if (!result || result.error || result.ok === false) return result?.error || failure;
-  const failed = result.failed?.length ? `These could not be moved to the ${gitTrashName()}:\n${result.failed.map(item => `${item.path}: ${item.error}`).join('\n')}` : '';
+  const failed = result.failed?.length ? `These could not be moved to the ${gitTrashName()}:\n${result.failed.map((item) => `${item.path}: ${item.error}`).join('\n')}` : '';
   return [failed, note].filter(Boolean).join('\n');
 }
 
@@ -307,7 +335,11 @@ async function runRowAction(store: GitTabStore, call: () => Promise<ActionResult
   if (state.busy) return;
   setBusy(store, state, true);
   let result: ActionResult | null | undefined;
-  try { result = await call(); } catch (err) { result = { error: messageOf(err) }; }
+  try {
+    result = await call();
+  } catch (err) {
+    result = { error: messageOf(err) };
+  }
   setBusy(store, state, false);
   const notice = resultNotice(result, failure, note);
   if (notice) alertOnTarget(notice);
@@ -332,28 +364,56 @@ export async function gitIgnore(store: GitTabStore, repo: GitRepo, target: Chang
   await runRowAction(store, () => ignoreAsking(ignore, confirmLegacy), 'Git could not add this to .gitignore.');
 }
 
-interface MenuItem { label?: string; icon?: string; danger?: boolean; sep?: boolean; onClick?: () => void }
+interface MenuItem {
+  label?: string;
+  icon?: string;
+  danger?: boolean;
+  sep?: boolean;
+  onClick?: () => void;
+}
 
 /** The right-click menu of a file or folder row on one side of the list. */
 export function rowMenuItems(store: GitTabStore, repo: GitRepo, { side, target }: { side: 'merge' | 'staged' | 'unstaged'; target: ChangeTarget }, icons: { plus: string; minus: string; discard: string }): MenuItem[] {
   const lists = gitSideLists(repo.changes);
-  const inside = (lists[side] || []).filter(change => ChangeActions.inTarget(change.path, target));
+  const inside = (lists[side] || []).filter((change) => ChangeActions.inTarget(change.path, target));
   const items: MenuItem[] = [];
   if (gitCanStage() && inside.length) {
     const stage = side !== 'staged';
     items.push({
       label: side === 'staged' ? 'Unstage Changes' : side === 'merge' ? 'Stage (Mark as Resolved)' : 'Stage Changes',
       icon: stage ? icons.plus : icons.minus,
-      onClick: () => { void gitStageFiles(store, repo, inside, { stage }); },
+      onClick: () => {
+        void gitStageFiles(store, repo, inside, { stage });
+      },
     });
   }
   if (side === 'unstaged' && gitCanDiscard() && canDiscardTarget(repo, target)) {
-    items.push({ label: 'Discard Changes…', icon: icons.discard, danger: true, onClick: () => { void gitDiscard(store, repo, target); } });
+    items.push({
+      label: 'Discard Changes…',
+      icon: icons.discard,
+      danger: true,
+      onClick: () => {
+        void gitDiscard(store, repo, target);
+      },
+    });
   }
   const options = gitCanIgnore() && side !== 'merge' ? ChangeActions.ignoreOptions(repo.changes, target) : { ignore: false, untrack: false };
   if ((options.ignore || options.untrack) && items.length) items.push({ sep: true });
-  if (options.ignore) items.push({ label: ignoreLabel(repo, target.path), onClick: () => { void gitIgnore(store, repo, target, false); } });
-  if (options.untrack) items.push({ label: 'Add to .gitignore and Remove from Git…', danger: true, onClick: () => { void gitIgnore(store, repo, target, true); } });
+  if (options.ignore)
+    items.push({
+      label: ignoreLabel(repo, target.path),
+      onClick: () => {
+        void gitIgnore(store, repo, target, false);
+      },
+    });
+  if (options.untrack)
+    items.push({
+      label: 'Add to .gitignore and Remove from Git…',
+      danger: true,
+      onClick: () => {
+        void gitIgnore(store, repo, target, true);
+      },
+    });
   return items;
 }
 

@@ -12,8 +12,12 @@ function makeRowsButtons(menu: HTMLElement, choices: FileTarget[]): void {
     row.tabIndex = 0;
     row.setAttribute('role', 'button');
     row.title = formatTarget(present(choices[index], 'choice of the row'));
-    row.onkeydown = e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); row.click(); }
+    row.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        row.click();
+      }
     };
   });
 }
@@ -21,10 +25,7 @@ function makeRowsButtons(menu: HTMLElement, choices: FileTarget[]): void {
 /** Asks which of the files a link names to open, at the click. */
 export function chooseTerminalFile(event: LinkEvent | undefined, choices: FileTarget[], open: (choice: FileTarget) => unknown): void {
   const position = { x: event?.clientX || 20, y: event?.clientY || 20 };
-  const menu = showContextMenu([
-    { head: 'Open which file?' },
-    ...choices.map(choice => ({ label: choice.label ?? '', hint: formatTarget(choice), onClick: () => open(choice) })),
-  ], position);
+  const menu = showContextMenu([{ head: 'Open which file?' }, ...choices.map((choice) => ({ label: choice.label ?? '', hint: formatTarget(choice), onClick: () => open(choice) }))], position);
   menu.classList.add('terminal-file-choices');
   makeRowsButtons(menu, choices);
   placeMenu(menu, position);

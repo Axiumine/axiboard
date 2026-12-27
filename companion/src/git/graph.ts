@@ -44,8 +44,7 @@ export function graphRows(commits: { hash: string; parents: string[]; kind?: str
     for (const edge of row.edges) {
       lanes = Math.max(lanes, edge.viaLane + 1, edge.toLane + 1);
       const j = index.get(edge.parentHash);
-      const colorIndex = uncommitted.has(row.hash) ? UNCOMMITTED
-        : edge.style === 'same-lane' ? row.colorIndex : j !== undefined ? layout[j].colorIndex : row.colorIndex;
+      const colorIndex = uncommitted.has(row.hash) ? UNCOMMITTED : edge.style === 'same-lane' ? row.colorIndex : j !== undefined ? layout[j].colorIndex : row.colorIndex;
       rows[i].segments.push({ d: link(x(row.lane), MID, x(edge.viaLane), ROW_HEIGHT), colorIndex });
       const last = j === undefined ? layout.length : j;
       for (let k = i + 1; k < last; k++) rows[k].segments.push({ d: `M${x(edge.viaLane)} 0 L${x(edge.viaLane)} ${ROW_HEIGHT}`, colorIndex });
@@ -63,7 +62,8 @@ const PANEL_MIN_BESIDE = 280;
 
 /** Where the panel opened under a row goes sideways, in the list's coordinates (it scrolls with the list). */
 export type PanelPlace = {
-  left: number; width: number;
+  left: number;
+  width: number;
   /** How far the list scrolls before the panel stops at the screen's left edge and stays there. */
   stick: number;
 };

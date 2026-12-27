@@ -47,15 +47,25 @@ type Limits = Pick<ToolProperty, 'pattern' | 'minLength' | 'maxLength'>;
 
 export const text = (description: string, limits: Limits = {}): ToolProperty => ({ type: 'string', description, ...limits });
 export const choice = (description: string, values: string[], fallback?: string): ToolProperty => ({
-  type: 'string', description, enum: values, ...(fallback ? { default: fallback } : {}),
+  type: 'string',
+  description,
+  enum: values,
+  ...(fallback ? { default: fallback } : {}),
 });
 export const wholeNumber = (description: string, minimum: number, maximum: number, fallback: number): ToolProperty => ({
-  type: 'integer', description, minimum, maximum, default: fallback,
+  type: 'integer',
+  description,
+  minimum,
+  maximum,
+  default: fallback,
 });
 export const yesOrNo = (description: string, fallback: boolean): ToolProperty => ({ type: 'boolean', description, default: fallback });
 // Older drafts of JSON Schema do not allow an empty `required`.
 export const schema = (properties: Record<string, ToolProperty>, required: string[] = []): ToolSchema => ({
-  type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false,
+  type: 'object',
+  properties,
+  ...(required.length ? { required } : {}),
+  additionalProperties: false,
 });
 
 // These say what a tool really does. They are not there to avoid a CLI's questions.

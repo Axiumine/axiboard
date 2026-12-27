@@ -17,11 +17,32 @@ import { createIconRenderer } from '../project-icon-render';
 import type { ElectronMain } from '../main-types';
 
 /** main.ts's own, under their names there, that exist when the handlers are registered. */
-export type ProjectsIpcState = Pick<ProjectsDeps,
-  'activeSessions' | 'buildProjectsFromCache' | 'dbModule' | 'deleteCachedFolder' | 'deleteSearchFolder' | 'deleteSetting' | 'dialog'
-  | 'getSetting' | 'guarded' | 'isCachePopulated' | 'isSearchIndexPopulated' | 'log' | 'notifyRendererProjectsChanged'
-  | 'populateCacheViaWorker' | 'projectFolderPaths' | 'projects' | 'PROJECTS_DIR' | 'reconcileCacheFromFilesystem' | 'refreshFolder'
-  | 'sessionIndexer' | 'setSetting' | 'trustFolders' | 'trustingNewFolders'>;
+export type ProjectsIpcState = Pick<
+  ProjectsDeps,
+  | 'activeSessions'
+  | 'buildProjectsFromCache'
+  | 'dbModule'
+  | 'deleteCachedFolder'
+  | 'deleteSearchFolder'
+  | 'deleteSetting'
+  | 'dialog'
+  | 'getSetting'
+  | 'guarded'
+  | 'isCachePopulated'
+  | 'isSearchIndexPopulated'
+  | 'log'
+  | 'notifyRendererProjectsChanged'
+  | 'populateCacheViaWorker'
+  | 'projectFolderPaths'
+  | 'projects'
+  | 'PROJECTS_DIR'
+  | 'reconcileCacheFromFilesystem'
+  | 'refreshFolder'
+  | 'sessionIndexer'
+  | 'setSetting'
+  | 'trustFolders'
+  | 'trustingNewFolders'
+>;
 
 /** Those made after. */
 export type ProjectsIpcLate = Pick<ProjectsDeps, 'mainWindow' | 'opencodeTools' | 'hasPendingLaunches' | 'sweepPendingLaunches'>;
@@ -31,10 +52,25 @@ export function createProjectsIpc(ipcMain: ElectronMain['ipcMain'], state: Proje
   const renderProjectIcon = createIconRenderer({ BrowserWindow });
   registerProjects(ipcMain, {
     ...state,
-    BrowserWindow, console, encodeProjectPath, fs, LAST_ADDED_FOLDER_KEY, path, pickerStartFolder, renderProjectIcon,
-    get mainWindow() { return late().mainWindow; },
-    get opencodeTools() { return late().opencodeTools; },
-    get hasPendingLaunches() { return late().hasPendingLaunches; },
-    get sweepPendingLaunches() { return late().sweepPendingLaunches; },
+    BrowserWindow,
+    console,
+    encodeProjectPath,
+    fs,
+    LAST_ADDED_FOLDER_KEY,
+    path,
+    pickerStartFolder,
+    renderProjectIcon,
+    get mainWindow() {
+      return late().mainWindow;
+    },
+    get opencodeTools() {
+      return late().opencodeTools;
+    },
+    get hasPendingLaunches() {
+      return late().hasPendingLaunches;
+    },
+    get sweepPendingLaunches() {
+      return late().sweepPendingLaunches;
+    },
   });
 }

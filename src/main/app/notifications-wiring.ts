@@ -43,10 +43,17 @@ export function createNotifications(ipcMain: IpcMainLike, { db, sentDir, desktop
     return made;
   };
   const sent = new SentCenter({
-    files, desktopName, center,
+    files,
+    desktopName,
+    center,
     devices: () => remote().auth.devices(),
-    online: () => remote().server.status().clients.map(client => client.id),
-    tell: (device: string, notification: UserNotification) => { remote().server.sendTo(device, 'notification-sent', [notification]); },
+    online: () =>
+      remote()
+        .server.status()
+        .clients.map((client) => client.id),
+    tell: (device: string, notification: UserNotification) => {
+      remote().server.sendTo(device, 'notification-sent', [notification]);
+    },
   });
   registerNotifications(ipcMain, center);
   registerSent(ipcMain, { sent, files, ...page });
@@ -58,7 +65,12 @@ export function createNotifications(ipcMain: IpcMainLike, { db, sentDir, desktop
       return made;
     },
     phoneMethods: {
-      ...phoneNotifications({ center, takesSent: (device) => { remote().auth.changeDevice(device, { takesSent: true }); } }),
+      ...phoneNotifications({
+        center,
+        takesSent: (device) => {
+          remote().auth.changeDevice(device, { takesSent: true });
+        },
+      }),
       ...phoneSent({ sent, files }),
     },
   };

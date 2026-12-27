@@ -65,7 +65,7 @@ describe('markup keeps what CBM returns as text', () => {
     expect(html).toMatch(/<path d="M/);
   });
 
-  test('source lines are numbered from the symbol\'s first line, and escaped', () => {
+  test("source lines are numbered from the symbol's first line, and escaped", () => {
     const html = renderToStaticMarkup(<KnSource source={'function a() {\n  return "<b>";\n}\n'} start={10} mark={10} />);
     expect(html).toMatch(/kn-src-no">10</);
     expect(html).toMatch(/kn-src-no">12</);
@@ -83,9 +83,15 @@ describe('markup keeps what CBM returns as text', () => {
 
   test('impact and compare results escape names and titles', () => {
     const d = partly<ImpactView>({
-      error: null, loading: false,
+      error: null,
+      loading: false,
       result: partly<Impact>({
-        changedFiles: ['"><img src=x>'], changedTotal: 1, seeds: 1, impactedTotal: 1, base: 'main', modules: [{ module: '<b>m</b>', count: 1 }],
+        changedFiles: ['"><img src=x>'],
+        changedTotal: 1,
+        seeds: 1,
+        impactedTotal: 1,
+        base: 'main',
+        modules: [{ module: '<b>m</b>', count: 1 }],
         impacted: [partly<Impact['impacted'][number]>({ qn: 'x."><svg>', name: '<svg onload=1>', label: 'Function', file: 'a.js', hop: 1, viaName: '<i>v</i>', viaEdge: 'CALLS' })],
       }),
     });

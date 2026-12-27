@@ -11,8 +11,16 @@ const { EventEmitter } = require('node:events');
 const { createOpencodeMcpHost, LINGER_MS } = require(srcPaths.file('opencode-mcp-host'));
 
 const APP = '/work/app';
-const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve)); };
-const deferred = () => { let resolve; const promise = new Promise((r) => { resolve = r; }); return { promise, resolve }; };
+const settle = async () => {
+  for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+};
+const deferred = () => {
+  let resolve;
+  const promise = new Promise((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
 
 function fakeTimers() {
   let now = 0;
@@ -20,8 +28,14 @@ function fakeTimers() {
   return {
     pending,
     now: () => now,
-    setTimeout(fn, ms) { const timer = { at: now + ms, fn }; pending.add(timer); return timer; },
-    clearTimeout(timer) { pending.delete(timer); },
+    setTimeout(fn, ms) {
+      const timer = { at: now + ms, fn };
+      pending.add(timer);
+      return timer;
+    },
+    clearTimeout(timer) {
+      pending.delete(timer);
+    },
     async advance(ms) {
       await settle();
       const end = now + ms;
@@ -50,11 +64,22 @@ function build(service = {}) {
       Object.assign(this, { sent: [], closeCalls: 0, closedWith: null });
       sockets.push(this);
     }
-    send(text) { this.sent.push(JSON.parse(text)); }
-    close(code) { this.closeCalls += 1; this.closedWith = code; }
-    accept() { this.emit('open'); }
-    receive(message) { this.emit('message', Buffer.from(JSON.stringify(message)), false); }
-    drop(code) { this.emit('close', code, Buffer.alloc(0)); }
+    send(text) {
+      this.sent.push(JSON.parse(text));
+    }
+    close(code) {
+      this.closeCalls += 1;
+      this.closedWith = code;
+    }
+    accept() {
+      this.emit('open');
+    }
+    receive(message) {
+      this.emit('message', Buffer.from(JSON.stringify(message)), false);
+    }
+    drop(code) {
+      this.emit('close', code, Buffer.alloc(0));
+    }
   }
   const host = createOpencodeMcpHost({
     service: {
@@ -69,7 +94,10 @@ function build(service = {}) {
       return { jsonrpc: '2.0', id: message.id, result: message.method === 'tools/list' ? { tools: [] } : {} };
     },
     callerOf: () => ({ ok: true, callerId: 'caller' }),
-    name: 'axiboard', WebSocket: FakeSocket, realpath: (folder) => folder, timers,
+    name: 'axiboard',
+    WebSocket: FakeSocket,
+    realpath: (folder) => folder,
+    timers,
     log: { warn() {} },
   });
   return { host, timers, sockets, handled };
@@ -111,7 +139,10 @@ test('a folder that goes while the service is asked who it is, or whether it has
   for (const asked of ['discover', 'supportsClientMcp']) {
     const gate = deferred();
     const { host, timers, sockets } = build({
-      [asked]: async () => { await gate.promise; return asked === 'discover' ? { ok: true } : 'yes'; },
+      [asked]: async () => {
+        await gate.promise;
+        return asked === 'discover' ? { ok: true } : 'yes';
+      },
     });
     host.retain(APP, 'launch-1');
     await settle();
@@ -123,7 +154,7 @@ test('a folder that goes while the service is asked who it is, or whether it has
   }
 });
 
-test('a message of a socket that is no longer the folder\'s is dropped, and a cancel of an unknown request does nothing', async () => {
+test("a message of a socket that is no longer the folder's is dropped, and a cancel of an unknown request does nothing", async () => {
   const { host, timers, sockets, handled } = build();
   host.retain(APP, 'launch-1');
   await settle();
@@ -168,7 +199,11 @@ test('a tool list that comes while another is settling, or after the folder is r
   assert.equal(await host.ready(APP), true);
   socket.receive(toolsList(3));
   await settle();
-  assert.deepEqual(socket.sent.map((reply) => reply.id), [1, 2, 3], 'each list is answered');
+  assert.deepEqual(
+    socket.sent.map((reply) => reply.id),
+    [1, 2, 3],
+    'each list is answered',
+  );
   assert.equal(timers.pending.size, 0, 'no second wait for the service');
   host.close();
 });
@@ -191,7 +226,9 @@ test('a folder whose socket was lost while its tools settle is not ready, and wa
   await settle();
   socket.drop(1006);
   let ready = null;
-  host.ready(APP).then((value) => { ready = value; });
+  host.ready(APP).then((value) => {
+    ready = value;
+  });
   gate.resolve();
   await settle();
   assert.equal(ready, null, 'not ready, and not refused');
@@ -218,7 +255,9 @@ test('a folder that closes after its linger timer was taken away closes once, an
   other.host.retain(APP, 'launch-1');
   await settle();
   other.sockets[0].accept();
-  other.sockets[0].close = () => { throw new Error('already closing'); };
+  other.sockets[0].close = () => {
+    throw new Error('already closing');
+  };
   other.host.release(APP, 'launch-1');
   await other.timers.advance(LINGER_MS);
   assert.equal(other.host.serverName(APP), null, 'the folder is gone');

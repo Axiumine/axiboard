@@ -29,10 +29,27 @@ function ClaudeModel({ stage, draft, onChange }: Readonly<RowProps>): ReactEleme
   const alias = stage;
   return (
     <select
-      className="settings-select" aria-label={`Model for ${stage}`} aria-describedby={`fx-help-${stage}`} value={draft.models[alias]}
-      onChange={event => onChange({ models: { ...draft.models, [alias]: present(CLAUDE_MODELS.find(model => model === event.target.value), 'model') } })}
+      className="settings-select"
+      aria-label={`Model for ${stage}`}
+      aria-describedby={`fx-help-${stage}`}
+      value={draft.models[alias]}
+      onChange={(event) =>
+        onChange({
+          models: {
+            ...draft.models,
+            [alias]: present(
+              CLAUDE_MODELS.find((model) => model === event.target.value),
+              'model',
+            ),
+          },
+        })
+      }
     >
-      {CLAUDE_MODELS.map(model => <option key={model} value={model}>{claudeOptionLabel(model, alias)}</option>)}
+      {CLAUDE_MODELS.map((model) => (
+        <option key={model} value={model}>
+          {claudeOptionLabel(model, alias)}
+        </option>
+      ))}
     </select>
   );
 }
@@ -41,12 +58,12 @@ function ClaudeModel({ stage, draft, onChange }: Readonly<RowProps>): ReactEleme
 function CodexModel({ stage, draft, onChange }: Readonly<RowProps>): ReactElement {
   return (
     <>
-      <input
-        className="settings-input fx-codex-model" type="text" list={CODEX_LIST} aria-label={`Model for ${stage}`} aria-describedby={`fx-help-${stage}`}
-        placeholder={STAGE_TEXT.codexPlaceholder} value={draft.providerModels[stage] ?? ''}
-        onChange={event => onChange(codexModel(draft, stage, event.target.value))}
-      />
-      <datalist id={CODEX_LIST}>{CODEX_SUGGESTIONS.map(model => <option key={model} value={model} />)}</datalist>
+      <input className="settings-input fx-codex-model" type="text" list={CODEX_LIST} aria-label={`Model for ${stage}`} aria-describedby={`fx-help-${stage}`} placeholder={STAGE_TEXT.codexPlaceholder} value={draft.providerModels[stage] ?? ''} onChange={(event) => onChange(codexModel(draft, stage, event.target.value))} />
+      <datalist id={CODEX_LIST}>
+        {CODEX_SUGGESTIONS.map((model) => (
+          <option key={model} value={model} />
+        ))}
+      </datalist>
     </>
   );
 }
@@ -57,7 +74,7 @@ function OpenCodeModel({ stage, draft, onChange }: Readonly<RowProps>): ReactEle
   const pick = (): void => {
     showModelPicker({
       current: openRouterId(chosen),
-      onPick: id => onChange(openRouterModel(draft, stage, id)),
+      onPick: (id) => onChange(openRouterModel(draft, stage, id)),
     });
   };
   return (
@@ -77,9 +94,18 @@ function StageRow({ stage, settings, providers, draft, onChange }: Readonly<RowP
   const provider = draft.providers[stage] ?? 'claude';
   const Control = MODEL_CONTROLS[provider];
   const choices = providerChoices(stage, settings, providers);
-  const note = choices.find(choice => choice.provider === provider)?.note;
+  const note = choices.find((choice) => choice.provider === provider)?.note;
   const choose = (next: string): void => {
-    onChange(chooseProvider(draft, stage, present(choices.find(choice => choice.provider === next), 'provider').provider));
+    onChange(
+      chooseProvider(
+        draft,
+        stage,
+        present(
+          choices.find((choice) => choice.provider === next),
+          'provider',
+        ).provider,
+      ),
+    );
   };
   return (
     <div className="fx-stage-row">
@@ -87,10 +113,12 @@ function StageRow({ stage, settings, providers, draft, onChange }: Readonly<RowP
         <span>{stage}</span>
         <Control stage={stage} draft={draft} onChange={onChange} />
       </label>
-      <select className="settings-select" aria-label={`Provider for ${stage}`} value={provider} onChange={event => choose(event.target.value)}>
+      <select className="settings-select" aria-label={`Provider for ${stage}`} value={provider} onChange={(event) => choose(event.target.value)}>
         {choices.map(({ provider: one, reason }) => (
           // The provider the stage is already set to stays selectable, whatever has changed since.
-          <option key={one} value={one} disabled={reason !== undefined && one !== provider} title={reason}>{PROVIDER_LABELS[one]}</option>
+          <option key={one} value={one} disabled={reason !== undefined && one !== provider} title={reason}>
+            {PROVIDER_LABELS[one]}
+          </option>
         ))}
       </select>
       <span id={`fx-help-${stage}`} className="settings-description fx-model-help">
@@ -104,7 +132,9 @@ function StageRow({ stage, settings, providers, draft, onChange }: Readonly<RowP
 export function StageRows({ settings, providers, draft, onChange }: Readonly<RowsProps>): ReactElement {
   return (
     <div className="fx-models">
-      {PROVIDER_STAGES.map(stage => <StageRow key={stage} stage={stage} settings={settings} providers={providers} draft={draft} onChange={onChange} />)}
+      {PROVIDER_STAGES.map((stage) => (
+        <StageRow key={stage} stage={stage} settings={settings} providers={providers} draft={draft} onChange={onChange} />
+      ))}
     </div>
   );
 }

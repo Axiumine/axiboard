@@ -28,7 +28,11 @@ function loadCommitDialog() {
 let commitDialog = loadCommitDialog();
 
 const STAGED_REPO = {
-  path: '/r', git: true, branch: 'main', detached: false, head: 'abc1234',
+  path: '/r',
+  git: true,
+  branch: 'main',
+  detached: false,
+  head: 'abc1234',
   changes: [
     { path: 'a.txt', status: 'modified', indexStatus: 'M', worktreeStatus: ' ' },
     { path: 'new.txt', status: 'added', indexStatus: 'A', worktreeStatus: 'M' },
@@ -42,7 +46,9 @@ function openCommit({ repo = STAGED_REPO, commit, keepModule = false } = {}) {
   const { runCalls } = setup({ runGitGraphAction: commit });
   const cancelled = [];
   global.window.api.getProjectGitInfo = async () => ({ ok: true, repositories: [repo] });
-  global.window.api.cancelGitGraphAction = async (...args) => { cancelled.push(args); };
+  global.window.api.cancelGitGraphAction = async (...args) => {
+    cancelled.push(args);
+  };
   global.window.gitGraphOpenDialog = dialogs.gitGraphOpenDialog;
   // The views that read the repository again after a commit are not in this fake page.
   global.window.gitGraphRefreshAfterCommit = () => {};
@@ -60,8 +66,12 @@ function openCommit({ repo = STAGED_REPO, commit, keepModule = false } = {}) {
     const node = createElement(tag);
     const own = Object.getOwnPropertyDescriptor(node, 'innerHTML');
     Object.defineProperty(node, 'innerHTML', {
-      get() { return collectText(node).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); },
-      set(html) { own.set.call(node, html); },
+      get() {
+        return collectText(node).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      },
+      set(html) {
+        own.set.call(node, html);
+      },
       configurable: true,
     });
     return node;
@@ -71,11 +81,20 @@ function openCommit({ repo = STAGED_REPO, commit, keepModule = false } = {}) {
   const dialog = openDialogNode();
   const input = dialog.querySelector('#git-commit-message');
   return {
-    runCalls, cancelled, promise, dialog, input,
+    runCalls,
+    cancelled,
+    promise,
+    dialog,
+    input,
     primary: dialog.querySelector('.gg-dialog-primary'),
     error: dialog.querySelector('.gg-dialog-error'),
-    type(text) { input.value = text; input.oninput(); },
-    key(evt) { global.document._dispatchKeydown(evt); },
+    type(text) {
+      input.value = text;
+      input.oninput();
+    },
+    key(evt) {
+      global.document._dispatchKeydown(evt);
+    },
     open: () => global.document.body.querySelector('.gg-dialog-overlay') !== null,
   };
 }
@@ -116,7 +135,7 @@ test('Ctrl+Enter commits, a plain Enter does not; success closes the dialog', as
   assert.match(global.document.body.querySelector('.git-commit-toast').textContent, /^Committed ffffffff to main: Subject$/);
 });
 
-test('a failed commit stays open with git\'s own words and the message as typed', async () => {
+test("a failed commit stays open with git's own words and the message as typed", async () => {
   const ui = openCommit({ commit: () => ({ error: 'pre-commit: <b>2 problems</b>' }) });
   await flushAsync();
   ui.type('Keep me');
@@ -154,7 +173,12 @@ test('Escape cancels without committing, and the typed message is there next tim
 
 test('while a commit runs, Cancel and Escape stop it instead of closing the dialog', async () => {
   let finish;
-  const ui = openCommit({ commit: () => new Promise((resolve) => { finish = resolve; }) });
+  const ui = openCommit({
+    commit: () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  });
   await flushAsync();
   ui.type('slow');
   ui.primary.onclick();
@@ -163,7 +187,10 @@ test('while a commit runs, Cancel and Escape stop it instead of closing the dial
   assert.equal(ui.input.disabled, true);
   cancel.onclick();
   ui.key({ key: 'Escape' });
-  assert.deepEqual(ui.cancelled, [['p', '/r', 'commitStaged'], ['p', '/r', 'commitStaged']]);
+  assert.deepEqual(ui.cancelled, [
+    ['p', '/r', 'commitStaged'],
+    ['p', '/r', 'commitStaged'],
+  ]);
   finish({ error: 'git-graph: "commitStaged" was cancelled' });
   await flushAsync();
   assert.equal(ui.open(), true);
@@ -183,7 +210,10 @@ test('an input action sits beside the message and writes it through setMessage',
     const ui = openCommit({ keepModule: true });
     assert.ok(ui.dialog.querySelector('.git-commit-input-actions').querySelector('.test-input-action'));
     const ready = await context.ready;
-    assert.deepEqual(ready.stagedFiles.map((file) => file.path), ['a.txt', 'new.txt']);
+    assert.deepEqual(
+      ready.stagedFiles.map((file) => file.path),
+      ['a.txt', 'new.txt'],
+    );
     context.setMessage('Generated subject');
     assert.equal(ui.input.value, 'Generated subject');
     assert.equal(context.getMessage(), 'Generated subject');
@@ -193,7 +223,7 @@ test('an input action sits beside the message and writes it through setMessage',
   }
 });
 
-test('Commit escapes the repository\'s folder name', () => {
+test("Commit escapes the repository's folder name", () => {
   const ui = openCommit({ repo: { ...STAGED_REPO, path: `/x/${GG_XSS_PAYLOAD.replace(/\//g, '')}` } });
   assert.equal(ui.dialog.querySelector('img'), null);
 });

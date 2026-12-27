@@ -29,19 +29,29 @@ export function ActivityReview({ project, overview, onSignal }: { project: Proje
       setBusy(false);
     }
   };
-  const ask = () => Alert.alert(REVIEW_CONFIRM.title, REVIEW_CONFIRM.message, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: REVIEW_CONFIRM.confirm, onPress: () => { void start(); } },
-  ]);
+  const ask = () =>
+    Alert.alert(REVIEW_CONFIRM.title, REVIEW_CONFIRM.message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: REVIEW_CONFIRM.confirm,
+        onPress: () => {
+          void start();
+        },
+      },
+    ]);
 
   return (
     <>
       <Section title="Signals">
-        {signals.length ? signals.map((signal) => {
-          const { subject, detail } = signalText(signal);
-          const { kind } = signal;
-          return <Line key={`${kind}:${signal.subject}`} title={subject} detail={detail} mono={kind === 'repeated-command' || kind === 'reread-file'} onPress={() => onSignal({ kind, subject: signal.subject })} />;
-        }) : <Empty>Nothing stands out yet.</Empty>}
+        {signals.length ? (
+          signals.map((signal) => {
+            const { subject, detail } = signalText(signal);
+            const { kind } = signal;
+            return <Line key={`${kind}:${signal.subject}`} title={subject} detail={detail} mono={kind === 'repeated-command' || kind === 'reread-file'} onPress={() => onSignal({ kind, subject: signal.subject })} />;
+          })
+        ) : (
+          <Empty>Nothing stands out yet.</Empty>
+        )}
         <Note>Counted from the actions, with no model: what they show, not a verdict.</Note>
         <View style={activityStyles.actions}>
           <ActivityButton label="Review the sessions" busy={busy} onPress={ask} />
@@ -52,14 +62,7 @@ export function ActivityReview({ project, overview, onSignal }: { project: Proje
           {reviews.map((review) => {
             const { title, detail } = reviewRow(review);
             const todos = review.todos.map(({ done, text }) => `${done ? '✓' : '○'} ${text}`).join('\n');
-            return (
-              <Line
-                key={review.id}
-                title={title}
-                detail={todos ? `${detail}\n${todos}` : detail}
-                onPress={conversationOpens(project, review.sessionId) ? () => openSession(review.sessionId) : undefined}
-              />
-            );
+            return <Line key={review.id} title={title} detail={todos ? `${detail}\n${todos}` : detail} onPress={conversationOpens(project, review.sessionId) ? () => openSession(review.sessionId) : undefined} />;
           })}
         </Section>
       ) : null}

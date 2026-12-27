@@ -34,9 +34,15 @@ type InstallationRow = InstallationPart & InstallationFinding;
 
 const INSTALLATION_HELP = 'What Axiboard works with on this computer. The commands are for you to copy into a terminal: Axiboard never runs them.';
 
-const STATE_LABELS: ReadonlyMap<string, string> = new Map(Object.entries({
-  ok: 'In order', fix: 'Needs attention', unknown: 'Not known', optional: 'Optional', unavailable: 'Not on this computer',
-} satisfies Record<InstallationState, string>));
+const STATE_LABELS: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    ok: 'In order',
+    fix: 'Needs attention',
+    unknown: 'Not known',
+    optional: 'Optional',
+    unavailable: 'Not on this computer',
+  } satisfies Record<InstallationState, string>),
+);
 
 /** The state in words; one this app does not know is said as it came. */
 const stateLabel = (state: string): string => STATE_LABELS.get(state) ?? state;

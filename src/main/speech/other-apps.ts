@@ -10,18 +10,27 @@ import path from 'node:path';
 import type { ModelFile, SpeechEngine } from './catalog';
 
 /** Where another app keeps its models: `files` for those of the catalog, `coreMl` for those in folders, null where nothing runs them. */
-export interface OtherApp { name: string; files: string; coreMl: string | null }
+export interface OtherApp {
+  name: string;
+  files: string;
+  coreMl: string | null;
+}
 
 /** A model of another app. `at`: its file, or its folder. */
-export interface Shared { app: string; at: string; bytes: number }
+export interface Shared {
+  app: string;
+  at: string;
+  bytes: number;
+}
 
 /** `folders`: the names its folder may have, which hold the same model. */
-interface CoreMlEngine extends Omit<SpeechEngine, 'file'> { folders: readonly string[]; note: string }
+interface CoreMlEngine extends Omit<SpeechEngine, 'file'> {
+  folders: readonly string[];
+  note: string;
+}
 export type FoundEngine = CoreMlEngine & { shared: Shared };
 
-export const otherAppsOf = (platform: string, home: string): OtherApp[] => (platform === 'darwin'
-  ? [{ name: 'FluidVoice', files: path.join(home, 'Library/Caches/WhisperModels'), coreMl: path.join(home, 'Library/Application Support/FluidAudio/Models') }]
-  : []);
+export const otherAppsOf = (platform: string, home: string): OtherApp[] => (platform === 'darwin' ? [{ name: 'FluidVoice', files: path.join(home, 'Library/Caches/WhisperModels'), coreMl: path.join(home, 'Library/Application Support/FluidAudio/Models') }] : []);
 
 const NOTE = 'macOS gets it ready the first time it is used, which takes up to a minute.';
 const CC_BY = { name: 'CC-BY-4.0', url: 'https://creativecommons.org/licenses/by/4.0/' };
@@ -68,7 +77,9 @@ export function sharedFile(apps: readonly OtherApp[], file: Pick<ModelFile, 'nam
     try {
       const stat = fs.lstatSync(at);
       if (stat.isFile() && stat.size === file.bytes) return { app: name, at, bytes: file.bytes };
-    } catch { /* it is not there, or may not be read */ }
+    } catch {
+      /* it is not there, or may not be read */
+    }
   }
   return null;
 }

@@ -39,7 +39,11 @@ export async function workingChanges(top: string): Promise<PorcelainChange[]> {
 async function pruneEmptyFolders(abs: string, top: string): Promise<void> {
   let dir = path.dirname(abs);
   while (dir !== top && dir.startsWith(top + path.sep)) {
-    try { await fs.promises.rmdir(dir); } catch { return; }
+    try {
+      await fs.promises.rmdir(dir);
+    } catch {
+      return;
+    }
     dir = path.dirname(dir);
   }
 }
@@ -74,7 +78,12 @@ export async function stageFiles(dir: string, paths: string[] | null, stage: boo
   else await unstage(top, relatives || ['.']);
 }
 
-interface Discard { changes: PorcelainChange[]; whole: boolean; picked: Map<string, PorcelainChange>; left: Set<string> }
+interface Discard {
+  changes: PorcelainChange[];
+  whole: boolean;
+  picked: Map<string, PorcelainChange>;
+  left: Set<string>;
+}
 
 function reach({ changes, whole, picked, left }: Discard, target: { path: string; dir: boolean } | null): void {
   for (const change of changeActions.discardTargets(changes, target, !whole)) picked.set(change.path, change);
@@ -124,8 +133,8 @@ export async function discardFiles(dir: string, paths: string[] | null, { trash 
   const { top } = await stagingTarget(dir);
   const { targets, left } = await discardPicks(top, paths);
   if (!targets.length) throw nothingToDiscard(left.size);
-  const tracked = targets.filter(change => change.status !== 'untracked').map(change => change.path);
-  const untracked = targets.filter(change => change.status === 'untracked').map(change => change.path);
+  const tracked = targets.filter((change) => change.status !== 'untracked').map((change) => change.path);
+  const untracked = targets.filter((change) => change.status === 'untracked').map((change) => change.path);
   if (untracked.length && typeof trash !== 'function') throw new Error('Untracked files cannot be moved to the Trash here');
   if (tracked.length) {
     await runWithInput(['--literal-pathspecs', 'restore', '--worktree', '--pathspec-from-file=-', '--pathspec-file-nul'], top, tracked.join('\0'));

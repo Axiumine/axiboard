@@ -11,7 +11,10 @@ import { own } from './tabs-calls';
 import type { ShellProject } from './shell-state';
 import { actOnFactory } from '../factory/marks';
 
-export interface PlanItemRef { file: string; itemText: string }
+export interface PlanItemRef {
+  file: string;
+  itemText: string;
+}
 
 /** One row per CLI that launches with a first prompt, filed under the item. */
 export function startItemRows(project: ShellProject, track: PTrack | null, prompt: string, planItem: PlanItemRef): Array<{ label: string; icon: string; onClick: () => Promise<void> }> {
@@ -23,7 +26,7 @@ export function startItemRows(project: ShellProject, track: PTrack | null, promp
     options.planItem = planItem;
     more.launchNewSession(target, options);
   };
-  return menuClis().map(cli => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => launch(cli) }));
+  return menuClis().map((cli) => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => launch(cli) }));
 }
 
 /** The kinds of item the factory takes: its plan, its todos and its GitHub issues. */
@@ -44,12 +47,16 @@ function factoryRows(project: ShellProject, kind: string, anchor: Element): Arra
 }
 
 /** What a Start button starts a session on: the kind of its list, its text and the first prompt. */
-export interface StartItem { kind: string; itemText: string; prompt: string }
+export interface StartItem {
+  kind: string;
+  itemText: string;
+  prompt: string;
+}
 
 export function showStartItemMenu(project: ShellProject, { kind, itemText, prompt }: StartItem, anchor: Element): void {
   const planItem = { file: kind, itemText };
   const items: Array<Record<string, unknown>> = [...factoryRows(project, kind, anchor), { head: 'Start a session on this' }, ...own.startItemRows(project, null, prompt, planItem)];
-  const tracks = (project.tracks || []).filter(t => t.status !== 'done');
+  const tracks = (project.tracks || []).filter((t) => t.status !== 'done');
   if (tracks.length) {
     items.push({ sep: true }, { head: 'In a track' });
     for (const t of tracks) items.push({ label: t.name, icon: PICONS.list(13), submenu: own.startItemRows(project, t, prompt, planItem) });

@@ -8,7 +8,7 @@ export function encodeProjectPath(projectPath: string): string {
   if (sanitized.length <= 200) return sanitized;
   let h = 0;
   for (let i = 0; i < projectPath.length; i++) {
-    h = (h << 5) - h + projectPath.charCodeAt(i) | 0;
+    h = ((h << 5) - h + projectPath.charCodeAt(i)) | 0;
   }
   return sanitized.slice(0, 200) + '-' + Math.abs(h).toString(36);
 }

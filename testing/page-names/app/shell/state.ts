@@ -5,9 +5,27 @@
 // Sets, the element getters. `extra` adds getters for values made later (planPanel at boot).
 import { installBridge } from '../../../../src/renderer/state/bridge';
 import {
-  ACTIVE_SESSION_KEY, ELEMENT_IDS, LAST_TAB_KEY, POLL_FAST_MS, POLL_IDLE_MS, REMEMBERED_TABS, RESOURCE_STATUS_MS, SESSION_NOTICES_KEY,
-  SIDEBAR_MIN_WIDTH, app, attentionSessions, el, ideLostSessions, openSessions, pendingSessions, responseReadySessions, searchExcluded,
-  sessionBusyState, sessionEventTimes, sessionMap, sessionSubagentState,
+  ACTIVE_SESSION_KEY,
+  ELEMENT_IDS,
+  LAST_TAB_KEY,
+  POLL_FAST_MS,
+  POLL_IDLE_MS,
+  REMEMBERED_TABS,
+  RESOURCE_STATUS_MS,
+  SESSION_NOTICES_KEY,
+  SIDEBAR_MIN_WIDTH,
+  app,
+  attentionSessions,
+  el,
+  ideLostSessions,
+  openSessions,
+  pendingSessions,
+  responseReadySessions,
+  searchExcluded,
+  sessionBusyState,
+  sessionEventTimes,
+  sessionMap,
+  sessionSubagentState,
 } from '../../../../src/renderer/app/shell/state';
 import { byName, keysOf } from '../../../must';
 
@@ -23,13 +41,31 @@ export function publishAppState(extra: Record<string, () => unknown> = {}, targe
   if (target === window) published = true;
   installBridge();
   for (const name of keysOf(app)) {
-    define(name, { get: () => app[name], set: (v: never) => { app[name] = v; } });
+    define(name, {
+      get: () => app[name],
+      set: (v: never) => {
+        app[name] = v;
+      },
+    });
   }
   const consts: Record<string, unknown> = {
-    openSessions, pendingSessions, searchExcluded, attentionSessions, responseReadySessions,
-    sessionBusyState, sessionSubagentState, sessionEventTimes, ideLostSessions,
-    ACTIVE_SESSION_KEY, REMEMBERED_TABS, LAST_TAB_KEY, SESSION_NOTICES_KEY,
-    POLL_FAST_MS, POLL_IDLE_MS, SIDEBAR_MIN_WIDTH, RESOURCE_STATUS_MS,
+    openSessions,
+    pendingSessions,
+    searchExcluded,
+    attentionSessions,
+    responseReadySessions,
+    sessionBusyState,
+    sessionSubagentState,
+    sessionEventTimes,
+    ideLostSessions,
+    ACTIVE_SESSION_KEY,
+    REMEMBERED_TABS,
+    LAST_TAB_KEY,
+    SESSION_NOTICES_KEY,
+    POLL_FAST_MS,
+    POLL_IDLE_MS,
+    SIDEBAR_MIN_WIDTH,
+    RESOURCE_STATUS_MS,
   };
   for (const [name, value] of Object.entries(consts)) define(name, { value, writable: true });
   define('sessionMap', { get: () => sessionMap() });

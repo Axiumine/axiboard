@@ -10,9 +10,20 @@ export const SCHEME = 'axiboard-app';
 export const APP_URL = `${SCHEME}://app/`;
 
 const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webp': 'image/webp',
-  '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff': 'font/woff', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.webp': 'image/webp',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
 };
 
 export const typeOf = (file: string): string => TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
@@ -36,15 +47,7 @@ export const APP_POLICY = [
 ].join('; ');
 
 /** The terminal's and the editor's: everything is in the page, and nothing can leave it but through the app. */
-export const PAGE_POLICY = [
-  "default-src 'none'",
-  "script-src 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'unsafe-inline'",
-  'img-src data: blob:',
-  'font-src data:',
-  "base-uri 'none'",
-  "form-action 'none'",
-].join('; ');
+export const PAGE_POLICY = ["default-src 'none'", "script-src 'unsafe-inline' 'unsafe-eval'", "style-src 'unsafe-inline'", 'img-src data: blob:', 'font-src data:', "base-uri 'none'", "form-action 'none'"].join('; ');
 
 /**
  * The file of the app's bundle an address asks for, or null for one of the
@@ -52,7 +55,11 @@ export const PAGE_POLICY = [
  */
 export function bundleFile(root: string, url: URL): string | null {
   let pathname: string;
-  try { pathname = decodeURIComponent(url.pathname); } catch { return null; }
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    return null;
+  }
   if (pathname.includes('\0') || !path.posix.extname(pathname)) return null;
   const file = path.resolve(root, `.${path.posix.normalize(pathname)}`);
   return file.startsWith(root + path.sep) ? file : null;

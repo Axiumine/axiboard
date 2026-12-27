@@ -48,7 +48,10 @@ export default function RootLayout() {
       if (state === 'active') useConnection.getState().reconnect();
     });
     const stop = onFront((front) => useConnection.getState().setForeground(front));
-    return () => { subscription.remove(); stop(); };
+    return () => {
+      subscription.remove();
+      stop();
+    };
   }, []);
   // A cold start from another app's "Open with": the router can give up on the file
   // (it waits 150 ms for it); if no local file screen opened it, it opens here.
@@ -191,7 +194,9 @@ function WithDownloadBar({ children }: { children: ReactNode }) {
   const status = useStatusBarShown() && !typing;
   return (
     <View style={styles.screens}>
-      <BottomInsetTaken taken={shown || notice || asking || telling || status}><View style={styles.screens}>{children}</View></BottomInsetTaken>
+      <BottomInsetTaken taken={shown || notice || asking || telling || status}>
+        <View style={styles.screens}>{children}</View>
+      </BottomInsetTaken>
       <BottomInsetTaken taken={status}>
         {telling ? <VoiceBar text={voice} atBottom={!shown && !notice && !asking} /> : null}
         {asking ? <ConfirmationBar count={count} atBottom={!shown && !notice} /> : null}

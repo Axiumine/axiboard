@@ -33,11 +33,33 @@ import type { GgRepo } from '../git-graph/types';
 import { buildGitChangeTree, gitTabState, gitTreeRows } from '../git-workspace/workspace';
 import type { Icons } from './commits-checks-helpers';
 import {
-  PR_DEFAULT_FILTER, PR_FILTERS, PR_ICONS, PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE, PR_STATE_LABELS,
-  prCanEdit, prEmptyText, prFilterLabel, prIsDefaultFilter, prMergeBlock, prMergeLists, prMultiSummaryText,
-  prPageStates, prPagedWords, prRowMenuItems as rowMenuItems, prStatus, prToggleFilter, prVisible, prWebTitle, prWebUrl,
-  prWhenText, prWordList,
-  type MultiEntry, type PrRepo, type RowMenuActions, type RowMenuItem,
+  PR_DEFAULT_FILTER,
+  PR_FILTERS,
+  PR_ICONS,
+  PR_NARROWED_PAGE_SIZE,
+  PR_PAGE_SIZE,
+  PR_STATE_LABELS,
+  prCanEdit,
+  prEmptyText,
+  prFilterLabel,
+  prIsDefaultFilter,
+  prMergeBlock,
+  prMergeLists,
+  prMultiSummaryText,
+  prPageStates,
+  prPagedWords,
+  prRowMenuItems as rowMenuItems,
+  prStatus,
+  prToggleFilter,
+  prVisible,
+  prWebTitle,
+  prWebUrl,
+  prWhenText,
+  prWordList,
+  type MultiEntry,
+  type PrRepo,
+  type RowMenuActions,
+  type RowMenuItem,
 } from './list-helpers';
 import type { ListDeps } from './list';
 import { prMarkHtml, prSearchWhereText } from './search';
@@ -51,17 +73,37 @@ import { makeActions } from './tab-actions';
 import { bindTabHost } from './tab-host';
 import { prRepaintDetail, prRepaintItem, prPaintList, prRepaint, prToggle } from './tab-paint';
 import { prEnsureLoaded } from './tab-reading';
-import {
-  prRepoState, prSelectedRepo, prShownRepos, prSummaryText, prTabState,
-  type Notice, type Pr, type PrEntry, type PrFile, type PrFileRow, type PrTabState, type Project, type Repository,
-} from './tab-model';
+import { prRepoState, prSelectedRepo, prShownRepos, prSummaryText, prTabState, type Notice, type Pr, type PrEntry, type PrFile, type PrFileRow, type PrTabState, type Project, type Repository } from './tab-model';
 import { prMultiEntries } from './tab-views';
 
 export {
-  PR_DEFAULT_FILTER, PR_FILTERS, PR_ICONS, PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE, PR_STATE_LABELS,
-  prCanEdit, prEmptyText, prFilterLabel, prIsDefaultFilter, prMergeBlock, prMergeLists, prMultiSummaryText,
-  prPageStates, prPagedWords, prStatus, prToggleFilter, prVisible, prWebTitle, prWebUrl, prWhenText, prWordList,
-  PR_ACTION_COPY, PR_METHOD_LABELS, prRemotesKey, prSavedRemote, prSaveRemote,
+  PR_DEFAULT_FILTER,
+  PR_FILTERS,
+  PR_ICONS,
+  PR_NARROWED_PAGE_SIZE,
+  PR_PAGE_SIZE,
+  PR_STATE_LABELS,
+  prCanEdit,
+  prEmptyText,
+  prFilterLabel,
+  prIsDefaultFilter,
+  prMergeBlock,
+  prMergeLists,
+  prMultiSummaryText,
+  prPageStates,
+  prPagedWords,
+  prStatus,
+  prToggleFilter,
+  prVisible,
+  prWebTitle,
+  prWebUrl,
+  prWhenText,
+  prWordList,
+  PR_ACTION_COPY,
+  PR_METHOD_LABELS,
+  prRemotesKey,
+  prSavedRemote,
+  prSaveRemote,
 };
 export type { PrAction };
 
@@ -69,18 +111,40 @@ export { makeActions, prSetRemote, rowLiveFor, prFocusTitle, prSaveTitle } from 
 export { prConfirmDialog, prMergeDialog, prMergeParams, prOpenActionDialog, prRunAction } from './tab-dialogs';
 export { prCloseFilterMenu, prOpenCheckMenu, prOpenFilterMenu, prOpenPeopleMenu, prOpenPromptMenu, prRemotesMenuItems, prSetFilter, prSetPeople } from './tab-menus';
 export {
-  PR_FILE_VIEW_KEY, PR_STALE_MS, PR_STATUS_LETTERS, PR_TEXTS_BATCH, PR_TEXTS_PARALLEL, PR_TEXT_DIFFS_PARALLEL,
-  prEmptyPage, prFileView, prFilesKey, prIsShown, prItemSelector, prItemSelectorFor, prMultiViewKey, prNeedsTextDiff, prPlural, prReadTextDiff,
-  prRelative, prRemoteOpts, prRepoData, prRepoIndex, prRepoLabel, prRepoState, prSearchOf, prSelectedRepo, prShownRepos, prSummaryText, prTabState,
-  prTextDiffQueue, prViewKey, setPrFileView,
+  PR_FILE_VIEW_KEY,
+  PR_STALE_MS,
+  PR_STATUS_LETTERS,
+  PR_TEXTS_BATCH,
+  PR_TEXTS_PARALLEL,
+  PR_TEXT_DIFFS_PARALLEL,
+  prEmptyPage,
+  prFileView,
+  prFilesKey,
+  prIsShown,
+  prItemSelector,
+  prItemSelectorFor,
+  prMultiViewKey,
+  prNeedsTextDiff,
+  prPlural,
+  prReadTextDiff,
+  prRelative,
+  prRemoteOpts,
+  prRepoData,
+  prRepoIndex,
+  prRepoLabel,
+  prRepoState,
+  prSearchOf,
+  prSelectedRepo,
+  prShownRepos,
+  prSummaryText,
+  prTabState,
+  prTextDiffQueue,
+  prViewKey,
+  setPrFileView,
 } from './tab-model';
-export type {
-  FilesEntry, Pr, PrEntry, PrFile, PrFileRow, PrMerged, PrRepoData, PrTabState, PrView, Project, Remote, Repository, TextDiff,
-} from './tab-model';
+export type { FilesEntry, Pr, PrEntry, PrFile, PrFileRow, PrMerged, PrRepoData, PrTabState, PrView, Project, Remote, Repository, TextDiff } from './tab-model';
 export { prOpenOnHits, prPaintList, prPaintMultiList, prQueueRepaint, prRepaint, prRepaintDetail, prRepaintItem, prRepaintNow, prToggle } from './tab-paint';
-export {
-  prAfterTexts, prAfterTextsMulti, prEnsureLoaded, prLoad, prLoadFiles, prLoadMorePages, prLoadPage, prReadTexts, prRefresh, prRefreshShown, prSearchEnsure,
-} from './tab-reading';
+export { prAfterTexts, prAfterTextsMulti, prEnsureLoaded, prLoad, prLoadFiles, prLoadMorePages, prLoadPage, prReadTexts, prRefresh, prRefreshShown, prSearchEnsure } from './tab-reading';
 export { prMergeRepoViews, prMultiEntries, prMultiPromptText, prShownView, prTitleEditOf } from './tab-views';
 
 import { prApi, type Answer } from './pr-api';
@@ -99,15 +163,18 @@ export function listDeps(): ListDeps {
   return {
     icons: picons(),
     markHtml: (text, search) => prMarkHtml(text, search),
-    whereText: where => prSearchWhereText(where),
+    whereText: (where) => prSearchWhereText(where),
   };
 }
 
 /** escapeHtml leaves quotes alone; attribute values need them escaped too. */
 export function prAttr(value: unknown): string {
   return String(value ?? '')
-    .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 /**
@@ -127,10 +194,8 @@ export function prRowMenuItems(pr: Pr, repo: PrRepo | null | undefined, actions:
 export function prFileRows(files: PrFile[] | null | undefined, view = 'tree', closedFolders: Set<string> = new Set()): PrFileRow[] {
   const indexed = (files || []).map((file, index) => ({ ...file, index }));
   // As the legacy view: a tree only when the page has the Changes tab's helpers (pageHas.changeTree, false only in tests).
-  if (view !== 'tree' || !pageHas.changeTree) return indexed.map(file => ({ kind: 'file', depth: 0, file }));
-  return gitTreeRows(buildGitChangeTree(indexed), closedFolders, '').map((row): PrFileRow => (row.kind === 'folder'
-    ? { kind: 'folder', depth: row.depth, name: row.name, key: row.key, count: row.count, collapsed: row.collapsed }
-    : { kind: 'file', depth: row.depth, file: row.change as PrFile & { index: number } }));
+  if (view !== 'tree' || !pageHas.changeTree) return indexed.map((file) => ({ kind: 'file', depth: 0, file }));
+  return gitTreeRows(buildGitChangeTree(indexed), closedFolders, '').map((row): PrFileRow => (row.kind === 'folder' ? { kind: 'folder', depth: row.depth, name: row.name, key: row.key, count: row.count, collapsed: row.collapsed } : { kind: 'file', depth: row.depth, file: row.change as PrFile & { index: number } }));
 }
 
 // --- Painting ---
@@ -160,7 +225,11 @@ const ctlOf = (body: HTMLElement | null | undefined): PrTabCtl | null => (body &
  */
 function bind(project: Project, state: PrTabState, body: HTMLElement): PrTabCtl {
   const known = controllers.get(body);
-  if (known) { known.project = project; known.state = state; return known; }
+  if (known) {
+    known.project = project;
+    known.state = state;
+    return known;
+  }
   let ctl = controllerOfProject.get(project.id);
   if (ctl) {
     unmountIsland(ctl.body, { sync: true });
@@ -203,7 +272,7 @@ export function prPaint(project: Project, state: PrTabState, body: HTMLElement):
   // The selection made valid for the repositories there are, and its primary one among those shown.
   gitSetRepoSelection(state, gitRepoSelectionOf(state, repos));
   const first = prShownRepos(state)[0];
-  if (first && !prShownRepos(state).some(r => r.path === state.selectedRepo)) state.selectedRepo = first.path;
+  if (first && !prShownRepos(state).some((r) => r.path === state.selectedRepo)) state.selectedRepo = first.path;
   const repo = present(prSelectedRepo(state), 'repository');
   state.selectedRepo = repo.path;
   const picker = pickerSnap(project, state, repos);
@@ -217,13 +286,18 @@ export function prPaint(project: Project, state: PrTabState, body: HTMLElement):
   const multi = shown.length > 1;
   const entries = multi ? prMultiEntries(project, state) : [];
   ctl.summary = multi ? prMultiSummaryText(asMulti(entries)) : prSummaryText(data);
-  ctl.shell = { kind: 'tab', picker, summaryTitle: multi ? shown.map(r => r.path).join('\n') : repo.path, search: state.search };
+  ctl.shell = { kind: 'tab', picker, summaryTitle: multi ? shown.map((r) => r.path).join('\n') : repo.path, search: state.search };
   ctl.paint('tab');
   prPaintList(project, state, body);
   // A repaint held back while a field had the focus runs once it leaves (after
   // the click that moved it). Kept as the legacy view has it: the onfocusout
   // property, which jsdom never calls (a pre-existing quirk).
-  Object.assign(body, { onfocusout: () => setTimeout(() => { prFlushPending(project, state); }, 200) });
+  Object.assign(body, {
+    onfocusout: () =>
+      setTimeout(() => {
+        prFlushPending(project, state);
+      }, 200),
+  });
 }
 
 export function prSetNotice(project: Project, state: PrTabState, notice: Notice): void {
@@ -237,9 +311,9 @@ export function prSetNotice(project: Project, state: PrTabState, notice: Notice)
 // --- Reading ---
 
 export function prRepoPaths(project: Project): string[] {
-  if (pageHas.gitGraph) return pageDeps.gitGraphRepoList(project).map(r => r.path);
+  if (pageHas.gitGraph) return pageDeps.gitGraphRepoList(project).map((r) => r.path);
   const seen = new Set<string>();
-  return [project.root, ...((project.folders || []).map(f => f.path))].filter((p): p is string => !!p && !seen.has(p) && !!seen.add(p));
+  return [project.root, ...(project.folders || []).map((f) => f.path)].filter((p): p is string => !!p && !seen.has(p) && !!seen.add(p));
 }
 
 export function prSameSet(a: readonly string[], b: readonly string[]): boolean {
@@ -251,7 +325,10 @@ export function prSameSet(a: readonly string[], b: readonly string[]): boolean {
 
 export async function prLoadRepositories(project: Project, state: { repositories: Repository[] | null }): Promise<void> {
   // Whether the page has the Git Graph is read before the wait (a test's page may be gone after it).
-  if (!pageHas.gitGraph) { state.repositories = prRepoPaths(project).map(path => ({ path })); return; }
+  if (!pageHas.gitGraph) {
+    state.repositories = prRepoPaths(project).map((path) => ({ path }));
+    return;
+  }
   const holder: { repositories?: GgRepo[] } = {};
   await pageDeps.gitGraphLoadRepositories(project, holder);
   state.repositories = pageDeps.gitGraphSortRepositories(holder.repositories || [], pageDeps.gitGraphState(project.id).repositoryDropdownOrder) as Repository[];
@@ -259,10 +336,12 @@ export async function prLoadRepositories(project: Project, state: { repositories
 
 // The modules split out of this one take what they need of it from here (tab-host.ts).
 bindTabHost({
-  get page() { return pageDeps; },
+  get page() {
+    return pageDeps;
+  },
   activeBody: prActiveBody,
-  controller: body => ctlOf(body),
-  projectController: projectId => controllerOfProject.get(projectId),
+  controller: (body) => ctlOf(body),
+  projectController: (projectId) => controllerOfProject.get(projectId),
   changeBase: (project, state, repoPath, pr) => prChangeBaseDialog(project, state, repoPath, pr),
   redraw: ({ project, state, repoPath }, item, pr) => prdRepaint(prdContext(project, state, repoPath, { item, pr }), pr),
   listDeps,
@@ -286,7 +365,12 @@ export function renderProjectPullRequestsTab(project: Project, body: HTMLElement
     state.selectedRepo = history || changes || null;
   }
   // Folders attached since the list was read show up, as in History.
-  const stale = !!state.repositories && !prSameSet(state.repositories.map(r => r.path), prRepoPaths(project));
+  const stale =
+    !!state.repositories &&
+    !prSameSet(
+      state.repositories.map((r) => r.path),
+      prRepoPaths(project),
+    );
   if (state.repositories && !stale) {
     prPaint(project, state, body);
     prEnsureLoaded(project, state);

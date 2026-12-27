@@ -10,7 +10,7 @@ import type { Run, RunsAnswer } from './tab/types';
 const run = (id: number): Run => ({ id, number: id, title: `Run ${id}`, workflow: 'CI', event: 'push', status: 'completed', conclusion: 'success', url: `https://example.test/run/${id}` });
 
 describe('the keys', () => {
-  test('a run\'s entry is kept under run:, and the others under their own names', () => {
+  test("a run's entry is kept under run:, and the others under their own names", () => {
     expect([isRunKey('run:7@'), isRunKey('job:3'), isRunKey('manage'), isRunKey('run-token')]).toEqual([true, false, false, false]);
   });
 

@@ -14,8 +14,14 @@ if (!parentPort) throw new Error('window-list must run in a utility process');
 
 serveWindows(
   {
-    postMessage: (message) => { parentPort.postMessage(message); },
-    onMessage: (hear) => { parentPort.on('message', ({ data }: { data: unknown }) => { hear(data); }); },
+    postMessage: (message) => {
+      parentPort.postMessage(message);
+    },
+    onMessage: (hear) => {
+      parentPort.on('message', ({ data }: { data: unknown }) => {
+        hear(data);
+      });
+    },
   },
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- its native part is loaded at the first question, and an error of it is an answer
   readerFor(process.platform, () => require('koffi') as typeof import('koffi'), categoriesOfPrograms(process.env)),

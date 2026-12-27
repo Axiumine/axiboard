@@ -57,59 +57,71 @@ export function useAttachments(sessionId: string) {
    * editor first, to be cropped and drawn on; closed there, they are left out.
    * Throws an error to show (a refused permission).
    */
-  const add = useCallback(async (source: AttachmentSource) => {
-    const room = MAX_ATTACHMENTS - getDraft(sessionId).attachments.length;
-    if (room <= 0) return;
-    setPicking(true);
-    try {
-      const picked = await pickAttachments(source, room);
-      const files = ON_COMPUTER || source === 'file' ? picked : await editPhotos(picked, { fresh: true });
-      if (files) attach(sessionId, files);
-    } finally {
-      setPicking(false);
-    }
-  }, [sessionId]);
+  const add = useCallback(
+    async (source: AttachmentSource) => {
+      const room = MAX_ATTACHMENTS - getDraft(sessionId).attachments.length;
+      if (room <= 0) return;
+      setPicking(true);
+      try {
+        const picked = await pickAttachments(source, room);
+        const files = ON_COMPUTER || source === 'file' ? picked : await editPhotos(picked, { fresh: true });
+        if (files) attach(sessionId, files);
+      } finally {
+        setPicking(false);
+      }
+    },
+    [sessionId],
+  );
 
   /** Files dropped on the session or pasted in it (a computer's): as many as there is room for. */
   const addGiven = useCallback((files: PendingAttachment[]) => attach(sessionId, files), [sessionId]);
 
-  const retry = useCallback((id: string) => {
-    const item = getDraft(sessionId).attachments.find((it) => it.id === id);
-    if (item && item.state === 'failed' && item.retryable !== false) upload(sessionId, item);
-  }, [sessionId]);
+  const retry = useCallback(
+    (id: string) => {
+      const item = getDraft(sessionId).attachments.find((it) => it.id === id);
+      if (item && item.state === 'failed' && item.retryable !== false) upload(sessionId, item);
+    },
+    [sessionId],
+  );
 
   /** Crop a picture attached already, or draw on it: the new one takes its place, and uploads. */
-  const edit = useCallback(async (id: string) => {
-    const item = getDraft(sessionId).attachments.find((it) => it.id === id);
-    if (!item || !canEdit(item)) return;
-    const [edited] = await editPhotos([{ uri: item.uri, name: item.name, mimeType: item.mimeType, size: item.size }], { fresh: false }) ?? [];
-    if (!edited || edited.uri === item.uri) return;
-    // With an id of its own: an upload of the old one still on its way is not taken for this one's.
-    const next: AttachmentItem = { ...edited, id: `a${nextId++}`, state: 'uploading' };
-    update(sessionId, (current) => current.map((it) => (it.id === id ? next : it)));
-    if (getDraft(sessionId).attachments.some((it) => it.id === next.id)) upload(sessionId, next);
-  }, [sessionId]);
+  const edit = useCallback(
+    async (id: string) => {
+      const item = getDraft(sessionId).attachments.find((it) => it.id === id);
+      if (!item || !canEdit(item)) return;
+      const [edited] = (await editPhotos([{ uri: item.uri, name: item.name, mimeType: item.mimeType, size: item.size }], { fresh: false })) ?? [];
+      if (!edited || edited.uri === item.uri) return;
+      // With an id of its own: an upload of the old one still on its way is not taken for this one's.
+      const next: AttachmentItem = { ...edited, id: `a${nextId++}`, state: 'uploading' };
+      update(sessionId, (current) => current.map((it) => (it.id === id ? next : it)));
+      if (getDraft(sessionId).attachments.some((it) => it.id === next.id)) upload(sessionId, next);
+    },
+    [sessionId],
+  );
 
   // The file stays on the computer, which removes it after a week.
   const remove = useCallback((id: string) => update(sessionId, (current) => current.filter((item) => item.id !== id)), [sessionId]);
 
   const clear = useCallback(() => update(sessionId, () => []), [sessionId]);
 
-  return useMemo(() => ({
-    items,
-    add,
-    addGiven,
-    retry,
-    edit,
-    remove,
-    clear,
-    picking,
-    full: items.length >= MAX_ATTACHMENTS,
-    uploading: items.some((item) => item.state === 'uploading'),
-    failed: items.some((item) => item.state === 'failed'),
-    /** Paths on the computer of what is uploaded, in order. */
-    paths: items.flatMap((item) => (item.state === 'done' && item.path ? [item.path] : [])),
-  }), [items, add, addGiven, retry, edit, remove, clear, picking]);
+  return useMemo(
+    () => ({
+      items,
+      add,
+      addGiven,
+      retry,
+      edit,
+      remove,
+      clear,
+      picking,
+      full: items.length >= MAX_ATTACHMENTS,
+      uploading: items.some((item) => item.state === 'uploading'),
+      failed: items.some((item) => item.state === 'failed'),
+      /** Paths on the computer of what is uploaded, in order. */
+      paths: items.flatMap((item) => (item.state === 'done' && item.path ? [item.path] : [])),
+    }),
+    [items, add, addGiven, retry, edit, remove, clear, picking],
+  );
 }
 
 export type Attachments = ReturnType<typeof useAttachments>;

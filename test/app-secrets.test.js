@@ -37,6 +37,7 @@ test('the box is made once, in the mode of this build and computer, and Electron
     assert.ok(reads >= 1);
   } finally {
     Object.defineProperty(process, 'platform', platform);
-    if (had) require.cache[electron] = had; else delete require.cache[electron];
+    if (had) require.cache[electron] = had;
+    else delete require.cache[electron];
   }
 });

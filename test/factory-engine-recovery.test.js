@@ -17,7 +17,10 @@ function mergeRig(over = {}) {
   let merged = false;
   h.deps.github.prView = async () => ({ number: 7, url: 'u', state: merged ? 'MERGED' : 'OPEN', isDraft: false, headRefOid: HEAD, baseRefName: 'main', mergeable: 'MERGEABLE', mergeCommit: merged ? 'c'.repeat(40) : null });
   const ask = h.deps.github.mergePr;
-  h.deps.github.mergePr = async (...args) => { await ask(...args); merged = true; };
+  h.deps.github.mergePr = async (...args) => {
+    await ask(...args);
+    merged = true;
+  };
   return h;
 }
 
@@ -25,12 +28,18 @@ const checks = (state, failed = [], commit = HEAD) => ({ state, commit, failed }
 const inputsOf = (h) => {
   const inputs = [];
   const { build } = h.deps.stages.impl;
-  h.deps.stages.impl.build = async (job, input) => { inputs.push({ round: job.round, ...input }); return build(job, input); };
+  h.deps.stages.impl.build = async (job, input) => {
+    inputs.push({ round: job.round, ...input });
+    return build(job, input);
+  };
   return inputs;
 };
 /** Lets `minutes` go by, a look of the engine each. */
 async function pass(h, minutes) {
-  for (let i = 0; i < minutes; i += 1) { h.clock.t += MINUTE; await h.settle(); }
+  for (let i = 0; i < minutes; i += 1) {
+    h.clock.t += MINUTE;
+    await h.settle();
+  }
 }
 
 test('a merge waits for the checks of the pull request, without a new sync or gate at each look, and then goes through', async () => {
@@ -48,7 +57,10 @@ test('a merge waits for the checks of the pull request, without a new sync or ga
   answer = checks('pass');
   await pass(h, 1);
   assert.equal(h.stage('001-job'), 'merged');
-  assert.deepEqual(h.names('mergePr').map((call) => call[3]), [HEAD]);
+  assert.deepEqual(
+    h.names('mergePr').map((call) => call[3]),
+    [HEAD],
+  );
   assert.equal(h.get('001-job').recovery.awaiting, undefined);
   h.cleanup();
 });
@@ -141,7 +153,10 @@ test('a pull request with no check waits a minute for one, and a wait found at a
 
 test('checks that fail on the pull request give the builder their logs, and the merge is asked for again after its round', async () => {
   const h = mergeRig();
-  const failed = [{ name: 'test', url: 'https://x/actions/runs/1/job/2' }, { name: 'nightly', url: 'https://x/n' }];
+  const failed = [
+    { name: 'test', url: 'https://x/actions/runs/1/job/2' },
+    { name: 'nightly', url: 'https://x/n' },
+  ];
   const answers = [checks('fail', failed)];
   h.deps.github.prChecks = async () => answers.shift() ?? checks('pass');
   h.deps.github.failingChecks = async () => ['nightly'];
@@ -168,8 +183,14 @@ test('checks that fail on the base branch too do not hold the merge, and a log G
   same.cleanup();
 
   const h = mergeRig();
-  h.deps.github.prChecks = async () => checks('fail', [{ name: 'a', url: 'x' }, { name: 'b', url: 'x' }]);
-  h.deps.github.checkLog = async () => { throw new Error('gone'); };
+  h.deps.github.prChecks = async () =>
+    checks('fail', [
+      { name: 'a', url: 'x' },
+      { name: 'b', url: 'x' },
+    ]);
+  h.deps.github.checkLog = async () => {
+    throw new Error('gone');
+  };
   h.job({ ...MERGING, recovery: { mergeRounds: 2 } });
   await h.settle();
   const job = h.get('001-job');
@@ -209,20 +230,29 @@ test('a conflict with the base branch is left for the builder, who gets the file
   };
   h.deps.gitOps.openMerge = async () => open;
   const { build } = h.deps.stages.impl;
-  h.deps.stages.impl.build = async (job, input) => { open = null; return build(job, input); };
+  h.deps.stages.impl.build = async (job, input) => {
+    open = null;
+    return build(job, input);
+  };
   h.job(MERGING);
   await h.settle();
   const job = h.get('001-job');
   assert.deepEqual([job.stage, job.round, job.recovery.mergeRounds], ['merged', 2, 1]);
-  assert.deepEqual(inputs.map(({ round, conflict }) => [round, conflict]), [[2, ['src/a.ts']]]);
+  assert.deepEqual(
+    inputs.map(({ round, conflict }) => [round, conflict]),
+    [[2, ['src/a.ts']]],
+  );
   assert.match(h.deps.files.read(h.P, job.id, 'round-1/review-merge.md'), /src\/a\.ts/);
   h.cleanup();
 });
 
-test('a conflict past the two rounds, or checks that fail after the sync past them, are a person\'s', async () => {
+test("a conflict past the two rounds, or checks that fail after the sync past them, are a person's", async () => {
   const h = mergeRig();
   const kept = [];
-  h.deps.gitOps.merge = async (dir, ref, options) => { kept.push(options.keep); return { ok: false, conflict: 'CONFLICT' }; };
+  h.deps.gitOps.merge = async (dir, ref, options) => {
+    kept.push(options.keep);
+    return { ok: false, conflict: 'CONFLICT' };
+  };
   h.job({ ...MERGING, recovery: { mergeRounds: 2 } });
   await h.settle();
   assert.deepEqual([h.stage('001-job'), h.get('001-job').humanReason, kept], ['needs-human', 'merge', [false]]);
@@ -272,10 +302,17 @@ test('a stacked job whose parent conflicts gets the conflict in its own build', 
   h.job({ ...TREE, stage: 'pr-ready' });
   h.job({ ...TREE, seq: 2, stage: 'build', worktree: '/wt/2', branch: 'job/002-job', parentJobId: '001-job', reviewers: {} });
   let open = null;
-  h.deps.gitOps.merge = async () => { open = ['a.ts']; return { ok: false, conflict: 'CONFLICT', files: open }; };
+  h.deps.gitOps.merge = async () => {
+    open = ['a.ts'];
+    return { ok: false, conflict: 'CONFLICT', files: open };
+  };
   h.deps.gitOps.openMerge = async () => open;
   const { build } = h.deps.stages.impl;
-  h.deps.stages.impl.build = async (job, input) => { open = null; h.deps.gitOps.merge = async () => ({ ok: true }); return build(job, input); };
+  h.deps.stages.impl.build = async (job, input) => {
+    open = null;
+    h.deps.gitOps.merge = async () => ({ ok: true });
+    return build(job, input);
+  };
   await h.settle();
   const job = h.get('002-job');
   assert.equal(job.recovery.mergeRounds, 1);
@@ -285,11 +322,18 @@ test('a stacked job whose parent conflicts gets the conflict in its own build', 
 
 test('a stacked job whose parent was merged takes a conflict with the base branch as a round, and one that waits for a person does not', async () => {
   const conflict = async (dir, ref, { keep }) => (keep ? { ok: false, conflict: 'CONFLICT', files: ['a.ts'] } : { ok: false, conflict: 'CONFLICT' });
-  for (const [stage, expected] of [['pr-ready', { stage: 'build', round: 2 }], ['build', { stage: 'build', round: 1 }], ['needs-human', { stage: 'needs-human', round: 1 }]]) {
+  for (const [stage, expected] of [
+    ['pr-ready', { stage: 'build', round: 2 }],
+    ['build', { stage: 'build', round: 1 }],
+    ['needs-human', { stage: 'needs-human', round: 1 }],
+  ]) {
     const h = createRig();
     h.enable();
     const wait = h.gate();
-    h.deps.stages.impl.build = async () => { await wait.promise; throw new Error('not looked at'); };
+    h.deps.stages.impl.build = async () => {
+      await wait.promise;
+      throw new Error('not looked at');
+    };
     h.deps.gitOps.merge = conflict;
     h.job({ ...TREE, stage: 'merged' });
     h.job({ ...TREE, seq: 2, stage, worktree: '/wt/2', branch: 'job/002-job', parentJobId: '001-job', pr: { number: 8, url: 'u' }, ...(stage === 'needs-human' ? { humanReason: 'escalation' } : {}) });
@@ -308,7 +352,10 @@ test('a builder that says a criterion is not met is not ready, and the last roun
   const h = createRig();
   h.enable();
   const { build } = h.deps.stages.impl;
-  h.deps.stages.impl.build = async (job, input) => { const res = await build(job, input); return { ...res, output: { ...res.output, acceptance: [UNMET] } }; };
+  h.deps.stages.impl.build = async (job, input) => {
+    const res = await build(job, input);
+    return { ...res, output: { ...res.output, acceptance: [UNMET] } };
+  };
   h.job({ ...TREE, stage: 'build', roundLimit: 2 });
   await h.settle();
   const job = h.get('001-job');
@@ -323,7 +370,10 @@ test('an approval with a criterion that is not met goes back to the builder, and
   const h = createRig();
   h.enable();
   const { approve } = h.deps.stages.impl;
-  h.deps.stages.impl.approve = async (job) => { const res = await approve(job); return { ...res, output: { ...res.output, acceptance: job.round === 1 ? [UNMET] : [] } }; };
+  h.deps.stages.impl.approve = async (job) => {
+    const res = await approve(job);
+    return { ...res, output: { ...res.output, acceptance: job.round === 1 ? [UNMET] : [] } };
+  };
   h.job({ ...TREE, stage: 'approve', reviewers: {} });
   await h.settle();
   assert.deepEqual([h.stage('001-job'), h.get('001-job').round], ['pr-ready', 2]);

@@ -31,10 +31,14 @@ export function withPinnedOrder<T extends Tree>(tree: T, projectId: string, ids:
   const ranked = (list: Session[]) => list.map((s) => (rank.has(s.sessionId) && s.starred ? { ...s, pinRank: rank.get(s.sessionId) } : s));
   return {
     ...tree,
-    projects: tree.projects.map((p) => (p.id !== projectId ? p : {
-      ...p,
-      sessions: ranked(p.sessions),
-      tracks: p.tracks.map((t) => ({ ...t, sessions: ranked(t.sessions) })),
-    })),
+    projects: tree.projects.map((p) =>
+      p.id !== projectId
+        ? p
+        : {
+            ...p,
+            sessions: ranked(p.sessions),
+            tracks: p.tracks.map((t) => ({ ...t, sessions: ranked(t.sessions) })),
+          },
+    ),
   };
 }

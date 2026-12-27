@@ -50,7 +50,10 @@ const CODEX_FOLDER = 'codex/';
 
 const READERS: Record<string, (sink: Sink, whose: TranscriptOf, saved?: unknown) => LineReader> = { claude: claudeReader, codex: codexReader };
 
-const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+const pause = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 function headOf(fd: number, { size, dev, ino }: fs.Stats): string {
   const head = Buffer.alloc(Math.min(HEAD_BYTES, size));
@@ -107,23 +110,28 @@ export class ActivityScan {
     this.#folders = new Set();
     this.#ownerOf = createOwnership(this.#deps.db);
     const stamps = this.#deps.store.stamps();
-    const rows = this.#deps.db.getAllCached().filter(row => !folders || folders.has(row.folder));
-    const all = [...rows.flatMap(row => sourcesOf(row, this.#deps.getHarness(row.runtime))), ...this.#codexAgents(folders, stamps)];
+    const rows = this.#deps.db.getAllCached().filter((row) => !folders || folders.has(row.folder));
+    const all = [...rows.flatMap((row) => sourcesOf(row, this.#deps.getHarness(row.runtime))), ...this.#codexAgents(folders, stamps)];
     const found = all.filter(({ path, stamp, facts }) => stamps.get(path) !== stamp && this.#ownerOf(facts.sessionId, facts.projectPath) !== null).toSorted((a, b) => b.changedAt - a.changedAt);
     // The latest first, and before what already waits: a session that works now is seen now, whatever is left of the past.
-    const paths = new Set(found.map(source => source.path));
-    this.#waiting = [...found, ...this.#waiting.filter(source => !paths.has(source.path))];
+    const paths = new Set(found.map((source) => source.path));
+    this.#waiting = [...found, ...this.#waiting.filter((source) => !paths.has(source.path))];
   }
 
   /** The rollouts of Codex's subagents, which are in no list: those that are new, or have grown. */
   #codexAgents(folders: ReadonlySet<string> | null, stamps: ReadonlyMap<string, string>): Source[] {
     const codex = this.#deps.getHarness('codex');
     if (!codex.available()) return [];
-    const listed = new Map(this.#deps.db.getAllCached().filter(row => row.runtime === 'codex').map(row => [row.sessionId, row]));
+    const listed = new Map(
+      this.#deps.db
+        .getAllCached()
+        .filter((row) => row.runtime === 'codex')
+        .map((row) => [row.sessionId, row]),
+    );
     const sessionOf = new Map<string, string>();
-    const names = folders ? [...folders].filter(name => name.startsWith(CODEX_FOLDER)) : codex.listFolders();
+    const names = folders ? [...folders].filter((name) => name.startsWith(CODEX_FOLDER)) : codex.listFolders();
     // By their names, which start with the date: a subagent comes after the thread it is from.
-    const files = names.flatMap(name => codex.listTranscripts(codex.folderPath(name.slice(CODEX_FOLDER.length)))).sort((a, b) => (a < b ? -1 : 1));
+    const files = names.flatMap((name) => codex.listTranscripts(codex.folderPath(name.slice(CODEX_FOLDER.length)))).sort((a, b) => (a < b ? -1 : 1));
     return files.flatMap((file) => {
       const agent = codex.sessionIdFromPath(file);
       const stamp = stampOf(file);
@@ -173,7 +181,12 @@ export class ActivityScan {
     const since = this.#deps.store.keptSince(owner);
     const kept = this.#deps.store.turnedOff().get(owner)?.has('output') ? withoutSizes(events) : events;
     const subagent = source.agent === null ? null : agentMetaOf(source.path);
-    this.#deps.store.commit(cursor, source.facts, kept.filter(({ at }) => at >= since), subagent);
+    this.#deps.store.commit(
+      cursor,
+      source.facts,
+      kept.filter(({ at }) => at >= since),
+      subagent,
+    );
     return true;
   }
 
@@ -191,15 +204,31 @@ export class ActivityScan {
   async #readParts(source: Source, cursor: FileCursor, { fd, size }: { fd: number; size: number }): Promise<void> {
     let events: ActivityEvent[] = [];
     const makeReader = READERS[source.facts.cli] ?? claudeReader;
-    const reader = makeReader((event) => { events.push(event); }, this.#whose(source), JSON.parse(cursor.state));
+    const reader = makeReader(
+      (event) => {
+        events.push(event);
+      },
+      this.#whose(source),
+      JSON.parse(cursor.state),
+    );
     let length = PART_BYTES;
     for (let isDone = false; !isDone;) {
       const started = this.#now();
       const end = Math.min(size, cursor.offset + length);
-      const { consumed } = scanLines(fd, cursor.offset, (line) => { reader.line(line); }, end);
+      const { consumed } = scanLines(
+        fd,
+        cursor.offset,
+        (line) => {
+          reader.line(line);
+        },
+        end,
+      );
       isDone = end === size;
       // A line longer than the part: with a longer one.
-      if (consumed === cursor.offset && !isDone) { length *= 2; continue; }
+      if (consumed === cursor.offset && !isDone) {
+        length *= 2;
+        continue;
+      }
       Object.assign(cursor, { offset: consumed, state: JSON.stringify(reader.state()), stamp: isDone ? source.stamp : '' });
       if (!this.#save(source, cursor, events)) return;
       events = [];
@@ -211,8 +240,9 @@ export class ActivityScan {
   #whose({ path: file, agent }: Source): TranscriptOf {
     const copyOf = agent === null ? null : this.#deps.store.pathOfAgent(agent, file);
     return {
-      agent, ...(copyOf !== null && { copyOf }),
-      answersIn: origin => claudeAnswers(path.isAbsolute(origin) ? origin : path.join(path.dirname(file), `${origin}.jsonl`)),
+      agent,
+      ...(copyOf !== null && { copyOf }),
+      answersIn: (origin) => claudeAnswers(path.isAbsolute(origin) ? origin : path.join(path.dirname(file), `${origin}.jsonl`)),
     };
   }
 
@@ -225,7 +255,13 @@ export class ActivityScan {
     // The session has fewer messages than were read: it is read again from the start.
     if (reset) cursor = open(-1);
     const events: ActivityEvent[] = [];
-    readOpencodeMessages(messages, (event) => { events.push(event); }, source);
+    readOpencodeMessages(
+      messages,
+      (event) => {
+        events.push(event);
+      },
+      source,
+    );
     this.#save(source, { ...cursor, offset: next, stamp: source.stamp }, events);
   }
 }

@@ -99,10 +99,13 @@ function placeOf(get: GetDeps, kind: string, spec: PageWindowSpec, { offset = 0,
   const saved = { ...savedSettings(get, kind), ...(place || {}) };
   const bounds: Bounds = { width: saved.width || spec.width, height: saved.height || spec.height };
   const { x, y } = saved;
-  const onScreen = x != null && y != null && screen.getAllDisplays().some(d => {
-    const b = d.workArea;
-    return x >= b.x - 100 && x < b.x + b.width && y >= b.y - 50 && y < b.y + b.height;
-  });
+  const onScreen =
+    x != null &&
+    y != null &&
+    screen.getAllDisplays().some((d) => {
+      const b = d.workArea;
+      return x >= b.x - 100 && x < b.x + b.width && y >= b.y - 50 && y < b.y + b.height;
+    });
   if (onScreen) Object.assign(bounds, { x: x + offset, y: y + offset });
   return { saved, bounds };
 }
@@ -139,7 +142,8 @@ function openPage(get: GetDeps, kind: string, spec: PageWindowSpec, { offset = 0
     minWidth: spec.minWidth,
     minHeight: spec.minHeight,
     title: spec.title,
-    ...windowTheme.options('#111118'), ...(spec.isPanel && panelOptions()),
+    ...windowTheme.options('#111118'),
+    ...(spec.isPanel && panelOptions()),
     show: false,
     icon: appPaths.asset('build', 'icon.png'),
     webPreferences: {

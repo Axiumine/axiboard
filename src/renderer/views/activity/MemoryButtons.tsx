@@ -52,10 +52,14 @@ function useMemory(projectId: string) {
   const [said, setSaid] = useState<Said>(null);
   const look = useCallback(async (): Promise<void> => {
     // A state that cannot be read offers no restore; a press says why.
-    const state = await memoryApi()?.getActivityMemory(projectId).catch(() => null);
+    const state = await memoryApi()
+      ?.getActivityMemory(projectId)
+      .catch(() => null);
     if (state && isAnswer(state)) setCopies(state.copies);
   }, [projectId]);
-  useEffect(() => { void look(); }, [look]);
+  useEffect(() => {
+    void look();
+  }, [look]);
   const run = async (which: 'update' | 'restore'): Promise<void> => {
     const api = memoryApi();
     setBusy(which);
@@ -76,12 +80,39 @@ export function MemoryButtons({ projectId }: Readonly<{ projectId: string }>): R
   const { copies, busy, said, run } = useMemory(projectId);
   return (
     <>
-      <button type="button" className="ws-ghost ac-memory-update" disabled={busy !== null} title="Starts a session that proposes changes to memory.md. A copy is kept first. Uses your plan's quota." onClick={() => { void run('update'); }}>
+      <button
+        type="button"
+        className="ws-ghost ac-memory-update"
+        disabled={busy !== null}
+        title="Starts a session that proposes changes to memory.md. A copy is kept first. Uses your plan's quota."
+        onClick={() => {
+          void run('update');
+        }}
+      >
         {busy === 'update' ? 'Starting...' : 'Update memory.md'}
       </button>
-      {copies > 0 ? <button type="button" className="ws-ghost ac-memory-restore" disabled={busy !== null} onClick={() => { void run('restore'); }}>Restore memory.md</button> : null}
-      {said !== null && 'error' in said ? <span className="ac-error ac-review-error" role="alert">{said.error}</span> : null}
-      {said !== null && 'done' in said ? <span className="ac-muted ac-memory-done" role="status">{said.done}</span> : null}
+      {copies > 0 ? (
+        <button
+          type="button"
+          className="ws-ghost ac-memory-restore"
+          disabled={busy !== null}
+          onClick={() => {
+            void run('restore');
+          }}
+        >
+          Restore memory.md
+        </button>
+      ) : null}
+      {said !== null && 'error' in said ? (
+        <span className="ac-error ac-review-error" role="alert">
+          {said.error}
+        </span>
+      ) : null}
+      {said !== null && 'done' in said ? (
+        <span className="ac-muted ac-memory-done" role="status">
+          {said.done}
+        </span>
+      ) : null}
     </>
   );
 }

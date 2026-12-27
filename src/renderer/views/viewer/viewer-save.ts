@@ -103,6 +103,8 @@ export async function saveViewerPanel(panel: ViewerPanel, quiet: boolean): Promi
   try {
     await answered(panel, saving, await ask(panel, onSave, saving), quiet);
   } finally {
-    setTimeout(() => { panel._saving = false; }, 500);
+    setTimeout(() => {
+      panel._saving = false;
+    }, 500);
   }
 }

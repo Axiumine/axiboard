@@ -23,9 +23,12 @@ afterEach(() => {
 });
 
 describe('installPromptImproverWindow', () => {
-  test('the window is mounted in the page\'s root', async () => {
+  test("the window is mounted in the page's root", async () => {
     document.body.insertAdjacentHTML('beforeend', '<div id="pi-window-root"></div>');
-    await act(async () => { installPromptImproverWindow(); await Promise.resolve(); });
+    await act(async () => {
+      installPromptImproverWindow();
+      await Promise.resolve();
+    });
     expect(document.getElementById('pi-window-root')?.textContent).toBe('the improver window');
     // The user's shortcuts are asked for, so the improver's own key is the one they chose.
     expect(api.pauseShortcuts).toHaveBeenCalledWith(false);

@@ -37,22 +37,43 @@ function wired(db) {
     shared[name] = (...args) => ({ name, args });
   }
   const gitWatched = [];
-  const vcs = wireVcs({ handle: (channel, handler) => handlers.set(channel, handler) }, { guarded: (fn) => fn }, {
-    db, git: { folderGitInfo: async () => ({ git: false }) }, gitWatch: async (dir) => { gitWatched.push(dir); }, send: (...args) => sent.push(args), graph: shared,
-  });
+  const vcs = wireVcs(
+    { handle: (channel, handler) => handlers.set(channel, handler) },
+    { guarded: (fn) => fn },
+    {
+      db,
+      git: { folderGitInfo: async () => ({ git: false }) },
+      gitWatch: async (dir) => {
+        gitWatched.push(dir);
+      },
+      send: (...args) => sent.push(args),
+      graph: shared,
+    },
+  );
   return { ...vcs, handlers, sent, gitWatched };
 }
 
 test('the repositories of a project: its folder first, then the attached ones and those inside them', { skip }, (t) => {
   const { at, db } = world(t);
-  assert.deepEqual(hgFolders(db, 'p1').map((f) => [f.path, f.project === true]), [
-    [at('project'), true], [at('attached'), false], [at('holder/inner'), false],
-  ]);
+  assert.deepEqual(
+    hgFolders(db, 'p1').map((f) => [f.path, f.project === true]),
+    [
+      [at('project'), true],
+      [at('attached'), false],
+      [at('holder/inner'), false],
+    ],
+  );
   assert.throws(() => hgFolders(db, 'other'), /Project not found/);
   const plain = { getProject: () => ({ id: 'p2', root: at('plain') }), listProjectFolders: () => [{ path: at('project') }] };
-  assert.deepEqual(hgFolders(plain, 'p2').map((f) => f.path), [at('project')]);
+  assert.deepEqual(
+    hgFolders(plain, 'p2').map((f) => f.path),
+    [at('project')],
+  );
   const same = { getProject: () => ({ id: 'p3', root: at('project') }), listProjectFolders: () => [{ path: at('project'), branch: 'x' }] };
-  assert.deepEqual(hgFolders(same, 'p3').map((f) => [f.path, f.project]), [[at('project'), true]]);
+  assert.deepEqual(
+    hgFolders(same, 'p3').map((f) => [f.path, f.project]),
+    [[at('project'), true]],
+  );
 });
 
 test('which tabs a project has', { skip }, (t) => {
@@ -102,7 +123,12 @@ test('status, overview, changes and commit of a repository through the scoped id
   await projects.ignoreProjectGitPaths('hg:p1', repo, ['b.txt'], {});
   assert.equal(exists(repo, '.hgignore'), true);
   const trashed = [];
-  await projects.discardProjectGitFiles('hg:p1', repo, ['.hgignore'], { trash: async (file) => { trashed.push(file); fs.rmSync(file); } });
+  await projects.discardProjectGitFiles('hg:p1', repo, ['.hgignore'], {
+    trash: async (file) => {
+      trashed.push(file);
+      fs.rmSync(file);
+    },
+  });
   assert.equal(trashed.length, 1);
   // What is not a list of names asks for nothing.
   await assert.rejects(async () => projects.discardProjectGitFiles('hg:p1', repo, 'a.txt'), /No files to discard/);
@@ -150,7 +176,10 @@ test('history, details, settings, watch and progress of a repository through the
   assert.match((await projects.runProjectGitGraphAction('hg:p1', repo, '')).error, /./);
   assert.deepEqual(projects.cancelProjectGitGraphAction('hg:p1', repo, 'pushBranch'), { ok: true, cancelled: false });
   assert.deepEqual(projects.cancelProjectGitGraphAction('hg:p1', repo), { ok: true, cancelled: false });
-  assert.equal(vcs.sent.every(([channel]) => channel.startsWith('git-graph-')), true);
+  assert.equal(
+    vcs.sent.every(([channel]) => channel.startsWith('git-graph-')),
+    true,
+  );
 });
 
 test('each folder is watched by the watcher of its kind', { skip }, async (t) => {

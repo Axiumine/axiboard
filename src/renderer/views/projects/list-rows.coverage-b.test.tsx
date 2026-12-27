@@ -11,8 +11,11 @@ const model = vi.hoisted(() => ({
 }));
 
 vi.mock('./list-render', () => ({
-  liveRowId: (row: Element) => (model.live.has((instance(row, HTMLElement)).dataset.projectId ?? '') ? (instance(row, HTMLElement)).dataset.projectId : null),
-  updateListRow: (_id: string, change: (data: Record<string, unknown>) => Record<string, unknown>) => { model.changes.push(change(model.data)); return true; },
+  liveRowId: (row: Element) => (model.live.has(instance(row, HTMLElement).dataset.projectId ?? '') ? instance(row, HTMLElement).dataset.projectId : null),
+  updateListRow: (_id: string, change: (data: Record<string, unknown>) => Record<string, unknown>) => {
+    model.changes.push(change(model.data));
+    return true;
+  },
   batchListUpdates: <T,>(fn: () => T): T => fn(),
   renderDetached: vi.fn(),
   renderProjectList: vi.fn(),
@@ -41,8 +44,13 @@ beforeEach(() => {
   model.changes = [];
   tasks = 0;
   const values: Record<string, unknown> = {
-    stateDot: () => '<i></i>', runningTasksFor: () => tasks, projectSessionsAll: () => [], fileContent: () => '', groupState: () => 'idle',
-    archivedCounts: () => ({ phasesDone: 0, phases: 0, todos: 0 }), sessionEventTime: () => 0,
+    stateDot: () => '<i></i>',
+    runningTasksFor: () => tasks,
+    projectSessionsAll: () => [],
+    fileContent: () => '',
+    groupState: () => 'idle',
+    archivedCounts: () => ({ phasesDone: 0, phases: 0, todos: 0 }),
+    sessionEventTime: () => 0,
   };
   restore = setListEnv(new Proxy(partly<ListEnv>({}), { get: (_t, name) => values[String(name)] ?? vi.fn() }));
 });
@@ -63,8 +71,8 @@ describe('a row of the rendered list', () => {
     syncProjectSide(liveRow(), project, 'done');
     tasks = 0;
     syncProjectSide(liveRow(), project, 'done');
-    expect(model.changes.map(change => change.hasStatus)).toEqual([true, false, true, true, false]);
-    expect(model.changes.every(change => change.dotHtml === '<i></i>')).toBe(true);
+    expect(model.changes.map((change) => change.hasStatus)).toEqual([true, false, true, true, false]);
+    expect(model.changes.every((change) => change.dotHtml === '<i></i>')).toBe(true);
   });
 
   test('its task badge is the count of running tasks, and its side is synced after', () => {

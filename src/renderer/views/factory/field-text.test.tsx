@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import {
-  CHECK_RULE, COMMIT_STYLE_OPTIONS, FIELD_LIMITS, FORM_TEXT, FIELD_TEXT, SWITCH_TEXT, automaticText, baseHint, blankNote, builtInOf, builtInTitle, checkHint, concurrencyHint, foundBase, foundCheck, limitsText,
-  preflightKind, preflightLevelText, protectedHint,
-} from '../../../../shared/src/factory-field-text';
+import { CHECK_RULE, COMMIT_STYLE_OPTIONS, FIELD_LIMITS, FORM_TEXT, FIELD_TEXT, SWITCH_TEXT, automaticText, baseHint, blankNote, builtInOf, builtInTitle, checkHint, concurrencyHint, foundBase, foundCheck, limitsText, preflightKind, preflightLevelText, protectedHint } from '../../../../shared/src/factory-field-text';
 import type { FolderView } from '../../../common/factory/types';
 
 const view = (over: Partial<FolderView> = {}): FolderView => ({ path: '/r', baseBranch: 'develop', baseAuto: true, checkCommand: 'npm test', checkAuto: true, submodules: false, ...over });
 
 describe('the words of the form', () => {
   test('every field has a label, and the limits say their range', () => {
-    expect(Object.values(FIELD_TEXT).every(field => field.label.length > 0)).toBe(true);
+    expect(Object.values(FIELD_TEXT).every((field) => field.label.length > 0)).toBe(true);
     expect(FIELD_TEXT.maxRounds.hint).toContain(`${FIELD_LIMITS.maxRounds.min}-${FIELD_LIMITS.maxRounds.max}`);
     expect(limitsText(1, 5, 1)).toBe('1 to 5, whole numbers');
     expect(limitsText(0.1, 4, 0.1)).toBe('0.1 to 4');
@@ -19,7 +16,7 @@ describe('the words of the form', () => {
     expect(automaticText(null)).toBe('Automatic');
     expect(automaticText('/r')).toBe('Automatic: /r');
     expect(SWITCH_TEXT.gantt).toBe('Offer the Gantt view');
-    expect(COMMIT_STYLE_OPTIONS.map(option => option.value)).toEqual(['conventional', 'free']);
+    expect(COMMIT_STYLE_OPTIONS.map((option) => option.value)).toEqual(['conventional', 'free']);
   });
 
   test('a save that left blank fields says which', () => {
@@ -62,7 +59,7 @@ describe('the check of a folder', () => {
     expect(preflightKind({ key: 'a', ok: false, text: 't', blocking: false })).toBe('note');
     expect(preflightKind({ key: 'a', ok: false, text: 't' })).toBe('failed');
     expect(preflightLevelText(null, String)).toBe('No job can run here yet.');
-    expect(preflightLevelText('pr', level => `<${level}>`)).toBe('Highest level: <pr>');
+    expect(preflightLevelText('pr', (level) => `<${level}>`)).toBe('Highest level: <pr>');
   });
 });
 

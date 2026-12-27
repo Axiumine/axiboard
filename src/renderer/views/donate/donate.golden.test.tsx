@@ -15,9 +15,7 @@ const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r6/__
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
 
-const box = (): Promise<GoldenPage> => golden.renderReact(
-  React.createElement('div', { className: 'donate-box' }, React.createElement(DonateBoxContent)), { localStorage: {} },
-);
+const box = (): Promise<GoldenPage> => golden.renderReact(React.createElement('div', { className: 'donate-box' }, React.createElement(DonateBoxContent)), { localStorage: {} });
 
 test('the box of the Settings, and Donate', { skip, timeout: TIMEOUT }, async () => {
   const view = await box();

@@ -15,7 +15,10 @@ const isInside = (root: string, path: string): boolean => path.startsWith(root) 
  */
 function placeOfFile(folders: readonly string[], path: string): { root: string | undefined; path: string } | null {
   // The innermost: a folder can be inside another.
-  const root = folders.filter((folder) => isInside(folder, path)).sort((a, b) => b.length - a.length).at(0);
+  const root = folders
+    .filter((folder) => isInside(folder, path))
+    .sort((a, b) => b.length - a.length)
+    .at(0);
   if (root) return { root, path: path.slice(root.length + 1) };
   return isWhole(path) ? null : { root, path };
 }

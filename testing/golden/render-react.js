@@ -10,12 +10,41 @@ const { createEnv, withView } = require('./env');
 // What a component reaches as a bare global: while an env is installed they
 // are the env window's (its fake clock, storage, api through window.api).
 const GLOBALS = [
-  'window', 'self', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage',
-  'Node', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'SVGElement',
-  'Text', 'DocumentFragment', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'InputEvent', 'FocusEvent',
-  'getComputedStyle', 'matchMedia', 'ResizeObserver', 'IntersectionObserver', 'MutationObserver', 'DOMParser',
-  'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback',
-  'alert', 'confirm', 'prompt',
+  'window',
+  'self',
+  'document',
+  'navigator',
+  'location',
+  'localStorage',
+  'sessionStorage',
+  'Node',
+  'Element',
+  'HTMLElement',
+  'HTMLInputElement',
+  'HTMLSelectElement',
+  'HTMLTextAreaElement',
+  'SVGElement',
+  'Text',
+  'DocumentFragment',
+  'Event',
+  'CustomEvent',
+  'MouseEvent',
+  'KeyboardEvent',
+  'InputEvent',
+  'FocusEvent',
+  'getComputedStyle',
+  'matchMedia',
+  'ResizeObserver',
+  'IntersectionObserver',
+  'MutationObserver',
+  'DOMParser',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'alert',
+  'confirm',
+  'prompt',
 ];
 const TIME_GLOBALS = ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'];
 
@@ -25,8 +54,7 @@ const TIME_GLOBALS = ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clea
  * With `lexical: true` they read, at call time, what the env's window has
  * under that name (a window property or a lexical global of its scripts).
  */
-const LEXICAL = ['sessionMap', 'openSessions', 'pendingSessions', 'attentionSessions', 'activeSessionId', 'gridViewActive',
-  'activePtyIds', 'cachedProjects', 'LAUNCH_CLIS', 'PROJECT_WINDOW', 'SESSION_WINDOW', 'sessionBusyState', 'isMac'];
+const LEXICAL = ['sessionMap', 'openSessions', 'pendingSessions', 'attentionSessions', 'activeSessionId', 'gridViewActive', 'activePtyIds', 'cachedProjects', 'LAUNCH_CLIS', 'PROJECT_WINDOW', 'SESSION_WINDOW', 'sessionBusyState', 'isMac'];
 
 /** @type {{ env: import('./types').CoreEnv, restore: () => void } | null} */
 let installed = null;
@@ -35,7 +63,7 @@ let installed = null;
 function installGlobals(/** @type {import('./types').CoreEnv} */ env, /** @type {{ lexical?: string[] }} */ { lexical = [] } = {}) {
   if (installed) installed.restore();
   const names = [...GLOBALS, ...(env.clock ? TIME_GLOBALS : [])];
-  const saved = [...names, ...lexical].map(name => ({ name, desc: Object.getOwnPropertyDescriptor(globalThis, name) }));
+  const saved = [...names, ...lexical].map((name) => ({ name, desc: Object.getOwnPropertyDescriptor(globalThis, name) }));
   for (const name of names) {
     Object.defineProperty(globalThis, name, { value: env.window[name], configurable: true, writable: true, enumerable: true });
   }
@@ -84,14 +112,25 @@ async function renderReact(element, opts = {}) {
   const { createRoot } = require('react-dom/client');
   const act = React.act;
   const container = opts.container ? env.document.querySelector(opts.container) : env.document.body.appendChild(env.document.createElement('div'));
-  if (!container) { restore(); throw new Error(`renderReact: nothing matches ${opts.container}`); }
+  if (!container) {
+    restore();
+    throw new Error(`renderReact: nothing matches ${opts.container}`);
+  }
   const root = createRoot(container);
   // Each interaction, and the Promises it starts, settle inside act, so the
   // state updates they cause are flushed before the snapshot.
-  const wrap = async (/** @type {() => void} */ fn) => { await act(async () => { fn(); await env.settle(); }); };
+  const wrap = async (/** @type {() => void} */ fn) => {
+    await act(async () => {
+      fn();
+      await env.settle();
+    });
+  };
   const view = withView(env, () => container, wrap);
   try {
-    await act(async () => { root.render(element); await env.settle(); });
+    await act(async () => {
+      root.render(element);
+      await env.settle();
+    });
   } catch (error) {
     restore();
     env.close();
@@ -99,9 +138,16 @@ async function renderReact(element, opts = {}) {
   }
   return Object.assign(view, {
     container,
-    rerender: async (/** @type {import('./types').ViewElement} */ next) => { await act(async () => { root.render(next); await env.settle(); }); },
+    rerender: async (/** @type {import('./types').ViewElement} */ next) => {
+      await act(async () => {
+        root.render(next);
+        await env.settle();
+      });
+    },
     unmount: async () => {
-      await act(async () => { root.unmount(); });
+      await act(async () => {
+        root.unmount();
+      });
       restore();
       env.close();
     },

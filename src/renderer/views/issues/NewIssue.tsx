@@ -24,20 +24,47 @@ interface ViewProps {
 
 function DraftSidebar({ ctl, repo, draft }: Readonly<Omit<ViewProps, 'data'>>): ReactElement {
   const where = { ctl, path: repo.path };
-  const edit = <T extends PickItem>(side: 'labels' | 'assignees', held: T[], keep: (chosen: T[]) => void) => (anchor: HTMLElement): void => {
-    pickItems({
-      where, side, anchor, current: held,
-      done: (chosen) => {
-        keep(chosen);
-        ctl.bump();
-      },
-    });
-  };
+  const edit =
+    <T extends PickItem>(side: 'labels' | 'assignees', held: T[], keep: (chosen: T[]) => void) =>
+    (anchor: HTMLElement): void => {
+      pickItems({
+        where,
+        side,
+        anchor,
+        current: held,
+        done: (chosen) => {
+          keep(chosen);
+          ctl.bump();
+        },
+      });
+    };
   return (
     <aside className="pr-sidebar" aria-label="Assignees, labels and milestone">
-      <Section title="Assignees" onEdit={edit('assignees', draft.assignees, (chosen) => { draft.assignees = chosen; })}><People people={draft.assignees} /></Section>
-      <Section title="Labels" onEdit={edit('labels', draft.labels, (chosen) => { draft.labels = chosen; })}><Labels labels={draft.labels} /></Section>
-      <Section title="Milestone" onEdit={(anchor) => { void pickMilestone(where, anchor, draft.milestone, (milestone) => { draft.milestone = milestone; ctl.bump(); }); }}>
+      <Section
+        title="Assignees"
+        onEdit={edit('assignees', draft.assignees, (chosen) => {
+          draft.assignees = chosen;
+        })}
+      >
+        <People people={draft.assignees} />
+      </Section>
+      <Section
+        title="Labels"
+        onEdit={edit('labels', draft.labels, (chosen) => {
+          draft.labels = chosen;
+        })}
+      >
+        <Labels labels={draft.labels} />
+      </Section>
+      <Section
+        title="Milestone"
+        onEdit={(anchor) => {
+          void pickMilestone(where, anchor, draft.milestone, (milestone) => {
+            draft.milestone = milestone;
+            ctl.bump();
+          });
+        }}
+      >
         <MilestoneLine milestone={draft.milestone} />
       </Section>
     </aside>
@@ -48,16 +75,35 @@ function Form({ ctl, repo, data, draft }: Readonly<ViewProps>): ReactElement {
   return (
     <div className="pr-conv">
       <div className="pr-conv-main">
-        <input type="text" className="pr-title-input iss-new-title" id="iss-new-title" placeholder="Title" aria-label="Title" maxLength={256} defaultValue={draft.title} onChange={(event) => { draft.title = event.target.value; }} />
+        <input
+          type="text"
+          className="pr-title-input iss-new-title"
+          id="iss-new-title"
+          placeholder="Title"
+          aria-label="Title"
+          maxLength={256}
+          defaultValue={draft.title}
+          onChange={(event) => {
+            draft.title = event.target.value;
+          }}
+        />
         <PrEditor
-          editorKey="new-issue" text={draft.body} placeholder="Describe the issue" cancel
+          editorKey="new-issue"
+          text={draft.body}
+          placeholder="Describe the issue"
+          cancel
           buttons={[{ act: 'submit', label: 'Submit new issue', primary: true }]}
           preview={previewer(ctl.project.id, repo.path, data.remote)}
-          onTextChange={(text) => { draft.body = text; }}
+          onTextChange={(text) => {
+            draft.body = text;
+          }}
           onCancel={() => ctl.go(repo.path, { kind: 'list' })}
           onAction={async (_act, text, ui) => {
             draft.body = text;
-            if (!draft.title.trim()) { ui.setError('Give the issue a title.'); return; }
+            if (!draft.title.trim()) {
+              ui.setError('Give the issue a title.');
+              return;
+            }
             const answer = await createIssue(ctl, repo.path);
             if (!answer.ok) ui.setError(answer.error || 'GitHub did not create the issue.');
           }}
@@ -77,7 +123,10 @@ export function NewIssue({ ctl, repo, data }: Readonly<Omit<ViewProps, 'draft'>>
   return (
     <div className="git-tab-shell pr-shell iss-shell iss-page">
       <div className="iss-page-top">
-        <button type="button" className="ws-btn ws-btn--sm" id="iss-back" onClick={() => ctl.go(repo.path, { kind: 'list' })}><Icon name="back" size={12} />Issues</button>
+        <button type="button" className="ws-btn ws-btn--sm" id="iss-back" onClick={() => ctl.go(repo.path, { kind: 'list' })}>
+          <Icon name="back" size={12} />
+          Issues
+        </button>
         <b>New issue</b>
       </div>
       <NoticeLine notice={data.notice} onClose={() => ctl.notice(repo.path, null)} />

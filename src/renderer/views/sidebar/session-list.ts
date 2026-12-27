@@ -67,7 +67,13 @@ interface PrefsStorage {
 
 /** The four choices as saved in `storage` (localStorage); defaults when it throws or is empty. */
 export function loadSessionListPrefs(storage: PrefsStorage): SessionListPrefs {
-  const read = (key: string): string | null => { try { return storage.getItem(key); } catch { return null; } };
+  const read = (key: string): string | null => {
+    try {
+      return storage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
   return {
     status: validSessionListChoice('status', read(SESSION_LIST_STORAGE_KEYS.status)),
     pinned: validSessionListChoice('pinned', read(SESSION_LIST_STORAGE_KEYS.pinned)),
@@ -82,7 +88,9 @@ export function saveSessionListPrefs(storage: PrefsStorage, prefs: SessionListPr
     storage.setItem(SESSION_LIST_STORAGE_KEYS.pinned, prefs.pinned);
     storage.setItem(SESSION_LIST_STORAGE_KEYS.order, prefs.order);
     storage.setItem(SESSION_LIST_STORAGE_KEYS.groupByFolders, prefs.groupByFolders ? '1' : '0');
-  } catch { /* storage that throws changes nothing */ }
+  } catch {
+    /* storage that throws changes nothing */
+  }
 }
 
 /** Whether a status or pinned filter hides some sessions. Order and grouping never do. */
@@ -98,11 +106,13 @@ export interface SessionProbes {
 
 /** The status and pinned choices of the prefs, which the view model takes as its own unions (the overload says so). */
 function filtersOf(prefs: SessionListPrefs): { status: SessionViewModelType.StatusFilter; pinned: SessionViewModelType.PinFilter };
-function filtersOf(prefs: SessionListPrefs): object { return prefs; }
+function filtersOf(prefs: SessionListPrefs): object {
+  return prefs;
+}
 
 /** The sessions that pass the status and pinned combos. `isRunning` and `needsInput` take a session id. */
 export function filterSessionsByPrefs(sessions: SidebarSession[], prefs: SessionListPrefs, probes: SessionProbes): SidebarSession[] {
-  return sessions.filter(s => SessionViewModel.passesStatusAndPin(s, filtersOf(prefs), probes));
+  return sessions.filter((s) => SessionViewModel.passesStatusAndPin(s, filtersOf(prefs), probes));
 }
 
 /** A sort of sessions or render items: `recent` is the time alone, `priority` puts running and pinned first. */
@@ -117,9 +127,13 @@ export function compareByOrder<T>(order: string, priorityOf: (item: T) => number
 }
 
 export function sortSessionsByOrder(sessions: SidebarSession[], order: string, isRunning: (id: string) => boolean): SidebarSession[] {
-  return [...sessions].sort(compareByOrder<SidebarSession>(order,
-    s => SessionViewModel.priority(!!s.starred, isRunning(s.sessionId)),
-    s => timeOf(s.modified).getTime()));
+  return [...sessions].sort(
+    compareByOrder<SidebarSession>(
+      order,
+      (s) => SessionViewModel.priority(!!s.starred, isRunning(s.sessionId)),
+      (s) => timeOf(s.modified).getTime(),
+    ),
+  );
 }
 
 /** A row of the list as the ordering and the truncation see it. */
@@ -138,7 +152,13 @@ export interface RenderItem<E extends { id: string } = { id: string }> {
  */
 export function orderRenderItems<T extends RenderItem>(items: T[], { order, resort, previousIds }: { order: string; resort?: boolean; previousIds?: string[] | null }): T[] {
   if (resort || !previousIds) {
-    return [...items].sort(compareByOrder<T>(order, i => SessionViewModel.priority(i.pinned, i.running), i => i.sortTime));
+    return [...items].sort(
+      compareByOrder<T>(
+        order,
+        (i) => SessionViewModel.priority(i.pinned, i.running),
+        (i) => i.sortTime,
+      ),
+    );
   }
   const orderIndex = new Map(previousIds.map((id, i) => [id, i]));
   return [...items].sort((a, b) => {
@@ -171,7 +191,10 @@ export function truncateRenderItems<T extends RenderItem>(items: T[], { showAll,
       older.push(item);
     }
   }
-  if (visible.length === 0 && older.length > 0) { visible = older; older = []; }
+  if (visible.length === 0 && older.length > 0) {
+    visible = older;
+    older = [];
+  }
   return { visible, older };
 }
 

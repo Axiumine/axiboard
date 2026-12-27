@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 const run = (actionId, dir, params) => actions.ACTIONS[actionId].run(dir, params || {}, {});
-const head = repo => git.run(['rev-parse', 'HEAD'], repo);
+const head = (repo) => git.run(['rev-parse', 'HEAD'], repo);
 
 function tmp() {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-gitactions-cov2-')));
@@ -189,7 +189,10 @@ test('the identity of the whole user is set, left as it is when blank, and clear
   const config = path.join(tmp(), 'gitconfig');
   const before = process.env.GIT_CONFIG_GLOBAL;
   process.env.GIT_CONFIG_GLOBAL = config;
-  t.after(() => { if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL; else process.env.GIT_CONFIG_GLOBAL = before; });
+  t.after(() => {
+    if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = before;
+  });
   const set = { global: true, name: 'Global Name', email: 'global@example.com' };
   assert.deepEqual(await run('setUserDetails', repo, set), { name: 'Global Name', email: 'global@example.com' });
   assert.match(fs.readFileSync(config, 'utf8'), /name = Global Name/);

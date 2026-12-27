@@ -23,9 +23,22 @@ type Chip = { path: string; label?: string };
  * repository of the Worktrees view). `checkable` says which can be shown beside
  * others (all, unless it is given): the rest have no check.
  */
-export function RepoChips({ repos, selected, onSelect, checked, onToggle, checkable, repoColors }: {
-  repos: readonly Chip[]; selected: string | null; onSelect: (path: string) => void;
-  checked?: readonly string[]; onToggle?: (path: string) => void; checkable?: (path: string) => boolean; repoColors?: Record<string, string>;
+export function RepoChips({
+  repos,
+  selected,
+  onSelect,
+  checked,
+  onToggle,
+  checkable,
+  repoColors,
+}: {
+  repos: readonly Chip[];
+  selected: string | null;
+  onSelect: (path: string) => void;
+  checked?: readonly string[];
+  onToggle?: (path: string) => void;
+  checkable?: (path: string) => boolean;
+  repoColors?: Record<string, string>;
 }) {
   if (!showRepoChips(repos)) return null;
   const multi = !!onToggle;
@@ -48,21 +61,11 @@ export function RepoChips({ repos, selected, onSelect, checked, onToggle, checka
             accessibilityHint={onCheck ? 'Shows only this repository. Long press to add or remove it.' : undefined}
           >
             {onCheck ? (
-              <Pressable
-                onPress={onCheck}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 6 }}
-                style={styles.check}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={`Show ${name}`}
-              >
+              <Pressable onPress={onCheck} hitSlop={{ top: 8, bottom: 8, left: 8, right: 6 }} style={styles.check} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`Show ${name}`}>
                 <Ionicons name={on ? 'checkbox' : 'square-outline'} size={17} color={tint ?? (on ? colors.accent : colors.textFaint)} />
               </Pressable>
             ) : null}
-            <Text
-              style={[styles.label, on && styles.labelActive, tint ? { color: tint } : null, multi && shown.length > 1 && repo.path === selected && styles.labelPrimary]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.label, on && styles.labelActive, tint ? { color: tint } : null, multi && shown.length > 1 && repo.path === selected && styles.labelPrimary]} numberOfLines={1}>
               {name}
             </Text>
           </Pressable>

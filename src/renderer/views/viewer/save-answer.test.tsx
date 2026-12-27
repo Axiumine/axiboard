@@ -9,8 +9,7 @@ import { callsOf } from '../../../../testing/must';
 describe('saveRefused', () => {
   test('a file that changed on disk is told to the panel, with what main said of it, and nothing is shown', () => {
     const show = vi.fn();
-    expect(saveRefused({ ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'now' }, show, 'Could not save.'))
-      .toEqual({ ok: false, code: 'CHANGED', error: 'The file changed on the computer' });
+    expect(saveRefused({ ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'now' }, show, 'Could not save.')).toEqual({ ok: false, code: 'CHANGED', error: 'The file changed on the computer' });
     expect(saveRefused({ ok: false, code: 'CHANGED' }, show, 'Could not save.')).toEqual({ ok: false, code: 'CHANGED' });
     expect(show).not.toHaveBeenCalled();
   });

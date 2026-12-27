@@ -29,7 +29,9 @@ function shownSession(env: HelpersEnv, sessionId: string | null): { session: PSe
 
 export function navigationHelpers(env: HelpersEnv, h: () => NavigationPeers) {
   return {
-    saveProjectsUi(): void { saveProjectsUi(env.projectsUi); },
+    saveProjectsUi(): void {
+      saveProjectsUi(env.projectsUi);
+    },
 
     // --- Navigation: each project's tab and remembered session ---
 

@@ -19,8 +19,10 @@ import type { FoundRepo, NewProjectOptions, NpFolder } from './new-project-contr
 /** A checkbox the page sets by property, as legacy does (no checked attribute), and reports its changes. */
 function PropCheckbox({ checked, onToggle }: { checked: boolean; onToggle(on: boolean): void }): ReactElement {
   const ref = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => { present(ref.current, 'checkbox').checked = checked; });
-  return <input ref={ref} type="checkbox" onChange={e => onToggle(e.currentTarget.checked)} />;
+  useLayoutEffect(() => {
+    present(ref.current, 'checkbox').checked = checked;
+  });
+  return <input ref={ref} type="checkbox" onChange={(e) => onToggle(e.currentTarget.checked)} />;
 }
 
 /** A text field that starts with `value` and spellcheck off set as properties, as legacy does (no value attribute). */
@@ -31,18 +33,23 @@ function PropTextInput({ value, placeholder, onInput }: { value: string; placeho
     input.spellcheck = false;
     input.value = value;
   }, []);
-  return <input ref={ref} type="text" className="np-input mono" placeholder={placeholder} onChange={e => onInput(e.currentTarget.value)} />;
+  return <input ref={ref} type="text" className="np-input mono" placeholder={placeholder} onChange={(e) => onInput(e.currentTarget.value)} />;
 }
 
-interface ChecklistItem { value: string; label: string; note?: string }
+interface ChecklistItem {
+  value: string;
+  label: string;
+  note?: string;
+}
 
 /** A titled list of boxes with Select all / Select none, in a folder row. `selected` is changed in place. */
-function Checklist({ title, help, ariaLabel, items, selected, onChange }: {
-  title: string; help: string; ariaLabel: string; items: ChecklistItem[]; selected: Set<string>; onChange(): void;
-}): ReactElement {
-  const ticked = items.filter(item => selected.has(item.value)).length;
+function Checklist({ title, help, ariaLabel, items, selected, onChange }: { title: string; help: string; ariaLabel: string; items: ChecklistItem[]; selected: Set<string>; onChange(): void }): ReactElement {
+  const ticked = items.filter((item) => selected.has(item.value)).length;
   const selectItems = (on: boolean): void => {
-    for (const item of items) { if (on) selected.add(item.value); else selected.delete(item.value); }
+    for (const item of items) {
+      if (on) selected.add(item.value);
+      else selected.delete(item.value);
+    }
     onChange();
   };
   return (
@@ -51,17 +58,25 @@ function Checklist({ title, help, ariaLabel, items, selected, onChange }: {
         <span className="np-env-title">{title}</span>
         <span className="np-env-count" aria-live="polite">{`${ticked} of ${items.length} selected`}</span>
         <div className="np-env-actions">
-          <button type="button" className="np-link" disabled={ticked === items.length} onClick={() => selectItems(true)}>Select all</button>
-          <button type="button" className="np-link" disabled={ticked === 0} onClick={() => selectItems(false)}>Select none</button>
+          <button type="button" className="np-link" disabled={ticked === items.length} onClick={() => selectItems(true)}>
+            Select all
+          </button>
+          <button type="button" className="np-link" disabled={ticked === 0} onClick={() => selectItems(false)}>
+            Select none
+          </button>
         </div>
       </div>
       <div className="np-env-help">{help}</div>
       <div className="np-env-files" role="group" aria-label={ariaLabel}>
-        {items.map(item => (
+        {items.map((item) => (
           <label className="ws-check np-env-file" key={item.value}>
             <PropCheckbox
               checked={selected.has(item.value)}
-              onToggle={on => { if (on) selected.add(item.value); else selected.delete(item.value); onChange(); }}
+              onToggle={(on) => {
+                if (on) selected.add(item.value);
+                else selected.delete(item.value);
+                onChange();
+              }}
             />
             <span className="mono">{item.label}</span>
             {item.note ? <span className="np-check-note">{item.note}</span> : null}
@@ -72,17 +87,26 @@ function Checklist({ title, help, ariaLabel, items, selected, onChange }: {
   );
 }
 
-interface FolderProps { c: NewProjectController; folder: NpFolder }
+interface FolderProps {
+  c: NewProjectController;
+  folder: NpFolder;
+}
 
 /** The folder's icon, name, detail line and the button that takes it out. */
 function FolderHead({ c, folder }: Readonly<FolderProps>): ReactElement {
   const worktree = folder.mode === 'worktree';
   return (
     <>
-      <span className={`np-folder-icon${worktree ? ' is-worktree' : ''}`}><SvgIcon html={worktree ? PICONS.branch(13) : PICONS.folder(13)} /></span>
+      <span className={`np-folder-icon${worktree ? ' is-worktree' : ''}`}>
+        <SvgIcon html={worktree ? PICONS.branch(13) : PICONS.folder(13)} />
+      </span>
       <span className="np-folder-name">{pathBasename(folder.path)}</span>
-      <span className="np-folder-path mono" title={folder.path}>{c.details.get(folder)}</span>
-      <button type="button" className="np-x" title="Remove" onClick={() => c.removeFolder(folder)}>&times;</button>
+      <span className="np-folder-path mono" title={folder.path}>
+        {c.details.get(folder)}
+      </span>
+      <button type="button" className="np-x" title="Remove" onClick={() => c.removeFolder(folder)}>
+        &times;
+      </button>
     </>
   );
 }
@@ -94,11 +118,15 @@ function FolderAsk({ c, folder }: Readonly<FolderProps>): ReactElement {
       <div className="np-ask-q">This is a git repository. How should the project work in it?</div>
       <div className="np-ask-opts">
         <div className="np-ask-opt">
-          <button type="button" className="ws-btn np-ask-btn" data-mode="in-place" onClick={() => c.chooseMode(folder, 'in-place')}>As it is</button>
+          <button type="button" className="ws-btn np-ask-btn" data-mode="in-place" onClick={() => c.chooseMode(folder, 'in-place')}>
+            As it is
+          </button>
           <div className="np-help">Sessions work in the folder, on whatever is checked out.</div>
         </div>
         <div className="np-ask-opt">
-          <button type="button" className="ws-btn np-ask-btn np-ask-btn--wt" data-mode="worktree" onClick={() => c.chooseMode(folder, 'worktree')}>New worktree</button>
+          <button type="button" className="ws-btn np-ask-btn np-ask-btn--wt" data-mode="worktree" onClick={() => c.chooseMode(folder, 'worktree')}>
+            New worktree
+          </button>
           <div className="np-help">A worktree under the project on its branch. Your checkout is untouched.</div>
         </div>
       </div>
@@ -109,7 +137,11 @@ function FolderAsk({ c, folder }: Readonly<FolderProps>): ReactElement {
 /** What the search for repositories inside the folder says while it runs, or when it could not tell them all. */
 function FolderNote({ folder }: Readonly<{ folder: NpFolder }>): ReactElement | null {
   if (!folder.scanning && !folder.foundNote) return null;
-  return <div className="np-folder-note" role="status">{folder.scanning ? 'Looking for repositories inside…' : folder.foundNote}</div>;
+  return (
+    <div className="np-folder-note" role="status">
+      {folder.scanning ? 'Looking for repositories inside…' : folder.foundNote}
+    </div>
+  );
 }
 
 /** The repositories found inside the folder, to tick. */
@@ -119,7 +151,7 @@ function FolderRepos({ c, folder, found }: Readonly<FolderProps & { found: Found
       title="Repositories inside"
       help="Selected repositories join the project, set up the same way as this folder."
       ariaLabel={`Repositories found inside ${pathBasename(folder.path)}`}
-      items={found.map(repo => ({ value: repo.path, label: repo.rel, note: repo.kind ? NP_REPO_KINDS[repo.kind] : undefined }))}
+      items={found.map((repo) => ({ value: repo.path, label: repo.rel, note: repo.kind ? NP_REPO_KINDS[repo.kind] : undefined }))}
       selected={folder.foundSelected}
       onChange={() => c.foundChanged()}
     />
@@ -131,16 +163,7 @@ function FolderRepos({ c, folder, found }: Readonly<FolderProps & { found: Found
  * in-place folder keeps its own and needs nothing.
  */
 function FolderEnvFiles({ c, folder }: Readonly<FolderProps>): ReactElement {
-  return (
-    <Checklist
-      title="Environment files"
-      help="Copy selected files into the new worktree. Existing files are kept."
-      ariaLabel={`Environment files for ${pathBasename(folder.path)}`}
-      items={folder.envFiles.map(file => ({ value: file, label: file }))}
-      selected={folder.copyEnv}
-      onChange={() => c.envChanged()}
-    />
-  );
+  return <Checklist title="Environment files" help="Copy selected files into the new worktree. Existing files are kept." ariaLabel={`Environment files for ${pathBasename(folder.path)}`} items={folder.envFiles.map((file) => ({ value: file, label: file }))} selected={folder.copyEnv} onChange={() => c.envChanged()} />;
 }
 
 /** The branch of this worktree, when each one names its own. */
@@ -149,7 +172,7 @@ function FolderBranch({ c, folder }: Readonly<FolderProps>): ReactElement {
     <div className="np-folder-branch">
       <SvgIcon html={PICONS.branch(11)} />
       <span>branch</span>
-      <PropTextInput value={folder.branch} placeholder={c.rowPlaceholder} onInput={value => c.setRowBranch(folder, value)} />
+      <PropTextInput value={folder.branch} placeholder={c.rowPlaceholder} onInput={(value) => c.setRowBranch(folder, value)} />
     </div>
   );
 }
@@ -171,13 +194,20 @@ function FolderRow({ c, folder }: { c: NewProjectController; folder: NpFolder })
   );
 }
 
-interface PartProps { c: NewProjectController; ready: boolean }
+interface PartProps {
+  c: NewProjectController;
+  ready: boolean;
+}
 
 /** The folder rows, or the line that says there is none yet. */
 function FolderList({ c, ready }: Readonly<PartProps>): ReactElement {
   return (
     <div className="np-folders" id="np-folders">
-      {ready && !c.folders.length ? <div className="np-folder-none" key={`none-${c.gen}`}>None yet. A project can work in its own folder alone.</div> : null}
+      {ready && !c.folders.length ? (
+        <div className="np-folder-none" key={`none-${c.gen}`}>
+          None yet. A project can work in its own folder alone.
+        </div>
+      ) : null}
       {ready ? c.folders.map((folder, i) => <FolderRow key={`${c.gen}:${i}`} c={c} folder={folder} />) : null}
     </div>
   );
@@ -188,9 +218,23 @@ function BranchLine({ c, ready }: Readonly<PartProps>): ReactElement {
   const any = c.hasWorktree();
   return (
     <div className="np-branch-line" id="np-branch-line" style={ready && any ? undefined : { display: 'none' }}>
-      {ready ? (c.shared
-        ? <>Worktrees use branch <b className="mono">{c.branchName()}</b> · <button type="button" className="np-link" id="np-branch-change" onClick={() => c.toggleBranchBox()}>Change</button></>
-        : <>Each worktree names its own branch · <button type="button" className="np-link" id="np-branch-change" onClick={() => c.toggleBranchBox()}>Change</button></>) : null}
+      {ready ? (
+        c.shared ? (
+          <>
+            Worktrees use branch <b className="mono">{c.branchName()}</b> ·{' '}
+            <button type="button" className="np-link" id="np-branch-change" onClick={() => c.toggleBranchBox()}>
+              Change
+            </button>
+          </>
+        ) : (
+          <>
+            Each worktree names its own branch ·{' '}
+            <button type="button" className="np-link" id="np-branch-change" onClick={() => c.toggleBranchBox()}>
+              Change
+            </button>
+          </>
+        )
+      ) : null}
     </div>
   );
 }
@@ -199,25 +243,17 @@ function BranchLine({ c, ready }: Readonly<PartProps>): ReactElement {
 function BranchBox({ c, ready, branchRef }: Readonly<PartProps & { branchRef: RefObject<HTMLInputElement | null> }>): ReactElement {
   return (
     <div className="np-branch" id="np-branch" style={c.branchOpen ? undefined : { display: 'none' }}>
-      <label className="new-project-label" htmlFor="np-branch-name">Worktree branch</label>
+      <label className="new-project-label" htmlFor="np-branch-name">
+        Worktree branch
+      </label>
       <div className="np-inline">
-        <input
-          ref={branchRef}
-          type="text"
-          id="np-branch-name"
-          className="np-input mono"
-          spellCheck={false}
-          title="One branch name for every worktree"
-          placeholder={ready ? c.slug() : undefined}
-          style={ready && !c.shared ? { display: 'none' } : undefined}
-          onChange={e => c.setBranch(e.currentTarget.value)}
-        />
-        <label className="ws-check"><input type="checkbox" id="np-shared-branch" defaultChecked onChange={e => c.setShared(e.currentTarget.checked)} /> Same branch in every repo</label>
+        <input ref={branchRef} type="text" id="np-branch-name" className="np-input mono" spellCheck={false} title="One branch name for every worktree" placeholder={ready ? c.slug() : undefined} style={ready && !c.shared ? { display: 'none' } : undefined} onChange={(e) => c.setBranch(e.currentTarget.value)} />
+        <label className="ws-check">
+          <input type="checkbox" id="np-shared-branch" defaultChecked onChange={(e) => c.setShared(e.currentTarget.checked)} /> Same branch in every repo
+        </label>
       </div>
       <div className="np-help" id="np-branch-help">
-        {ready ? (c.shared
-          ? 'One branch name, checked out in every worktree.'
-          : 'Each worktree gets its own branch. Name them on the rows above; empty means the project name.') : null}
+        {ready ? (c.shared ? 'One branch name, checked out in every worktree.' : 'Each worktree gets its own branch. Name them on the rows above; empty means the project name.') : null}
       </div>
     </div>
   );
@@ -227,8 +263,26 @@ function BranchBox({ c, ready, branchRef }: Readonly<PartProps & { branchRef: Re
 function DialogActions({ c, ready }: Readonly<PartProps>): ReactElement {
   return (
     <div className="add-project-actions">
-      <button className="add-project-cancel-btn" type="button" onClick={() => { if (ready) c.close(); }}>Cancel</button>
-      <button className="add-project-add-btn" type="button" disabled={c.createDisabled} title={c.createTitle} onClick={() => { if (ready) void c.create(); }}>{c.createLabel}</button>
+      <button
+        className="add-project-cancel-btn"
+        type="button"
+        onClick={() => {
+          if (ready) c.close();
+        }}
+      >
+        Cancel
+      </button>
+      <button
+        className="add-project-add-btn"
+        type="button"
+        disabled={c.createDisabled}
+        title={c.createTitle}
+        onClick={() => {
+          if (ready) void c.create();
+        }}
+      >
+        {c.createLabel}
+      </button>
     </div>
   );
 }
@@ -269,18 +323,32 @@ export function NewProjectDialog({ controller: c }: { controller: NewProjectCont
       <div className="add-project-dialog np-dialog">
         <div className="np-form">
           <h3>New project</h3>
-          <label className="new-project-label" htmlFor="np-name">Name</label>
+          <label className="new-project-label" htmlFor="np-name">
+            Name
+          </label>
           <div className="folder-input-row">
-            <input ref={nameRef} type="text" id="np-name" placeholder="Website redesign" autoComplete="off" spellCheck={false} defaultValue={c.initialName} onChange={e => c.setName(e.currentTarget.value)} />
+            <input ref={nameRef} type="text" id="np-name" placeholder="Website redesign" autoComplete="off" spellCheck={false} defaultValue={c.initialName} onChange={(e) => c.setName(e.currentTarget.value)} />
           </div>
           <div className="np-row-head">
             <label className="new-project-label">Works in</label>
-            <button type="button" className="np-link" id="np-add-folder" onClick={() => { if (ready) void c.browse(); }}><SvgIcon html={PICONS.plus(11)} /><span>Add folder</span></button>
+            <button
+              type="button"
+              className="np-link"
+              id="np-add-folder"
+              onClick={() => {
+                if (ready) void c.browse();
+              }}
+            >
+              <SvgIcon html={PICONS.plus(11)} />
+              <span>Add folder</span>
+            </button>
           </div>
           <FolderList c={c} ready={ready} />
           <BranchLine c={c} ready={ready} />
           <BranchBox c={c} ready={ready} branchRef={branchRef} />
-          <div className="add-project-error" id="np-error" style={c.errorDisplay ? { display: c.errorDisplay } : undefined}>{c.error}</div>
+          <div className="add-project-error" id="np-error" style={c.errorDisplay ? { display: c.errorDisplay } : undefined}>
+            {c.error}
+          </div>
           <DialogActions c={c} ready={ready} />
         </div>
         <div className="np-preview" id="np-preview" dangerouslySetInnerHTML={{ __html: ready ? c.previewHtml() : '' }} />

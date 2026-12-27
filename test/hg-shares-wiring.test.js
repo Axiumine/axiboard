@@ -30,7 +30,7 @@ function gitRepo(dir) {
   return dir;
 }
 
-test('a plain id asks Git, the Mercurial tab\'s asks the shares', { skip: fx.skip || noGit }, async (t) => {
+test("a plain id asks Git, the Mercurial tab's asks the shares", { skip: fx.skip || noGit }, async (t) => {
   const p = await setup(t);
   const tool = gitRepo(path.join(p.workspace, 'tool'));
   const names = async (id) => (await worktreesByVcs.listProjectWorktrees(id)).repositories.map((repo) => repo.name);
@@ -48,9 +48,14 @@ test('a plain id asks Git, the Mercurial tab\'s asks the shares', { skip: fx.ski
   await assert.rejects(worktreesByVcs.createWorktree(p.projectId), /A worktree path is required/);
 });
 
-test('what a call of the Mercurial tab attaches is trusted under the project\'s own id', async () => {
+test("what a call of the Mercurial tab attaches is trusted under the project's own id", async () => {
   const seen = [];
-  const trusting = (fn) => async (id, ...args) => { seen.push(id); return fn(id, ...args); };
+  const trusting =
+    (fn) =>
+    async (id, ...args) => {
+      seen.push(id);
+      return fn(id, ...args);
+    };
   const wrapped = trustingScoped(trusting)((id, extra) => `${id} ${extra}`);
   assert.equal(await wrapped('hg:p1', 'x'), 'hg:p1 x');
   assert.equal(await wrapped('p2', 'y'), 'p2 y');
@@ -79,10 +84,12 @@ test('detaching a share with its folder keeps one with work of its own, unless f
   assert.equal((await p.projects.detachFolder(p.projectId, clean, { removeWorktree: true })).worktreeRemoved, true);
 });
 
-test('what is not a share is Git\'s to remove', async () => {
+test("what is not a share is Git's to remove", async () => {
   const calls = [];
   const git = {
-    worktreeRemove: async (...args) => { calls.push(args); },
+    worktreeRemove: async (...args) => {
+      calls.push(args);
+    },
     isDirtyWorktreeError: (err) => err === 'dirty',
     other: () => 'kept',
   };

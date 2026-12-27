@@ -55,7 +55,12 @@ test('detect: constants, walkFiles skips dependency folders and dot folders, git
     fs.rmSync(dir, { recursive: true, force: true });
   }
   let seen;
-  const ok = await detect.gitFiles('/f', { run: (cmd, args, opts, cb) => { seen = { cmd, args, opts }; cb(null, 'a.ts\0b.py\0'); } });
+  const ok = await detect.gitFiles('/f', {
+    run: (cmd, args, opts, cb) => {
+      seen = { cmd, args, opts };
+      cb(null, 'a.ts\0b.py\0');
+    },
+  });
   assert.deepEqual(ok, ['a.ts', 'b.py']);
   assert.equal(seen.cmd, 'git');
   assert.deepEqual(seen.args, ['-C', '/f', 'ls-files', '-z', '--cached', '--others', '--exclude-standard']);

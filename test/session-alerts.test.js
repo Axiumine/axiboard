@@ -22,7 +22,10 @@ function harness({ looking = new Set(), onPhone = new Set(), off = new Set(), un
     close: (id) => shown.delete(id),
     wanted: (kind) => !off.has(kind),
     record: (alert) => recorded.push(alert),
-    seen: (id) => { seen.push(id); unread.delete(id); },
+    seen: (id) => {
+      seen.push(id);
+      unread.delete(id);
+    },
     unreadSessions: () => [...unread],
     now: () => clock,
     setTimer: (run, delay) => {
@@ -140,7 +143,10 @@ test('an alert is read when the session comes in front', () => {
   h.advance(FINISHED_DELAY_MS);
   h.looking.add('a');
   h.alerts.refresh();
-  assert.deepEqual(h.alerts.snapshot().map((a) => a.sessionId), ['b']);
+  assert.deepEqual(
+    h.alerts.snapshot().map((a) => a.sessionId),
+    ['b'],
+  );
   assert.deepEqual([...h.shown.keys()], ['b']);
 });
 
@@ -152,7 +158,10 @@ test('a mark the window drops reads its alert; a mark that never was does nothin
   h.alerts.noticesChanged({ ready: ['a'], attention: [] });
   assert.equal(h.alerts.snapshot().length, 2);
   h.alerts.noticesChanged({ ready: [], attention: [] });
-  assert.deepEqual(h.alerts.snapshot().map((a) => a.sessionId), ['b']);
+  assert.deepEqual(
+    h.alerts.snapshot().map((a) => a.sessionId),
+    ['b'],
+  );
 });
 
 test('a question that is answered or dropped is taken back, and a change to review stands', () => {
@@ -210,7 +219,10 @@ test('an exit takes back a question and keeps a finished turn', () => {
   h.send('process-exited', 'done', 0);
   h.advance(FINISHED_DELAY_MS);
   h.send('process-exited', 'asks', 0);
-  assert.deepEqual(h.alerts.snapshot().map((a) => a.sessionId), ['done']);
+  assert.deepEqual(
+    h.alerts.snapshot().map((a) => a.sessionId),
+    ['done'],
+  );
 });
 
 test('an alert follows a session whose id changes', () => {
@@ -219,7 +231,10 @@ test('an alert follows a session whose id changes', () => {
   h.advance(FINISHED_DELAY_MS);
   h.send('session-detected', 'temp', 'real');
   assert.deepEqual([...h.shown.keys()], ['real']);
-  assert.deepEqual(h.alerts.snapshot().map((a) => a.sessionId), ['real']);
+  assert.deepEqual(
+    h.alerts.snapshot().map((a) => a.sessionId),
+    ['real'],
+  );
   h.alerts.read('real');
   assert.equal(h.shown.size, 0);
 
@@ -346,7 +361,10 @@ test('a session that is back from Later is told of, over a turn that ended meanw
   h.send('cli-busy-state', 'a', false);
   h.advance(FINISHED_DELAY_MS);
   h.alerts.returned('a', BACK);
-  assert.deepEqual(h.said().map(alert => alert.kind), ['attention', 'finished', 'attention']);
+  assert.deepEqual(
+    h.said().map((alert) => alert.kind),
+    ['attention', 'finished', 'attention'],
+  );
   const asking = harness();
   asking.send('terminal-notification', 'a', 'Allow Bash?', 'attention');
   asking.advance(ATTENTION_DELAY_MS);
@@ -362,7 +380,10 @@ test('a turn that ends while it was quiet is still told of', () => {
   h.alerts.stirred('a'); // the same event, heard by the watch right after
   assert.equal(h.shown.size, 0);
   h.advance(FINISHED_DELAY_MS);
-  assert.deepEqual(h.said().map(alert => alert.kind), ['attention', 'finished']);
+  assert.deepEqual(
+    h.said().map((alert) => alert.kind),
+    ['attention', 'finished'],
+  );
 });
 
 test('that a session is quiet hides neither its question nor the end of its turn', () => {
@@ -371,7 +392,10 @@ test('that a session is quiet hides neither its question nor the end of its turn
   h.alerts.quiet('a', QUIET);
   h.send('terminal-notification', 'a', 'Allow Bash?', 'attention');
   h.advance(ATTENTION_DELAY_MS);
-  assert.deepEqual(h.said().map(alert => alert.body), [QUIET.body, 'Allow Bash?']);
+  assert.deepEqual(
+    h.said().map((alert) => alert.body),
+    [QUIET.body, 'Allow Bash?'],
+  );
   // A question that stands says more.
   h.alerts.quiet('a', QUIET);
   h.alerts.stirred('a');

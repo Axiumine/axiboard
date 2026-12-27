@@ -22,7 +22,9 @@ jest.mock('@/store/connection', () => jest.requireActual('@/overview/testing/fak
 jest.mock('expo-router', () => ({
   router: Object.fromEntries(['push', 'navigate', 'replace', 'dismissTo'].map((name) => [name, (where: unknown) => mockGo(name, where)])),
   useIsFocused: () => true,
-  usePreventRemove: (isOn: boolean, onBack: Prevented['onBack']) => { mockPrevented = { isOn, onBack }; },
+  usePreventRemove: (isOn: boolean, onBack: Prevented['onBack']) => {
+    mockPrevented = { isOn, onBack };
+  },
 }));
 
 let alerts: ReturnType<typeof hearAlerts>;
@@ -38,19 +40,28 @@ function compose(id = 'p', { isUnsaved = true, name = 'Shop' } = {}): OpenEdit {
   }
   openEdit(projectOf({ id, name }), kept.now);
   const root = createRoot();
-  act(() => { root.render(<Find />); });
-  act(() => { root.unmount(); });
+  act(() => {
+    root.render(<Find />);
+  });
+  act(() => {
+    root.unmount();
+  });
   if (!open) throw new Error('No edit is open');
   const found: OpenEdit = open;
   if (isUnsaved) found.store.remove('phases');
   return found;
 }
-const seen = (open: OpenEdit) => { leaveSight.push(setInSight(open)); };
+const seen = (open: OpenEdit) => {
+  leaveSight.push(setInSight(open));
+};
 const isOpen = (id = 'p') => {
   const left = unsavedEdits().some(({ project }) => project.id === id);
   return left;
 };
-const settle = () => act(async () => { await jest.advanceTimersByTimeAsync(10); });
+const settle = () =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(10);
+  });
 
 const QUESTION = "Do you want to save the changes you made to the Overview of all projects?: Your changes will be lost if you don't save them.";
 
@@ -155,7 +166,12 @@ describe('the question before an unsaved Overview is left', () => {
 
   it('is not asked while it is being saved: the save says how it ends', async () => {
     let answer = (_answer: unknown) => {};
-    computer.answers({ 'save-overview-layout': () => new Promise((resolve) => { answer = resolve; }) });
+    computer.answers({
+      'save-overview-layout': () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
     const open = compose();
     void open.store.save();
     const left = leaveEdit(open);
@@ -236,7 +252,9 @@ describe('going elsewhere from the project', () => {
   });
 
   it('is after the answer, with the touch of then, and never when the user stays', async () => {
-    const go = jest.fn(() => { expect(lastTouched()).toBe('left'); });
+    const go = jest.fn(() => {
+      expect(lastTouched()).toBe('left');
+    });
     seen(compose());
     noteTouch('left');
     afterOverview('p', go);
@@ -260,20 +278,41 @@ describe('the page of a project with an unsaved Overview', () => {
     useEditHold('p', isOverview);
     return null;
   }
-  const show = (isOverview = true, isShown = true) => act(async () => { root.render(<ScreenShown.Provider value={isShown}><Page isOverview={isOverview} /></ScreenShown.Provider>); });
-  beforeEach(() => { root = createRoot(); });
-  afterEach(async () => { await act(async () => { root.unmount(); }); });
+  const show = (isOverview = true, isShown = true) =>
+    act(async () => {
+      root.render(
+        <ScreenShown.Provider value={isShown}>
+          <Page isOverview={isOverview} />
+        </ScreenShown.Provider>,
+      );
+    });
+  beforeEach(() => {
+    root = createRoot();
+  });
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+  });
 
   it('asks before Back, and goes back once the user said so', async () => {
     const repeat = jest.fn();
     await show();
     expect(mockPrevented.isOn).toBe(false);
     const open = compose('p', { isUnsaved: false });
-    await act(async () => { open.store.remove('phases'); });
+    await act(async () => {
+      open.store.remove('phases');
+    });
     expect(mockPrevented.isOn).toBe(true);
-    await act(async () => { mockPrevented.onBack({ repeat }); alerts.press('Cancel'); });
+    await act(async () => {
+      mockPrevented.onBack({ repeat });
+      alerts.press('Cancel');
+    });
     expect(repeat).not.toHaveBeenCalled();
-    await act(async () => { mockPrevented.onBack({ repeat }); alerts.press('Save'); });
+    await act(async () => {
+      mockPrevented.onBack({ repeat });
+      alerts.press('Save');
+    });
     await settle();
     expect(repeat).toHaveBeenCalledTimes(1);
     expect(mockPrevented.isOn).toBe(false);
@@ -306,7 +345,9 @@ describe('the page of a project with an unsaved Overview', () => {
     expect({ ...router }).toEqual(own);
     await show();
     expect({ ...router }).not.toEqual(own);
-    await act(async () => { root.unmount(); });
+    await act(async () => {
+      root.unmount();
+    });
     expect({ ...router }).toEqual(own);
   });
 });

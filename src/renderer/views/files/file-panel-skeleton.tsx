@@ -56,9 +56,20 @@ function initialShell(): ShellModel {
 
 function emptyView(): View {
   return {
-    shell: initialShell(), header: { mcpDisplay: 'none', explorerOn: false },
-    split: null, area: null, splitRoot: null, panel: null, handle: null, diffToolbar: null, diffBody: null,
-    controls: null, stage: null, mcp: null, toggle: null, browserDraws: 0,
+    shell: initialShell(),
+    header: { mcpDisplay: 'none', explorerOn: false },
+    split: null,
+    area: null,
+    splitRoot: null,
+    panel: null,
+    handle: null,
+    diffToolbar: null,
+    diffBody: null,
+    controls: null,
+    stage: null,
+    mcp: null,
+    toggle: null,
+    browserDraws: 0,
   };
 }
 
@@ -75,19 +86,37 @@ export function resetSkeleton(): void {
 
 /** What the elements the skeleton gives back are called for (stable: React calls them only when they change). */
 const shellHooks: ShellHooks = {
-  panel: (el) => { view.panel = el; },
-  handle: (el) => { view.handle = el; },
-  diffBody: (el) => { view.diffBody = el; },
-  diffToolbar: (el) => { view.diffToolbar = el; },
+  panel: (el) => {
+    view.panel = el;
+  },
+  handle: (el) => {
+    view.handle = el;
+  },
+  diffBody: (el) => {
+    view.diffBody = el;
+  },
+  diffToolbar: (el) => {
+    view.diffToolbar = el;
+  },
   host: (host, el) => {
     for (const [known, record] of sessionHosts) if (record === host && known !== el) sessionHosts.delete(known);
     if (el) sessionHosts.set(el, host);
   },
-  onResizeDown: (event) => { startPanelResize(event.nativeEvent); },
-  onRefresh: () => { calls().refreshBrowser(); },
-  onToggleDiffMode: () => { calls().toggleDiffMode(); },
-  onSaveDiff: () => { void calls().saveDiff(); },
-  onCloseDiff: () => { calls().close(); },
+  onResizeDown: (event) => {
+    startPanelResize(event.nativeEvent);
+  },
+  onRefresh: () => {
+    calls().refreshBrowser();
+  },
+  onToggleDiffMode: () => {
+    calls().toggleDiffMode();
+  },
+  onSaveDiff: () => {
+    void calls().saveDiff();
+  },
+  onCloseDiff: () => {
+    calls().close();
+  },
 };
 
 /** Draw the skeleton as the model says (nothing before initFilePanel). */
@@ -99,11 +128,21 @@ export function paintShell(): void {
   shell.diff.toggleText = inline ? 'Side-by-Side' : 'Inline';
   shell.diff.toggleTitle = inline ? 'Switch to side-by-side diff' : 'Switch to inline diff';
   // The split is drawn at the end of #terminal-area; the terminals are put first in it (buildSplit).
-  mountIsland(splitRoot, createPortal((
-    <div id="terminal-split" ref={(el) => { if (el) view.split = el; }}>
-      <FilePanelShell model={shell} hooks={shellHooks} />
-    </div>
-  ), area), { sync: true });
+  mountIsland(
+    splitRoot,
+    createPortal(
+      <div
+        id="terminal-split"
+        ref={(el) => {
+          if (el) view.split = el;
+        }}
+      >
+        <FilePanelShell model={shell} hooks={shellHooks} />
+      </div>,
+      area,
+    ),
+    { sync: true },
+  );
 }
 
 /** The split holds the terminals, then what the skeleton draws. */
@@ -121,16 +160,25 @@ export function buildSplit(terminalArea: HTMLElement, terminalsEl: HTMLElement):
 export function paintHeader(): void {
   const { controls, stage, header } = view;
   if (!controls || !stage) return;
-  mountIsland(stage, (
+  mountIsland(
+    stage,
     <HeaderControls
       controls={controls}
       model={header}
       // A folder opened in the app (action-icons.js: folderSearch).
       icon={ICONS.folderSearch(16)}
       onToggle={calls().toggleBrowser}
-      refs={{ toggle: (el) => { view.toggle = el; }, mcp: (el) => { view.mcp = el; } }}
-    />
-  ), { sync: true });
+      refs={{
+        toggle: (el) => {
+          view.toggle = el;
+        },
+        mcp: (el) => {
+          view.mcp = el;
+        },
+      }}
+    />,
+    { sync: true },
+  );
 }
 
 /** The IDE Emulation indicator and the browser button go in the terminal header, before its stop button. */
@@ -162,7 +210,15 @@ export function newSessionHost(): HTMLElement {
     for (const [el, known] of sessionHosts) if (known === record) return el;
   }
   const slot: { el: HTMLElement | null } = { el: null };
-  mountIsland(document.createElement('div'), <SessionSlot onEl={(el) => { if (el) slot.el = el; }} />, { sync: true });
+  mountIsland(
+    document.createElement('div'),
+    <SessionSlot
+      onEl={(el) => {
+        if (el) slot.el = el;
+      }}
+    />,
+    { sync: true },
+  );
   if (!slot.el) throw new Error('file panel: a session slot did not render');
   return slot.el;
 }
@@ -177,7 +233,7 @@ export function setHostDisplay(host: HTMLElement | null, display: 'flex' | 'none
 export function removeSessionHost(host: HTMLElement | null): void {
   const record = host ? sessionHosts.get(host) : undefined;
   if (!host || !record) return;
-  view.shell.hosts = view.shell.hosts.filter(known => known !== record);
+  view.shell.hosts = view.shell.hosts.filter((known) => known !== record);
   paintShell();
 }
 
@@ -254,7 +310,9 @@ function startPanelResize(e: MouseEvent): void {
   document.body.style.userSelect = 'none';
   stops.push(
     listenOnBothWindows('document', 'mousemove', onMouseMove),
-    listenOnBothWindows('document', 'mouseup', () => { onMouseUp(); }),
+    listenOnBothWindows('document', 'mouseup', () => {
+      onMouseUp();
+    }),
   );
 }
 
@@ -265,6 +323,10 @@ export function refitActiveTerminal(): void {
     if (!currentPanel.sessionId) return;
     const fitAddon = calls().page.terminalOf(currentPanel.sessionId);
     if (!fitAddon) return;
-    try { fitAddon.fit(); } catch { /* a terminal that is not shown cannot be fitted */ }
+    try {
+      fitAddon.fit();
+    } catch {
+      /* a terminal that is not shown cannot be fitted */
+    }
   });
 }

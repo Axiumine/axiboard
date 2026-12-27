@@ -4,9 +4,7 @@
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {
-  normalizeRepoSelection, selectOnlyRepo, toggleRepoInSelection, isMultiRepo, carryRepoSelection, mergeRepoLists, repoPagePlan,
-} = require(srcPaths.file('shared/src/repo-selection.ts'));
+const { normalizeRepoSelection, selectOnlyRepo, toggleRepoInSelection, isMultiRepo, carryRepoSelection, mergeRepoLists, repoPagePlan } = require(srcPaths.file('shared/src/repo-selection.ts'));
 
 test('normalizeRepoSelection drops unknown paths, keeps the project order and picks a primary', () => {
   assert.deepEqual(normalizeRepoSelection([], { primary: 'a', paths: ['a'] }), { primary: null, paths: [] });
@@ -59,37 +57,66 @@ test('carryRepoSelection hands a repository to another view', () => {
 const rankOf = (item) => item;
 
 test('mergeRepoLists takes the highest head, the earlier list on a tie, and stops at a list that has more', () => {
-  const merged = mergeRepoLists([
-    { key: 'a', items: [9, 5, 1] },
-    { key: 'b', items: [9, 6, 2] },
-  ], rankOf);
-  assert.deepEqual(merged.merged.map((m) => `${m.key}${m.item}`), ['a9', 'b9', 'b6', 'a5', 'b2', 'a1']);
+  const merged = mergeRepoLists(
+    [
+      { key: 'a', items: [9, 5, 1] },
+      { key: 'b', items: [9, 6, 2] },
+    ],
+    rankOf,
+  );
+  assert.deepEqual(
+    merged.merged.map((m) => `${m.key}${m.item}`),
+    ['a9', 'b9', 'b6', 'a5', 'b2', 'a1'],
+  );
   assert.deepEqual(merged.held, { a: 0, b: 0 });
   assert.equal(merged.hasMore, false);
 
-  const stopped = mergeRepoLists([
-    { key: 'a', items: [9, 8], hasMore: true },
-    { key: 'b', items: [7, 6] },
-  ], rankOf);
-  assert.deepEqual(stopped.merged.map((m) => m.item), [9, 8], 'a ran out with more to load: b waits');
+  const stopped = mergeRepoLists(
+    [
+      { key: 'a', items: [9, 8], hasMore: true },
+      { key: 'b', items: [7, 6] },
+    ],
+    rankOf,
+  );
+  assert.deepEqual(
+    stopped.merged.map((m) => m.item),
+    [9, 8],
+    'a ran out with more to load: b waits',
+  );
   assert.deepEqual(stopped.held, { a: 0, b: 2 });
   assert.equal(stopped.hasMore, true);
 
-  const used = mergeRepoLists([
-    { key: 'a', items: [], hasMore: false },
-    { key: 'b', items: [3] },
-  ], rankOf);
+  const used = mergeRepoLists(
+    [
+      { key: 'a', items: [], hasMore: false },
+      { key: 'b', items: [3] },
+    ],
+    rankOf,
+  );
   assert.deepEqual(used.merged, [{ key: 'b', item: 3 }], 'an empty list with nothing more is skipped');
   assert.equal(used.hasMore, false);
 });
 
 test('mergeRepoLists reads a bad rank as the lowest and a missing list or items as empty', () => {
-  const ranked = mergeRepoLists([
-    { key: 'a', items: ['x', 'y'] },
-    { key: 'b', items: [1] },
-  ], (item) => ({ x: NaN, y: Infinity })[item] ?? item);
-  assert.deepEqual(ranked.merged.map((m) => `${m.key}${m.item}`), ['b1', 'ax', 'ay'], 'NaN is the lowest, a list stays in order');
-  const top = mergeRepoLists([{ key: 'a', items: [1] }, { key: 'b', items: [Infinity] }], rankOf);
+  const ranked = mergeRepoLists(
+    [
+      { key: 'a', items: ['x', 'y'] },
+      { key: 'b', items: [1] },
+    ],
+    (item) => ({ x: NaN, y: Infinity })[item] ?? item,
+  );
+  assert.deepEqual(
+    ranked.merged.map((m) => `${m.key}${m.item}`),
+    ['b1', 'ax', 'ay'],
+    'NaN is the lowest, a list stays in order',
+  );
+  const top = mergeRepoLists(
+    [
+      { key: 'a', items: [1] },
+      { key: 'b', items: [Infinity] },
+    ],
+    rankOf,
+  );
   assert.equal(top.merged[0].key, 'b', 'Infinity is the highest');
   assert.deepEqual(mergeRepoLists(undefined, rankOf), { merged: [], held: {}, hasMore: false });
   const noItems = mergeRepoLists([{ key: 'a' }], rankOf);

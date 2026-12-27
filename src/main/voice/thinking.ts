@@ -32,7 +32,9 @@ export interface ThinkingDeps {
 }
 
 /** One of several things that may be meant: what to do once it is the one. */
-export interface Choice extends Omit<Candidate, 'ref'> { goesOn: (audience: Audience) => Promise<void> }
+export interface Choice extends Omit<Candidate, 'ref'> {
+  goesOn: (audience: Audience) => Promise<void>;
+}
 
 /** What was said, and how the microphone that heard it was opened. */
 export type Spoken = Pick<VoiceCommand, 'text' | 'by'>;
@@ -87,14 +89,19 @@ interface Outcome {
 
 const nothing = (): Outcome => ({ shown: { action: '' }, isOver: false, isWaiting: false, error: '', things: [] });
 /** The step a call is in: how those before it ended, for the user, and those that wait for it. */
-interface Round { talk: Talk; audience: Audience; ended: string[]; rest: readonly ToolCall[] }
+interface Round {
+  talk: Talk;
+  audience: Audience;
+  ended: string[];
+  rest: readonly ToolCall[];
+}
 
 /** Where the words of the model may come from. */
 const FROM = 'It comes from';
 const rowsOf = (sources: readonly Shown[]): VoiceCardRow[] => sources.map(({ action, name = '' }) => ({ text: action, ...(name && { name }) }));
 const cardOf = (sources: readonly Shown[]): VoiceCard => ({ title: FROM, isChoice: false, rows: rowsOf(sources) });
 /** A card of the model's says it too, after its lines. */
-const signed = (card: VoiceCard, sources: readonly Shown[]): VoiceCard => ({ ...card, rows: [...card.rows, ...rowsOf(sources).map(row => ({ ...row, detail: FROM }))] });
+const signed = (card: VoiceCard, sources: readonly Shown[]): VoiceCard => ({ ...card, rows: [...card.rows, ...rowsOf(sources).map((row) => ({ ...row, detail: FROM }))] });
 
 const ofShown = ({ action, name = '' }: Shown): Pick<Change, 'action' | 'name'> => ({ action, name });
 
@@ -188,7 +195,11 @@ export class Thinking {
         this.#last = { ...talk, at: this.#deps.now() };
         return;
       }
-      before = await this.#callAll(calls.map(({ name, args }) => ({ name, args: withoutExamples(args, talk.messages) })), talk, audience);
+      before = await this.#callAll(
+        calls.map(({ name, args }) => ({ name, args: withoutExamples(args, talk.messages) })),
+        talk,
+        audience,
+      );
       if (before.isOver) return;
     }
     audience.show({ state: 'failed', outcome: TOO_MANY_STEPS });
@@ -228,7 +239,12 @@ export class Thinking {
 
   /** One call, shown to the user as it goes on. */
   async #call({ name, args }: ToolCall, round: Round): Promise<Outcome> {
-    const { talk: { conversation, messages }, audience, ended, rest } = round;
+    const {
+      talk: { conversation, messages },
+      audience,
+      ended,
+      rest,
+    } = round;
     const came = nothing();
     const asked: string[] = [];
     const onStep = (step: Step): void => {
@@ -260,7 +276,7 @@ export class Thinking {
     came.isOver = outcome !== undefined && things === undefined;
     if (!came.isOver) {
       const { action, name } = came.shown;
-      talk.sources = [...talk.sources.filter(source => source.action !== action || source.name !== name), came.shown].slice(-SOURCES);
+      talk.sources = [...talk.sources.filter((source) => source.action !== action || source.name !== name), came.shown].slice(-SOURCES);
       return;
     }
     ended.push(String(outcome));
@@ -271,12 +287,13 @@ export class Thinking {
   #choices({ name, rest }: { name: string; rest: readonly ToolCall[] }, talk: Talk, { candidates, withChosen }: Step & { is: 'several' }): Choice[] {
     return candidates.map(({ ref, ...candidate }) => ({
       ...candidate,
-      goesOn: audience => this.#guarded(audience, async () => {
-        talk.conversation.userChose(ref);
-        const calls = [{ name, args: { ...withChosen(ref) } }, ...rest];
-        talk.messages.push({ role: 'assistant', content: '', calls });
-        await this.#goOn(talk, audience, await this.#callAll(calls, talk, audience));
-      }),
+      goesOn: (audience) =>
+        this.#guarded(audience, async () => {
+          talk.conversation.userChose(ref);
+          const calls = [{ name, args: { ...withChosen(ref) } }, ...rest];
+          talk.messages.push({ role: 'assistant', content: '', calls });
+          await this.#goOn(talk, audience, await this.#callAll(calls, talk, audience));
+        }),
     }));
   }
 
@@ -284,10 +301,15 @@ export class Thinking {
   #waitFor(requestId: string, shown: Shown, { talk: { conversation }, audience: { show }, ended, rest }: Round): void {
     const more = rest.length > 0 ? [LEFT_TO_DO] : [];
     show({ ...ofShown(shown), state: 'asks', outcome: [...ended, 'It waits for your answer: the question is on the screen.', ...more].join(' ') });
-    this.#deps.control.stateOf(requestId, conversation, { seconds: ASKED_SECONDS }).then((request) => {
-      // One that was done has said so itself.
-      if (request.status !== 'done') show({ state: request.status === 'failed' ? 'failed' : 'done', outcome: [...ended, CLOSED[request.status] ?? request.message].join(' ') });
-    }).catch((err: unknown) => { this.#deps.log.error('[voice] could not hear how a question ended', messageOf(err)); });
+    this.#deps.control
+      .stateOf(requestId, conversation, { seconds: ASKED_SECONDS })
+      .then((request) => {
+        // One that was done has said so itself.
+        if (request.status !== 'done') show({ state: request.status === 'failed' ? 'failed' : 'done', outcome: [...ended, CLOSED[request.status] ?? request.message].join(' ') });
+      })
+      .catch((err: unknown) => {
+        this.#deps.log.error('[voice] could not hear how a question ended', messageOf(err));
+      });
   }
 
   #whyNot(err: unknown): string {

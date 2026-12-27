@@ -12,7 +12,12 @@ import { Icon, Svg } from './parts';
 import { PICONS } from '../../../ui/icons';
 
 const BUTTONS: readonly [key: FilterKey, label: string][] = [
-  ['author', 'Author'], ['label', 'Labels'], ['milestone', 'Milestones'], ['assignee', 'Assignees'], ['confidential', 'Confidential'], ['sort', 'Sort'],
+  ['author', 'Author'],
+  ['label', 'Labels'],
+  ['milestone', 'Milestones'],
+  ['assignee', 'Assignees'],
+  ['confidential', 'Confidential'],
+  ['sort', 'Sort'],
 ];
 
 function SearchBox({ ctl, search }: Readonly<{ ctl: IssuesController; search: string }>): ReactElement {
@@ -21,8 +26,20 @@ function SearchBox({ ctl, search }: Readonly<{ ctl: IssuesController; search: st
       <Icon name="search" size={12} />
       <input
         // A search that a menu changed is a new box, with the new text.
-        key={search} type="search" id="iss-search" defaultValue={search} placeholder="Search issues" autoComplete="off" spellCheck={false} aria-label="Search issues"
-        onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); ctl.setFilter({ ...ctl.data.filter, search: event.currentTarget.value.trim() }); } }}
+        key={search}
+        type="search"
+        id="iss-search"
+        defaultValue={search}
+        placeholder="Search issues"
+        autoComplete="off"
+        spellCheck={false}
+        aria-label="Search issues"
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            ctl.setFilter({ ...ctl.data.filter, search: event.currentTarget.value.trim() });
+          }
+        }}
       />
     </label>
   );
@@ -36,7 +53,8 @@ export function FilterBar({ ctl }: Readonly<{ ctl: IssuesController }>): ReactEl
   const total = openCount === null || closedCount === null ? null : openCount + closedCount;
   const stateButton = (state: StateFilter, label: string, count: number | null): ReactElement => (
     <button type="button" className={`iss-state-tab${filter.state === state ? ' on' : ''}`} id={`iss-tab-${state}`} onClick={() => ctl.setState(state)}>
-      <Svg className="iss-icon" html={PICONS.check(12)} />{`${countText(count)}${label}`}
+      <Svg className="iss-icon" html={PICONS.check(12)} />
+      {`${countText(count)}${label}`}
     </button>
   );
   return (
@@ -44,13 +62,22 @@ export function FilterBar({ ctl }: Readonly<{ ctl: IssuesController }>): ReactEl
       <div className="iss-filters">
         <SearchBox ctl={ctl} search={filter.search} />
         {BUTTONS.map(([key, label]) => (
-          <button key={key} type="button" className={`ws-btn ws-btn--sm pr-filter-btn${filterOn(filter, key) ? ' is-on' : ''}`} id={`iss-filter-${key}`} aria-haspopup="menu" onClick={event => openFilter(ctl, key, event.currentTarget)}>
-            <span>{label}</span><Icon name="chevronDown" size={10} />
+          <button key={key} type="button" className={`ws-btn ws-btn--sm pr-filter-btn${filterOn(filter, key) ? ' is-on' : ''}`} id={`iss-filter-${key}`} aria-haspopup="menu" onClick={(event) => openFilter(ctl, key, event.currentTarget)}>
+            <span>{label}</span>
+            <Icon name="chevronDown" size={10} />
           </button>
         ))}
-        {isDefaultFilter(filter) ? null : <button type="button" className="pr-link-btn" id="iss-clear" onClick={() => ctl.setFilter({ ...defaultFilter(), state: filter.state })}>Clear filter</button>}
+        {isDefaultFilter(filter) ? null : (
+          <button type="button" className="pr-link-btn" id="iss-clear" onClick={() => ctl.setFilter({ ...defaultFilter(), state: filter.state })}>
+            Clear filter
+          </button>
+        )}
       </div>
-      <div className="iss-state-tabs">{stateButton('opened', 'Open', openCount)}{stateButton('closed', 'Closed', closedCount)}{stateButton('all', 'All', total)}</div>
+      <div className="iss-state-tabs">
+        {stateButton('opened', 'Open', openCount)}
+        {stateButton('closed', 'Closed', closedCount)}
+        {stateButton('all', 'All', total)}
+      </div>
     </>
   );
 }

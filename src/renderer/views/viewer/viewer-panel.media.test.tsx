@@ -76,7 +76,11 @@ describe('an image', () => {
     expect(must(panel.previewEl.querySelector('img')).getAttribute('src')).toBe('blob:2');
     expect(world.revokedUrls).toEqual(['blob:1']);
     let answer: (value: unknown) => void = () => {};
-    world.api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    world.api.readFileForPanel.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     const pending = panel._reloadFromDisk();
     panel.open('Text', '/a.txt', 'keep this');
     answer({ ...IMAGE });
@@ -108,7 +112,9 @@ describe('a PowerPoint file', () => {
     expect(world.objectUrls).toEqual([]);
     const messages: unknown[][] = [];
     Object.defineProperty(frame, 'contentWindow', { value: { postMessage: (...args: unknown[]) => messages.push(args) }, configurable: true });
-    act(() => { frame.dispatchEvent(new Event('load')); });
+    act(() => {
+      frame.dispatchEvent(new Event('load'));
+    });
     const [message, origin, transfer] = unchecked<[{ type: string; buffer: ArrayBuffer }, string, ArrayBuffer[]]>(messages[0]);
     expect([message.type, [...new Uint8Array(message.buffer)], origin, transfer[0] === message.buffer]).toEqual(['axiboard-pptx', [0, 1, 2], '*', true]);
     expect(framed).toHaveBeenCalledWith(frame, 'pptx-preview.css');
@@ -122,17 +128,23 @@ describe('a PowerPoint file', () => {
     const post = vi.fn();
     Object.defineProperty(frame, 'contentWindow', { value: { postMessage: post }, configurable: true });
     panel.open('Text', '/a.txt', 'x');
-    act(() => { frame.dispatchEvent(new Event('load')); });
+    act(() => {
+      frame.dispatchEvent(new Event('load'));
+    });
     expect(post).not.toHaveBeenCalled();
     panel.open('Deck', '/slides.pptx', undefined, DECK);
     const second = frameOf(panel.previewEl);
     Object.defineProperty(second, 'contentWindow', { value: null, configurable: true });
-    act(() => { second.dispatchEvent(new Event('load')); });
+    act(() => {
+      second.dispatchEvent(new Event('load'));
+    });
     const third = makePanel();
     third.open('Deck', '/slides.pptx', undefined, DECK);
     const loaded = frameOf(third.previewEl);
     Object.defineProperty(loaded, 'contentWindow', { value: { postMessage: () => {} }, configurable: true });
-    act(() => { loaded.dispatchEvent(new Event('load')); });
+    act(() => {
+      loaded.dispatchEvent(new Event('load'));
+    });
     expect(third._presentationBytes).toBeNull();
   });
 

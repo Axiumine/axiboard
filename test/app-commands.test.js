@@ -11,7 +11,7 @@ const { PROJECT_TABS, SETTINGS_PAGES, whyRefused } = require(paths.file('src/com
 const { PROJECT_WINDOW_TABS } = require(paths.file('src/main/app/project-windows'));
 const { AppCommands } = require(paths.file('src/main/app/app-commands'));
 
-const command = id => ({ kind: 'command', id });
+const command = (id) => ({ kind: 'command', id });
 const NO_SUCH = 'There is no such command or place.';
 
 /** A window whose page answers `isDone`, or never when it is null; `during` runs while it does what it is asked. */
@@ -34,11 +34,21 @@ function appOf({ main = {}, answerMs } = {}) {
   const world = { focused: null, places: new Set(), raised: [] };
   world.main = windowOf(world, 'main', main);
   const deps = {
-    ipcMain: { on: (channel, listener) => { assert.equal(channel, 'answer-app-command'); world.answer = listener; } },
-    mainWindow: () => world.main, focusedWindow: () => world.focused, isPlace: page => world.places.has(page), bringForward: (win) => { world.raised.push(win.name); },
+    ipcMain: {
+      on: (channel, listener) => {
+        assert.equal(channel, 'answer-app-command');
+        world.answer = listener;
+      },
+    },
+    mainWindow: () => world.main,
+    focusedWindow: () => world.focused,
+    isPlace: (page) => world.places.has(page),
+    bringForward: (win) => {
+      world.raised.push(win.name);
+    },
   };
   const commands = new AppCommands(deps, answerMs);
-  return Object.assign(world, { run: asked => commands.run(asked) });
+  return Object.assign(world, { run: (asked) => commands.run(asked) });
 }
 
 /** The window of a project or of a session, in front. */
@@ -53,15 +63,21 @@ test('every command of the app is allowed, or left out with a reason', () => {
   const leftOut = COMMANDS.map(({ id }) => [id, whyRefused(command(id))]).filter(([, why]) => why !== null);
   for (const [id, why] of leftOut) assert.match(why, /^It [a-z].+\.$/, id);
   // What starts, resumes, makes, stops or changes something.
-  assert.deepEqual(leftOut.map(([id]) => id).sort(), [
-    'archive', 'close-pane', 'dictate', 'fork', 'new', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal',
-    'project-note', 'split-down', 'split-right', 'star', 'stop', 'unread',
-  ]);
+  assert.deepEqual(leftOut.map(([id]) => id).sort(), ['archive', 'close-pane', 'dictate', 'fork', 'new', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal', 'project-note', 'split-down', 'split-right', 'star', 'stop', 'unread']);
 });
 
 test('nothing that is not in the list', () => {
   for (const asked of [command('delete-everything'), command('constructor'), { kind: 'tab', tab: 'secrets' }, { kind: 'project', projectId: 'p1', tab: 'x' }, { kind: 'settings', page: 'toString' }]) assert.equal(whyRefused(asked), NO_SUCH);
-  for (const asked of [{ kind: 'tab', tab: 'git' }, { kind: 'project', projectId: 'p1' }, { kind: 'project', projectId: 'p1', tab: 'plan' }, { kind: 'session', sessionId: 's1' }, { kind: 'file', projectId: 'p1', folder: '/work/p1', path: 'src/index.ts' }, { kind: 'settings' }, ...Object.keys(SETTINGS_PAGES).map(page => ({ kind: 'settings', page }))]) assert.equal(whyRefused(asked), null);
+  for (const asked of [
+    { kind: 'tab', tab: 'git' },
+    { kind: 'project', projectId: 'p1' },
+    { kind: 'project', projectId: 'p1', tab: 'plan' },
+    { kind: 'session', sessionId: 's1' },
+    { kind: 'file', projectId: 'p1', folder: '/work/p1', path: 'src/index.ts' },
+    { kind: 'settings' },
+    ...Object.keys(SETTINGS_PAGES).map((page) => ({ kind: 'settings', page })),
+  ])
+    assert.equal(whyRefused(asked), null);
 });
 
 test('the tabs of a project are those that open in a window, with its sessions; its note is no tab', () => {
@@ -90,7 +106,10 @@ test('the window the user is in does it, and stays where it is', async () => {
   const own = placeInFront(world);
   await world.run(command('rename'));
   await world.run({ kind: 'tab', tab: 'git' });
-  assert.deepEqual(own.asked.map(([, asked]) => asked), [command('rename'), { kind: 'tab', tab: 'git' }]);
+  assert.deepEqual(
+    own.asked.map(([, asked]) => asked),
+    [command('rename'), { kind: 'tab', tab: 'git' }],
+  );
   assert.equal(world.main.asked.length, 1);
   assert.deepEqual(world.raised, []);
 });
@@ -103,8 +122,14 @@ test('what only the main window has is done there, and in the main window too wh
   world.places.clear();
   await world.run(command('new-menu'));
   assert.deepEqual(own.asked, []);
-  assert.deepEqual(world.main.asked.map(([, asked]) => asked), [...inMain, command('new-menu')]);
-  assert.deepEqual(world.raised, Array.from({ length: 7 }, () => 'main'));
+  assert.deepEqual(
+    world.main.asked.map(([, asked]) => asked),
+    [...inMain, command('new-menu')],
+  );
+  assert.deepEqual(
+    world.raised,
+    Array.from({ length: 7 }, () => 'main'),
+  );
 });
 
 test('done in the sidebar that has a window of its own: the main window does not come over it', async () => {
@@ -134,7 +159,13 @@ test('the page is told until when it may begin: well before the wait for its ans
 });
 
 test('a command that shows a window of its own leaves it in front', async () => {
-  const world = appOf({ main: { during: () => { world.focused = { name: 'new' }; } } });
+  const world = appOf({
+    main: {
+      during: () => {
+        world.focused = { name: 'new' };
+      },
+    },
+  });
   assert.deepEqual(await world.run(command('session-window')), { outcome: 'done' });
   assert.deepEqual(world.raised, []);
 });
@@ -150,7 +181,13 @@ test('nothing to do it on: said, and no window comes forward', async () => {
 });
 
 test('a window that closes with its answer does not come forward', async () => {
-  const world = appOf({ main: { during: () => { world.main.isGone = true; } } });
+  const world = appOf({
+    main: {
+      during: () => {
+        world.main.isGone = true;
+      },
+    },
+  });
   assert.deepEqual(await world.run(command('settings')), { outcome: 'done' });
   assert.deepEqual(world.raised, []);
 });

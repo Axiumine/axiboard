@@ -13,8 +13,14 @@ const fakeTimers = () => {
   const log = [];
   const timers = {
     log,
-    setInterval: (fn, ms) => { log.push(['set', ms]); timers.fn = fn; return 42; },
-    clearInterval: (handle) => { log.push(['clear', handle]); },
+    setInterval: (fn, ms) => {
+      log.push(['set', ms]);
+      timers.fn = fn;
+      return 42;
+    },
+    clearInterval: (handle) => {
+      log.push(['clear', handle]);
+    },
   };
   return timers;
 };
@@ -31,7 +37,10 @@ test('start runs a tick at once and every 30 seconds, and stop clears the timer 
   assert.equal(h.stage('001-job'), 'pr-ready');
   h.engine.stop();
   h.engine.stop();
-  assert.deepEqual(timers.log, [['set', 30_000], ['clear', 42]]);
+  assert.deepEqual(timers.log, [
+    ['set', 30_000],
+    ['clear', 42],
+  ]);
   const before = h.names('quota').length;
   timers.fn();
   await h.settle();
@@ -65,7 +74,7 @@ test('a tick requested while one runs makes it run once more, and none overlaps'
     return { sessionPercent: null, weekPercent: null, resetsAt: null, pausedBy: null };
   };
   const first = h.engine.tick();
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   const second = h.engine.tick();
   assert.equal(first, second);
   gate.release();
@@ -92,7 +101,11 @@ test('a project that fails is logged and the others go on; a failing project lis
   assert.equal(h.engine.state('p2').quota.sessionPercent, 1);
   h.cleanup();
 
-  const broken = createRig({ projectIds: () => { throw new Error('no projects'); } });
+  const broken = createRig({
+    projectIds: () => {
+      throw new Error('no projects');
+    },
+  });
   await broken.engine.tick();
   assert.deepEqual(broken.logs(), ['factory: tick: no projects']);
   broken.cleanup();
@@ -113,10 +126,13 @@ test('state reports the settings, the pause, the jobs (active while a step runs)
   h.job();
   h.engine.setMark(h.P, 'todo:x', true);
   const gate = h.gate();
-  h.deps.stages.impl.intake = async () => { await gate.promise; return h.deps.stages.impl.spec(); };
+  h.deps.stages.impl.intake = async () => {
+    await gate.promise;
+    return h.deps.stages.impl.spec();
+  };
   assert.equal(h.engine.state(h.P).quota, null);
   await h.engine.tick();
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   const busy = h.engine.state(h.P);
   assert.equal(busy.projectId, 'p1');
   assert.equal(busy.settings.enabled, true);
@@ -125,7 +141,10 @@ test('state reports the settings, the pause, the jobs (active while a step runs)
   assert.equal(busy.quota.pausedBy, null);
   assert.equal(busy.running, 1);
   assert.equal(busy.startedToday, 1);
-  assert.deepEqual(busy.jobs.map(j => [j.id, j.stage, j.active]), [['001-job', 'intake', true]]);
+  assert.deepEqual(
+    busy.jobs.map((j) => [j.id, j.stage, j.active]),
+    [['001-job', 'intake', true]],
+  );
   h.engine.pause(h.P, true);
   assert.equal(h.engine.state(h.P).paused, true);
   gate.release(new Error('unused'));
@@ -174,14 +193,26 @@ test('jobs in running stages hold the slots: concurrency 1 runs one job at a tim
   h.job({ seq: 2 });
   const gate = h.gate();
   const real = h.deps.stages.impl.intake;
-  h.deps.stages.impl.intake = async (job) => { await gate.promise; return real(job); };
+  h.deps.stages.impl.intake = async (job) => {
+    await gate.promise;
+    return real(job);
+  };
   await h.engine.tick();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.stage), ['intake', 'queued']);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((j) => j.stage),
+    ['intake', 'queued'],
+  );
   gate.release();
   await h.settle();
-  assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.stage), ['pr-ready', 'pr-ready']);
-  assert.deepEqual(h.names('stage:intake').map(c => c[1]), ['001-job', '002-job']);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((j) => j.stage),
+    ['pr-ready', 'pr-ready'],
+  );
+  assert.deepEqual(
+    h.names('stage:intake').map((c) => c[1]),
+    ['001-job', '002-job'],
+  );
   h.cleanup();
 });
 
@@ -191,10 +222,16 @@ test('concurrency lowered under the running jobs: only the oldest ones go on', a
   h.job({ seq: 1, stage: 'review', round: 1, worktree: '/wt/a', branch: 'job/a' });
   h.job({ seq: 2, stage: 'review', round: 1, worktree: '/wt/b', branch: 'job/b' });
   const gate = h.gate();
-  h.deps.stages.impl.review = async () => { await gate.promise; throw new Error('ended by the test'); };
+  h.deps.stages.impl.review = async () => {
+    await gate.promise;
+    throw new Error('ended by the test');
+  };
   await h.engine.tick();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(h.names('stage:review').map(c => c[1]), ['001-job']);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    h.names('stage:review').map((c) => c[1]),
+    ['001-job'],
+  );
   gate.release();
   await h.settle();
   h.cleanup();
@@ -208,10 +245,16 @@ test('the daily cap lets dailyJobs jobs start a day; a job created before midnig
   h.job({ seq: 1 });
   h.job({ seq: 2 });
   await h.settle();
-  assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.stage), ['rejected', 'queued']);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((j) => j.stage),
+    ['rejected', 'queued'],
+  );
   h.clock.t += 24 * 3600 * 1000;
   await h.settle();
-  assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.stage), ['rejected', 'rejected']);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((j) => j.stage),
+    ['rejected', 'rejected'],
+  );
   hold.release();
   h.cleanup();
 });
@@ -244,17 +287,23 @@ test('a job that waits for its parent keeps waiting while the parent builds, has
   h.enable({ concurrency: 1 });
   const parent = h.job({ seq: 1, stage: 'build', round: 1, worktree: '/wt/p', branch: 'job/p' });
   const gate = h.gate();
-  h.deps.stages.impl.build = async () => { await gate.promise; throw new Error('stopped by the test'); };
+  h.deps.stages.impl.build = async () => {
+    await gate.promise;
+    throw new Error('stopped by the test');
+  };
   h.job({ seq: 2, resumeStage: 'spec', parentJobId: parent.id });
   h.job({ seq: 3, resumeStage: 'spec', parentJobId: 'ghost' });
   await h.engine.tick();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(h.engine.state(h.P).jobs.map(j => j.stage), ['build', 'queued', 'queued']);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((j) => j.stage),
+    ['build', 'queued', 'queued'],
+  );
   h.get('001-job');
   const pr = { ...h.get('001-job'), stage: 'pr-ready' };
   h.deps.store.saveJob(pr);
   await h.engine.tick();
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.notEqual(h.stage('002-job'), 'queued', 'the parent has a pull request and the slot is free');
   assert.equal(h.stage('003-job'), 'queued', 'a parent that is not there is waited for');
   gate.release();

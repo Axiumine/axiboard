@@ -31,34 +31,74 @@ const GB = 1024 ** 3;
 const MIN = 60 * 1000;
 
 const proc = (pid: number, depth: number, name: string, rssBytes: number, extra: Record<string, unknown> = {}) => ({
-  pid, depth, name, rssBytes, command: `${name} --demo`, cpu: depth ? 0.4 * pid % 30 : 12.25, ...extra,
+  pid,
+  depth,
+  name,
+  rssBytes,
+  command: `${name} --demo`,
+  cpu: depth ? (0.4 * pid) % 30 : 12.25,
+  ...extra,
 });
 
 const owners = [
   {
-    kind: 'session', id: 's1', runtime: 'claude', pid: 101, rssBytes: 2.5 * GB, cpu: 12.3, processCount: 3,
-    found: true, busy: true, startedAt: NOW - 3 * 60 * MIN - 5 * MIN, projectPath: '/home/user/demo-shop',
+    kind: 'session',
+    id: 's1',
+    runtime: 'claude',
+    pid: 101,
+    rssBytes: 2.5 * GB,
+    cpu: 12.3,
+    processCount: 3,
+    found: true,
+    busy: true,
+    startedAt: NOW - 3 * 60 * MIN - 5 * MIN,
+    projectPath: '/home/user/demo-shop',
     processes: [proc(101, 0, 'claude', 1.5 * GB), proc(102, 1, 'node', 800 * MB, { label: 'mcp <server>' }), proc(103, 2, 'rg', 200 * MB, { cpu: null })],
   },
   {
-    kind: 'session', id: 's2', type: 'terminal', pid: 201, rssBytes: 1.2 * GB, cpu: 0, processCount: 1,
-    found: true, startedAt: NOW - 30 * 1000, projectPath: '/home/user/blog',
+    kind: 'session',
+    id: 's2',
+    type: 'terminal',
+    pid: 201,
+    rssBytes: 1.2 * GB,
+    cpu: 0,
+    processCount: 1,
+    found: true,
+    startedAt: NOW - 30 * 1000,
+    projectPath: '/home/user/blog',
     processes: [proc(201, 0, 'zsh', 1.2 * GB)],
   },
   {
-    kind: 'task', projectPath: '/home/user/demo-shop', label: 'npm run dev', pid: 301, rssBytes: 300 * MB, cpu: 55.5, processCount: 2,
-    found: true, startedAt: NOW - 3 * 24 * 60 * MIN,
+    kind: 'task',
+    projectPath: '/home/user/demo-shop',
+    label: 'npm run dev',
+    pid: 301,
+    rssBytes: 300 * MB,
+    cpu: 55.5,
+    processCount: 2,
+    found: true,
+    startedAt: NOW - 3 * 24 * 60 * MIN,
     processes: [proc(301, 0, 'npm', 100 * MB), proc(302, 1, 'vite', 200 * MB)],
   },
   {
-    kind: 'session', id: 's4', runtime: 'opencode', rssBytes: 0, cpu: null, processCount: 0,
-    found: false, stopRequested: true, processes: [],
+    kind: 'session',
+    id: 's4',
+    runtime: 'opencode',
+    rssBytes: 0,
+    cpu: null,
+    processCount: 0,
+    found: false,
+    stopRequested: true,
+    processes: [],
   },
 ];
 
 const darwin = {
-  platform: 'darwin', sampledAt: NOW - 1000, memoryMeasure: 'footprint',
-  totalMemBytes: 16 * GB, usedMemBytes: 11 * GB,
+  platform: 'darwin',
+  sampledAt: NOW - 1000,
+  memoryMeasure: 'footprint',
+  totalMemBytes: 16 * GB,
+  usedMemBytes: 11 * GB,
   app: { rssBytes: 600 * MB, processCount: 5 },
   owners,
   disks: [
@@ -68,10 +108,17 @@ const darwin = {
 };
 
 const projectDisk = {
-  ok: true, measuring: false, measuredAt: NOW - 5 * MIN, totalBytes: 3.5e9,
+  ok: true,
+  measuring: false,
+  measuredAt: NOW - 5 * MIN,
+  totalBytes: 3.5e9,
   projects: [
     {
-      id: 'p1', name: 'demo-shop', status: null, bytes: 3e9, ringBytes: 3e9,
+      id: 'p1',
+      name: 'demo-shop',
+      status: null,
+      bytes: 3e9,
+      ringBytes: 3e9,
       folders: [
         { path: '/home/user/demo-shop', name: 'demo-shop', bytes: 2e9, isRoot: true, inside: null, alsoIn: [] },
         { path: '/home/user/libs', name: 'libs', bytes: 1e9, isRoot: false, inside: null, alsoIn: ['blog'] },
@@ -79,14 +126,22 @@ const projectDisk = {
       ],
     },
     {
-      id: 'p2', name: 'blog', status: null, bytes: 1.5e9, ringBytes: 5e8,
+      id: 'p2',
+      name: 'blog',
+      status: null,
+      bytes: 1.5e9,
+      ringBytes: 5e8,
       folders: [{ path: '/home/user/blog', name: 'blog', bytes: 5e8, isRoot: true, inside: null, alsoIn: [] }],
     },
   ],
 };
 
 const graphs = {
-  ok: true, measuring: false, measuredAt: NOW - 5 * MIN, totalBytes: 4e9, error: null,
+  ok: true,
+  measuring: false,
+  measuredAt: NOW - 5 * MIN,
+  totalBytes: 4e9,
+  error: null,
   graphs: [
     { name: 'old', path: '/home/user/demo-shop.worktrees/<old>', bytes: 3e9, state: 'gone', projectId: null, projectName: null, folder: null },
     { name: 'demo-shop', path: '/home/user/demo-shop', bytes: 1e9, state: 'project', projectId: 'p1', projectName: 'demo-shop', folder: '/home/user/demo-shop' },
@@ -97,17 +152,37 @@ const noGraphs = { ok: true, measuring: false, measuredAt: NOW, graphs: null, to
 
 const many = Array.from({ length: 70 }, (_, i) => proc(500 + i, i ? 1 : 0, i ? 'worker' : 'pwsh', 10 * MB));
 const win32 = {
-  platform: 'win32', sampledAt: NOW - 2000, memoryMeasure: 'working-set',
+  platform: 'win32',
+  sampledAt: NOW - 2000,
+  memoryMeasure: 'working-set',
   totalMemBytes: 8 * GB,
   app: { rssBytes: 300 * MB, processCount: 4 },
-  owners: [{
-    kind: 'session', id: 'w1', runtime: 'codex', pid: 500, rssBytes: 700 * MB, cpu: null, processCount: 70,
-    found: true, startedAt: NOW - 90 * MIN, projectPath: 'C:\\Users\\user\\demo', processes: many,
-  }],
+  owners: [
+    {
+      kind: 'session',
+      id: 'w1',
+      runtime: 'codex',
+      pid: 500,
+      rssBytes: 700 * MB,
+      cpu: null,
+      processCount: 70,
+      found: true,
+      startedAt: NOW - 90 * MIN,
+      projectPath: 'C:\\Users\\user\\demo',
+      processes: many,
+    },
+  ],
   disks: [{ name: 'C:', mount: 'C:\\', totalBytes: 256e9, freeBytes: 20e9, primary: true }],
 };
 
-const projects = [{ sessions: [{ sessionId: 's1', name: 'Fix the <cart>' }, { sessionId: 's2', aiTitle: 'Shell' }] }];
+const projects = [
+  {
+    sessions: [
+      { sessionId: 's1', name: 'Fix the <cart>' },
+      { sessionId: 's2', aiTitle: 'Shell' },
+    ],
+  },
+];
 
 type Results = Record<string, unknown>;
 const ok = (value: unknown) => () => Promise.resolve(value);
@@ -118,7 +193,8 @@ export const SCENARIOS: Record<string, { results: Results; dialogs?: { confirm?:
     results: {
       getProjects: ok([]),
       getProcessUsage: ok({ platform: 'linux', sampledAt: NOW, totalMemBytes: 4 * GB, usedMemBytes: GB, owners: [], disks: [] }),
-      getProjectDiskUsage: ok({ ok: false }), getGraphUsage: ok(noGraphs),
+      getProjectDiskUsage: ok({ ok: false }),
+      getGraphUsage: ok(noGraphs),
     },
   },
   typical: {
@@ -127,7 +203,14 @@ export const SCENARIOS: Record<string, { results: Results; dialogs?: { confirm?:
       getProcessUsage: ok(darwin),
       getProjectDiskUsage: ok(projectDisk),
       getGraphUsage: ok(graphs),
-      getDiskFolderChildren: ok({ ok: true, entries: [{ name: 'vendor', path: '/home/user/demo-shop/vendor', bytes: 1.5e9, isDir: true }, { name: 'readme.md', path: '/home/user/demo-shop/readme.md', bytes: 4096, isDir: false }], others: { count: 2, bytes: 1024 } }),
+      getDiskFolderChildren: ok({
+        ok: true,
+        entries: [
+          { name: 'vendor', path: '/home/user/demo-shop/vendor', bytes: 1.5e9, isDir: true },
+          { name: 'readme.md', path: '/home/user/demo-shop/readme.md', bytes: 4096, isDir: false },
+        ],
+        others: { count: 2, bytes: 1024 },
+      }),
       killOwnedProcess: ok({ ok: true }),
       stopOwner: ok({ ok: false, error: 'It would not stop.' }),
       forceStopOwner: ok({ ok: true }),
@@ -165,7 +248,7 @@ export function shot(view: View) {
     status: view.html('#process-viewer-status'),
     spinning: must(view.document.getElementById('process-viewer-refresh')).classList.contains('spinning'),
     dialogs: view.dialogs.splice(0),
-    calls: view.fake.take().filter(call => !TOOL_WINDOW.has(call.method)),
+    calls: view.fake.take().filter((call) => !TOOL_WINDOW.has(call.method)),
   };
 }
 
@@ -260,7 +343,12 @@ const VIEWERS = ['placeholder', 'terminal-area', 'terminal-header', 'plan-viewer
 
 /** The shell's globals as the Task Manager reads them, recording the calls into `log`. */
 export function mainGlobals(log: unknown[][]) {
-  const rec = (name: string, answer?: unknown) => (...args: unknown[]) => { log.push([name, ...args]); return answer; };
+  const rec =
+    (name: string, answer?: unknown) =>
+    (...args: unknown[]) => {
+      log.push([name, ...args]);
+      return answer;
+    };
   return {
     sessionMap: new Map([['s1', { sessionId: 's1', name: 'Fix the <cart>' }]]),
     pendingSessions: new Map([['s4', { session: { sessionId: 's4', summary: 'Pending one' } }]]),
@@ -290,7 +378,10 @@ function pointMainWindow(globals: ReturnType<typeof mainGlobals>): () => void {
   app.activePtyIds = globals.activePtyIds;
   app.activeSessionId = globals.activeSessionId;
   app.gridViewActive = globals.gridViewActive;
-  const fill = <K, V>(map: Map<K, V>, from: Map<K, V>) => { map.clear(); for (const [k, v] of from) map.set(k, v); };
+  const fill = <K, V>(map: Map<K, V>, from: Map<K, V>) => {
+    map.clear();
+    for (const [k, v] of from) map.set(k, v);
+  };
   fill(sessionMap() as Map<string, unknown>, globals.sessionMap);
   fill(pendingSessions as Map<string, unknown>, globals.pendingSessions);
   fill(openSessions as Map<string, unknown>, globals.openSessions);
@@ -310,7 +401,7 @@ interface MainView extends View {
 }
 
 function mainShot(view: MainView, log: unknown[][]) {
-  const displays = Object.fromEntries(VIEWERS.map(id => [id, (view.document.getElementById(id) as HTMLElement | null)?.style.display ?? null]));
+  const displays = Object.fromEntries(VIEWERS.map((id) => [id, (view.document.getElementById(id) as HTMLElement | null)?.style.display ?? null]));
   return {
     ...shot(view),
     displays,
@@ -360,7 +451,10 @@ test('task manager React equals legacy: main window', { skip: skip || !fs.exists
   const log: unknown[][] = [];
   const { renderProcessViewer } = await import('../../../../testing/page-names/views/task-manager/ProcessViewer');
   const react: MainView & { unmount(): Promise<void> } = await renderProcessViewer(golden, {
-    page: 'index', scripts: MAIN_SCRIPTS, results: mainResults, time: NOW,
+    page: 'index',
+    scripts: MAIN_SCRIPTS,
+    results: mainResults,
+    time: NOW,
   });
   const restore = pointMainWindow(mainGlobals(log));
   const out = await mainScenario(react, log).finally(restore);

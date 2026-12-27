@@ -23,10 +23,7 @@ export function NumberBox<K extends string = NumberKey>({ box, caption, onChange
   return (
     <View style={styles.box}>
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
-      <Field
-        value={box.value} onChangeText={(text) => onChange(box.key, text)} placeholder={box.placeholder} keyboardType={box.decimal ? 'decimal-pad' : 'number-pad'}
-        accessibilityLabel={box.label} accessibilityHint={box.title}
-      />
+      <Field value={box.value} onChangeText={(text) => onChange(box.key, text)} placeholder={box.placeholder} keyboardType={box.decimal ? 'decimal-pad' : 'number-pad'} accessibilityLabel={box.label} accessibilityHint={box.title} />
     </View>
   );
 }

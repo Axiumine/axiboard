@@ -17,20 +17,27 @@ export function stubView(isInView = true): View {
   const watches = new Map<Element, (() => void)[]>();
   class Observer {
     readonly #callback: IntersectionObserverCallback;
-    constructor(callback: IntersectionObserverCallback) { this.#callback = callback; }
-    observe(element: Element): void {
-      const tell = (): void => { Reflect.apply(this.#callback, undefined, [[{ target: element, isIntersecting: true }], this]); };
-      if (isInView) tell();
-      else watches.set(element, [...watches.get(element) ?? [], tell]);
+    constructor(callback: IntersectionObserverCallback) {
+      this.#callback = callback;
     }
-    disconnect(): void { /* it is told once, by the test */ }
+    observe(element: Element): void {
+      const tell = (): void => {
+        Reflect.apply(this.#callback, undefined, [[{ target: element, isIntersecting: true }], this]);
+      };
+      if (isInView) tell();
+      else watches.set(element, [...(watches.get(element) ?? []), tell]);
+    }
+    disconnect(): void {
+      /* it is told once, by the test */
+    }
   }
   vi.stubGlobal('IntersectionObserver', Observer);
   return {
     watched: () => [...watches.keys()],
-    look: element => act(async () => {
-      for (const tell of watches.get(element) ?? []) tell();
-      for (let turn = 0; turn < 5; turn++) await Promise.resolve();
-    }),
+    look: (element) =>
+      act(async () => {
+        for (const tell of watches.get(element) ?? []) tell();
+        for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+      }),
   };
 }

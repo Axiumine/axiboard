@@ -22,11 +22,13 @@ allow('run-installer', [isId, fields({ sessionId: isId, cli: isString(40) }, ['s
 allow('cancel-installer', [isId]);
 allow('delete-installer', [isId]);
 allow('restore-default-installers');
-allow('set-installer-settings', [fields({
-  confirm: isBool,
-  scope: oneOf('recommended', 'user', 'project'),
-  engine: oneOf('session', 'claude', 'codex', 'opencode'),
-  timeoutMin: isInt(2, 60),
-})]);
+allow('set-installer-settings', [
+  fields({
+    confirm: isBool,
+    scope: oneOf('recommended', 'user', 'project'),
+    engine: oneOf('session', 'claude', 'codex', 'opencode'),
+    timeoutMin: isInt(2, 60),
+  }),
+]);
 allow('get-skill-usage', [isId, optional(isString(40))], { run: (_device: unknown, sessionId: string, runtime?: string) => skillUsageForDevice(sessionId, runtime) });
 allowEvent('installers-changed');

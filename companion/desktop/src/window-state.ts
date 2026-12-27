@@ -50,7 +50,11 @@ export function placeBeside(size: Size | undefined, from: Bounds, screen: Bounds
 
 export function readWindowState(file: string): WindowState {
   let value: Partial<WindowState> | null = null;
-  try { value = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* the first start, or a damaged file */ }
+  try {
+    value = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    /* the first start, or a damaged file */
+  }
   return {
     bounds: value?.bounds ?? null,
     maximized: value?.maximized === true,
@@ -64,5 +68,7 @@ export function writeWindowState(file: string, state: WindowState) {
   try {
     fs.writeFileSync(`${file}.part`, JSON.stringify(state));
     replaceFile(`${file}.part`, file);
-  } catch { /* the window opens at its default size next time */ }
+  } catch {
+    /* the window opens at its default size next time */
+  }
 }

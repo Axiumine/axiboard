@@ -13,7 +13,11 @@ export default function GitlabScheduleScreen() {
   const supported = useCapability('get-gitlab-pipelines-manage');
   const ref = refFrom(params);
   if (!supported || !ref) {
-    return <View style={formStyles.center}><Text style={formStyles.empty}>Pipeline schedules needs a newer Axiboard on the computer.</Text></View>;
+    return (
+      <View style={formStyles.center}>
+        <Text style={formStyles.empty}>Pipeline schedules needs a newer Axiboard on the computer.</Text>
+      </View>
+    );
   }
   return <ScheduleForm gitlabRef={ref} id={Number(params.id) || null} />;
 }

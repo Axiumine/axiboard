@@ -13,7 +13,11 @@ import { BACKUP_DIR, PLAN_FILES, type PlanFile, type PlanProject } from './plan-
 export const sha256 = (data: Buffer | string): string => crypto.createHash('sha256').update(data).digest('hex');
 
 export function isDirectory(dir: string): boolean {
-  try { return fs.statSync(dir).isDirectory(); } catch { return false; }
+  try {
+    return fs.statSync(dir).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 const MISSING = new Set(['ENOENT', 'ENOTDIR']);
@@ -26,12 +30,16 @@ const MISSING = new Set(['ENOENT', 'ENOTDIR']);
  */
 export function readFile(file: string): Buffer | null {
   let stat: fs.Stats;
-  try { stat = fs.statSync(file); } catch (err) {
+  try {
+    stat = fs.statSync(file);
+  } catch (err) {
     if (MISSING.has(codeOf(err) || '')) return null;
     throw err;
   }
   if (!stat.isFile()) return null;
-  try { return fs.readFileSync(file); } catch (err) {
+  try {
+    return fs.readFileSync(file);
+  } catch (err) {
     if (MISSING.has(codeOf(err) || '')) return null;
     throw err;
   }
@@ -52,13 +60,24 @@ export function writeDurable(file: string, data: Buffer | string): void {
 }
 
 function closeQuietly(fd: number): void {
-  try { fs.closeSync(fd); } catch { /* the flush is over: nothing depends on the close */ }
+  try {
+    fs.closeSync(fd);
+  } catch {
+    /* the flush is over: nothing depends on the close */
+  }
 }
 
 /** The folder's own entry flushed too, where the system allows it (not on Windows). */
 export function flushDir(dir: string): void {
   let fd: number | null = null;
-  try { fd = fs.openSync(dir, 'r'); fs.fsyncSync(fd); } catch { /* this system flushes no folder */ } finally { if (fd !== null) closeQuietly(fd); }
+  try {
+    fd = fs.openSync(dir, 'r');
+    fs.fsyncSync(fd);
+  } catch {
+    /* this system flushes no folder */
+  } finally {
+    if (fd !== null) closeQuietly(fd);
+  }
 }
 
 /** A time for a file name: 2026-12-12T10-30-05-123Z. */

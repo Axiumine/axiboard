@@ -28,10 +28,21 @@ let screen: ReturnType<typeof newScreen>;
 function Tab({ children }: { children: (reveal: (row: ViewInstance) => void) => ReactNode }) {
   const scroll = useRef({ scrollTo } as unknown as ScrollViewInstance);
   const { content, reveal } = useReveal(scroll);
-  return <QueryClientProvider client={queryClient}><ScrollView><View ref={content} collapsable={false}>{children(reveal)}</View></ScrollView></QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ScrollView>
+        <View ref={content} collapsable={false}>
+          {children(reveal)}
+        </View>
+      </ScrollView>
+    </QueryClientProvider>
+  );
 }
 /** Every row gets its place, as after the first drawing; each is 500 under the top. */
-const layOut = () => act(async () => { for (const { props } of screen.all(({ props: { onLayout } }) => typeof onLayout === 'function')) props.onLayout({ persist: () => {}, nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 40 } } }); });
+const layOut = () =>
+  act(async () => {
+    for (const { props } of screen.all(({ props: { onLayout } }) => typeof onLayout === 'function')) props.onLayout({ persist: () => {}, nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 40 } } });
+  });
 const wait = () => screen.pass(0);
 
 beforeEach(() => {
@@ -52,13 +63,28 @@ afterEach(async () => {
 
 describe('a phase of the plan', () => {
   const phase = (id: string, more: Partial<Phase> = {}): Phase => ({
-    id, title: `Phase ${id}`, line: 0, headingDone: null, items: [{ id: `${id}1`, text: `Item of ${id}`, line: 0, done: false, archivedAt: null }], ticked: 0, done: false, archivedAt: null, ...more,
+    id,
+    title: `Phase ${id}`,
+    line: 0,
+    headingDone: null,
+    items: [{ id: `${id}1`, text: `Item of ${id}`, line: 0, done: false, archivedAt: null }],
+    ticked: 0,
+    done: false,
+    archivedAt: null,
+    ...more,
   });
   const data = {
     plan: { phases: [phase('a'), phase('b'), phase('old', { done: true, archivedAt: '2026-01-01T00:00:00.000Z' })], done: 0, total: 3, next: null },
-    todos: [], hasPlan: true, hasTracker: true, hasTodos: true, store: 'db',
+    todos: [],
+    hasPlan: true,
+    hasTracker: true,
+    hasTodos: true,
+    store: 'db',
   } as unknown as ProjectPlan;
-  const ask = (id: string) => act(async () => { useProjectUiStore.getState().patch('p', { planPhase: { id } }); });
+  const ask = (id: string) =>
+    act(async () => {
+      useProjectUiStore.getState().patch('p', { planPhase: { id } });
+    });
   const draw = () => screen.draw(<Tab>{(reveal) => <PlanSection projectId="p" data={data} part="plan" onChanged={() => {}} onStart={() => {}} onReveal={reveal} />}</Tab>);
 
   it('is unfolded and scrolled to, once', async () => {
@@ -94,11 +120,7 @@ describe('a phase of the plan', () => {
 });
 
 describe('a job of the factory', () => {
-  const jobs = [
-    makeJob({ id: 'asks', title: 'Asks', stage: 'needs-info', question: 'Which one?' }),
-    makeJob({ id: 'spec', title: 'Waits', stage: 'needs-human', humanReason: 'spec-review' }),
-    makeJob({ id: 'runs', title: 'Runs', stage: 'build' }),
-  ];
+  const jobs = [makeJob({ id: 'asks', title: 'Asks', stage: 'needs-info', question: 'Which one?' }), makeJob({ id: 'spec', title: 'Waits', stage: 'needs-human', humanReason: 'spec-review' }), makeJob({ id: 'runs', title: 'Runs', stage: 'build' })];
   const draw = async () => {
     computer.offers('read-factory-job-file');
     computer.answers({ 'read-factory-job-file': () => ({ names: [], text: 'What it will do', truncated: false }) });
@@ -107,7 +129,9 @@ describe('a job of the factory', () => {
     await layOut();
   };
   const ask = async (...asked: Parameters<typeof seekJob>) => {
-    await act(async () => { seekJob(...asked); });
+    await act(async () => {
+      seekJob(...asked);
+    });
     await layOut();
     await wait();
   };

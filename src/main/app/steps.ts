@@ -20,7 +20,9 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 
 /** Runs one step: a failure, now or later, is logged under `scope` and `name`, and goes no further. */
 export function attempt(log: StepLog, scope: string, name: string, run: () => unknown): void {
-  const failed = (err: unknown): void => { log.error(`[${scope}] ${name} failed`, err); };
+  const failed = (err: unknown): void => {
+    log.error(`[${scope}] ${name} failed`, err);
+  };
   try {
     const result = run();
     if (isThenable(result)) result.then(undefined, failed);

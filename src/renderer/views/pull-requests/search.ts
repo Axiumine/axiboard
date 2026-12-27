@@ -50,7 +50,13 @@ export function prGlobRegExp(pattern: unknown): RegExp {
     const c = text[i];
     if (c === '*') {
       if (text[i + 1] === '*') {
-        if (text[i + 2] === '/') { out += '(?:.*/)?'; i += 2; } else { out += '.*'; i += 1; }
+        if (text[i + 2] === '/') {
+          out += '(?:.*/)?';
+          i += 2;
+        } else {
+          out += '.*';
+          i += 1;
+        }
       } else out += '[^/]*';
     } else if (c === '?') out += '[^/]';
     else out += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
@@ -106,21 +112,40 @@ export function prSearchMatch(pr: PrRow, texts: PrTexts | null | undefined, sear
   if (!search || !search.terms.length) return { match: true, where };
   const title = String(pr.title || '').toLowerCase();
   const body = texts ? String(texts.body || '').toLowerCase() : '';
-  const comments = texts ? (texts.comments || []).map(c => String(c).toLowerCase()) : [];
-  const files = texts ? (texts.files || []) : [];
+  const comments = texts ? (texts.comments || []).map((c) => String(c).toLowerCase()) : [];
+  const files = texts ? texts.files || [] : [];
   const hitComments = new Set<number>();
   const hitFiles = new Set<string>();
   let missing = false;
   for (const term of search.terms) {
     let found = false;
     if (term.kind === 'glob') {
-      for (const f of files) if (prGlobMatches(term, f)) { hitFiles.add(f); found = true; }
+      for (const f of files)
+        if (prGlobMatches(term, f)) {
+          hitFiles.add(f);
+          found = true;
+        }
     } else {
       if (term.number !== null && term.number === pr.number) found = true;
-      if (title.includes(term.lower)) { where.title = true; found = true; }
-      if (body.includes(term.lower)) { where.body = true; found = true; }
-      comments.forEach((c, i) => { if (c.includes(term.lower)) { hitComments.add(i); found = true; } });
-      for (const f of files) if (f.toLowerCase().includes(term.lower)) { hitFiles.add(f); found = true; }
+      if (title.includes(term.lower)) {
+        where.title = true;
+        found = true;
+      }
+      if (body.includes(term.lower)) {
+        where.body = true;
+        found = true;
+      }
+      comments.forEach((c, i) => {
+        if (c.includes(term.lower)) {
+          hitComments.add(i);
+          found = true;
+        }
+      });
+      for (const f of files)
+        if (f.toLowerCase().includes(term.lower)) {
+          hitFiles.add(f);
+          found = true;
+        }
     }
     if (!found) missing = true;
   }
@@ -149,12 +174,19 @@ export function prSearchWhereText(where: Partial<SearchWhere> | null | undefined
 }
 
 export function prSearchEscape(text: unknown): string {
-  return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 /** Where the search's words are in `text`, as [start, end] ranges, merged and in order. */
 export function prSearchRanges(text: unknown, search: MaybeSearch): Array<[number, number]> {
-  const words = (search?.terms || []).filter((t): t is TextTerm => t.kind === 'text').map(t => t.lower).filter(Boolean);
+  const words = (search?.terms || [])
+    .filter((t): t is TextTerm => t.kind === 'text')
+    .map((t) => t.lower)
+    .filter(Boolean);
   if (!words.length) return [];
   const lower = String(text || '').toLowerCase();
   const ranges: Array<[number, number]> = [];
@@ -207,13 +239,33 @@ export function prMarkHtml(text: unknown, search: MaybeSearch, { whole = false }
 export function prFileHit(filePath: unknown, search: MaybeSearch): boolean {
   if (!search || !search.terms.length) return false;
   const lower = String(filePath || '').toLowerCase();
-  return search.terms.some(t => (t.kind === 'glob' ? prGlobMatches(t, filePath) : lower.includes(t.lower)));
+  return search.terms.some((t) => (t.kind === 'glob' ? prGlobMatches(t, filePath) : lower.includes(t.lower)));
 }
 
 const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', copy: '\u00a9', reg: '\u00ae', trade: '\u2122', hellip: '\u2026',
-  mdash: '\u2014', ndash: '\u2013', lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', bull: '\u2022', middot: '\u00b7',
-  laquo: '\u00ab', raquo: '\u00bb', times: '\u00d7', larr: '\u2190', rarr: '\u2192',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+  copy: '\u00a9',
+  reg: '\u00ae',
+  trade: '\u2122',
+  hellip: '\u2026',
+  mdash: '\u2014',
+  ndash: '\u2013',
+  lsquo: '\u2018',
+  rsquo: '\u2019',
+  ldquo: '\u201c',
+  rdquo: '\u201d',
+  bull: '\u2022',
+  middot: '\u00b7',
+  laquo: '\u00ab',
+  raquo: '\u00bb',
+  times: '\u00d7',
+  larr: '\u2190',
+  rarr: '\u2192',
 };
 
 /** What stands for an entity this does not know: one character no search word can match. */
@@ -244,11 +296,14 @@ function textUnits(raw: string): Array<{ raw: string; text: string }> {
  */
 function markPieces(raw: string, search: Search): string {
   const units = textUnits(raw);
-  const ranges = prSearchRanges(units.map(u => u.text).join(''), search);
+  const ranges = prSearchRanges(units.map((u) => u.text).join(''), search);
   if (!ranges.length) return raw;
   const starts: number[] = [];
   let width = 0;
-  for (const u of units) { starts.push(width); width += u.text.length; }
+  for (const u of units) {
+    starts.push(width);
+    width += u.text.length;
+  }
   const unitAt = (offset: number): number => {
     let i = starts.length - 1;
     while (i > 0 && present(starts[i], 'unit start') > offset) i--;
@@ -259,10 +314,24 @@ function markPieces(raw: string, search: Search): string {
   for (const [start, end] of ranges) {
     const first = Math.max(unitAt(start), from);
     const last = unitAt(end - 1);
-    out += units.slice(from, first).map(u => u.raw).join('') + `<mark class="pr-hit">${units.slice(first, last + 1).map(u => u.raw).join('')}</mark>`;
+    out +=
+      units
+        .slice(from, first)
+        .map((u) => u.raw)
+        .join('') +
+      `<mark class="pr-hit">${units
+        .slice(first, last + 1)
+        .map((u) => u.raw)
+        .join('')}</mark>`;
     from = last + 1;
   }
-  return out + units.slice(from).map(u => u.raw).join('');
+  return (
+    out +
+    units
+      .slice(from)
+      .map((u) => u.raw)
+      .join('')
+  );
 }
 
 /**
@@ -273,7 +342,7 @@ function markPieces(raw: string, search: Search): string {
  * search has no words.
  */
 export function prMarkInHtml(html: string, search: MaybeSearch): string {
-  if (!html || !search || !search.terms.some(t => t.kind === 'text' && t.lower)) return html;
+  if (!html || !search || !search.terms.some((t) => t.kind === 'text' && t.lower)) return html;
   // The marks open now, and whether each is one of ours (its text is not marked again).
   const marks: boolean[] = [];
   const skipping = (): boolean => marks.some(Boolean);
@@ -287,7 +356,8 @@ export function prMarkInHtml(html: string, search: MaybeSearch): string {
     if (!m[2]) continue;
     const name = m[2].toLowerCase();
     if (name === 'mark') {
-      if (m[1]) marks.pop(); else marks.push(/\bclass\s*=\s*"[^"]*\bpr-hit\b/i.test(m[3] || ''));
+      if (m[1]) marks.pop();
+      else marks.push(/\bclass\s*=\s*"[^"]*\bpr-hit\b/i.test(m[3] || ''));
     }
     if (!m[1] && (name === 'textarea' || name === 'script' || name === 'style')) {
       // Their content is not markup: copied as it is up to the closing tag.
@@ -321,7 +391,7 @@ export function prPeopleChoices(items: PrRow[] | null | undefined, chosen: strin
     byLogin.set(login, entry);
   }
   for (const login of chosen || []) if (!byLogin.has(login)) byLogin.set(login, { login, count: 0, avatar: null, you: false });
-  return [...byLogin.values()].sort((a, b) => (Number(b.you) - Number(a.you)) || (b.count - a.count) || a.login.localeCompare(b.login));
+  return [...byLogin.values()].sort((a, b) => Number(b.you) - Number(a.you) || b.count - a.count || a.login.localeCompare(b.login));
 }
 
 /** The People button's words: Everyone, one or two names, or how many people. */
@@ -335,7 +405,7 @@ export function prPeopleLabel(people: string[] | null | undefined): string {
 /** The people chosen with `login` added or taken off; none chosen is everyone. */
 export function prTogglePerson(people: string[] | null | undefined, login: string): string[] {
   const list = people || [];
-  return list.includes(login) ? list.filter(l => l !== login) : [...list, login];
+  return list.includes(login) ? list.filter((l) => l !== login) : [...list, login];
 }
 
 export function prByPeople(pr: PrRow, people: string[] | null | undefined): boolean {
@@ -356,7 +426,11 @@ export type PromptRepo = { nameWithOwner?: string | null; url?: string | null };
 export function prRepoRef(repo: PromptRepo | null | undefined): string {
   const name = repo?.nameWithOwner || '';
   let host = 'github.com';
-  try { host = new URL(repo?.url || '').host || host; } catch { /* no URL: github.com */ }
+  try {
+    host = new URL(repo?.url || '').host || host;
+  } catch {
+    /* no URL: github.com */
+  }
   return host === 'github.com' ? name : `${host}/${name}`;
 }
 
@@ -371,9 +445,7 @@ export function prPromptText(kind: string, prs: Array<PrRow | null | undefined> 
   const ref = prRepoRef(repo);
   const these = list.length === 1 ? 'this pull request' : `these ${list.length} pull requests`;
   const where = ref ? ` in ${ref}` : '';
-  const head = kind === 'titles'
-    ? `Get the information about ${these}${where} on GitHub:\n${list.map(pr => `- #${pr.number} ${String(pr.title || '').trim()}`.trimEnd()).join('\n')}`
-    : `Get the information about ${these}${where} on GitHub: ${list.map(pr => `#${pr.number}`).join(', ')}.`;
+  const head = kind === 'titles' ? `Get the information about ${these}${where} on GitHub:\n${list.map((pr) => `- #${pr.number} ${String(pr.title || '').trim()}`.trimEnd()).join('\n')}` : `Get the information about ${these}${where} on GitHub: ${list.map((pr) => `#${pr.number}`).join(', ')}.`;
   const repoArg = ref ? ` --repo ${ref}` : '';
   const each = list.length === 1 ? 'Read with the GitHub CLI' : 'For each one, read with the GitHub CLI';
   return `${head}

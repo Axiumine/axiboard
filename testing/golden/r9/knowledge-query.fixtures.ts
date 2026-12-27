@@ -95,7 +95,10 @@ export const QUERY_SCENARIOS: Record<string, Scenario> = {
   'query-saved-queries-listed': {
     async run(d) {
       const status = fullStatus();
-      status.settings.savedQueries = [{ name: 'Callers of <main>', query: 'MATCH (a)-[:CALLS]->(b) RETURN a.name' }, { name: 'Routes', query: 'MATCH (r:Route) RETURN r.name' }];
+      status.settings.savedQueries = [
+        { name: 'Callers of <main>', query: 'MATCH (a)-[:CALLS]->(b) RETURN a.name' },
+        { name: 'Routes', query: 'MATCH (r:Route) RETURN r.name' },
+      ];
       await ready(d, 'query', status);
       await d.change('[data-kn-field="example"]', 's1');
       d.snap('saved-picked');
@@ -300,7 +303,7 @@ export const QUERY_SCENARIOS: Record<string, Scenario> = {
   'coverage-reloads-after-reindex': {
     async run(d) {
       await ready(d, 'coverage');
-      d.status(withFolder(fullStatus(), APP, f => ({ ...f, index: { ...f.index, indexed_at: ago(1) } })));
+      d.status(withFolder(fullStatus(), APP, (f) => ({ ...f, index: { ...f.index, indexed_at: ago(1) } })));
       await d.emit('onKnowledgeChanged', { projectId: 'p1' });
       await d.tick(250);
       await flush(d);

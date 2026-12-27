@@ -95,14 +95,17 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
 
   const body = (key: GitView): ReactNode => {
     switch (key) {
-      case 'history': return hg && loading
-        ? <ActivityIndicator style={styles.loading} color={colors.accent} />
-        : <HistoryView project={project} repositories={repositories} selection={selection} colorOf={tints} />;
-      case 'worktrees': return <WorktreesTab project={project} active={shows(key)} />;
-      case 'pulls': return <PullRequestsTab project={project} repositories={repositories} shownPaths={row.selection.paths} active={shows(key)} />;
-      case 'issues': return primary ? <GithubIssues key={primary} projectId={pid} folder={primary} active={shows(key)} /> : null;
+      case 'history':
+        return hg && loading ? <ActivityIndicator style={styles.loading} color={colors.accent} /> : <HistoryView project={project} repositories={repositories} selection={selection} colorOf={tints} />;
+      case 'worktrees':
+        return <WorktreesTab project={project} active={shows(key)} />;
+      case 'pulls':
+        return <PullRequestsTab project={project} repositories={repositories} shownPaths={row.selection.paths} active={shows(key)} />;
+      case 'issues':
+        return primary ? <GithubIssues key={primary} projectId={pid} folder={primary} active={shows(key)} /> : null;
       // Its workflow, filter and page are of one repository.
-      case 'actions': return <ActionsTab key={primary} project={project} repositories={repositories} active={shows(key)} />;
+      case 'actions':
+        return <ActionsTab key={primary} project={project} repositories={repositories} active={shows(key)} />;
       default: {
         const gitlabView = GITLAB_VIEWS.find((name) => key === `gitlab-${name}`) ?? 'mrs';
         return <GitlabTab projectId={pid} view={gitlabView} repo={forges.gitlab} active={shows(key)} />;
@@ -112,22 +115,27 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
 
   return (
     <View style={styles.screen}>
-      <RepoChips
-        repos={row.repos}
-        selected={row.selection.primary}
-        onSelect={showOnly}
-        checked={row.selection.paths}
-        onToggle={toggled ? (path) => patchUi(selectionPatch(toggled(path))) : undefined}
-        checkable={view === 'pulls' ? (path) => forges.of(path)?.github !== false : undefined}
-        repoColors={tints}
-      />
+      <RepoChips repos={row.repos} selected={row.selection.primary} onSelect={showOnly} checked={row.selection.paths} onToggle={toggled ? (path) => patchUi(selectionPatch(toggled(path))) : undefined} checkable={view === 'pulls' ? (path) => forges.of(path)?.github !== false : undefined} repoColors={tints} />
       {hg ? null : <InitGit projectId={pid} />}
       <GitViewBar views={views} active={view} onChange={(next) => patchUi({ gitView: next })} />
-      {!hg && on?.path && !on.github && !on.gitlab ? <NoForge hosts={on.otherHosts} why={forges.noGlab} reading={forges.reading} onRead={() => { forges.readServers().catch(() => {}); }} /> : null}
+      {!hg && on?.path && !on.github && !on.gitlab ? (
+        <NoForge
+          hosts={on.otherHosts}
+          why={forges.noGlab}
+          reading={forges.reading}
+          onRead={() => {
+            forges.readServers().catch(() => {});
+          }}
+        />
+      ) : null}
       <View style={styles.body}>
-        {views.filter(({ key }) => key === view || visited.includes(key)).map(({ key }) => (
-          <View key={key} style={[styles.body, key !== view && styles.hidden]}>{body(key)}</View>
-        ))}
+        {views
+          .filter(({ key }) => key === view || visited.includes(key))
+          .map(({ key }) => (
+            <View key={key} style={[styles.body, key !== view && styles.hidden]}>
+              {body(key)}
+            </View>
+          ))}
       </View>
     </View>
   );
@@ -140,19 +148,15 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
 function HistoryView({ project, repositories, selection, colorOf }: { project: Project; repositories: RepoRef[]; selection: RepoSelection; colorOf: Record<string, string> }) {
   if (!selection.primary) {
     const none = vcsOf(project.id) === 'hg' ? 'No Mercurial repository in this project.' : 'No folder of this project is attached yet.';
-    return <View style={styles.empty}><Text style={styles.text}>{none}</Text></View>;
+    return (
+      <View style={styles.empty}>
+        <Text style={styles.text}>{none}</Text>
+      </View>
+    );
   }
   return (
     // Its own state (open row, selection, pages) belongs to the repositories it shows.
-    <GitGraphView
-      key={selection.paths.join('\n')}
-      projectId={project.id}
-      folders={selection.paths}
-      primary={selection.primary}
-      repoColors={colorOf}
-      repos={repositories}
-      embedded
-    />
+    <GitGraphView key={selection.paths.join('\n')} projectId={project.id} folders={selection.paths} primary={selection.primary} repoColors={colorOf} repos={repositories} embedded />
   );
 }
 

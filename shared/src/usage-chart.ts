@@ -56,9 +56,7 @@ export type ProjectDiskUsage = {
   totalBytes: number | null;
 };
 
-export type SliceKind =
-  | 'app' | 'session' | 'task' | 'other-owners' | 'other-apps' | 'free'
-  | 'used' | 'project' | 'other-projects' | 'other-files';
+export type SliceKind = 'app' | 'session' | 'task' | 'other-owners' | 'other-apps' | 'free' | 'used' | 'project' | 'other-projects' | 'other-files';
 
 export type Slice<O = UsageOwner> = {
   key: string;
@@ -159,10 +157,8 @@ function memoryTotals(data: UsageData | null | undefined): {
   const appBytes = data?.app?.rssBytes || 0;
   const ours = data?.axiboard?.rssBytes ?? appBytes + ownersBytes;
   const processes = data?.axiboard?.processCount ?? ownersProcesses + (data?.app?.processCount || 0);
-  const used = typeof data?.usedMemBytes === 'number'
-    ? Math.max(ours, Math.min(installed || Infinity, data.usedMemBytes))
-    : null;
-  const sessions = owners.filter(owner => owner.kind === 'session').length;
+  const used = typeof data?.usedMemBytes === 'number' ? Math.max(ours, Math.min(installed || Infinity, data.usedMemBytes)) : null;
+  const sessions = owners.filter((owner) => owner.kind === 'session').length;
   return {
     installed,
     used,
@@ -212,14 +208,9 @@ function assignColors(previous: Colors | null | undefined, keys: string[], count
  * the memory installed. Resolves { slices, colors, total }, where `colors` is
  * the map to pass back as `previous` next time.
  */
-function memorySlices<O extends UsageOwner>(
-  data: UsageData & { owners?: O[] },
-  { maxOwners = 5, labelFor, previous }: { maxOwners?: number; labelFor?: (owner: O) => string; previous?: Colors | null } = {},
-): { slices: Slice<O>[]; colors: Colors; total: number } {
+function memorySlices<O extends UsageOwner>(data: UsageData & { owners?: O[] }, { maxOwners = 5, labelFor, previous }: { maxOwners?: number; labelFor?: (owner: O) => string; previous?: Colors | null } = {}): { slices: Slice<O>[]; colors: Colors; total: number } {
   const totals = memoryTotals(data);
-  const owners = [...(data?.owners || [])]
-    .filter(owner => owner.rssBytes > 0)
-    .sort((a, b) => b.rssBytes - a.rssBytes);
+  const owners = [...(data?.owners || [])].filter((owner) => owner.rssBytes > 0).sort((a, b) => b.rssBytes - a.rssBytes);
   const count = Math.min(maxOwners, COLORS.owners.length);
   const shown = owners.slice(0, count);
   const rest = owners.slice(count);
@@ -290,17 +281,14 @@ function diskLevel(disk: { totalBytes: number; freeBytes: number } | null | unde
  * share of the ring (`bytes`) but shows its own size (`display`), which is
  * larger when a folder is shared with a project drawn before it.
  */
-function diskSlices(
-  disk: { totalBytes: number; freeBytes: number } | null | undefined,
-  { projects, maxProjects = 5, previous }: { projects?: ProjectSize[] | null; maxProjects?: number; previous?: Colors | null } = {},
-): { level: Level; total: number; slices: Slice[]; colors: Colors } {
+function diskSlices(disk: { totalBytes: number; freeBytes: number } | null | undefined, { projects, maxProjects = 5, previous }: { projects?: ProjectSize[] | null; maxProjects?: number; previous?: Colors | null } = {}): { level: Level; total: number; slices: Slice[]; colors: Colors } {
   const total = disk?.totalBytes || 0;
   const free = Math.min(total, Math.max(0, disk?.freeBytes || 0));
   const used = total - free;
   const { level } = diskLevel(disk);
   const color = level === 'high' ? COLORS.diskHigh : level === 'mid' ? COLORS.diskMid : COLORS.diskLow;
   const freeSlice: Slice = { key: 'free', kind: 'free', label: 'Free', bytes: free, color: COLORS.free };
-  const measured = (projects || []).filter(project => project.ringBytes > 0 || project.bytes > 0);
+  const measured = (projects || []).filter((project) => project.ringBytes > 0 || project.bytes > 0);
   if (!measured.length) {
     return { level, total, colors: previous || {}, slices: [{ key: 'used', kind: 'used', label: 'Used', bytes: used, color }, freeSlice] };
   }
@@ -366,23 +354,20 @@ function sector(ring: Ring, start: number, end: number): string {
  * at; a slice that is the whole ring is drawn as two halves (one arc cannot
  * close a circle). Resolves [{ key, d }].
  */
-function donutPaths(
-  slices: { key: string; bytes: number }[],
-  { size = 120, thickness = 14, gap = 2, minAngle = 0.05 }: { size?: number; thickness?: number; gap?: number; minAngle?: number } = {},
-): { key: string; d: string }[] {
+function donutPaths(slices: { key: string; bytes: number }[], { size = 120, thickness = 14, gap = 2, minAngle = 0.05 }: { size?: number; thickness?: number; gap?: number; minAngle?: number } = {}): { key: string; d: string }[] {
   const total = slices.reduce((sum, slice) => sum + Math.max(0, slice.bytes || 0), 0);
   if (!total) return [];
   const outer = size / 2;
   const inner = Math.max(0, outer - thickness);
   const c = size / 2;
   const ring: Ring = { cx: c, cy: c, outer, inner };
-  const visible = slices.filter(slice => slice.bytes > 0);
+  const visible = slices.filter((slice) => slice.bytes > 0);
   const pad = visible.length > 1 ? gap / outer / 2 : 0;
-  let sweeps = visible.map(slice => (slice.bytes / total) * Math.PI * 2);
+  let sweeps = visible.map((slice) => (slice.bytes / total) * Math.PI * 2);
   const least = minAngle + 2 * pad;
   const extra = sweeps.reduce((sum, w) => sum + (w < least ? least - w : 0), 0);
   const large = sweeps.reduce((sum, w) => sum + (w < least ? 0 : w), 0);
-  if (extra > 0 && large > extra) sweeps = sweeps.map(w => (w < least ? least : w - extra * (w / large)));
+  if (extra > 0 && large > extra) sweeps = sweeps.map((w) => (w < least ? least : w - extra * (w / large)));
   const paths: { key: string; d: string }[] = [];
   let angle = 0;
   for (const [i, slice] of visible.entries()) {
@@ -435,9 +420,7 @@ function resourceStatus(data: UsageData | null | undefined): {
 } {
   if (!data) return { ram: '', disk: '', title: '', ramLevel: 'low', diskLevel: 'low' };
   const totals = memoryTotals(data);
-  const ram = totals.installed
-    ? `RAM ${[totals.ours, ...(totals.used === null ? [] : [totals.used]), totals.installed].map(gigabytes).join(' / ')} GB`
-    : '';
+  const ram = totals.installed ? `RAM ${[totals.ours, ...(totals.used === null ? [] : [totals.used]), totals.installed].map(gigabytes).join(' / ')} GB` : '';
   const disk = (data.disks || [])[0];
   const platform = data.platform;
   const diskText = disk?.totalBytes ? `Disk ${diskPair(disk.totalBytes - disk.freeBytes, disk.totalBytes, platform)}` : '';
@@ -458,20 +441,4 @@ function resourceStatus(data: UsageData | null | undefined): {
   return { ram, disk: diskText, title: lines.join('\n'), ramLevel: memory, diskLevel: space };
 }
 
-export {
-  COLORS,
-  formatBytes,
-  formatDisk,
-  formatPercent,
-  ownerKey,
-  memoryTotals,
-  assignColors,
-  memorySlices,
-  ramLevel,
-  memoryLevel,
-  sessionMemory,
-  diskLevel,
-  diskSlices,
-  donutPaths,
-  resourceStatus,
-};
+export { COLORS, formatBytes, formatDisk, formatPercent, ownerKey, memoryTotals, assignColors, memorySlices, ramLevel, memoryLevel, sessionMemory, diskLevel, diskSlices, donutPaths, resourceStatus };

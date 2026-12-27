@@ -15,9 +15,10 @@ const SCRIPT = path.join(ROOT, 'scripts', 'build-file-icons.mjs');
 const GENERATED = path.join(ROOT, 'src', 'renderer', 'ui', 'file-icon-theme.generated.ts');
 
 /** The script run with the manifest of the package changed by `mutate` (source of a function of the manifest). */
-const withManifest = (mutate) => runScript({
-  script: SCRIPT,
-  preload: `
+const withManifest = (mutate) =>
+  runScript({
+    script: SCRIPT,
+    preload: `
 const fs = require('node:fs');
 const read = fs.readFileSync;
 fs.readFileSync = (file, ...rest) => {
@@ -29,12 +30,13 @@ fs.readFileSync = (file, ...rest) => {
 };
 require('node:module').syncBuiltinESMExports();
 `,
-});
+  });
 
 /** The script run with the lookup of shared/src/file-icons replaced by `lookup` (source of a function). */
-const withLookup = (lookup) => runScript({
-  script: SCRIPT,
-  preload: `
+const withLookup = (lookup) =>
+  runScript({
+    script: SCRIPT,
+    preload: `
 const Module = require('node:module');
 const load = Module._load;
 Module._load = function (request, ...rest) {
@@ -44,9 +46,9 @@ Module._load = function (request, ...rest) {
   return { ...loaded, fileIconName: (...args) => (${lookup})(real, ...args) };
 };
 `,
-});
+  });
 
-test('the theme it writes is the package\'s, in the file the renderer imports, and it says how much it holds', () => {
+test("the theme it writes is the package's, in the file the renderer imports, and it says how much it holds", () => {
   const run = runScript({ script: SCRIPT });
   assert.equal(run.status, 0, run.stderr);
   assert.equal(run.writes.length, 1);

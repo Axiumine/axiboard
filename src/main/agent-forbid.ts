@@ -98,7 +98,11 @@ export interface ParsedRules extends RuleList {
 
 /** An expression, or null for one that does not compile. */
 function compiled(source: string, flags?: string): RegExp | null {
-  try { return new RegExp(source, flags); } catch { return null; }
+  try {
+    return new RegExp(source, flags);
+  } catch {
+    return null;
+  }
 }
 
 const emptyList = (): RuleList => ({ rules: [], exceptions: [] });
@@ -114,7 +118,10 @@ function add(list: RuleList, line: string, anyCase: string): void {
 
 type Section = 'shared' | 'bash' | 'powershell';
 
-const SECTIONS = new Map<string, Section>([['# [Bash]', 'bash'], ['# [PowerShell]', 'powershell']]);
+const SECTIONS = new Map<string, Section>([
+  ['# [Bash]', 'bash'],
+  ['# [PowerShell]', 'powershell'],
+]);
 
 /**
  * A list with a "# [Bash]" or a "# [PowerShell]" line, as the built-in one, says
@@ -164,14 +171,18 @@ const asProgram = (word: string): string => {
   const name = programName.exec(word.slice(Math.max(word.lastIndexOf('\\'), word.lastIndexOf('/')) + 1))?.[1];
   return name ? name.toLowerCase() : word;
 };
-const asShared = (command: string): string =>
-  command.replace(firstWord, (_match, before: string, word: string) => before + asProgram(word)).replaceAll('\\', '/');
+const asShared = (command: string): string => command.replace(firstWord, (_match, before: string, word: string) => before + asProgram(word)).replaceAll('\\', '/');
 
 // A PowerShell command as one line. A backtick at the end of a line continues
 // it, and so does a pipe, an opening bracket or a comma, or a pipe that starts
 // the next line; any other new line ends the command.
 function asOneLine(command: string): string {
-  const lines = command.replaceAll('\t', ' ').replace(/`\r?\n/g, ' ').split('\n').map((line) => line.trim()).filter(Boolean);
+  const lines = command
+    .replaceAll('\t', ' ')
+    .replace(/`\r?\n/g, ' ')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
   return lines.reduce((joined, line) => {
     if (!joined) return line;
     const goesOn = line.startsWith('|') || ['|', '{', '(', ','].some((end) => joined.endsWith(end));

@@ -13,12 +13,12 @@ const { getHarness } = require(paths.file('harnesses'));
 const { runTranscriptRequest } = require(paths.file('transcript-ops'));
 
 const SINCE = Date.parse('2026-01-01T10:00:00Z');
-const at = seconds => new Date(SINCE + seconds * 1000).toISOString();
+const at = (seconds) => new Date(SINCE + seconds * 1000).toISOString();
 const entry = (type, seconds, content, more) => ({ type, timestamp: at(seconds), message: { role: type, content }, ...more });
 const asked = (seconds, text = 'Go') => entry('user', seconds, text, { origin: { kind: 'human' } });
 const said = (seconds, text, more) => entry('assistant', seconds, [{ type: 'text', text }], more);
-const called = seconds => entry('assistant', seconds, [{ type: 'tool_use', id: 't', name: 'Bash', input: {} }]);
-const returned = seconds => entry('user', seconds, [{ type: 'tool_result', tool_use_id: 't', content: 'ok' }]);
+const called = (seconds) => entry('assistant', seconds, [{ type: 'tool_use', id: 't', name: 'Bash', input: {} }]);
+const returned = (seconds) => entry('user', seconds, [{ type: 'tool_result', tool_use_id: 't', content: 'ok' }]);
 
 /** Reads the transcripts given in order, the last one from then on; the pauses are only counted. */
 function reader(reads, { runtime = 'claude', row = { sessionId: 's', runtime } } = {}) {
@@ -33,7 +33,9 @@ function reader(reads, { runtime = 'claude', row = { sessionId: 's', runtime } }
         return { entries: next, complete: true };
       },
     },
-    pause: async (ms) => { pauses.push(ms); },
+    pause: async (ms) => {
+      pauses.push(ms);
+    },
   });
   return { read: () => lastSaid('s', SINCE), pauses };
 }
@@ -57,7 +59,7 @@ test('nothing, after a few looks, when the turn has no answer: no earlier one is
     [asked(0), said(1, 'Let me look'), called(2), returned(3)],
     [asked(0), entry('assistant', 1, [{ type: 'thinking', thinking: 'hm' }])],
     [asked(0), said(1, 'partial'), asked(2, '[Request interrupted by user]')],
-    [asked(0), said(1, 'a subagent\'s', { isSidechain: true })],
+    [asked(0), said(1, "a subagent's", { isSidechain: true })],
     [said(1, 'no time', { timestamp: undefined })],
     [asked(0), said(1, '  ')],
     [said(1, '  ')],
@@ -95,9 +97,7 @@ test('Codex: its final message, from its rollout', async () => {
 
 test('OpenCode: its answer, and why it failed when it did', async () => {
   const row = (seconds, type, data) => ({ type, time_created: SINCE + seconds * 1000, data });
-  const read = (data) => reader([getHarness('opencode').toViewerEntries([
-    row(0, 'user', { text: 'Go' }), row(1, 'assistant', data),
-  ])], { runtime: 'opencode' }).read();
+  const read = (data) => reader([getHarness('opencode').toViewerEntries([row(0, 'user', { text: 'Go' }), row(1, 'assistant', data)])], { runtime: 'opencode' }).read();
   assert.equal(await read({ content: [{ type: 'text', text: 'Updated the docs' }] }), 'Updated the docs');
   assert.equal(await read({ content: [{ type: 'text', text: 'Trying' }], error: { message: 'Rate limit reached' } }), 'Rate limit reached');
 });
@@ -118,7 +118,7 @@ test('the pauses between the looks are real ones, unless others are given', asyn
     transcripts: { recent: async () => ({ entries: ++looks > 1 ? [said(1, 'Late')] : [], complete: true }) },
   });
   const got = lastSaid('s', SINCE);
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   t.mock.timers.tick(RETRY_AFTER_MS[0]);
   assert.equal(await got, 'Late');
 });
@@ -127,11 +127,8 @@ test('Claude Code: the answer, read from the end of its transcript file as the w
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'turn-text-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const sessionFile = path.join(dir, 's.jsonl');
-  const lines = [
-    asked(0), said(1, 'Let me look'), called(2), returned(3), said(4, 'All tests pass'),
-    { type: 'system', timestamp: at(5), content: 'hook' },
-  ];
-  fs.writeFileSync(sessionFile, lines.map(line => `${JSON.stringify(line)}\n`).join(''));
+  const lines = [asked(0), said(1, 'Let me look'), called(2), returned(3), said(4, 'All tests pass'), { type: 'system', timestamp: at(5), content: 'hook' }];
+  fs.writeFileSync(sessionFile, lines.map((line) => `${JSON.stringify(line)}\n`).join(''));
   const lastSaid = createTurnText({
     row: () => ({ sessionId: 's', folder: 'f', runtime: 'claude', sessionFile }),
     transcripts: { recent: (row, messages) => runTranscriptRequest({ op: 'recent', row, messages }, getHarness) },

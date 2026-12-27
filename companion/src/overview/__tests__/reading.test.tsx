@@ -23,9 +23,18 @@ jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 let app: ReturnType<typeof fakeAppState>;
 let root: ReturnType<typeof createRoot>;
 
-const draw = (what: ReactElement) => act(async () => { root.render(what); });
-const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
-const does = (what: () => unknown) => act(async () => { await what(); });
+const draw = (what: ReactElement) =>
+  act(async () => {
+    root.render(what);
+  });
+const pass = (ms: number) =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(ms);
+  });
+const does = (what: () => unknown) =>
+  act(async () => {
+    await what();
+  });
 
 beforeEach(() => {
   jest.useFakeTimers({ now: Date.parse('2026-05-04T10:00:00Z') });
@@ -35,7 +44,9 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); });
+  await act(async () => {
+    root.unmount();
+  });
   queryClient.clear();
   computer.changes();
   jest.restoreAllMocks();
@@ -51,7 +62,11 @@ describe('the layout of a project', () => {
     hasWidgets = useHasWidgets();
     return null;
   }
-  const page = (inView?: boolean) => <QueryClientProvider client={queryClient}><Page {...(inView !== undefined && { inView })} /></QueryClientProvider>;
+  const page = (inView?: boolean) => (
+    <QueryClientProvider client={queryClient}>
+      <Page {...(inView !== undefined && { inView })} />
+    </QueryClientProvider>
+  );
   const LAYOUT = { layout: { version: 1, items: [] }, scope: 'global', hasChoice: false };
 
   it('is read when it comes in view, and stays when it cannot be read again', async () => {
@@ -65,7 +80,9 @@ describe('the layout of a project', () => {
     expect(read).toMatchObject({ state: 'ready', answer: LAYOUT, isReading: false });
 
     computer.answers({ 'get-overview-layout': () => ({ error: 'The database is busy' }) });
-    await does(() => { void queryClient.invalidateQueries({ queryKey: overviewLayoutKey('p') }); });
+    await does(() => {
+      void queryClient.invalidateQueries({ queryKey: overviewLayoutKey('p') });
+    });
     await pass(60_000);
     expect(computer.callsOf('get-overview-layout').length).toBeGreaterThan(1);
     expect(read).toMatchObject({ state: 'ready', answer: LAYOUT });
@@ -77,7 +94,9 @@ describe('the layout of a project', () => {
     await pass(60_000);
     expect(read).toMatchObject({ state: 'error', message: 'The database is busy' });
     computer.answers({ 'get-overview-layout': () => LAYOUT });
-    await does(() => { void read.readAgain(); });
+    await does(() => {
+      void read.readAgain();
+    });
     await pass(0);
     expect(read.state).toBe('ready');
   });
@@ -114,7 +133,11 @@ describe('a visit to a project', () => {
     useProjectVisit(id);
     return null;
   }
-  const visit = (id: string | null, isShown = true) => <ScreenShown.Provider value={isShown}><Visit id={id} /></ScreenShown.Provider>;
+  const visit = (id: string | null, isShown = true) => (
+    <ScreenShown.Provider value={isShown}>
+      <Visit id={id} />
+    </ScreenShown.Provider>
+  );
   const told = () => {
     const calls = computer.callsOf('see-project').map(([id, inView]) => `${id}:${inView}`);
     computer.asked = [];
@@ -157,7 +180,11 @@ describe('a visit to a project', () => {
     await draw(visit('p'));
     await pass(125_000);
     expect(told()).toEqual([]);
-    computer.answers({ 'see-project': () => { throw new Error('busy'); } });
+    computer.answers({
+      'see-project': () => {
+        throw new Error('busy');
+      },
+    });
     await does(() => computer.offers('see-project'));
     await pass(60_000);
     expect(told()).toEqual(['p:true', 'p:true']);
@@ -173,7 +200,14 @@ describe('a row that is gone once its screen is read', () => {
   const part = (items: unknown[], repoPath = '/work/shop') => ({ key: repoPath, repoPath, name: 'shop', service: 'github', items, total: items.length, readAt: 1 });
   const VALUES: Partial<Record<SourceName, unknown>> = {
     pulls: { parts: [part([{ number: 1 }, { number: 2 }])] },
-    mine: { parts: [part([{ number: 1, role: 'author' }, { number: 3, role: 'merged' }])] },
+    mine: {
+      parts: [
+        part([
+          { number: 1, role: 'author' },
+          { number: 3, role: 'merged' },
+        ]),
+      ],
+    },
     gitlab: { parts: [part([{ number: 5 }])] },
     overlaps: { parts: [part([{ first: { number: 2 }, second: { number: 1 } }])] },
     issues: { parts: [part([{ number: 1 }])] },

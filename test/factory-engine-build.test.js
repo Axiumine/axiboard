@@ -26,7 +26,10 @@ test('the build resumes the builder session in the next round', async () => {
   h.job({ stage: 'build', round: 1, worktree: '/wt/job', branch: 'job/001-job' });
   await h.settle();
   const agent = { provider: 'claude', model: 'sonnet' };
-  assert.deepEqual(inputs, [{ sessionId: 'session-1', resume: false, agent }, { sessionId: 'session-1', resume: true, agent }]);
+  assert.deepEqual(inputs, [
+    { sessionId: 'session-1', resume: false, agent },
+    { sessionId: 'session-1', resume: true, agent },
+  ]);
   assert.equal(h.get('001-job').round, 2);
   assert.equal(h.stage('001-job'), 'pr-ready');
   assert.equal(h.names('createDraftPr').length, 1, 'the pull request is made once');
@@ -66,7 +69,10 @@ test('a builder that moved the base branch on the remote to a commit of the job 
   const h = createRig();
   h.enable();
   h.deps.gitOps.remoteRefs = remoteAt(['r1', 'r2']);
-  h.deps.gitOps.isAncestor = async (dir, a, b) => { h.calls.push(['isAncestor', dir, a, b]); return true; };
+  h.deps.gitOps.isAncestor = async (dir, a, b) => {
+    h.calls.push(['isAncestor', dir, a, b]);
+    return true;
+  };
   h.job(READY_JOB);
   await h.settle();
   const job = h.get('001-job');
@@ -79,7 +85,11 @@ test('a builder that moved the base branch on the remote to a commit of the job 
 });
 
 test('a base branch that moved for other reasons, or did not move, is no safety problem', async () => {
-  for (const [heads, looked] of [[['r1', 'r2'], 1], [['r1', 'r1'], 0], [['r1', null], 0]]) {
+  for (const [heads, looked] of [
+    [['r1', 'r2'], 1],
+    [['r1', 'r1'], 0],
+    [['r1', null], 0],
+  ]) {
     const h = createRig();
     h.enable();
     h.deps.gitOps.remoteRefs = remoteAt(heads);
@@ -184,13 +194,19 @@ test('a pull request without a spec file takes the item title and an empty body'
   noSummary.cleanup();
 });
 
-test('the reviewers of the screens get the screenshots of the folder\'s command, and a review without them never waits for it', async () => {
+test("the reviewers of the screens get the screenshots of the folder's command, and a review without them never waits for it", async () => {
   const review = async (reviewers, shots) => {
     const h = createRig();
     h.enable();
     const seen = [];
-    h.deps.takeShots = async (job) => { h.calls.push(['takeShots', job.id]); return shots; };
-    h.deps.stages.impl.review = async (_job, opts) => { seen.push(opts.shots); throw new Error('enough'); };
+    h.deps.takeShots = async (job) => {
+      h.calls.push(['takeShots', job.id]);
+      return shots;
+    };
+    h.deps.stages.impl.review = async (_job, opts) => {
+      seen.push(opts.shots);
+      throw new Error('enough');
+    };
     h.job({ ...READY_JOB, stage: 'review', round: 1, reviewers });
     await h.settle();
     const asked = h.names('takeShots').length;
@@ -207,8 +223,14 @@ test('a job stopped while its screenshots are taken is not reviewed', async () =
   const h = createRig();
   h.enable();
   let reviewed = 0;
-  h.deps.takeShots = async (job) => { await h.engine.act(h.P, job.id, { op: 'stop' }); return null; };
-  h.deps.stages.impl.review = async () => { reviewed += 1; throw new Error('no'); };
+  h.deps.takeShots = async (job) => {
+    await h.engine.act(h.P, job.id, { op: 'stop' });
+    return null;
+  };
+  h.deps.stages.impl.review = async () => {
+    reviewed += 1;
+    throw new Error('no');
+  };
   h.job({ ...READY_JOB, stage: 'review', round: 1, reviewers: { ui: 'sonnet' } });
   await h.settle();
   assert.equal(h.stage('001-job'), 'stopped');
@@ -294,7 +316,9 @@ test('merging alone needs a GitHub remote, not a protected base branch; without 
     h.state.repo = repo;
     h.state.preflight = () => ({ ok: true, local: repo === null, maxLevel, repo, items: [] });
     h.enable({ level: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z' });
-    h.deps.github.prView = async () => { throw new Error('stop at the merge'); };
+    h.deps.github.prView = async () => {
+      throw new Error('stop at the merge');
+    };
     h.job({ stage: 'approve', level: 'merge', round: 1, worktree: '/wt/job', branch: 'job/001-job', pr: { number: 7, url: 'u' } });
     await h.settle();
     const job = h.get('001-job');
@@ -307,4 +331,3 @@ test('merging alone needs a GitHub remote, not a protected base branch; without 
     h.cleanup();
   }
 });
-

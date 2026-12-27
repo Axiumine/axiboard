@@ -8,7 +8,10 @@ import { hgStatus, parseStatus } from './hg-status';
 import { untrackedLineCounts } from './git-untracked-stats';
 import type { GraphChangedFile, GraphUncommitted } from './git-graph-uncommitted';
 
-interface LineCounts { insertions: number; deletions: number }
+interface LineCounts {
+  insertions: number;
+  deletions: number;
+}
 
 /** The path of a `--- a/…` or `+++ b/…` line; hg ends one that has a space with a tab. */
 const patchPath = (line: string): string => line.slice(6).replace(/\t$/, '');
@@ -47,18 +50,18 @@ function filesOf(output: string): GraphChangedFile[] {
   const entries = parseStatus(output);
   const gone = new Set(entries.filter((entry) => entry.letter === 'R' || entry.letter === '!').map((entry) => entry.path));
   const moved = new Set(entries.flatMap((entry) => (entry.source !== null && gone.has(entry.source) ? [entry.source] : [])));
-  return entries.filter((entry) => !(gone.has(entry.path) && moved.has(entry.path))).map((entry) => {
-    const renamed = entry.source !== null && moved.has(entry.source);
-    const status = renamed ? 'renamed' : (STATUSES[entry.letter] ?? 'modified');
-    return { path: entry.path, oldPath: renamed ? entry.source : null, status, insertions: 0, deletions: 0 };
-  });
+  return entries
+    .filter((entry) => !(gone.has(entry.path) && moved.has(entry.path)))
+    .map((entry) => {
+      const renamed = entry.source !== null && moved.has(entry.source);
+      const status = renamed ? 'renamed' : (STATUSES[entry.letter] ?? 'modified');
+      return { path: entry.path, oldPath: renamed ? entry.source : null, status, insertions: 0, deletions: 0 };
+    });
 }
 
 /** The counts onto the files. With the working directory (`local`), a new file the patch lacks is counted on disk. */
 async function withCounts(root: string, files: GraphChangedFile[], counts: Map<string, LineCounts>, local: boolean): Promise<GraphChangedFile[]> {
-  const fresh = local
-    ? files.filter((file) => (file.status === 'untracked' || file.status === 'added') && !counts.has(file.path)).map((file) => file.path)
-    : [];
+  const fresh = local ? files.filter((file) => (file.status === 'untracked' || file.status === 'added') && !counts.has(file.path)).map((file) => file.path) : [];
   const lines = await untrackedLineCounts(root, fresh);
   return files.map((file) => ({ ...file, insertions: lines.get(file.path) ?? 0, ...counts.get(file.path) }));
 }
@@ -69,10 +72,7 @@ async function withCounts(root: string, files: GraphChangedFile[], counts: Map<s
  */
 async function changedFiles(root: string, revs: readonly string[], where: readonly string[], local: boolean): Promise<GraphChangedFile[]> {
   const args = [...revs, ...where];
-  const [status, counts] = await Promise.all([
-    readHg(['status', '--copies', '--print0', ...args], root, { raw: true }),
-    readCounts(root, args),
-  ]);
+  const [status, counts] = await Promise.all([readHg(['status', '--copies', '--print0', ...args], root, { raw: true }), readCounts(root, args)]);
   return withCounts(root, filesOf(status), counts, local);
 }
 

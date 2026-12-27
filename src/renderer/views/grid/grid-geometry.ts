@@ -3,9 +3,7 @@
 // Moving in the session grid by where the cards are on screen: project headings
 // break the simple index math.
 
-const toward = (direction: string, dx: number, dy: number): boolean =>
-  (direction === 'left' && dx < -10) || (direction === 'right' && dx > 10)
-  || (direction === 'up' && dy < -10) || (direction === 'down' && dy > 10);
+const toward = (direction: string, dx: number, dy: number): boolean => (direction === 'left' && dx < -10) || (direction === 'right' && dx > 10) || (direction === 'up' && dy < -10) || (direction === 'down' && dy > 10);
 
 /** For left/right prefer the same row (small dy), for up/down the same column (small dx). */
 function distance(direction: string, dx: number, dy: number): number {

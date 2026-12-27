@@ -7,10 +7,7 @@ import { fireEvent } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { firstArgs } from '../../../../testing/page-doubles/cov12-files-page';
-import {
-  alertOnTarget, confirmOnTarget, api, page, view, file, AGENTS_TWO, TWO_PINNED, fresh, rowFor, headerOf, labels,
-  lastMenu, item, editor, settle, setUpFilesView,
-} from '../../../../testing/page-doubles/cov12-files-view';
+import { alertOnTarget, confirmOnTarget, api, page, view, file, AGENTS_TWO, TWO_PINNED, fresh, rowFor, headerOf, labels, lastMenu, item, editor, settle, setUpFilesView } from '../../../../testing/page-doubles/cov12-files-view';
 
 setUpFilesView();
 
@@ -121,7 +118,7 @@ describe('clicking and selecting rows', () => {
   });
 });
 
-describe('a pinned project\'s group', () => {
+describe("a pinned project's group", () => {
   test('its menu pins, unpins and moves it; the first cannot move up, the last cannot move down', async () => {
     await fresh({ agents: AGENTS_TWO, opened: TWO_PINNED });
     await view.loadFiles();
@@ -207,7 +204,7 @@ describe('changes to the list', () => {
     expect(api.movePinnedFile).toHaveBeenCalledTimes(2);
   });
 
-  test('a row\'s cross takes it off the list, after asking when it is pinned; a refusal says why', async () => {
+  test("a row's cross takes it off the list, after asking when it is pinned; a refusal says why", async () => {
     await fresh({ ...NONE, opened: { opened: [file('/p/a.md'), file('/p/b.md')], pinned: [file('/p/a.md')], pinnedProjects: [] } });
     await view.loadFiles();
     api.removeOpenedFile.mockResolvedValue({ opened: [file('/p/a.md')], pinned: [file('/p/a.md')], pinnedProjects: [] });

@@ -16,7 +16,14 @@ const { createRemoteApi } = require(srcPaths.file('remote-api'));
 const { createRemoteServer, WS_PATH, CLOSE } = require(srcPaths.file('remote-server'));
 
 const protocol = createRemoteProtocol(nacl);
-const log = { warns: [], info() {}, error() {}, warn(message) { this.warns.push(message); } };
+const log = {
+  warns: [],
+  info() {},
+  error() {},
+  warn(message) {
+    this.warns.push(message);
+  },
+};
 
 function newServer() {
   const settings = new Map();
@@ -53,11 +60,19 @@ function connectPhone(port, auth) {
         resolve(phone);
       }
     });
-    ws.on('close', (code) => { phone.closeCode = code; phone.onClose?.(code); });
+    ws.on('close', (code) => {
+      phone.closeCode = code;
+      phone.onClose?.(code);
+    });
   });
 }
 
-const closed = (phone) => (phone.closeCode ? Promise.resolve(phone.closeCode) : new Promise((resolve) => { phone.onClose = resolve; }));
+const closed = (phone) =>
+  phone.closeCode
+    ? Promise.resolve(phone.closeCode)
+    : new Promise((resolve) => {
+        phone.onClose = resolve;
+      });
 
 test('a server that was never started can be stopped: it says it is off', async () => {
   const { server, statuses } = newServer();
@@ -71,11 +86,15 @@ test('a plain HTTP request is a 404, and a phone that says nothing is cut at onc
   const { port } = await server.start(0);
   t.after(() => server.stop());
   const answer = await new Promise((resolve, reject) => {
-    http.get({ host: '127.0.0.1', port, path: '/' }, (res) => {
-      let body = '';
-      res.on('data', (chunk) => { body += chunk; });
-      res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body }));
-    }).on('error', reject);
+    http
+      .get({ host: '127.0.0.1', port, path: '/' }, (res) => {
+        let body = '';
+        res.on('data', (chunk) => {
+          body += chunk;
+        });
+        res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body }));
+      })
+      .on('error', reject);
   });
   assert.deepEqual(answer, { status: 404, type: 'text/plain', body: 'Not found\n' });
 

@@ -49,9 +49,20 @@ export interface ViewerApi {
   revealFile(filePath: string): unknown;
   openExternal(url: string): Promise<unknown>;
   openPath(target: string): Promise<unknown>;
-  resolveDocumentLink(reference: string, fromFile: string): Promise<{
-    directory?: boolean; viewable?: boolean; filePath: string; line?: number; column?: number;
-  } | null | undefined>;
+  resolveDocumentLink(
+    reference: string,
+    fromFile: string,
+  ): Promise<
+    | {
+        directory?: boolean;
+        viewable?: boolean;
+        filePath: string;
+        line?: number;
+        column?: number;
+      }
+    | null
+    | undefined
+  >;
   openFileExternally(filePath: string, projectRoot: string | null): Promise<{ ok?: boolean; error?: string } | null | undefined>;
   shareFile(filePath: string): Promise<{ ok?: boolean; error?: string } | null | undefined>;
 }
@@ -63,7 +74,9 @@ interface ViewerPageGlobals {
 
 /** window.api as the viewer reads it: what an older preload or a test's world may lack is optional (the overload says so). */
 export function api(): ViewerApi;
-export function api(): object { return window.api; }
+export function api(): object {
+  return window.api;
+}
 /** The file as the panel reads it. An older preload has no read: that throws. */
 export function readForPanel(filePath: string): Promise<ViewerFileResult> {
   const bridge = api();

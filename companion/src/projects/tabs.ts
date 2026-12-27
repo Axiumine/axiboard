@@ -77,11 +77,7 @@ export const SWIPE_VELOCITY = 600;
  * in the bar. Null when it was short and slow, more up or down than sideways,
  * or there is no tab that way (no wrapping around).
  */
-export function swipeTab(
-  tabs: readonly { key: ProjectTab }[],
-  active: ProjectTab,
-  { dx, dy, vx }: { dx: number; dy: number; vx: number },
-): ProjectTab | null {
+export function swipeTab(tabs: readonly { key: ProjectTab }[], active: ProjectTab, { dx, dy, vx }: { dx: number; dy: number; vx: number }): ProjectTab | null {
   const distance = Math.abs(dx);
   const far = distance >= SWIPE_DISTANCE || (distance >= SWIPE_MIN_DISTANCE && Math.abs(vx) >= SWIPE_VELOCITY);
   if (!far || distance < Math.abs(dy) * 1.5) return null;
@@ -100,7 +96,9 @@ export type GitView = GitViewId;
 
 /** The views the Git tab shows for a repository. `forges` null: not known yet. A desktop that cannot give GitHub's issues to a phone has no view of them. */
 export function gitViews(forges: Forges | null, open: GitView, issues: boolean): { key: GitView; label: string }[] {
-  return gitViewsFor(forges, open).filter((key) => key !== 'issues' || issues).map((key) => ({ key, label: GIT_VIEW_LABELS[key] }));
+  return gitViewsFor(forges, open)
+    .filter((key) => key !== 'issues' || issues)
+    .map((key) => ({ key, label: GIT_VIEW_LABELS[key] }));
 }
 
 /** The view shown of a repository: the one open, or the one in its place on the service the repository is on, or History. */
@@ -128,7 +126,7 @@ export function parseTab(value: unknown): ProjectTab {
 export function parseGitView(value: unknown, gitlabView?: unknown): GitView | null {
   if (typeof value !== 'string') return null;
   if (value === 'gitlab') return `gitlab-${parseGitlabView(gitlabView)}`;
-  return isGitView(value) ? value : MOVED_TO_GIT[value] ?? MERGED_VIEWS[value] ?? null;
+  return isGitView(value) ? value : (MOVED_TO_GIT[value] ?? MERGED_VIEWS[value] ?? null);
 }
 
 /** How the Sessions tab shows the project's sessions: one session, or the cards of all of them (the desktop's Split and Cards). */

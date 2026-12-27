@@ -19,10 +19,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 // R22a: app.js is the ten modules of src/renderer/app/shell now (in app.js's order); the assertions about its text read them.
 const SHELL = ['core', 'activity', 'ipc', 'sidebar-controls', 'running', 'projects', 'open-session', 'tabs', 'init', 'status-bar'];
-const shellText = SHELL.map(name => fs.readFileSync(srcPaths.file(`src/renderer/app/shell/${name}.ts`), 'utf8')).join('\n');
+const shellText = SHELL.map((name) => fs.readFileSync(srcPaths.file(`src/renderer/app/shell/${name}.ts`), 'utf8')).join('\n');
 
 /** The source of a top-level function: from its header to its closing brace. */
 function body(source, header) {
@@ -34,8 +34,8 @@ function body(source, header) {
 test('the session window is gated like a project window', () => {
   // R24: the page's module entry as the classic tag of its bundle, its vendor tags where they were (testing/classic/pages.js).
   const html = require('../testing/classic/pages').withVendorTags(read('index.html'), 'index');
-  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(match => match[1]);
-  const at = name => scripts.indexOf(name);
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]);
+  const at = (name) => scripts.indexOf(name);
   // Read before the other scripts, as PROJECT_WINDOW is. Neither has a tag any more: project-window.js is TypeScript
   // (R20b, views/project-page/project-window.ts) and session-window.js too (R19); the islands bundle, which loads
   // before every classic script, installs the project page (and its project window) before the session window.
@@ -59,16 +59,13 @@ test('the session window is gated like a project window', () => {
   // setActiveSession's return (a session window still switches its file panel
   // and buttons there, and only leaves the saved active session alone).
   // (R23c: the window's mode is read through state.ts's projectWindow() and sessionWindow().)
-  const lines = app.split('\n').filter(line => line.includes('projectWindow()') && !/^\s*(\/\/|declare |import )/.test(line));
-  const own = [
-    "  if (projectWindow()) { step('project window', showProjectWindow); return; }",
-    '  if (projectWindow()) return;',
-  ];
-  const shared = lines.filter(line => !own.includes(line));
+  const lines = app.split('\n').filter((line) => line.includes('projectWindow()') && !/^\s*(\/\/|declare |import )/.test(line));
+  const own = ["  if (projectWindow()) { step('project window', showProjectWindow); return; }", '  if (projectWindow()) return;'];
+  const shared = lines.filter((line) => !own.includes(line));
   assert.equal(lines.length - shared.length, 2, lines.join('\n'));
   assert.equal(shared.length, 5, shared.join('\n'));
   for (const line of shared) assert.ok(line.includes('sessionWindow()'), line);
-  assert.ok(fs.readFileSync(srcPaths.file('src/renderer/app/shell/state.ts'), 'utf8').includes("function initialActiveSession(): string | null {\n  if (projectWindow() || sessionWindow()) return null;\n"));
+  assert.ok(fs.readFileSync(srcPaths.file('src/renderer/app/shell/state.ts'), 'utf8').includes('function initialActiveSession(): string | null {\n  if (projectWindow() || sessionWindow()) return null;\n'));
   assert.ok(body(app, 'export function saveSessionNotices()').includes('  if (projectWindow() || sessionWindow()) return;\n'));
   assert.ok(app.includes('if (!projectWindow() && !sessionWindow()) window.api.publishSessionNotices(sessionNotices());'));
   assert.ok(app.includes('if (!projectWindow() && !sessionWindow()) {\n    window.api.onProjectWindowRun('));
@@ -95,23 +92,21 @@ test('the session window is gated like a project window', () => {
   // The terminal area alone, at the window's full size.
   const style = read('style.css');
   const block = style.slice(style.indexOf('body.session-window #sidebar,'));
-  assert.ok(block.startsWith([
-    'body.session-window #sidebar,',
-    'body.session-window #sidebar-resize-handle,',
-    'body.session-window #project-viewer,',
-    'body.session-window #status-bar,',
-    'body.session-window #update-toast { display: none !important; }',
-    'body.session-window #main.project-working #terminal-area { top: 0; }',
-  ].join('\n')), block.slice(0, 400));
+  assert.ok(
+    block.startsWith(
+      ['body.session-window #sidebar,', 'body.session-window #sidebar-resize-handle,', 'body.session-window #project-viewer,', 'body.session-window #status-bar,', 'body.session-window #update-toast { display: none !important; }', 'body.session-window #main.project-working #terminal-area { top: 0; }'].join('\n'),
+    ),
+    block.slice(0, 400),
+  );
 });
 
 test('a session window keeps its active session to itself, and its panel and buttons follow it', () => {
   const calls = [];
-  const storage = name => ({
+  const storage = (name) => ({
     setItem: (key, value) => calls.push([name, 'set', key, value]),
-    removeItem: key => calls.push([name, 'remove', key]),
+    removeItem: (key) => calls.push([name, 'remove', key]),
   });
-  const run = windowKind => {
+  const run = (windowKind) => {
     calls.length = 0;
     const context = vm.createContext({
       PROJECT_WINDOW: windowKind === 'project' ? { projectId: 'p' } : null,
@@ -120,7 +115,7 @@ test('a session window keeps its active session to itself, and its panel and but
       activeSessionId: null,
       sessionStorage: storage('session'),
       localStorage: storage('local'),
-      switchPanel: id => calls.push(['panel', id]),
+      switchPanel: (id) => calls.push(['panel', id]),
       updateCommandCatalogButton: () => calls.push(['commands']),
       updatePromptImproverButton: () => calls.push(['improve']),
     });
@@ -133,10 +128,7 @@ test('a session window keeps its active session to itself, and its panel and but
   const follows = [['panel', 'S1'], ['commands'], ['improve'], ['panel', null], ['commands'], ['improve']];
   assert.deepEqual(run('session'), follows);
   assert.deepEqual(run('project'), []);
-  assert.deepEqual(run('main'), [
-    ['session', 'set', 'activeSessionId', 'S1'], ['local', 'set', 'activeSessionId', 'S1'], ...follows.slice(0, 3),
-    ['session', 'remove', 'activeSessionId'], ['local', 'remove', 'activeSessionId'], ...follows.slice(3),
-  ]);
+  assert.deepEqual(run('main'), [['session', 'set', 'activeSessionId', 'S1'], ['local', 'set', 'activeSessionId', 'S1'], ...follows.slice(0, 3), ['session', 'remove', 'activeSessionId'], ['local', 'remove', 'activeSessionId'], ...follows.slice(3)]);
 });
 
 test('a reattach and a shadow terminal stay quiet through one-line hooks', () => {
@@ -147,11 +139,7 @@ test('a reattach and a shadow terminal stay quiet through one-line hooks', () =>
   assert.ok(begin !== -1, entry);
   assert.ok(begin < entry.indexOf('  openSessions.set(sessionId, entry);'), entry);
   // …and a shadow (a session shown in another window) does not size the PTY.
-  assert.ok(entry.includes([
-    '  terminal.onResize(({ cols, rows }) => {',
-    '    if (entry.shadow) return;',
-    '    window.api.resizeTerminal(entry.session.sessionId, cols, rows);',
-  ].join('\n')), entry);
+  assert.ok(entry.includes(['  terminal.onResize(({ cols, rows }) => {', '    if (entry.shadow) return;', '    window.api.resizeTerminal(entry.session.sessionId, cols, rows);'].join('\n')), entry);
 
   // Each reattach lets the terminal answer again once xterm has read the replay.
   // (R23c: endTerminalReplay is imported; openSessionNow is the base of openSession's chain.)
@@ -175,19 +163,30 @@ test("a session window's pin is its own, while a tool window's is remembered for
   const pinned = [];
   let kind = null;
   const handlers = {};
-  const ipcMain = { handle: (channel, fn) => { handlers[channel] = fn; } };
+  const ipcMain = {
+    handle: (channel, fn) => {
+      handlers[channel] = fn;
+    },
+  };
   const sender = {};
   const page = { isDestroyed: () => false, webContents: sender };
   const windowPin = require(srcPaths.file('src/main/app/window-pin.ts')).createWindowPin(() => ({
     toolWindows: new Map(kind && kind !== 'session' ? [[kind, page]] : []),
-    projectWindows: new Map(), compareWindows: new Set(), fileWindows: new Set(), viewerFileWindows: new Set(),
-    webWindows: new Map(), commandsWindows: new Map(),
+    projectWindows: new Map(),
+    compareWindows: new Set(),
+    fileWindows: new Set(),
+    viewerFileWindows: new Set(),
+    webWindows: new Map(),
+    commandsWindows: new Map(),
     sessionWindows: { isSessionWindow: () => kind === 'session' },
     BrowserWindow: { fromWebContents: () => ({ setAlwaysOnTop: (on) => pinned.push(on) }) },
     saveToolWindowSettings: (name, settings) => saved.push([name, settings.onTop]),
   }));
   ipcMain.handle('set-window-on-top', windowPin.setWindowOnTop);
-  const pin = (windowKind, on) => { kind = windowKind; return handlers['set-window-on-top']({ sender }, on); };
+  const pin = (windowKind, on) => {
+    kind = windowKind;
+    return handlers['set-window-on-top']({ sender }, on);
+  };
   assert.equal(pin('session', true), true);
   assert.equal(pin('stats', true), true);
   assert.equal(pin(null, true), false, 'the main window has no pin');

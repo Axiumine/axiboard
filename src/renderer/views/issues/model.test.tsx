@@ -7,14 +7,32 @@ import { pageDeps } from './page-deps';
 import { issueDetail, issueKey, issuePrompt, issuesRepoData, issuesTabState, newIssueDraft, resetIssuesTabState } from './model';
 import { callable } from '../../../../testing/must';
 
-beforeEach(() => { resetIssuesTabState(); });
+beforeEach(() => {
+  resetIssuesTabState();
+});
 
 describe('the empty shapes', () => {
   test('a repository starts with the open issues, nothing read and the list shown', () => {
     expect(issuesRepoData(null)).toEqual({
-      remote: null, remotes: [], query: 'is:open', nameWithOwner: '', repoId: '', items: [], totalCount: 0, openCount: 0, closedCount: 0,
-      endCursor: null, hasNextPage: false, loading: false, loadedAt: 0, error: null, request: 0,
-      page: { kind: 'list' }, details: new Map<number, never>(), draft: null, notice: null,
+      remote: null,
+      remotes: [],
+      query: 'is:open',
+      nameWithOwner: '',
+      repoId: '',
+      items: [],
+      totalCount: 0,
+      openCount: 0,
+      closedCount: 0,
+      endCursor: null,
+      hasNextPage: false,
+      loading: false,
+      loadedAt: 0,
+      error: null,
+      request: 0,
+      page: { kind: 'list' },
+      details: new Map<number, never>(),
+      draft: null,
+      notice: null,
     });
   });
 
@@ -30,15 +48,33 @@ describe('the empty shapes', () => {
 
   test('an issue page starts with nothing read, nothing being edited and no draft typed', () => {
     expect(issueDetail()).toEqual({
-      head: null, items: [], totalCount: 0, hasNextPage: false, endCursor: null, loading: false, loadingMore: false,
-      error: null, request: 0, editing: null, shown: new Set(), drafts: new Map<string, never>(),
+      head: null,
+      items: [],
+      totalCount: 0,
+      hasNextPage: false,
+      endCursor: null,
+      loading: false,
+      loadingMore: false,
+      error: null,
+      request: 0,
+      editing: null,
+      shown: new Set(),
+      drafts: new Map<string, never>(),
     });
     expect(issueDetail().shown).not.toBe(issueDetail().shown);
   });
 
   test('a new issue starts unwritten, for its repository, with the templates still to read', () => {
     expect(newIssueDraft('R_1')).toEqual({
-      repoId: 'R_1', templates: null, templatesError: null, started: false, title: '', body: '', labels: [], assignees: [], milestone: null,
+      repoId: 'R_1',
+      templates: null,
+      templatesError: null,
+      started: false,
+      title: '',
+      body: '',
+      labels: [],
+      assignees: [],
+      milestone: null,
     });
   });
 });
@@ -105,7 +141,7 @@ describe('the ties to the rest of the page, before the page fills them', () => {
     expect(() => callable(pageDeps[name])()).toThrow('The Issues view is not set up');
   });
 
-  test('the sessions\' badge draws nothing', () => {
+  test("the sessions' badge draws nothing", () => {
     expect(pageDeps.Badge({ links: [], itemText: 'x' })).toBeNull();
   });
 });

@@ -50,10 +50,10 @@ type ResolveProject = (sessions: SlugSession[]) => PlanProjectRow | null;
 
 /** The text after `# ` on the first line with text, or the file's name without `.md`. */
 export function planTitle(content: unknown, filename: unknown): string {
-  const firstLine = String(content || '').split('\n').find(l => l.trim());
-  return firstLine && firstLine.startsWith('# ')
-    ? firstLine.slice(2).trim()
-    : String(filename).replace(/\.md$/, '');
+  const firstLine = String(content || '')
+    .split('\n')
+    .find((l) => l.trim());
+  return firstLine && firstLine.startsWith('# ') ? firstLine.slice(2).trim() : String(filename).replace(/\.md$/, '');
 }
 
 /**
@@ -67,7 +67,7 @@ export function planTitle(content: unknown, filename: unknown): string {
 export function readPlans(plansDir: string, fsImpl: FsImpl = fs): Plan[] {
   if (!fsImpl.existsSync(plansDir)) return [];
   const plans: Plan[] = [];
-  for (const filename of (fsImpl.readdirSync(plansDir) as string[]).filter(f => f.endsWith('.md'))) {
+  for (const filename of (fsImpl.readdirSync(plansDir) as string[]).filter((f) => f.endsWith('.md'))) {
     try {
       const filePath = path.join(plansDir, filename);
       const stat = fsImpl.statSync(filePath);
@@ -93,7 +93,7 @@ export function readPlans(plansDir: string, fsImpl: FsImpl = fs): Plan[] {
  */
 export function projectResolver(projectRows: PlanProjectRow[] | null | undefined, projectForCwd?: ProjectForCwd | null): ResolveProject {
   const rows = projectRows || [];
-  const byId = new Map(rows.map(r => [r.id, r]));
+  const byId = new Map(rows.map((r) => [r.id, r]));
   const byCwd = new Map<string, PlanProjectRow | null>();
   return (sessions) => {
     for (const s of sessions) {
@@ -136,12 +136,11 @@ export function linkPlans(plans: Plan[] | null | undefined, slugSessions: (SlugS
   for (const row of slugSessions || []) {
     if (!row || !row.slug) continue;
     const list = bySlug.get(row.slug);
-    if (list) list.push(row); else bySlug.set(row.slug, [row]);
+    if (list) list.push(row);
+    else bySlug.set(row.slug, [row]);
   }
-  return (plans || []).map(plan => {
-    const sessions = (bySlug.get(String(plan.filename).replace(/\.md$/, '')) || [])
-      .slice()
-      .sort((a, b) => String(b.modified || '').localeCompare(String(a.modified || '')));
+  return (plans || []).map((plan) => {
+    const sessions = (bySlug.get(String(plan.filename).replace(/\.md$/, '')) || []).slice().sort((a, b) => String(b.modified || '').localeCompare(String(a.modified || '')));
     const latest = sessions[0] || null;
     const project = latest && resolveProject ? resolveProject(sessions) : null;
     return {
@@ -153,7 +152,7 @@ export function linkPlans(plans: Plan[] | null | undefined, slugSessions: (SlugS
       sessionId: latest ? latest.sessionId : null,
       sessionCount: sessions.length,
       projectPath: latest ? latest.projectPath || null : null,
-      archived: sessions.length > 0 && sessions.every(s => !!s.archived),
+      archived: sessions.length > 0 && sessions.every((s) => !!s.archived),
       projectId: project ? project.id : null,
       projectName: project ? project.name : null,
     };
@@ -168,5 +167,5 @@ export function linkPlans(plans: Plan[] | null | undefined, slugSessions: (SlugS
 export function planPathForPhone(filePath: string, dirs: readonly string[]): string {
   const name = /^~\/\.claude\/plans\/([^/\\]+\.md)$/.exec(filePath)?.[1];
   if (!name) return filePath;
-  return dirs.map(dir => path.join(dir, name)).find(file => fs.existsSync(file)) ?? filePath;
+  return dirs.map((dir) => path.join(dir, name)).find((file) => fs.existsSync(file)) ?? filePath;
 }

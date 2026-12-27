@@ -18,15 +18,7 @@ export interface Ctx {
 
 export type Responder = ((params: unknown, n: number) => unknown) | Record<string, unknown> | null;
 
-export type Step =
-  | { type: [selector: string, text: string] }
-  | { check: [selector: string, checked: boolean] }
-  | { select: [selector: string, value: string] }
-  | { click: string }
-  | { key: string; target?: string; init?: KeyboardEventInit }
-  | { confirm: boolean }
-  | { release: true }
-  | { flush: true };
+export type Step = { type: [selector: string, text: string] } | { check: [selector: string, checked: boolean] } | { select: [selector: string, value: string] } | { click: string } | { key: string; target?: string; init?: KeyboardEventInit } | { confirm: boolean } | { release: true } | { flush: true };
 
 export interface Scenario {
   open(d: Dialogs, ctx: Ctx): unknown;
@@ -42,7 +34,10 @@ export const call = (d: Dialogs, name: string, ...args: unknown[]): unknown => {
   if (typeof fn !== 'function') throw new Error(`no ${name}`);
   return Reflect.apply(fn, undefined, args);
 };
-export const show = (name: string, more: Record<string, unknown> = {}) => (d: Dialogs, ctx: Ctx) => call(d, name, ctx.params(more));
+export const show =
+  (name: string, more: Record<string, unknown> = {}) =>
+  (d: Dialogs, ctx: Ctx) =>
+    call(d, name, ctx.params(more));
 
 export const PRIMARY = '.gg-dialog-primary';
 export const CANCEL = '.gg-dialog-cancel';

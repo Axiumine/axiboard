@@ -8,9 +8,26 @@ import type { IssueLink, IssuesRepository } from './page-deps';
 
 export type IssueState = 'OPEN' | 'CLOSED';
 
-export interface Label { id: string; name: string; color: string; description?: string }
-export interface Person { login: string; avatar: string | null; id?: string; name?: string }
-export interface Milestone { id: string; number: number; title: string; dueOn?: string | null; state?: string; description?: string }
+export interface Label {
+  id: string;
+  name: string;
+  color: string;
+  description?: string;
+}
+export interface Person {
+  login: string;
+  avatar: string | null;
+  id?: string;
+  name?: string;
+}
+export interface Milestone {
+  id: string;
+  number: number;
+  title: string;
+  dueOn?: string | null;
+  state?: string;
+  description?: string;
+}
 
 /** One issue of the list, as main's issues.ts gives it. */
 export interface Issue {
@@ -32,7 +49,11 @@ export interface Issue {
   milestone: { number: number; title: string } | null;
 }
 
-export interface Reaction { content: string; count: number; mine: boolean }
+export interface Reaction {
+  content: string;
+  count: number;
+  mine: boolean;
+}
 
 /** An issue's description or one of its comments. */
 export interface Message {
@@ -118,7 +139,10 @@ export interface DetailAnswer extends Answer {
 }
 
 /** A line over the view: a change on its way, its result, or its refusal. */
-export interface Notice { kind: 'busy' | 'ok' | 'error'; text: string }
+export interface Notice {
+  kind: 'busy' | 'ok' | 'error';
+  text: string;
+}
 
 /** An issue's page: what was read of it so far. */
 export interface IssueDetail {
@@ -139,7 +163,12 @@ export interface IssueDetail {
   drafts: Map<string, string>;
 }
 
-export interface IssueTemplate { name: string; title: string; about: string; body: string }
+export interface IssueTemplate {
+  name: string;
+  title: string;
+  about: string;
+  body: string;
+}
 
 /** The issue being written on the New issue page. */
 export interface NewIssueDraft {
@@ -189,16 +218,42 @@ export interface IssuesTabState {
 
 export function issuesRepoData(remote: string | null, query: string = DEFAULT_QUERY): IssuesRepoData {
   return {
-    remote, remotes: [], query, nameWithOwner: '', repoId: '', items: [], totalCount: 0, openCount: 0, closedCount: 0,
-    endCursor: null, hasNextPage: false, loading: false, loadedAt: 0, error: null, request: 0,
-    page: { kind: 'list' }, details: new Map(), draft: null, notice: null,
+    remote,
+    remotes: [],
+    query,
+    nameWithOwner: '',
+    repoId: '',
+    items: [],
+    totalCount: 0,
+    openCount: 0,
+    closedCount: 0,
+    endCursor: null,
+    hasNextPage: false,
+    loading: false,
+    loadedAt: 0,
+    error: null,
+    request: 0,
+    page: { kind: 'list' },
+    details: new Map(),
+    draft: null,
+    notice: null,
   };
 }
 
 export function issueDetail(): IssueDetail {
   return {
-    head: null, items: [], totalCount: 0, hasNextPage: false, endCursor: null, loading: false, loadingMore: false,
-    error: null, request: 0, editing: null, shown: new Set(), drafts: new Map(),
+    head: null,
+    items: [],
+    totalCount: 0,
+    hasNextPage: false,
+    endCursor: null,
+    loading: false,
+    loadingMore: false,
+    error: null,
+    request: 0,
+    editing: null,
+    shown: new Set(),
+    drafts: new Map(),
   };
 }
 
@@ -227,7 +282,11 @@ export function issueKey(nameWithOwner: string, number: number): string {
   return `${nameWithOwner}#${number}`;
 }
 
-const oneLine = (text: string): string => text.replace(/[\s\p{Cc}]+/gu, ' ').trim().slice(0, 200);
+const oneLine = (text: string): string =>
+  text
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim()
+    .slice(0, 200);
 
 /**
  * The first prompt of a session started on an issue. The issue's text is not pasted in: other people

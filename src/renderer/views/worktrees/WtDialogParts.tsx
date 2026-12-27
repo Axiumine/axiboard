@@ -10,7 +10,10 @@ export function WtCheck({ id, label, help = null, checked = false }: { id: strin
   return (
     <label className="wt-check">
       <input type="checkbox" id={id} defaultChecked={checked} />
-      <span>{label}{help ? <span className="wt-check-help">{help}</span> : null}</span>
+      <span>
+        {label}
+        {help ? <span className="wt-check-help">{help}</span> : null}
+      </span>
     </label>
   );
 }
@@ -21,8 +24,16 @@ export function WtDialogList({ lines, max = 8 }: { lines: readonly string[]; max
   const more = lines.length - shown.length;
   return (
     <div className="np-tree mono done-running-list">
-      {shown.map((line, i) => <span key={i} className="np-tree-item">{line}</span>)}
-      {more > 0 ? <span className="np-tree-item"><em>{`+ ${more} more`}</em></span> : null}
+      {shown.map((line, i) => (
+        <span key={i} className="np-tree-item">
+          {line}
+        </span>
+      ))}
+      {more > 0 ? (
+        <span className="np-tree-item">
+          <em>{`+ ${more} more`}</em>
+        </span>
+      ) : null}
     </div>
   );
 }

@@ -26,8 +26,8 @@ const temporary = (t) => {
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   return folder;
 };
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-const node = script => `"${process.execPath}" -e "${script}"`;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const node = (script) => `"${process.execPath}" -e "${script}"`;
 const check = (command, extra = {}) => ({ command, cwd: os.tmpdir(), timeoutMs: 20000, signal: undefined, ...extra });
 /** A process id that was one and is no more. */
 const deadPid = () => cp.spawnSync(process.execPath, ['-e', '']).pid;
@@ -51,11 +51,15 @@ test('one holds the lock at a time; an owner that died or went quiet does not co
   assert.deepEqual(fs.readdirSync(folder), []);
 
   // A process of another user is alive too.
-  t.mock.method(process, 'kill', () => { throw Object.assign(new Error('not yours'), { code: 'EPERM' }); });
+  t.mock.method(process, 'kill', () => {
+    throw Object.assign(new Error('not yours'), { code: 'EPERM' });
+  });
   fs.writeFileSync(path.join(folder, '1-c'), '');
   assert.equal(tryLock(folder), null);
   // One that goes while it is looked at does not count.
-  t.mock.method(fs, 'statSync', () => { throw new Error('gone'); });
+  t.mock.method(fs, 'statSync', () => {
+    throw new Error('gone');
+  });
   assert.equal(isLocked(folder), false);
 });
 
@@ -77,7 +81,9 @@ test('the state is written whole, only when it changes; a broken one is said', a
   assert.equal(readState(dir).paused, false);
   await updateState(dir, () => {});
   assert.equal(fs.existsSync(file), false);
-  await updateState(dir, (state) => { state.batches = 1; });
+  await updateState(dir, (state) => {
+    state.batches = 1;
+  });
   const before = fs.statSync(file).mtimeMs;
   await updateState(dir, () => {});
   assert.equal(fs.statSync(file).mtimeMs, before);
@@ -90,11 +96,21 @@ test('the state is written whole, only when it changes; a broken one is said', a
     if (refusals-- > 0) throw Object.assign(new Error('refused'), { code });
     rename(from, to);
   });
-  await updateState(dir, (state) => { state.paused = true; });
+  await updateState(dir, (state) => {
+    state.paused = true;
+  });
   assert.equal(readState(dir).paused, true);
-  for (const [times, kind] of [[1000, 'EBUSY'], [1, 'ENOSPC']]) {
+  for (const [times, kind] of [
+    [1000, 'EBUSY'],
+    [1, 'ENOSPC'],
+  ]) {
     [refusals, code] = [times, kind];
-    await assert.rejects(updateState(dir, (state) => { state.paused = false; }), /refused/);
+    await assert.rejects(
+      updateState(dir, (state) => {
+        state.paused = false;
+      }),
+      /refused/,
+    );
   }
   mocked.mock.restore();
 
@@ -111,9 +127,17 @@ test('the state reaches the disk before it takes the place of the old one', asyn
   const dir = temporary(t);
   const calls = [];
   const { fsyncSync, renameSync } = fs;
-  t.mock.method(fs, 'fsyncSync', (file) => { calls.push('sync'); fsyncSync(file); });
-  t.mock.method(fs, 'renameSync', (from, to) => { calls.push('rename'); renameSync(from, to); });
-  await updateState(dir, (state) => { state.paused = true; });
+  t.mock.method(fs, 'fsyncSync', (file) => {
+    calls.push('sync');
+    fsyncSync(file);
+  });
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    calls.push('rename');
+    renameSync(from, to);
+  });
+  await updateState(dir, (state) => {
+    state.paused = true;
+  });
   assert.deepEqual(calls, ['sync', 'rename']);
 });
 
@@ -123,14 +147,15 @@ test('a cut state that another operation has set aside meanwhile is not set asid
   fs.writeFileSync(path.join(dir, 'state.json'), '{');
   await Promise.all([setAsideCut(dir), setAsideCut(dir)]);
   assert.equal(readEvents(dir).length, 1);
-  assert.equal(fs.readdirSync(dir).filter(name => name.startsWith('state.unreadable-')).length, 1);
+  assert.equal(fs.readdirSync(dir).filter((name) => name.startsWith('state.unreadable-')).length, 1);
 });
 
 test('the events lose their older half when they grow too big, and a cut line is left out', async (t) => {
   const dir = temporary(t);
-  const add = (count, detail) => updateState(dir, (_state, emit) => {
-    for (let i = 0; i < count; i++) emit({ kind: 'submitted', entryId: `${detail[0]}${i}`, detail });
-  });
+  const add = (count, detail) =>
+    updateState(dir, (_state, emit) => {
+      for (let i = 0; i < count; i++) emit({ kind: 'submitted', entryId: `${detail[0]}${i}`, detail });
+    });
   await add(1, 'a'.repeat(1000));
   await add(400, 'b'.repeat(1000));
   await add(200, 'c'.repeat(1000));
@@ -146,14 +171,9 @@ test('old entries that are over are forgotten, a cancelled one only when nothing
   const dir = temporary(t);
   const entry = (id, extra) => ({ id, state: 'landed', reason: null, after: [], finishedAt: 1, ...extra });
   await updateState(dir, (state) => {
-    state.entries = [
-      ...Array.from({ length: 205 }, (_, i) => entry(`l${i}`, { finishedAt: i })),
-      entry('gone', { state: 'rejected', reason: 'cancelled' }),
-      entry('waited', { state: 'rejected', reason: 'cancelled' }),
-      entry('child', { state: 'queued', after: ['waited'] }),
-    ];
+    state.entries = [...Array.from({ length: 205 }, (_, i) => entry(`l${i}`, { finishedAt: i })), entry('gone', { state: 'rejected', reason: 'cancelled' }), entry('waited', { state: 'rejected', reason: 'cancelled' }), entry('child', { state: 'queued', after: ['waited'] })];
   });
-  const ids = readState(dir).entries.map(one => one.id);
+  const ids = readState(dir).entries.map((one) => one.id);
   assert.equal(ids.length, 202);
   assert.deepEqual([ids.includes('l0'), ids.includes('l5'), ids.includes('gone'), ids.includes('waited')], [false, true, false, true]);
 
@@ -161,13 +181,18 @@ test('old entries that are over are forgotten, a cancelled one only when nothing
   await updateState(dir, (state) => {
     state.entries.push(entry('old', { state: 'rejected', reason: 'abandoned', finishedAt: -1 }), entry('next', { state: 'queued', after: ['old'] }));
   });
-  assert.ok(readState(dir).entries.some(one => one.id === 'old'));
+  assert.ok(readState(dir).entries.some((one) => one.id === 'old'));
 });
 
 test('the check and the settings are read from the .mq.toml, or why they cannot be', () => {
   const gate = '[[gates]]\nname = "g"\nrun = "r"\n';
   assert.deepEqual(parseConfig(gate), {
-    strategy: 'cherry-pick', approve: false, batchSize: 4, adaptive: true, ownerTtlMs: 1800000, gates: [{ name: 'g', run: 'r', timeoutMs: 1800000 }],
+    strategy: 'cherry-pick',
+    approve: false,
+    batchSize: 4,
+    adaptive: true,
+    ownerTtlMs: 1800000,
+    gates: [{ name: 'g', run: 'r', timeoutMs: 1800000 }],
   });
   const full = parseConfig(`[queue]\nstrategy = "merge"\npush_policy = "approve"\nbatch_size = 2.5\nadaptive_batch = false\nowner_ttl_secs = 5\n${gate}timeout_secs = 3\n`);
   assert.deepEqual([full.strategy, full.approve, full.batchSize, full.adaptive, full.ownerTtlMs, full.gates[0].timeoutMs], ['merge', true, 2, false, 5000, 3000]);
@@ -197,12 +222,12 @@ test('the target and the trusted configuration are found', async () => {
 
 test('a check says how it ended, and keeps the end of its output', async () => {
   const begun = [];
-  const programs = { ...defaultPrograms(), started: pid => begun.push(pid) };
+  const programs = { ...defaultPrograms(), started: (pid) => begun.push(pid) };
   const passed = await runCheck(programs, check(node('console.log(process.env.NO_COLOR, process.env.MQ_SESSION)'), {}));
   assert.deepEqual([passed.code, passed.timedOut, passed.stopped, passed.log.trim()], [0, false, false, '1 undefined']);
   const failed = await runCheck(programs, check(node('console.error(7); process.exit(3)')));
   assert.deepEqual([failed.code, failed.log.trim()], [3, '7']);
-  assert.ok(begun.length === 2 && begun.every(pid => pid > 0));
+  assert.ok(begun.length === 2 && begun.every((pid) => pid > 0));
   const long = await runCheck(programs, check(node('process.stdout.write(Buffer.alloc(1500000, 97).toString())')));
   assert.equal(long.log.length, 1024 * 1024);
 });
@@ -265,7 +290,9 @@ test('a worktree of a drain that died is taken away; one that will not go waits'
   await removeScratch(repo);
   assert.deepEqual([fs.existsSync(made), fs.existsSync(half)], [false, false]);
   fs.mkdirSync(half);
-  t.mock.method(fs, 'rmSync', () => { throw Object.assign(new Error('held'), { code: 'EBUSY' }); });
+  t.mock.method(fs, 'rmSync', () => {
+    throw Object.assign(new Error('held'), { code: 'EBUSY' });
+  });
   await removeScratch(repo);
   assert.equal(fs.existsSync(half), true);
   t.mock.restoreAll();

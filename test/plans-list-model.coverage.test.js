@@ -22,10 +22,22 @@ const PLANS = [
 const names = (list) => list.map((p) => p.filename);
 
 test('the choices lists keep their values and labels', () => {
-  assert.deepEqual(M.PLAN_GROUPS.map(([value]) => value), ['none', 'project', 'folder', 'date']);
-  assert.deepEqual(M.PLAN_SORTS.map(([value]) => value), ['modified', 'oldest', 'created', 'title']);
-  assert.deepEqual(M.PLAN_DATE_FILTERS.map(([value]) => value), ['all', 'today', 'week', 'month', 'older']);
-  assert.deepEqual(M.PLAN_SESSION_FILTERS.map(([value]) => value), ['all', 'active', 'archived', 'none']);
+  assert.deepEqual(
+    M.PLAN_GROUPS.map(([value]) => value),
+    ['none', 'project', 'folder', 'date'],
+  );
+  assert.deepEqual(
+    M.PLAN_SORTS.map(([value]) => value),
+    ['modified', 'oldest', 'created', 'title'],
+  );
+  assert.deepEqual(
+    M.PLAN_DATE_FILTERS.map(([value]) => value),
+    ['all', 'today', 'week', 'month', 'older'],
+  );
+  assert.deepEqual(
+    M.PLAN_SESSION_FILTERS.map(([value]) => value),
+    ['all', 'active', 'archived', 'none'],
+  );
   assert.equal(M.PLAN_NONE, '__none__');
   assert.deepEqual(M.PLAN_LIST_DEFAULTS, { group: 'project', sort: 'modified', project: 'all', folder: 'all', date: 'all', session: 'all' });
   assert.equal(M.PLAN_LIST_STORAGE_KEYS.group, 'plans.group');
@@ -50,22 +62,62 @@ test('the project and folder filters take any non-empty text, else "all"', () =>
 test('loadPlanListPrefs reads the six saved choices and survives a storage that throws', () => {
   const saved = { 'plans.group': 'folder', 'plans.sort': 'title', 'plans.filter.project': 'p1', 'plans.filter.folder': '/d', 'plans.filter.date': 'week', 'plans.filter.session': 'bogus' };
   assert.deepEqual(M.loadPlanListPrefs({ getItem: (key) => saved[key] ?? null }), {
-    group: 'folder', sort: 'title', project: 'p1', folder: '/d', date: 'week', session: 'all',
+    group: 'folder',
+    sort: 'title',
+    project: 'p1',
+    folder: '/d',
+    date: 'week',
+    session: 'all',
   });
-  assert.deepEqual(M.loadPlanListPrefs({ getItem: () => { throw new Error('no storage'); } }), M.PLAN_LIST_DEFAULTS);
+  assert.deepEqual(
+    M.loadPlanListPrefs({
+      getItem: () => {
+        throw new Error('no storage');
+      },
+    }),
+    M.PLAN_LIST_DEFAULTS,
+  );
   assert.deepEqual(M.loadPlanListPrefs({ getItem: () => null }), M.PLAN_LIST_DEFAULTS);
 });
 
 test('savePlanListPrefs writes the six validated choices, defaults for what is missing, and never throws', () => {
   const written = {};
-  M.savePlanListPrefs({ setItem: (key, value) => { written[key] = value; } }, { group: 'date', sort: 'nope', project: 'p2' });
+  M.savePlanListPrefs(
+    {
+      setItem: (key, value) => {
+        written[key] = value;
+      },
+    },
+    { group: 'date', sort: 'nope', project: 'p2' },
+  );
   assert.deepEqual(written, {
-    'plans.group': 'date', 'plans.sort': 'modified', 'plans.filter.project': 'p2', 'plans.filter.folder': 'all', 'plans.filter.date': 'all', 'plans.filter.session': 'all',
+    'plans.group': 'date',
+    'plans.sort': 'modified',
+    'plans.filter.project': 'p2',
+    'plans.filter.folder': 'all',
+    'plans.filter.date': 'all',
+    'plans.filter.session': 'all',
   });
   const none = {};
-  M.savePlanListPrefs({ setItem: (key, value) => { none[key] = value; } }, null);
+  M.savePlanListPrefs(
+    {
+      setItem: (key, value) => {
+        none[key] = value;
+      },
+    },
+    null,
+  );
   assert.equal(none['plans.group'], 'project');
-  assert.doesNotThrow(() => M.savePlanListPrefs({ setItem: () => { throw new Error('full'); } }, {}));
+  assert.doesNotThrow(() =>
+    M.savePlanListPrefs(
+      {
+        setItem: () => {
+          throw new Error('full');
+        },
+      },
+      {},
+    ),
+  );
 });
 
 test('activePlanFilterCount counts the filters that hide plans, not group and sort', () => {
@@ -148,7 +200,10 @@ test('sortPlans breaks ties by the newest edit, then by file name', () => {
   assert.deepEqual(names(M.sortPlans(twins, 'modified')), ['y.md', 'z.md', 'x.md']);
   assert.deepEqual(names(M.sortPlans(twins, 'oldest')), ['x.md', 'y.md', 'z.md']);
   assert.deepEqual(names(M.sortPlans(twins, 'created')), ['y.md', 'z.md', 'x.md']);
-  const untitled = [{ filename: 'b.md', modified: same }, { filename: 'a.md', title: '', modified: same }];
+  const untitled = [
+    { filename: 'b.md', modified: same },
+    { filename: 'a.md', title: '', modified: same },
+  ];
   assert.deepEqual(names(M.sortPlans(untitled, 'title')), ['a.md', 'b.md'], 'a missing title is an empty one');
 });
 
@@ -175,8 +230,15 @@ test('groupPlans by project follows the sort and puts "No project" last', () => 
     ['p2', 'Alpha', '', ['b.md']],
     [M.PLAN_NONE, 'No project', '', ['c.md', 'e.md']],
   ]);
-  assert.deepEqual(M.groupPlans(sortedBy('title'), 'project', 'title').map((g) => g.title), ['Alpha', 'Zeta', 'No project']);
-  assert.deepEqual(M.groupPlans([plan('lone.md', { projectId: 'p7' })], 'project').map((g) => g.title), ['No project'], 'a project with no name reads as none');
+  assert.deepEqual(
+    M.groupPlans(sortedBy('title'), 'project', 'title').map((g) => g.title),
+    ['Alpha', 'Zeta', 'No project'],
+  );
+  assert.deepEqual(
+    M.groupPlans([plan('lone.md', { projectId: 'p7' })], 'project').map((g) => g.title),
+    ['No project'],
+    'a project with no name reads as none',
+  );
 });
 
 test('groupPlans by folder shows each folder\'s path as the hint and "Unknown folder" last', () => {
@@ -187,24 +249,45 @@ test('groupPlans by folder shows each folder\'s path as the hint and "Unknown fo
     ['C:\\win\\dir', 'win/dir', 'C:\\win\\dir', ['e.md']],
     [M.PLAN_NONE, 'Unknown folder', '', ['c.md']],
   ]);
-  assert.deepEqual(M.groupPlans(sortedBy('title'), 'folder', 'title').map((g) => g.title), ['win/dir', 'work/alpha', 'zeta/app', 'zeta/other', 'Unknown folder']);
+  assert.deepEqual(
+    M.groupPlans(sortedBy('title'), 'folder', 'title').map((g) => g.title),
+    ['win/dir', 'work/alpha', 'zeta/app', 'zeta/other', 'Unknown folder'],
+  );
 });
 
 test('groupPlans by date uses the last edit, or the creation date when sorting by it, and reverses for oldest first', () => {
-  assert.deepEqual(shape(M.groupPlans(sortedBy('modified'), 'date', 'modified', NOW)).map(([key, , , list]) => [key, list]), [
-    ['today', ['a.md']], ['yesterday', ['b.md']], ['week', ['c.md']], ['month', ['d.md']], ['older', ['e.md']],
-  ]);
-  assert.deepEqual(M.groupPlans(sortedBy('oldest'), 'date', 'oldest', NOW).map((g) => g.key), ['older', 'month', 'week', 'yesterday', 'today']);
-  assert.deepEqual(M.groupPlans(sortedBy('created'), 'date', 'created', NOW).map((g) => [g.key, g.title, names(g.plans)]), [
-    ['week', 'Earlier this week', ['b.md', 'c.md']], ['month', 'Earlier this month', ['a.md']], ['older', 'Older', ['d.md', 'e.md']],
-  ]);
+  assert.deepEqual(
+    shape(M.groupPlans(sortedBy('modified'), 'date', 'modified', NOW)).map(([key, , , list]) => [key, list]),
+    [
+      ['today', ['a.md']],
+      ['yesterday', ['b.md']],
+      ['week', ['c.md']],
+      ['month', ['d.md']],
+      ['older', ['e.md']],
+    ],
+  );
+  assert.deepEqual(
+    M.groupPlans(sortedBy('oldest'), 'date', 'oldest', NOW).map((g) => g.key),
+    ['older', 'month', 'week', 'yesterday', 'today'],
+  );
+  assert.deepEqual(
+    M.groupPlans(sortedBy('created'), 'date', 'created', NOW).map((g) => [g.key, g.title, names(g.plans)]),
+    [
+      ['week', 'Earlier this week', ['b.md', 'c.md']],
+      ['month', 'Earlier this month', ['a.md']],
+      ['older', 'Older', ['d.md', 'e.md']],
+    ],
+  );
   assert.deepEqual(M.groupPlans([], 'date', 'modified', NOW), []);
 });
 
 test('groupPlans takes the sort and the clock as they come', () => {
   mock.timers.enable({ apis: ['Date'], now: NOW });
   try {
-    assert.deepEqual(M.groupPlans(sortedBy('modified'), 'date').map((g) => g.key), ['today', 'yesterday', 'week', 'month', 'older']);
+    assert.deepEqual(
+      M.groupPlans(sortedBy('modified'), 'date').map((g) => g.key),
+      ['today', 'yesterday', 'week', 'month', 'older'],
+    );
   } finally {
     mock.timers.reset();
   }
@@ -237,7 +320,8 @@ test('prunePlanFilters sets a project or folder filter that names none of the li
   assert.deepEqual(M.prunePlanFilters(kept, choices), { prefs: kept, changed: false });
   assert.deepEqual(M.prunePlanFilters(M.PLAN_LIST_DEFAULTS, choices), { prefs: M.PLAN_LIST_DEFAULTS, changed: false });
   assert.deepEqual(M.prunePlanFilters({ ...M.PLAN_LIST_DEFAULTS, project: 'p1', folder: '/x' }, null), {
-    prefs: { ...M.PLAN_LIST_DEFAULTS, project: 'all', folder: 'all' }, changed: true,
+    prefs: { ...M.PLAN_LIST_DEFAULTS, project: 'all', folder: 'all' },
+    changed: true,
   });
   assert.deepEqual(M.prunePlanFilters({ ...M.PLAN_LIST_DEFAULTS, project: '' }, { projects: [], folders: [] }).changed, false, 'an empty filter is not one');
 });

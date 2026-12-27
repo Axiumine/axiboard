@@ -15,11 +15,32 @@ const { legacyRoot } = require('./paths');
 
 /** Is jsdom (and React, for renderReact) installed? Tests skip with this message when not. */
 function missingDeps(/** @type {string[]} */ names = ['jsdom', 'react', 'react-dom']) {
-  const missing = names.filter(name => { try { require.resolve(name); return false; } catch { return true; } });
+  const missing = names.filter((name) => {
+    try {
+      require.resolve(name);
+      return false;
+    } catch {
+      return true;
+    }
+  });
   return missing.length ? `golden harness: ${missing.join(', ')} not installed (dev dependencies added by the port's L1)` : '';
 }
 
 module.exports = {
-  loadLegacy, legacyPageHtml, renderReact, normalizeHtml, normalizeStyle, expectGolden, matchGolden,
-  createFakeApi, cloneArg, createEnv, settle, FakeClock, legacyRoot, scriptTags, DEFAULT_DENY, missingDeps,
+  loadLegacy,
+  legacyPageHtml,
+  renderReact,
+  normalizeHtml,
+  normalizeStyle,
+  expectGolden,
+  matchGolden,
+  createFakeApi,
+  cloneArg,
+  createEnv,
+  settle,
+  FakeClock,
+  legacyRoot,
+  scriptTags,
+  DEFAULT_DENY,
+  missingDeps,
 };

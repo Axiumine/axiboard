@@ -11,7 +11,9 @@ const { createGitHubLimit, gitHubHostOf, gitHubResetOf } = require(paths.file('s
 const { missingProgram, plainFailure } = require(paths.file('src/main/overview/forge-failures'));
 const { SourceError } = require(paths.file('src/main/overview/reading'));
 
-afterEach(() => { pr.init({}); });
+afterEach(() => {
+  pr.init({});
+});
 
 const MINUTE = 60_000;
 const NOW = Date.UTC(2026, 11, 16, 12, 0, 30);
@@ -24,16 +26,26 @@ function rig({ resetOf = async () => null, hostOf = async (_project, folder) => 
   const hosts = [];
   const resets = [];
   const limit = createGitHubLimit({
-    now: () => clock.now, warn: (message) => { warned.push(message); },
-    hostOf: (...args) => { hosts.push(args); return hostOf(...args); },
-    resetOf: (host) => { resets.push(host); return resetOf(host); },
+    now: () => clock.now,
+    warn: (message) => {
+      warned.push(message);
+    },
+    hostOf: (...args) => {
+      hosts.push(args);
+      return hostOf(...args);
+    },
+    resetOf: (host) => {
+      resets.push(host);
+      return resetOf(host);
+    },
   });
   let made = 0;
-  const ask = (channel, folder, { fails = null, opts } = {}) => limit.guard(channel, ['p1', folder, opts], async () => {
-    made += 1;
-    if (fails) throw fails;
-    return 'answer';
-  });
+  const ask = (channel, folder, { fails = null, opts } = {}) =>
+    limit.guard(channel, ['p1', folder, opts], async () => {
+      made += 1;
+      if (fails) throw fails;
+      return 'answer';
+    });
   return { ask, limit, clock, warned, hosts, resets, made: () => made };
 }
 
@@ -70,14 +82,21 @@ test('another host has a limit of its own, and GitLab is never stopped', async (
 
 test('several reads that hit the limit together wait for one question of when it ends', async () => {
   let tell;
-  const { ask, resets } = rig({ resetOf: () => new Promise((resolve) => { tell = resolve; }) });
+  const { ask, resets } = rig({
+    resetOf: () =>
+      new Promise((resolve) => {
+        tell = resolve;
+      }),
+  });
   const together = [ask('get-issues', '/w/app', { fails: LIMIT() }), ask('get-pull-requests', '/w/app', { fails: new SourceError('gh: HTTP 429') })];
   const settled = Promise.allSettled(together);
   while (!tell) await Promise.resolve();
   const later = Promise.allSettled([ask('get-actions-runs', '/w/app')]);
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   tell(NOW + 5 * MINUTE);
-  const all = [...await settled, ...await later];
+  const all = [...(await settled), ...(await later)];
   assert.equal(new Set(all.map(({ reason }) => reason.resetAt)).size, 1);
   assert.equal(resets.length, 1);
 });
@@ -92,7 +111,14 @@ test('the wait is what the failure says, else what GitHub says, a quarter of an 
   assert.deepEqual(await until({}, coded), [20.5, 0], 'to the full minute');
   assert.deepEqual(await until({ resetOf: async () => NOW + 30 * MINUTE }), [30.5, 1]);
   assert.deepEqual(await until({}), [15.5, 1]);
-  assert.deepEqual(await until({ resetOf: async () => { throw new Error('offline'); } }), [15.5, 1]);
+  assert.deepEqual(
+    await until({
+      resetOf: async () => {
+        throw new Error('offline');
+      },
+    }),
+    [15.5, 1],
+  );
   assert.deepEqual(await until({ resetOf: async () => NOW - 5 * MINUTE }), [1.5, 1]);
   assert.deepEqual(await until({ resetOf: async () => NOW + 600 * MINUTE }), [60.5, 1]);
 });
@@ -105,12 +131,19 @@ test('a clock that was set back does not make GitHub wait for hours', async () =
 });
 
 test('any other failure goes through, a folder whose host cannot be told counts for github.com, and a channel nobody listed is told once', async () => {
-  const { ask, limit, hosts, warned } = rig({ hostOf: async () => { throw new Error('no git'); } });
+  const { ask, limit, hosts, warned } = rig({
+    hostOf: async () => {
+      throw new Error('no git');
+    },
+  });
   for (const other of [new SourceError('gh: HTTP 502'), new Error('API rate limit exceeded')]) await assert.rejects(ask('get-issues', '/w/app', { fails: other }), other);
   assert.equal(await ask('get-issues', '/w/app'), 'answer');
   await assert.rejects(ask('get-issues', undefined, { fails: LIMIT() }), { code: 'rate-limited' });
   await assert.rejects(ask('get-issues', '/w/work'), { code: 'rate-limited' });
-  await assert.rejects(limit.guard('get-issues', [], async () => 'answer'), { code: 'rate-limited' });
+  await assert.rejects(
+    limit.guard('get-issues', [], async () => 'answer'),
+    { code: 'rate-limited' },
+  );
   assert.deepEqual(hosts.at(-1), ['', '', null]);
   const mine = LIMIT();
   await assert.rejects(ask('get-something-new', '/w/app', { fails: mine }), mine);
@@ -121,8 +154,11 @@ test('any other failure goes through, a folder whose host cannot be told counts 
 });
 
 test('the host of a folder is that of its remote, and github.com for one without any', async () => {
-  const remotes = [{ name: 'origin', url: 'git@github.example.com:acme/app.git' }, { name: 'fork', url: 'git@github.com:me/app.git' }];
-  pr.init({ git: { remoteList: async folder => (folder === '/w/none' ? [] : remotes), configListIncludes: async () => [] } });
+  const remotes = [
+    { name: 'origin', url: 'git@github.example.com:acme/app.git' },
+    { name: 'fork', url: 'git@github.com:me/app.git' },
+  ];
+  pr.init({ git: { remoteList: async (folder) => (folder === '/w/none' ? [] : remotes), configListIncludes: async () => [] } });
   assert.deepEqual(await Promise.all([gitHubHostOf('/w/app', null), gitHubHostOf('/w/app', 'fork'), gitHubHostOf('/w/none', null)]), ['github.example.com', 'github.com', 'github.com']);
 });
 
@@ -130,7 +166,12 @@ test('when a host answers again is the latest of its limits that are used up, as
   const calls = [];
   const resources = { core: { remaining: 0, reset: 1000 }, graphql: { remaining: 0, reset: 2000 }, search: { remaining: 5, reset: 9000 }, odd: null };
   let answer = { code: 0, stdout: JSON.stringify({ resources }), stderr: '' };
-  pr.init({ runGh: async (args) => { calls.push(args); return answer; } });
+  pr.init({
+    runGh: async (args) => {
+      calls.push(args);
+      return answer;
+    },
+  });
   assert.equal(await gitHubResetOf('github.example.com'), 2_000_000);
   assert.ok(calls[0].includes('rate_limit') && calls[0].includes('github.example.com'), calls[0].join(' '));
   answer = { code: 0, stdout: JSON.stringify({ resources: { core: { remaining: 3, reset: 1000 } } }), stderr: '' };
@@ -148,7 +189,5 @@ test('what gh and glab say of the network and of a slow server is told in plain 
   assert.deepEqual([plain('glab did not answer within 30 seconds', { code: 'glab-failed' }, 'gitlab').message, plain('timed out', { code: 'glab-failed' }).code], ['GitLab took too long to answer.', 'glab-failed']);
   const same = [new SourceError('It did not answer within 45 seconds.'), new SourceError('dial tcp', { resetAt: 5 }), new Error('dial tcp'), new SourceError('HTTP 502', { code: 'gh-failed' })];
   for (const one of same) assert.equal(plainFailure('github', one), one);
-  assert.deepEqual([missingProgram('github', 'gh-missing'), missingProgram('gitlab', 'glab-missing'), missingProgram('gitlab', 'glab-auth')], [
-    'The GitHub CLI (gh) is not installed on this computer.', 'The GitLab CLI (glab) is not installed on this computer.', null,
-  ]);
+  assert.deepEqual([missingProgram('github', 'gh-missing'), missingProgram('gitlab', 'glab-missing'), missingProgram('gitlab', 'glab-auth')], ['The GitHub CLI (gh) is not installed on this computer.', 'The GitLab CLI (glab) is not installed on this computer.', null]);
 });

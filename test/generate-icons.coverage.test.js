@@ -21,12 +21,7 @@ const SIZES = [16, 32, 48, 64, 128, 256, 512].map((n) => `${n}x${n}.png`);
 test('the icons are drawn for the window, macOS, Windows, Linux and the test package', () => {
   const run = runScript({ script: SCRIPT, preload: platformAs('linux') });
   assert.equal(run.status, 0, run.stderr);
-  assert.deepEqual(names(run.writes), [
-    'icon.png', 'icon.icns', 'icon.ico',
-    ...SIZES.map((s) => path.join('icons', s)),
-    'icon-test.png',
-    ...SIZES.map((s) => path.join('icons-test', s)),
-  ]);
+  assert.deepEqual(names(run.writes), ['icon.png', 'icon.icns', 'icon.ico', ...SIZES.map((s) => path.join('icons', s)), 'icon-test.png', ...SIZES.map((s) => path.join('icons-test', s))]);
   assert.ok(run.writes.every((w) => w.bytes > 100));
   assert.deepEqual(run.writes[0].head, [0x89, 0x50, 0x4e, 0x47]);
   assert.match(run.stdout, /Created .*icon\.png\nCreated .*icon\.icns \(with the macOS margin\)\nCreated .*icon\.ico \(\d+ bytes\)\n/);
@@ -45,7 +40,10 @@ cp.execSync = (command) => { process.stdout.write('EXEC ' + command + '\\n'); };
   });
   assert.equal(run.status, 0, run.stderr);
   const iconset = run.writes.filter((w) => w.file.includes('icon.iconset'));
-  assert.deepEqual(iconset.map((w) => path.basename(w.file)), [16, 32, 128, 256, 512].flatMap((n) => [`icon_${n}x${n}.png`, `icon_${n}x${n}@2x.png`]));
+  assert.deepEqual(
+    iconset.map((w) => path.basename(w.file)),
+    [16, 32, 128, 256, 512].flatMap((n) => [`icon_${n}x${n}.png`, `icon_${n}x${n}@2x.png`]),
+  );
   assert.match(run.stdout, /EXEC iconutil -c icns ".*axiboard-icon-fake\/icon\.iconset" -o ".*build[\\/]icon\.icns"\n/);
   assert.equal(names(run.writes).includes('icon.icns'), false);
 });
@@ -70,7 +68,7 @@ Module._load = function (request, ...rest) {
   assert.doesNotMatch(run.stdout, /icon\.ico \(/);
 });
 
-test('a source whose background changed stops the test package\'s icon, with the reason', () => {
+test("a source whose background changed stops the test package's icon, with the reason", () => {
   const run = runScript({
     script: SCRIPT,
     preload: `${platformAs('linux')}

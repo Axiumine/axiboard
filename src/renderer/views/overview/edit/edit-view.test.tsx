@@ -5,9 +5,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { must, query, queryOf } from '../../../../../testing/test-dom';
-import {
-  button, compose, drag, key, layoutOf, main, newProject, page, pass, places, press, resize, said, scrolledTo, setUp, show, slot, tearDown,
-} from '../../../../../testing/overview-grid-kit';
+import { button, compose, drag, key, layoutOf, main, newProject, page, pass, places, press, resize, said, scrolledTo, setUp, show, slot, tearDown } from '../../../../../testing/overview-grid-kit';
 import { WIDGET_IDS } from '../../../../../shared/src/overview/catalog';
 import type { Placed } from '../../../../../shared/src/overview/types';
 import type { OverviewLayoutDto } from '../../../../../shared/src/remote/dto-overview';
@@ -123,7 +121,7 @@ describe('back to the common Overview', () => {
     await press('Continue');
     expect(main.resetOverviewLayout).toHaveBeenCalledTimes(1);
     expect(editor()).toBeNull();
-    expect([...document.querySelectorAll('[data-widget]')].map(one => one.getAttribute('data-widget'))).toEqual(['needs', 'todos']);
+    expect([...document.querySelectorAll('[data-widget]')].map((one) => one.getAttribute('data-widget'))).toEqual(['needs', 'todos']);
   });
 
   test('when it cannot be done, says why, and the project keeps its own', async () => {
@@ -139,7 +137,9 @@ describe('back to the common Overview', () => {
 });
 
 describe('start from', () => {
-  beforeEach(async () => { await compose(layoutOf(ITEMS)); });
+  beforeEach(async () => {
+    await compose(layoutOf(ITEMS));
+  });
 
   test('puts a composition in place of what is there, as one step', async () => {
     await press('Suggested');
@@ -155,7 +155,11 @@ describe('start from', () => {
     expect(places()).toEqual({ needs: '0,0 6x4', todos: '6,0 6x4' });
   });
 
-  test.each([['Suggested', 'Already the suggested composition'], ['Classic', 'Already the classic composition'], ['Empty', 'Already empty']])('%s twice says that it is there already', async (name, words) => {
+  test.each([
+    ['Suggested', 'Already the suggested composition'],
+    ['Classic', 'Already the classic composition'],
+    ['Empty', 'Already empty'],
+  ])('%s twice says that it is there already', async (name, words) => {
     await press(name);
     await press(name);
     expect(said()).toBe(words);
@@ -177,13 +181,17 @@ test('a widget of a newer version is there with its id, and can be moved and tak
 
 describe('the catalogue', () => {
   const search = (): HTMLInputElement => queryOf(document, '.ov-e-search input', HTMLInputElement);
-  const picks = (): string[] => [...document.querySelectorAll<HTMLElement>('[data-pick]')].map(one => one.dataset['pick'] ?? '');
+  const picks = (): string[] => [...document.querySelectorAll<HTMLElement>('[data-pick]')].map((one) => one.dataset['pick'] ?? '');
   const pick = (id: string): HTMLElement => query(document, `[data-pick="${id}"]`);
-  const stops = (): string[] => picks().filter(id => pick(id).tabIndex === 0);
+  const stops = (): string[] => picks().filter((id) => pick(id).tabIndex === 0);
   const count = (): string | null => query(document, '.ov-e-filter [role="status"]').textContent;
-  const write = (words: string): void => { fireEvent.change(search(), { target: { value: words } }); };
+  const write = (words: string): void => {
+    fireEvent.change(search(), { target: { value: words } });
+  };
 
-  beforeEach(async () => { await compose(layoutOf(ITEMS)); });
+  beforeEach(async () => {
+    await compose(layoutOf(ITEMS));
+  });
 
   test('has every widget under its tab, and says what it does', () => {
     expect(picks()).toHaveLength(WIDGET_IDS.length);

@@ -14,11 +14,22 @@ import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import * as TextSearch from '@axiboard/shared/text-search';
 import type { DocumentMatch, SearchOptions } from '@axiboard/shared/text-search';
 
-interface FindQuery { regex: RegExp; options: SearchOptions }
-interface FindState extends FindQuery { matches: DocumentMatch[] }
+interface FindQuery {
+  regex: RegExp;
+  options: SearchOptions;
+}
+interface FindState extends FindQuery {
+  matches: DocumentMatch[];
+}
 
 /** What the bar shows, with `error` for a pattern that does not compile (or a read-only editor) and `replaced` after a replace all. */
-export interface FindSummary { count: number; current: number; limited: boolean; error?: string; replaced?: number }
+export interface FindSummary {
+  count: number;
+  current: number;
+  limited: boolean;
+  error?: string;
+  replaced?: number;
+}
 
 const setQuery = StateEffect.define<FindQuery | null>(); // { regex, options } | null
 
@@ -28,7 +39,11 @@ export const findState = StateField.define<FindState | null>({
   update(value, tr) {
     let query: FindQuery | null = value ? { regex: value.regex, options: value.options } : null;
     let set = false;
-    for (const e of tr.effects) if (e.is(setQuery)) { query = e.value; set = true; }
+    for (const e of tr.effects)
+      if (e.is(setQuery)) {
+        query = e.value;
+        set = true;
+      }
     if (!query) return null;
     if (!set && !tr.docChanged) return value;
     return { ...query, matches: TextSearch.findAllMatches(tr.state.doc.toString(), query.regex) };
@@ -39,28 +54,34 @@ const matchMark = Decoration.mark({ class: 'cm-find-match' });
 const activeMark = Decoration.mark({ class: 'cm-find-match cm-find-match-active' });
 
 /** The highlighter's marks (a class field would emit code, so the class does not declare it). */
-interface Marked { decorations: DecorationSet }
+interface Marked {
+  decorations: DecorationSet;
+}
 
-const highlighter = ViewPlugin.fromClass(class {
-  constructor(view: EditorView) { (this as unknown as Marked).decorations = this.build(view); }
-  update(update: ViewUpdate) {
-    if (update.docChanged || update.selectionSet || update.viewportChanged
-      || update.state.field(findState) !== update.startState.field(findState)) (this as unknown as Marked).decorations = this.build(update.view);
-  }
-  build(view: EditorView) {
-    const found = view.state.field(findState);
-    if (!found) return Decoration.none;
-    const sel = view.state.selection.main;
-    const marks: Range<Decoration>[] = [];
-    for (const { from, to } of view.visibleRanges) {
-      for (let i = TextSearch.firstMatchAfter(found.matches, from); i < found.matches.length && found.matches[i].from <= to; i++) {
-        const m = found.matches[i];
-        marks.push((m.from === sel.from && m.to === sel.to ? activeMark : matchMark).range(m.from, m.to));
-      }
+const highlighter = ViewPlugin.fromClass(
+  class {
+    constructor(view: EditorView) {
+      (this as unknown as Marked).decorations = this.build(view);
     }
-    return Decoration.set(marks, true);
-  }
-}, { decorations: (v) => (v as unknown as Marked).decorations });
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.selectionSet || update.viewportChanged || update.state.field(findState) !== update.startState.field(findState)) (this as unknown as Marked).decorations = this.build(update.view);
+    }
+    build(view: EditorView) {
+      const found = view.state.field(findState);
+      if (!found) return Decoration.none;
+      const sel = view.state.selection.main;
+      const marks: Range<Decoration>[] = [];
+      for (const { from, to } of view.visibleRanges) {
+        for (let i = TextSearch.firstMatchAfter(found.matches, from); i < found.matches.length && found.matches[i].from <= to; i++) {
+          const m = found.matches[i];
+          marks.push((m.from === sel.from && m.to === sel.to ? activeMark : matchMark).range(m.from, m.to));
+        }
+      }
+      return Decoration.set(marks, true);
+    }
+  },
+  { decorations: (v) => (v as unknown as Marked).decorations },
+);
 
 const theme = EditorView.theme({
   '.cm-find-match': { backgroundColor: '#515C6A', borderRadius: '2px' },
@@ -104,7 +125,9 @@ export function setFind(view: EditorView, options: SearchOptions | null | undefi
     return findSummary(view.state);
   }
   let regex: RegExp;
-  try { regex = TextSearch.documentRegExp(options); } catch (err) {
+  try {
+    regex = TextSearch.documentRegExp(options);
+  } catch (err) {
     view.dispatch({ effects: setQuery.of(null) });
     return { ...findSummary(view.state), error: (err as Error).message };
   }

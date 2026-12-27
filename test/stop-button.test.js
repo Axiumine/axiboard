@@ -16,12 +16,26 @@ function setup(answer) {
   const shown = { style: { display: '' } };
   const context = vm.createContext({
     confirm: () => true,
-    alert: (text) => { seen.alerts.push(text); },
-    window: { api: { stopSession: async (id) => { seen.stops.push(id); return answer; } } },
+    alert: (text) => {
+      seen.alerts.push(text);
+    },
+    window: {
+      api: {
+        stopSession: async (id) => {
+          seen.stops.push(id);
+          return answer;
+        },
+      },
+    },
     activePtyIds: new Set(['s1']),
-    gridViewActive: false, activeSessionId: 's1',
-    setActiveSession: () => {}, terminalHeader: shown, placeholder: shown,
-    refreshSidebar: () => { seen.refreshed += 1; },
+    gridViewActive: false,
+    activeSessionId: 's1',
+    setActiveSession: () => {},
+    terminalHeader: shown,
+    placeholder: shown,
+    refreshSidebar: () => {
+      seen.refreshed += 1;
+    },
   });
   vm.runInContext(source, context);
   return { context, seen };

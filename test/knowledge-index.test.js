@@ -30,10 +30,16 @@ test('settings are normalized, and names cannot be set from outside', () => {
   assert.ok(db.rows.settings.has('knowledge:p1'));
 });
 
-test('a folder already indexed keeps CBM\'s name; a new one gets its folder name, made unique', async () => {
+test("a folder already indexed keeps CBM's name; a new one gets its folder name, made unique", async () => {
   setup({
     handlers: {
-      list_projects: () => ({ projects: [{ name: 'billing-api', root_path: '/work/api' }, { name: 'web', root_path: '/other/web' }], has_more: false }),
+      list_projects: () => ({
+        projects: [
+          { name: 'billing-api', root_path: '/work/api' },
+          { name: 'web', root_path: '/other/web' },
+        ],
+        has_more: false,
+      }),
     },
     projects: { p1: ['/work/api', '/work/web'], p2: ['/work/web', '/x/My Repo!'] },
   });
@@ -68,15 +74,15 @@ test('query drops the arguments the module owns', async () => {
   await assert.rejects(knowledge.query('p1', 'relative/path', 'search_graph', {}), /Pick one/);
   await assert.rejects(knowledge.query('p1', '/work/api', 'search_graph', ['x']), /must be an object/);
   await assert.rejects(knowledge.query('p1', '/work/api', 'search_graph', { query: 'x'.repeat(70 * 1024) }), /too large/);
-  assert.ok(client.calls.every(c => c.tool !== 'index_repository' && c.tool !== 'delete_project'));
+  assert.ok(client.calls.every((c) => c.tool !== 'index_repository' && c.tool !== 'delete_project'));
 });
 
-test('index runs a CBM job, follows it to the end and links the project\'s folders cross-repo', async () => {
+test("index runs a CBM job, follows it to the end and links the project's folders cross-repo", async () => {
   const states = { '/work/api': ['running', 'succeeded'], '/work/web': ['succeeded'] };
   const indexed = new Set();
   const { client, events } = setup({
     handlers: {
-      list_projects: () => ({ projects: [...indexed].map(n => ({ name: n, root_path: n === 'api' ? '/work/api' : '/work/web' })) }),
+      list_projects: () => ({ projects: [...indexed].map((n) => ({ name: n, root_path: n === 'api' ? '/work/api' : '/work/web' })) }),
       index_repository: (args) => {
         if (args.mode === 'cross-repo-intelligence') return { status: 'ok' };
         if (args.status) {
@@ -90,43 +96,53 @@ test('index runs a CBM job, follows it to the end and links the project\'s folde
   });
   knowledge.setSettings('p1', { share: { '/work/api': true } });
   await knowledge.index('p1', '/work/api', { wait: true });
-  const start = client.calls.find(c => c.tool === 'index_repository');
+  const start = client.calls.find((c) => c.tool === 'index_repository');
   assert.deepEqual(start.args, { repo_path: '/work/api', name: 'api', mode: 'full', async: true, persistence: true });
-  const jobEvents = events.filter(e => e.reason === 'job' && e.folderPath === '/work/api');
+  const jobEvents = events.filter((e) => e.reason === 'job' && e.folderPath === '/work/api');
   assert.ok(jobEvents.length >= 3);
-  assert.equal(client.calls.filter(c => c.args.mode === 'cross-repo-intelligence').length, 0, 'one indexed folder: nothing to link');
+  assert.equal(client.calls.filter((c) => c.args.mode === 'cross-repo-intelligence').length, 0, 'one indexed folder: nothing to link');
 
   await knowledge.index('p1', '/work/web', { wait: true, mode: 'fast' });
-  const webStart = client.calls.filter(c => c.tool === 'index_repository' && c.args.async)[1];
+  const webStart = client.calls.filter((c) => c.tool === 'index_repository' && c.args.async)[1];
   assert.equal(webStart.args.mode, 'fast');
   assert.equal('persistence' in webStart.args, false);
-  const links = client.calls.filter(c => c.args.mode === 'cross-repo-intelligence').map(c => [c.args.name, c.args.target_projects]);
-  assert.deepEqual(links, [['api', ['web']], ['web', ['api']]]);
-  assert.ok(events.some(e => e.reason === 'cross-repo'));
+  const links = client.calls.filter((c) => c.args.mode === 'cross-repo-intelligence').map((c) => [c.args.name, c.args.target_projects]);
+  assert.deepEqual(links, [
+    ['api', ['web']],
+    ['web', ['api']],
+  ]);
+  assert.ok(events.some((e) => e.reason === 'cross-repo'));
 });
 
 test('a job that cannot start is reported failed', async () => {
   setup({
     handlers: {
       list_projects: () => ({ projects: [] }),
-      index_repository: () => { throw new Error('path refused: outside the allowed root'); },
+      index_repository: () => {
+        throw new Error('path refused: outside the allowed root');
+      },
     },
   });
   await assert.rejects(knowledge.index('p1', '/work/api'), /path refused/);
   const st = await knowledge.status('p1');
-  const api = st.folders.find(f => f.path === '/work/api');
+  const api = st.folders.find((f) => f.path === '/work/api');
   assert.equal(api.job.state, 'failed');
   assert.match(api.job.error, /path refused/);
 });
 
 test('a second index of a folder while one runs joins it', async () => {
   let release;
-  const gate = new Promise(r => { release = r; });
+  const gate = new Promise((r) => {
+    release = r;
+  });
   const { client } = setup({
     handlers: {
       list_projects: () => ({ projects: [] }),
       index_repository: async (args) => {
-        if (args.status) { await gate; return { state: 'succeeded' }; }
+        if (args.status) {
+          await gate;
+          return { state: 'succeeded' };
+        }
         return { state: 'running' };
       },
     },
@@ -134,7 +150,7 @@ test('a second index of a folder while one runs joins it', async () => {
   await knowledge.index('p1', '/work/api');
   const again = await knowledge.index('p1', '/work/api');
   assert.equal(again.already, true);
-  assert.equal(client.calls.filter(c => c.tool === 'index_repository' && c.args.async).length, 1);
+  assert.equal(client.calls.filter((c) => c.tool === 'index_repository' && c.args.async).length, 1);
   release();
   await flush();
 });
@@ -149,7 +165,13 @@ test('status lists each folder with its name, index status and job', async () =>
   const st = await knowledge.status('p1');
   assert.equal(st.binary.found.version, '0.12.1');
   assert.equal(st.binary.pinned, '0.12.1');
-  assert.deepEqual(st.folders.map(f => [f.path, f.name, f.indexed, f.index?.nodes ?? null]), [['/work/api', 'api', true, 10], ['/work/web', null, false, null]]);
+  assert.deepEqual(
+    st.folders.map((f) => [f.path, f.name, f.indexed, f.index?.nodes ?? null]),
+    [
+      ['/work/api', 'api', true, 10],
+      ['/work/web', null, false, null],
+    ],
+  );
   assert.deepEqual(knowledge.settingsFor('p1').names, { '/work/api': 'api' }, 'a folder found indexed gets its name recorded');
 
   client.setFound(null);
@@ -160,7 +182,15 @@ test('status lists each folder with its name, index status and job', async () =>
 
 test('scheduleRefresh re-indexes only folders of projects with the graph on, once indexed, debounced', async () => {
   const queue = [];
-  const timers = { setTimeout: (fn) => { queue.push(fn); return queue.length; }, clearTimeout: (id) => { queue[id - 1] = null; } };
+  const timers = {
+    setTimeout: (fn) => {
+      queue.push(fn);
+      return queue.length;
+    },
+    clearTimeout: (id) => {
+      queue[id - 1] = null;
+    },
+  };
   const { client } = setup({
     timers,
     handlers: {
@@ -182,16 +212,21 @@ test('scheduleRefresh re-indexes only folders of projects with the graph on, onc
   assert.equal(live.length, 1, 'debounced to one');
   live[0]();
   await flush();
-  const starts = client.calls.filter(c => c.tool === 'index_repository' && c.args.async);
+  const starts = client.calls.filter((c) => c.tool === 'index_repository' && c.args.async);
   assert.equal(starts.length, 1);
   knowledge.setSettings('p1', { autoRefresh: false });
   assert.equal(knowledge.scheduleRefresh('/work/api'), false);
 });
 
-test('compare and prompts use the folders\' CBM names', async () => {
+test("compare and prompts use the folders' CBM names", async () => {
   const { client } = setup({
     handlers: {
-      list_projects: () => ({ projects: [{ name: 'api', root_path: '/work/api' }, { name: 'web', root_path: '/work/web' }] }),
+      list_projects: () => ({
+        projects: [
+          { name: 'api', root_path: '/work/api' },
+          { name: 'web', root_path: '/work/web' },
+        ],
+      }),
       compare_graphs: (args) => args,
     },
   });
@@ -218,7 +253,7 @@ test('ADR: outline by default, a size limit on update, sections as text', async 
   await assert.rejects(knowledge.adr('p1', '/work/api', { mode: 'set_sections', section_updates: { Context: 3 } }), /must be a string/);
   const r = await knowledge.adr('p1', '/work/api', { mode: 'set_sections', section_updates: { Context: 'Why' } });
   assert.deepEqual(r.section_updates, { Context: 'Why' });
-  assert.equal(events.filter(e => e.reason === 'adr').length, 2);
+  assert.equal(events.filter((e) => e.reason === 'adr').length, 2);
 });
 
 test('traces: from a file or the call, invalid ones left out, a label kept', async (t) => {
@@ -237,7 +272,10 @@ test('traces: from a file or the call, invalid ones left out, a label kept', asy
   assert.equal(r.label, 'load-test');
   assert.equal(r.sent, 2);
   assert.equal(r.skipped, 2);
-  assert.deepEqual(client.calls.at(-1).args.traces, [{ path: ['a.main', 'a.login', 'a.check'], count: 3 }, { caller: 'a.main', callee: 'a.exit', count: 1 }]);
+  assert.deepEqual(client.calls.at(-1).args.traces, [
+    { path: ['a.main', 'a.login', 'a.check'], count: 3 },
+    { caller: 'a.main', callee: 'a.exit', count: 1 },
+  ]);
   const r2 = await knowledge.ingestTraces('p1', '/work/api', { traces: [{ caller: 'x', callee: 'y', count: 2 }], label: 'phone' });
   assert.equal(r2.label, 'phone');
   await assert.rejects(knowledge.ingestTraces('p1', '/work/api', { traces: [{ path: ['x'] }] }), /None of the traces/);
@@ -271,7 +309,10 @@ test('the Lens: its address for a folder, and whether it answers', async () => {
   setup({
     handlers: { list_projects: () => ({ projects: [{ name: 'api', root_path: '/work/api' }] }) },
     runConfig: async () => 'ui_enabled = true\nui_port = 9750\n',
-    fetchImpl: async (url) => { asked.push(url); return { ok: true }; },
+    fetchImpl: async (url) => {
+      asked.push(url);
+      return { ok: true };
+    },
   });
   await knowledge.nameFor('p1', '/work/api');
   const l = await knowledge.lens('p1', '/work/api', 'architecture');
@@ -293,7 +334,7 @@ test('deleteIndex removes the graph but keeps the name for the next index', asyn
   const r = await knowledge.deleteIndex('p1', '/work/api');
   assert.deepEqual(r.result, { project: 'api', status: 'deleted' });
   assert.equal(knowledge.settingsFor('p1').names['/work/api'], 'api');
-  assert.ok(events.some(e => e.reason === 'deleted'));
+  assert.ok(events.some((e) => e.reason === 'deleted'));
   assert.deepEqual(client.calls.at(-1), { tool: 'delete_project', args: { project: 'api' } });
 });
 

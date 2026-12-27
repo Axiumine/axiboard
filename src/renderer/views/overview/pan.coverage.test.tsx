@@ -19,8 +19,20 @@ function limitScroll<T extends object>(target: T, start: number, max: number): T
   let left = start;
   let top = start;
   return Object.defineProperties(target, {
-    scrollLeft: { configurable: true, get: () => left, set: (next: number) => { left = Math.min(max, Math.max(0, next)); } },
-    scrollTop: { configurable: true, get: () => top, set: (next: number) => { top = Math.min(max, Math.max(0, next)); } },
+    scrollLeft: {
+      configurable: true,
+      get: () => left,
+      set: (next: number) => {
+        left = Math.min(max, Math.max(0, next));
+      },
+    },
+    scrollTop: {
+      configurable: true,
+      get: () => top,
+      set: (next: number) => {
+        top = Math.min(max, Math.max(0, next));
+      },
+    },
   });
 }
 const scroller = (start: number, max: number): HTMLElement => limitScroll(partly<HTMLElement>({}), start, max);
@@ -77,7 +89,9 @@ function pointer(type: string, init: { id?: number; x?: number; y?: number; butt
   return partly<PointerEvent>(event);
 }
 
-beforeEach(() => { resetWorld(); });
+beforeEach(() => {
+  resetWorld();
+});
 afterEach(() => {
   pan.unmountOverviewPan();
   ovState.cardsEl = null;

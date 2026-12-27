@@ -15,16 +15,26 @@ function panel(usage: Usage, refetch: () => Promise<Usage> = () => Promise.resol
 
 describe('usageItems', () => {
   test('the limits of the answer, as they are', () => {
-    expect(usageItems({ limits: [{ label: 'A', percent: 5, reset: 'soon' }, { label: 'B', percent: null }] })).toEqual([
-      { label: 'A', pct: 5, reset: 'soon' }, { label: 'B', pct: null, reset: undefined },
+    expect(
+      usageItems({
+        limits: [
+          { label: 'A', percent: 5, reset: 'soon' },
+          { label: 'B', percent: null },
+        ],
+      }),
+    ).toEqual([
+      { label: 'A', pct: 5, reset: 'soon' },
+      { label: 'B', pct: null, reset: undefined },
     ]);
   });
 
   test('an older answer is the four flat keys, and an empty list of limits is an older answer too', () => {
     const flat = { session: 10, sessionReset: 'r1', weekAll: 20, weekAllReset: 'r2', weekSonnet: 30, weekSonnetReset: 'r3', weekOpus: 40, weekOpusReset: 'r4' };
     const expected = [
-      { label: 'Current session', pct: 10, reset: 'r1' }, { label: 'Week (all models)', pct: 20, reset: 'r2' },
-      { label: 'Week (Sonnet)', pct: 30, reset: 'r3' }, { label: 'Week (Opus)', pct: 40, reset: 'r4' },
+      { label: 'Current session', pct: 10, reset: 'r1' },
+      { label: 'Week (all models)', pct: 20, reset: 'r2' },
+      { label: 'Week (Sonnet)', pct: 30, reset: 'r3' },
+      { label: 'Week (Opus)', pct: 40, reset: 'r4' },
     ];
     expect(usageItems(flat)).toEqual(expected);
     expect(usageItems({ ...flat, limits: [] })).toEqual(expected);
@@ -72,13 +82,17 @@ describe('UsageSection', () => {
   test('each limit is a card with its percentage, a bar kept between 1% and 100%, and its reset', () => {
     const usage: Usage = {
       limits: [
-        { label: 'Zero', percent: 0 }, { label: 'High', percent: 81, reset: 'Mon 9:00' }, { label: 'Over', percent: 150 },
-        { label: 'None', percent: null }, { label: 'Missing', percent: undefined }, { label: 'Low', percent: 12 },
+        { label: 'Zero', percent: 0 },
+        { label: 'High', percent: 81, reset: 'Mon 9:00' },
+        { label: 'Over', percent: 150 },
+        { label: 'None', percent: null },
+        { label: 'Missing', percent: undefined },
+        { label: 'Low', percent: 12 },
       ],
     };
     const { container } = render(<UsageSection panel={panel(usage)} onFresh={vi.fn()} />);
     const cards = [...container.querySelectorAll('.usage-card')];
-    expect(cards.map(card => card.querySelector('.usage-card-label')?.textContent)).toEqual(['Zero', 'High', 'Over', 'Low']);
+    expect(cards.map((card) => card.querySelector('.usage-card-label')?.textContent)).toEqual(['Zero', 'High', 'Over', 'Low']);
     const fill = (card: Element | undefined) => card?.querySelector<HTMLElement>('.usage-fill');
     expect(fill(cards[0])?.style.width).toBe('1%');
     expect(fill(cards[1])?.className).toBe('usage-fill usage-fill-high');
@@ -99,7 +113,12 @@ describe('UsageSection', () => {
 
   test('the refresh button asks again and hands over what came back, while it spins', async () => {
     let finish: (usage: Usage) => void = () => {};
-    const refetch = vi.fn(() => new Promise<Usage>((done) => { finish = done; }));
+    const refetch = vi.fn(
+      () =>
+        new Promise<Usage>((done) => {
+          finish = done;
+        }),
+    );
     const onFresh = vi.fn();
     const current = panel({ limits: [{ label: 'A', percent: 1 }] }, refetch);
     const { container } = render(<UsageSection panel={current} onFresh={onFresh} />);
@@ -108,7 +127,10 @@ describe('UsageSection', () => {
     fireEvent.click(must(button));
     expect(button?.className).toBe('usage-refresh-btn usage-refresh-spinning');
     expect(button?.disabled).toBe(true);
-    await act(async () => { finish({ limits: [{ label: 'A', percent: 2 }] }); await Promise.resolve(); });
+    await act(async () => {
+      finish({ limits: [{ label: 'A', percent: 2 }] });
+      await Promise.resolve();
+    });
     expect(onFresh).toHaveBeenCalledWith(current, { limits: [{ label: 'A', percent: 2 }] });
     expect(button?.disabled).toBe(false);
   });
@@ -118,7 +140,10 @@ describe('UsageSection', () => {
     for (const refetch of [() => Promise.resolve({}), () => Promise.resolve(unchecked<Usage>(null)), () => Promise.reject(new Error('offline'))]) {
       const { container, unmount } = render(<UsageSection panel={panel({ limits: [{ label: 'A', percent: 1 }] }, refetch)} onFresh={onFresh} />);
       const button = container.querySelector<HTMLButtonElement>('.usage-refresh-btn');
-      await act(async () => { fireEvent.click(must(button)); await Promise.resolve(); });
+      await act(async () => {
+        fireEvent.click(must(button));
+        await Promise.resolve();
+      });
       expect(button?.disabled).toBe(false);
       unmount();
     }

@@ -46,9 +46,10 @@ export interface SessionPtyHost {
   claimSessionId: (id: string) => void;
 }
 
-type Log = WireDataDeps['log'] & HcAdoptDeps['log'] & {
-  debug: (message: string) => void;
-  info: (message: string) => void;
-  warn: (...args: unknown[]) => void;
-  error: (...args: unknown[]) => void;
-};
+type Log = WireDataDeps['log'] &
+  HcAdoptDeps['log'] & {
+    debug: (message: string) => void;
+    info: (message: string) => void;
+    warn: (...args: unknown[]) => void;
+    error: (...args: unknown[]) => void;
+  };

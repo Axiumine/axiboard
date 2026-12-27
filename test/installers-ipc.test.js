@@ -28,22 +28,42 @@ function setup(t) {
   const state = { global: { theme: 'x' }, picked: null };
   const store = new InstallerStore(memoryDatabase(), { defaults: [ONE], newId: () => 'own-1' });
   const runner = {
-    start: async (...args) => { asked.push(['start', ...args]); return { ok: true }; },
-    cancel: (id) => { asked.push(['cancel', id]); return id === ID; },
+    start: async (...args) => {
+      asked.push(['start', ...args]);
+      return { ok: true };
+    },
+    cancel: (id) => {
+      asked.push(['cancel', id]);
+      return id === ID;
+    },
   };
-  const dialogOf = kind => async (win, options) => { asked.push([kind, win, options.title]); return state.picked ?? { canceled: true, filePaths: [] }; };
-  registerInstallers({ handle: (channel, fn) => { handlers[channel] = fn; } }, () => ({
-    store, runner,
-    getSetting: key => (key === 'global' ? state.global : null),
-    setSetting: (key, value) => { state[key] = value; },
-    emit: (...event) => told.push(event),
-    clis: () => ['claude', 'codex'],
-    dialog: { showOpenDialog: dialogOf('open'), showSaveDialog: dialogOf('save') },
-    BrowserWindow: { fromWebContents: page => (page === 'page' ? 'window of page' : null) }, mainWindow: 'main window',
-  }));
+  const dialogOf = (kind) => async (win, options) => {
+    asked.push([kind, win, options.title]);
+    return state.picked ?? { canceled: true, filePaths: [] };
+  };
+  registerInstallers(
+    {
+      handle: (channel, fn) => {
+        handlers[channel] = fn;
+      },
+    },
+    () => ({
+      store,
+      runner,
+      getSetting: (key) => (key === 'global' ? state.global : null),
+      setSetting: (key, value) => {
+        state[key] = value;
+      },
+      emit: (...event) => told.push(event),
+      clis: () => ['claude', 'codex'],
+      dialog: { showOpenDialog: dialogOf('open'), showSaveDialog: dialogOf('save') },
+      BrowserWindow: { fromWebContents: (page) => (page === 'page' ? 'window of page' : null) },
+      mainWindow: 'main window',
+    }),
+  );
   return { dir, handlers, told, asked, state, store, ask: (channel, ...args) => handlers[channel]({ sender: 'page' }, ...args) };
 }
-const urls = state => state.installers.map(({ url }) => url);
+const urls = (state) => state.installers.map(({ url }) => url);
 
 test('only the CLIs that can install are told as such', () => {
   assert.deepStrictEqual(['claude', 'codex', 'opencode', 'terminal'].filter(isInstallerCli), ['claude', 'codex', 'opencode']);
@@ -54,7 +74,11 @@ test('a window gets the list, the last runs, the settings and the CLIs there are
   const run = { status: 'installed', cli: 'claude', folder: '/shop', summary: 'Done.', startedAt: 1, endedAt: 2 };
   store.setRun(ID, run);
   assert.deepEqual(ask('get-installers'), {
-    installers: [{ id: ID, origin: 'default', ...ONE }], runs: { [ID]: run }, settings: DEFAULT_SETTINGS, changedDefaults: 0, clis: ['claude', 'codex'],
+    installers: [{ id: ID, origin: 'default', ...ONE }],
+    runs: { [ID]: run },
+    settings: DEFAULT_SETTINGS,
+    changedDefaults: 0,
+    clis: ['claude', 'codex'],
   });
 });
 
@@ -64,9 +88,15 @@ test('every window hears of an entry added, changed, deleted, and of the default
   assert.deepEqual(ask('save-installer', ID, { ...ONE, description: 'Better.' }), { ok: true, id: ID });
   assert.deepEqual(ask('delete-installer', ID), { ok: true });
   assert.deepEqual(ask('restore-default-installers'), { ok: true });
-  assert.deepEqual(told.map(([channel, state]) => [channel, urls(state).length, state.changedDefaults]), [
-    ['installers-changed', 2, 0], ['installers-changed', 2, 1], ['installers-changed', 1, 1], ['installers-changed', 2, 0],
-  ]);
+  assert.deepEqual(
+    told.map(([channel, state]) => [channel, urls(state).length, state.changedDefaults]),
+    [
+      ['installers-changed', 2, 0],
+      ['installers-changed', 2, 1],
+      ['installers-changed', 1, 1],
+      ['installers-changed', 2, 0],
+    ],
+  );
 });
 
 test('a wrong entry is refused, and nobody hears', (t) => {
@@ -101,8 +131,17 @@ test('an install starts for the session and the CLI of the window that asks', as
   assert.deepEqual(await ask('run-installer', ID, { sessionId: 's1', cli: 'codex', more: 1 }), { ok: true });
   assert.deepEqual(ask('cancel-installer', ID), { ok: true });
   assert.deepEqual(ask('cancel-installer', 'own-9'), { ok: false });
-  assert.deepEqual(asked, [['start', ID, { sessionId: 's1', cli: 'codex' }], ['cancel', ID], ['cancel', 'own-9']]);
-  for (const wrong of [[5, { sessionId: 's1', cli: 'codex' }], [ID, null], [ID, { sessionId: '', cli: 'codex' }], [ID, { sessionId: 's1' }]]) {
+  assert.deepEqual(asked, [
+    ['start', ID, { sessionId: 's1', cli: 'codex' }],
+    ['cancel', ID],
+    ['cancel', 'own-9'],
+  ]);
+  for (const wrong of [
+    [5, { sessionId: 's1', cli: 'codex' }],
+    [ID, null],
+    [ID, { sessionId: '', cli: 'codex' }],
+    [ID, { sessionId: 's1' }],
+  ]) {
     assert.deepEqual(await ask('run-installer', ...wrong), { ok: false, error: 'No session to install it for.' });
   }
 });
@@ -120,7 +159,10 @@ test("the user's entries are exported to the file they choose, and can be import
   told.length = 0;
   state.picked = { canceled: false, filePaths: [file] };
   assert.deepEqual(await ask('import-installers'), { ok: true, added: 1, duplicates: 0, invalid: 0 });
-  assert.deepEqual(told.map(([channel, after]) => [channel, urls(after)]), [['installers-changed', [ONE.url, MINE.url]]]);
+  assert.deepEqual(
+    told.map(([channel, after]) => [channel, urls(after)]),
+    [['installers-changed', [ONE.url, MINE.url]]],
+  );
   assert.deepEqual(await ask('import-installers'), { ok: true, added: 0, duplicates: 1, invalid: 0 });
   assert.equal(told.length, 1, 'nothing new, nothing to hear');
   await handlers['export-installers']({ sender: 'a page that closed' });
@@ -146,7 +188,7 @@ test('what cannot be read or written says why', async (t) => {
 
 test('a phone can neither change the list nor install anything', async (t) => {
   const { handlers } = setup(t);
-  const remote = createRemoteApi({ getHandler: channel => (handlers[channel] ? { fn: handlers[channel] } : null) });
+  const remote = createRemoteApi({ getHandler: (channel) => (handlers[channel] ? { fn: handlers[channel] } : null) });
   for (const channel of Object.keys(handlers)) assert.match((await remote.call(channel, [])).error, /Not available/, channel);
   assert.equal(remote.forwardsEvent('installers-changed'), false);
 });
@@ -164,7 +206,10 @@ test('a paired device reads the list with its names, and the prompt of a listed 
   const { store } = setup(t);
   const [entry] = store.list();
   const state = installersForDevice();
-  assert.deepStrictEqual(state.installers.map(one => one.url), [entry.url]);
+  assert.deepStrictEqual(
+    state.installers.map((one) => one.url),
+    [entry.url],
+  );
   assert.ok(state.installers[0].name);
   assert.ok(installerPrompt(entry.id, 'claude').prompt.includes(entry.url));
   assert.deepStrictEqual(installerPrompt('another', 'claude'), { ok: false, error: 'This entry is not in the list any more.' });

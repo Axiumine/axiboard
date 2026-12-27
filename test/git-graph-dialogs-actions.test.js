@@ -17,14 +17,17 @@ const dialogs = require(srcPaths.file('src/renderer/views/git-graph/dialogs/dial
 test('Create Branch offers to replace an existing branch on collision via force-delete then retry', async () => {
   const { runCalls } = setup({
     confirm: () => true,
-    runGitGraphAction: ({ actionId }, n) => (actionId === 'createBranch' && n === 1) ? { error: 'fatal: A branch named \'x\' already exists.' } : { ok: true },
+    runGitGraphAction: ({ actionId }, n) => (actionId === 'createBranch' && n === 1 ? { error: "fatal: A branch named 'x' already exists." } : { ok: true }),
   });
   const promise = dialogs.gitGraphShowCreateBranchDialog({ projectId: 'p', folderPath: '/r', commitHash: 'h' });
   const dialog = openDialogNode();
   dialog.querySelector('#gg-createbranch-name').value = 'x';
   dialog.querySelector('.gg-dialog-primary').onclick();
   await promise;
-  assert.deepEqual(runCalls.map(c => c.actionId), ['createBranch', 'deleteBranch', 'createBranch']);
+  assert.deepEqual(
+    runCalls.map((c) => c.actionId),
+    ['createBranch', 'deleteBranch', 'createBranch'],
+  );
   assert.equal(runCalls[1].params.forceDelete, true);
 });
 
@@ -33,12 +36,15 @@ test('Create Branch offers to replace an existing branch on collision via force-
 test('Delete Branch offers a one-click force-delete retry when git reports the branch is not fully merged', async () => {
   const { runCalls } = setup({
     confirm: () => true,
-    runGitGraphAction: (_, n) => (n === 1) ? { error: "error: The branch 'x' is not fully merged." } : { ok: true },
+    runGitGraphAction: (_, n) => (n === 1 ? { error: "error: The branch 'x' is not fully merged." } : { ok: true }),
   });
   const promise = dialogs.gitGraphShowDeleteBranchDialog({ projectId: 'p', folderPath: '/r', name: 'x' });
   openDialogNode().querySelector('.gg-dialog-primary').onclick();
   const result = await promise;
-  assert.deepEqual(runCalls.map(c => c.params.forceDelete), [false, true]);
+  assert.deepEqual(
+    runCalls.map((c) => c.params.forceDelete),
+    [false, true],
+  );
   assert.deepEqual(result, { ok: true });
 });
 
@@ -63,8 +69,11 @@ test('Push Branch calls pushBranch once per selected remote and refreshes once a
   for (const el of dialog.querySelectorAll('.gg-pushbranch-remote')) el.checked = true;
   dialog.querySelector('.gg-dialog-primary').onclick();
   await promise;
-  assert.deepEqual(runCalls.map(c => c.actionId), ['pushBranch', 'pushBranch']);
-  assert.deepEqual(runCalls.map(c => c.params.remotes[0]).sort(), ['origin', 'upstream']);
+  assert.deepEqual(
+    runCalls.map((c) => c.actionId),
+    ['pushBranch', 'pushBranch'],
+  );
+  assert.deepEqual(runCalls.map((c) => c.params.remotes[0]).sort(), ['origin', 'upstream']);
   assert.equal(refreshed, 1);
 });
 
@@ -96,7 +105,10 @@ test('Push Tag disables the dialog with a spinner while it pushes, then shows th
   const { runCalls } = setup({
     runGitGraphAction: () => {
       attempt += 1;
-      if (attempt === 1) return new Promise(resolve => { finishPush = () => resolve({ error: 'fatal: could not read from remote' }); });
+      if (attempt === 1)
+        return new Promise((resolve) => {
+          finishPush = () => resolve({ error: 'fatal: could not read from remote' });
+        });
       return { ok: true };
     },
   });
@@ -136,7 +148,10 @@ test('Add Tag keeps a field the type disables disabled after a failed push, and 
   let pushes = 0;
   const { runCalls } = setup({
     runGitGraphAction: ({ actionId }) => {
-      if (actionId === 'pushTag') { pushes += 1; return pushes === 1 ? { error: 'rejected' } : { ok: true }; }
+      if (actionId === 'pushTag') {
+        pushes += 1;
+        return pushes === 1 ? { error: 'rejected' } : { ok: true };
+      }
       return { ok: true };
     },
   });
@@ -152,7 +167,10 @@ test('Add Tag keeps a field the type disables disabled after a failed push, and 
   assert.equal(dialog.querySelector('#gg-addtag-name').disabled, false);
   dialog.querySelector('.gg-dialog-primary').onclick();
   await promise;
-  assert.deepEqual(runCalls.map(c => c.actionId), ['addTag', 'pushTag', 'pushTag']);
+  assert.deepEqual(
+    runCalls.map((c) => c.actionId),
+    ['addTag', 'pushTag', 'pushTag'],
+  );
 });
 
 // --- Checkout Commit: detached-HEAD warning + session "Always Accept" ---
@@ -167,7 +185,7 @@ test('Checkout Commit shows the detached-HEAD warning and calls checkoutCommit o
   assert.deepEqual(runCalls, [{ projectId: 'p', folderPath: '/r', actionId: 'checkoutCommit', params: { commit: 'h' } }]);
 });
 
-test('Checkout Commit\'s Always Accept skips the dialog on every subsequent call this session, scoped per (project, repo)', async () => {
+test("Checkout Commit's Always Accept skips the dialog on every subsequent call this session, scoped per (project, repo)", async () => {
   const { runCalls } = setup();
   const promise = dialogs.gitGraphShowCheckoutCommitDialog({ projectId: 'p', folderPath: '/r', commitHash: 'h1' });
   const dialog = openDialogNode();
@@ -176,7 +194,10 @@ test('Checkout Commit\'s Always Accept skips the dialog on every subsequent call
   await promise;
 
   await dialogs.gitGraphShowCheckoutCommitDialog({ projectId: 'p', folderPath: '/r', commitHash: 'h2' });
-  assert.deepEqual(runCalls.map(c => c.params.commit), ['h1', 'h2']);
+  assert.deepEqual(
+    runCalls.map((c) => c.params.commit),
+    ['h1', 'h2'],
+  );
   // A different repo under the same project never had "Always Accept" set, so it still confirms.
   const otherRepoPromise = dialogs.gitGraphShowCheckoutCommitDialog({ projectId: 'p', folderPath: '/other', commitHash: 'h3' });
   assert.notEqual(openDialogNode().tag, undefined);
@@ -214,7 +235,10 @@ test('Drop Commit and Drop Stash both run their action directly (the dialog itse
   const dropStash = dialogs.gitGraphShowDropStashDialog({ projectId: 'p', folderPath: '/r', stashRef: 'stash@{0}' });
   openDialogNode().querySelector('.gg-dialog-primary').onclick();
   await dropStash;
-  assert.deepEqual(runCalls.map(c => c.actionId), ['dropCommit', 'stashDrop']);
+  assert.deepEqual(
+    runCalls.map((c) => c.actionId),
+    ['dropCommit', 'stashDrop'],
+  );
 });
 
 // --- rebaseInteractive: no ref/upstream value is ever written to a PTY/terminal call ---
@@ -345,7 +369,7 @@ test('gitGraphDiffUserDetailsField: unchanged is untouched, cleared is unset, ch
   assert.equal(dialogs.gitGraphDiffUserDetailsField('Alice', 'Bob'), 'Bob');
 });
 
-test('User Details shows the global value as the local field\'s placeholder when there is no local override', async () => {
+test("User Details shows the global value as the local field's placeholder when there is no local override", async () => {
   setup();
   const current = { local: { name: null, email: null }, global: { name: 'Global Name', email: 'global@example.com' } };
   dialogs.gitGraphShowUserDetailsDialog({ projectId: 'p', folderPath: '/r' }, current);

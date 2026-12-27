@@ -7,11 +7,18 @@
 
 export const NOW = Date.UTC(2026, 0, 10, 12, 0);
 
-export interface Project { id: string; name: string; root: string; folders: { path: string }[] }
+export interface Project {
+  id: string;
+  name: string;
+  root: string;
+  folders: { path: string }[];
+}
 
 export const PROJECT: Project = { id: 'p1', name: 'demo-shop', root: '/home/user/demo-shop', folders: [{ path: '/home/user/demo-shop' }] };
 export const PROJECT_MULTI: Project = {
-  id: 'p2', name: 'demo-multi', root: '/home/user/demo-shop',
+  id: 'p2',
+  name: 'demo-multi',
+  root: '/home/user/demo-shop',
   folders: [{ path: '/home/user/demo-shop' }, { path: '/home/user/demo-lib' }],
 };
 
@@ -20,79 +27,132 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 const fail = (message: string) => () => Promise.reject(new Error(message));
 
 const repoInfo = (canWrite = true) => ({
-  nameWithOwner: 'acme/widgets', url: 'https://github.com/acme/widgets', host: 'github.com', owner: 'acme', repo: 'widgets',
-  permission: canWrite ? 'WRITE' : 'READ', canWrite, isAdmin: false, defaultBranch: 'main',
+  nameWithOwner: 'acme/widgets',
+  url: 'https://github.com/acme/widgets',
+  host: 'github.com',
+  owner: 'acme',
+  repo: 'widgets',
+  permission: canWrite ? 'WRITE' : 'READ',
+  canWrite,
+  isAdmin: false,
+  defaultBranch: 'main',
 });
 
 const wf = (id: number, name: string, file: string, extra: Record<string, unknown> = {}) => ({
-  id, name, path: `.github/workflows/${file}`, file, state: 'active', dynamic: false,
-  url: `https://github.com/acme/widgets/actions/workflows/${file}`, ...extra,
+  id,
+  name,
+  path: `.github/workflows/${file}`,
+  file,
+  state: 'active',
+  dynamic: false,
+  url: `https://github.com/acme/widgets/actions/workflows/${file}`,
+  ...extra,
 });
 
-const WORKFLOWS = [
-  wf(11, 'CI', 'ci.yml'),
-  wf(13, 'Dependabot Updates', 'dependabot-updates', { dynamic: true, path: 'dynamic/dependabot/dependabot-updates' }),
-  wf(12, 'Nightly <build>', 'nightly.yml', { state: 'disabled_manually' }),
-  wf(14, 'Stale', 'stale.yml', { state: 'disabled_inactivity' }),
+const WORKFLOWS = [wf(11, 'CI', 'ci.yml'), wf(13, 'Dependabot Updates', 'dependabot-updates', { dynamic: true, path: 'dynamic/dependabot/dependabot-updates' }), wf(12, 'Nightly <build>', 'nightly.yml', { state: 'disabled_manually' }), wf(14, 'Stale', 'stale.yml', { state: 'disabled_inactivity' })];
+
+const REMOTES = [
+  { name: 'origin', slug: 'acme/widgets' },
+  { name: 'upstream', slug: 'other/widgets' },
 ];
 
-const REMOTES = [{ name: 'origin', slug: 'acme/widgets' }, { name: 'upstream', slug: 'other/widgets' }];
-
-const workflowsOk = (list: unknown[], canWrite = true, extra: Record<string, unknown> = {}) => () => Promise.resolve({
-  ok: true, workflows: list, lockfile: true, repo: repoInfo(canWrite), remotes: REMOTES, rate: { remaining: 4000, limit: 5000, resetAt: '2026-01-10T13:00:00Z' }, ...extra,
-});
+const workflowsOk =
+  (list: unknown[], canWrite = true, extra: Record<string, unknown> = {}) =>
+  () =>
+    Promise.resolve({
+      ok: true,
+      workflows: list,
+      lockfile: true,
+      repo: repoInfo(canWrite),
+      remotes: REMOTES,
+      rate: { remaining: 4000, limit: 5000, resetAt: '2026-01-10T13:00:00Z' },
+      ...extra,
+    });
 
 const MIX: [string, string | null][] = [
-  ['completed', 'success'], ['completed', 'failure'], ['in_progress', null], ['queued', null], ['waiting', null],
-  ['completed', 'cancelled'], ['completed', 'skipped'], ['completed', 'neutral'], ['completed', 'timed_out'],
-  ['completed', 'action_required'], ['completed', 'startup_failure'], ['completed', 'stale'],
+  ['completed', 'success'],
+  ['completed', 'failure'],
+  ['in_progress', null],
+  ['queued', null],
+  ['waiting', null],
+  ['completed', 'cancelled'],
+  ['completed', 'skipped'],
+  ['completed', 'neutral'],
+  ['completed', 'timed_out'],
+  ['completed', 'action_required'],
+  ['completed', 'startup_failure'],
+  ['completed', 'stale'],
 ];
 
 const run = (i: number, extra: Record<string, unknown> = {}) => {
   const [status, conclusion] = MIX[i % MIX.length];
   const minutes = 100 + i * 7;
   return {
-    id: 9000 + i, number: 100 - i, attempt: 1, title: i === 3 ? 'Fix <b>the</b> widget' : `Change number ${i}`,
-    workflowId: i % 3 === 0 ? 12 : 11, workflow: i % 3 === 0 ? 'Nightly <build>' : 'CI', path: '.github/workflows/ci.yml',
-    event: ['push', 'pull_request', 'schedule', 'workflow_dispatch', 'merge_group'][i % 5], status, conclusion,
-    branch: i % 4 === 1 ? 'feature/x' : 'main', sha: `abcdef${i}234567890abcdef1234567890abcdef12`.slice(0, 40),
-    actor: i % 2 ? 'dev-two' : 'dev-one', triggeringActor: 'dev-one',
-    headRepository: i % 6 === 5 ? 'someone/widgets' : 'acme/widgets', fromFork: i % 6 === 5, pullRequests: [],
-    createdAt: new Date(NOW - minutes * 60_000).toISOString(), startedAt: new Date(NOW - minutes * 60_000 + 5000).toISOString(),
+    id: 9000 + i,
+    number: 100 - i,
+    attempt: 1,
+    title: i === 3 ? 'Fix <b>the</b> widget' : `Change number ${i}`,
+    workflowId: i % 3 === 0 ? 12 : 11,
+    workflow: i % 3 === 0 ? 'Nightly <build>' : 'CI',
+    path: '.github/workflows/ci.yml',
+    event: ['push', 'pull_request', 'schedule', 'workflow_dispatch', 'merge_group'][i % 5],
+    status,
+    conclusion,
+    branch: i % 4 === 1 ? 'feature/x' : 'main',
+    sha: `abcdef${i}234567890abcdef1234567890abcdef12`.slice(0, 40),
+    actor: i % 2 ? 'dev-two' : 'dev-one',
+    triggeringActor: 'dev-one',
+    headRepository: i % 6 === 5 ? 'someone/widgets' : 'acme/widgets',
+    fromFork: i % 6 === 5,
+    pullRequests: [],
+    createdAt: new Date(NOW - minutes * 60_000).toISOString(),
+    startedAt: new Date(NOW - minutes * 60_000 + 5000).toISOString(),
     updatedAt: new Date(NOW - (minutes - 3) * 60_000 - 8000).toISOString(),
-    url: `https://github.com/acme/widgets/actions/runs/${9000 + i}`, ...extra,
+    url: `https://github.com/acme/widgets/actions/runs/${9000 + i}`,
+    ...extra,
   };
 };
 
 /** Runs as main answers them: `total` of them in pages of 25, the qualifiers narrowing the list. */
-const runsAnswer = (total: number) => (_project: string, _repo: string, opts: { page?: number; query?: string; workflowId?: number | null } = {}) => {
-  const query = String(opts.query || '');
-  const page = opts.page || 1;
-  const failed = /is:failure/.test(query);
-  const count = failed ? 7 : opts.workflowId ? 30 : total;
-  const all = Array.from({ length: count }, (_, i) => run(failed ? 1 + 12 * i : i));
-  const runs = all.slice((page - 1) * 25, page * 25);
-  return Promise.resolve({ ok: true, total: count, runs, remotes: REMOTES, rate: { remaining: 3990, limit: 5000, resetAt: '2026-01-10T13:00:00Z' } });
-};
+const runsAnswer =
+  (total: number) =>
+  (_project: string, _repo: string, opts: { page?: number; query?: string; workflowId?: number | null } = {}) => {
+    const query = String(opts.query || '');
+    const page = opts.page || 1;
+    const failed = /is:failure/.test(query);
+    const count = failed ? 7 : opts.workflowId ? 30 : total;
+    const all = Array.from({ length: count }, (_, i) => run(failed ? 1 + 12 * i : i));
+    const runs = all.slice((page - 1) * 25, page * 25);
+    return Promise.resolve({ ok: true, total: count, runs, remotes: REMOTES, rate: { remaining: 3990, limit: 5000, resetAt: '2026-01-10T13:00:00Z' } });
+  };
 
-const dispatchForm = (_p: string, _r: string, opts: { workflowId?: number } = {}) => Promise.resolve(opts.workflowId === 11
-  ? { ok: true, available: true, ref: 'main', events: ['push', 'workflow_dispatch'], fields: [], environments: [], schedule: [{ cron: '0 3 * * 1', timezone: 'UTC' }] }
-  : { ok: true, available: false, reason: 'This workflow has no workflow_dispatch trigger.', ref: 'main', events: ['push'], fields: [], environments: [], schedule: [] });
+const dispatchForm = (_p: string, _r: string, opts: { workflowId?: number } = {}) =>
+  Promise.resolve(
+    opts.workflowId === 11
+      ? { ok: true, available: true, ref: 'main', events: ['push', 'workflow_dispatch'], fields: [], environments: [], schedule: [{ cron: '0 3 * * 1', timezone: 'UTC' }] }
+      : { ok: true, available: false, reason: 'This workflow has no workflow_dispatch trigger.', ref: 'main', events: ['push'], fields: [], environments: [], schedule: [] },
+  );
 
-const dispatchFormRich = (_p: string, _r: string, opts: { workflowId?: number } = {}) => Promise.resolve(opts.workflowId === 11
-  ? {
-    ok: true, available: true, ref: 'main', events: ['push', 'workflow_dispatch'], environments: [], schedule: [],
-    fields: [
-      { name: 'level', type: 'choice', options: ['info', 'debug'], default: 'info', description: 'Log level', required: true },
-      { name: 'dry', type: 'boolean', default: 'true', description: 'Dry run' },
-      { name: 'note', type: 'string', default: '', description: 'A <note>' },
-    ],
-  }
-  : { ok: true, available: false, reason: 'No trigger.', ref: 'main', events: [], fields: [], environments: [], schedule: [] });
+const dispatchFormRich = (_p: string, _r: string, opts: { workflowId?: number } = {}) =>
+  Promise.resolve(
+    opts.workflowId === 11
+      ? {
+          ok: true,
+          available: true,
+          ref: 'main',
+          events: ['push', 'workflow_dispatch'],
+          environments: [],
+          schedule: [],
+          fields: [
+            { name: 'level', type: 'choice', options: ['info', 'debug'], default: 'info', description: 'Log level', required: true },
+            { name: 'dry', type: 'boolean', default: 'true', description: 'Dry run' },
+            { name: 'note', type: 'string', default: '', description: 'A <note>' },
+          ],
+        }
+      : { ok: true, available: false, reason: 'No trigger.', ref: 'main', events: [], fields: [], environments: [], schedule: [] },
+  );
 
-const editAnswer = (_p: string, _r: string, opts: { kind?: string } = {}) => Promise.resolve(opts.kind === 'delete-run'
-  ? { ok: false, error: 'GitHub said no <x>.' }
-  : { ok: true, message: `Done: ${opts.kind}.` });
+const editAnswer = (_p: string, _r: string, opts: { kind?: string } = {}) => Promise.resolve(opts.kind === 'delete-run' ? { ok: false, error: 'GitHub said no <x>.' } : { ok: true, message: `Done: ${opts.kind}.` });
 
 const file = () => Promise.resolve({ ok: true, path: '.github/workflows/ci.yml', ref: 'main', text: 'name: CI\non: [push]\njobs:\n  test: <x>\n' });
 
@@ -106,7 +166,11 @@ const base = (results: Results): Results => ({
 const many = Array.from({ length: 55 }, (_, i) => wf(100 + i, `Workflow ${String(i).padStart(2, '0')}`, `w${i}.yml`));
 
 /** `savedRemotes`: the remote chosen before for a repository, by its folder (git-workspace/chosen-remotes.ts). */
-export interface Scenario { project: Project; results: Results; savedRemotes?: Record<string, string> }
+export interface Scenario {
+  project: Project;
+  results: Results;
+  savedRemotes?: Record<string, string>;
+}
 
 export const SCENARIOS: Record<string, Scenario> = {
   'gh-missing': {
@@ -164,10 +228,8 @@ export const SCENARIOS: Record<string, Scenario> = {
   multi: {
     project: PROJECT_MULTI,
     results: base({
-      getActionsWorkflows: (_p: string, repo: string) => (repo.endsWith('demo-lib')
-        ? Promise.resolve({ ok: false, code: 'no-github-remote', error: 'No remote.' }) : workflowsOk(WORKFLOWS)()),
-      getActionsRuns: (project: string, repo: string, opts?: Parameters<ReturnType<typeof runsAnswer>>[2]) => (repo.endsWith('demo-lib')
-        ? Promise.resolve({ ok: false, code: 'no-github-remote', error: 'No remote.' }) : runsAnswer(30)(project, repo, opts)),
+      getActionsWorkflows: (_p: string, repo: string) => (repo.endsWith('demo-lib') ? Promise.resolve({ ok: false, code: 'no-github-remote', error: 'No remote.' }) : workflowsOk(WORKFLOWS)()),
+      getActionsRuns: (project: string, repo: string, opts?: Parameters<ReturnType<typeof runsAnswer>>[2]) => (repo.endsWith('demo-lib') ? Promise.resolve({ ok: false, code: 'no-github-remote', error: 'No remote.' }) : runsAnswer(30)(project, repo, opts)),
       getActionsDispatchForm: dispatchForm,
     }),
   },
@@ -198,7 +260,11 @@ export function shot(view: Env) {
 }
 
 function maybe(view: Env, selector: string): string | null {
-  try { return view.html(selector); } catch { return null; }
+  try {
+    return view.html(selector);
+  } catch {
+    return null;
+  }
 }
 
 /** A shot that also holds what the view put in document.body: the dialog and the filter menu. */
@@ -206,11 +272,12 @@ function shotDialogs(view: Env) {
   return { ...shot(view), dialog: maybe(view, '.gg-dialog-overlay'), filterMenu: maybe(view, '.pr-filter-menu') };
 }
 
-const pick = (view: Env, label: string) => view.run(() => {
-  const item = view.lastMenu.find(i => i.label === label);
-  if (!item || !item.onClick) throw new Error(`no menu item ${label}`);
-  item.onClick();
-});
+const pick = (view: Env, label: string) =>
+  view.run(() => {
+    const item = view.lastMenu.find((i) => i.label === label);
+    if (!item || !item.onClick) throw new Error(`no menu item ${label}`);
+    item.onClick();
+  });
 
 async function driveError(view: Env, out: Record<string, unknown>): Promise<void> {
   await view.click('[data-act="retry"]');

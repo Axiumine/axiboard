@@ -30,18 +30,10 @@ export type Modifier = 'ctrl' | 'alt' | 'fn' | 'super';
 export type Modifiers = { shift?: boolean; ctrl?: boolean; alt?: boolean; super?: boolean; fn?: boolean };
 export type Command = 'paste' | 'copy' | 'select-all' | 'more';
 
-export const KEY_NAMES = [
-  'Esc', 'Tab', 'Enter', 'Backspace', 'Delete', 'Insert',
-  'Up', 'Down', 'Left', 'Right', 'Home', 'End', 'PgUp', 'PgDn',
-  'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12',
-] as const;
+export const KEY_NAMES = ['Esc', 'Tab', 'Enter', 'Backspace', 'Delete', 'Insert', 'Up', 'Down', 'Left', 'Right', 'Home', 'End', 'PgUp', 'PgDn', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'] as const;
 export type KeyName = (typeof KEY_NAMES)[number];
 
-export type Action =
-  | { kind: 'modifier'; modifier: Modifier }
-  | { kind: 'command'; command: Command }
-  | { kind: 'key'; key: KeyName; mods: Modifiers }
-  | { kind: 'text'; text: string; mods: Modifiers };
+export type Action = { kind: 'modifier'; modifier: Modifier } | { kind: 'command'; command: Command } | { kind: 'key'; key: KeyName; mods: Modifiers } | { kind: 'text'; text: string; mods: Modifiers };
 
 const MODIFIERS: Record<string, Modifier> = { Ctrl: 'ctrl', Alt: 'alt', Fn: 'fn', Super: 'super' };
 const COMMANDS: readonly string[] = ['paste', 'copy', 'select-all', 'more'];
@@ -71,8 +63,7 @@ export function parseAction(action: string): Action | null {
 /** True when any modifier is on. */
 export const holdsAny = (mods: Modifiers) => !!(mods.shift || mods.ctrl || mods.alt || mods.super || mods.fn);
 const anyModifier = (mods: Modifiers) => !!(mods.shift || mods.alt || mods.ctrl || mods.super);
-const only = (mods: Modifiers, name: 'shift' | 'alt' | 'ctrl') =>
-  !!mods[name] && (['shift', 'alt', 'ctrl', 'super'] as const).every((other) => other === name || !mods[other]);
+const only = (mods: Modifiers, name: 'shift' | 'alt' | 'ctrl') => !!mods[name] && (['shift', 'alt', 'ctrl', 'super'] as const).every((other) => other === name || !mods[other]);
 // xterm's and kitty's modifier number: 1 plus Shift 1, Alt 2, Ctrl 4, Super 8.
 const modifierParam = (mods: Modifiers) => 1 + (mods.shift ? 1 : 0) + (mods.alt ? 2 : 0) + (mods.ctrl ? 4 : 0) + (mods.super ? 8 : 0);
 
@@ -81,7 +72,7 @@ const SS3: Partial<Record<KeyName, string>> = { F1: 'P', F2: 'Q', F3: 'R', F4: '
 const TILDE: Partial<Record<KeyName, number>> = { Insert: 2, Delete: 3, PgUp: 5, PgDn: 6, F5: 15, F6: 17, F7: 18, F8: 19, F9: 20, F10: 21, F11: 23, F12: 24 };
 const PLAIN: Partial<Record<KeyName, string>> = { Esc: '\x1b', Tab: '\t', Enter: '\r', Backspace: '\x7f' };
 // Ctrl with a character that has a control code of its own.
-const CONTROL: Record<string, string> = { '@': '\x00', ' ': '\x00', '[': '\x1b', '\\': '\x1c', ']': '\x1d', '^': '\x1e', '_': '\x1f', '?': '\x7f' };
+const CONTROL: Record<string, string> = { '@': '\x00', ' ': '\x00', '[': '\x1b', '\\': '\x1c', ']': '\x1d', '^': '\x1e', _: '\x1f', '?': '\x7f' };
 
 function encodeKey(key: KeyName, mods: Modifiers): string {
   const m = modifierParam(mods);
@@ -153,10 +144,25 @@ export function insertedText(before: string, after: string): string | null {
 }
 
 const SPOKEN_KEYS: Partial<Record<KeyName, string>> = {
-  Esc: 'Escape', Up: 'Up arrow', Down: 'Down arrow', Left: 'Left arrow', Right: 'Right arrow', PgUp: 'Page up', PgDn: 'Page down',
+  Esc: 'Escape',
+  Up: 'Up arrow',
+  Down: 'Down arrow',
+  Left: 'Left arrow',
+  Right: 'Right arrow',
+  PgUp: 'Page up',
+  PgDn: 'Page down',
 };
 const SPOKEN_TEXT: Record<string, string> = {
-  '/': 'Slash', '//': 'Two slashes', '~': 'Tilde', $: 'Dollar', '|': 'Pipe', '`': 'Backtick', '\\': 'Backslash', '-': 'Dash', '@': 'At sign', _: 'Underscore',
+  '/': 'Slash',
+  '//': 'Two slashes',
+  '~': 'Tilde',
+  $: 'Dollar',
+  '|': 'Pipe',
+  '`': 'Backtick',
+  '\\': 'Backslash',
+  '-': 'Dash',
+  '@': 'At sign',
+  _: 'Underscore',
 };
 const SPOKEN_MODIFIERS: Record<Modifier, string> = { ctrl: 'Control', alt: 'Alt', fn: 'Function', super: 'Command' };
 const SPOKEN_COMMANDS: Record<Command, string> = { paste: 'Paste', copy: 'Copy', 'select-all': 'Select all', more: 'More keys' };
@@ -169,6 +175,6 @@ export function spoken(action: string): string {
   if (parsed.kind === 'modifier') return SPOKEN_MODIFIERS[parsed.modifier];
   if (parsed.kind === 'command') return SPOKEN_COMMANDS[parsed.command];
   const mods = (['shift', 'ctrl', 'alt', 'super'] as const).filter((m) => parsed.mods[m]).map((m) => (m === 'ctrl' || m === 'super' ? SPOKEN_MODIFIERS[m] : m === 'alt' ? 'Alt' : 'Shift'));
-  const base = parsed.kind === 'key' ? SPOKEN_KEYS[parsed.key] ?? parsed.key : SPOKEN_TEXT[parsed.text] ?? parsed.text;
+  const base = parsed.kind === 'key' ? (SPOKEN_KEYS[parsed.key] ?? parsed.key) : (SPOKEN_TEXT[parsed.text] ?? parsed.text);
   return [...mods, base].join(' ');
 }

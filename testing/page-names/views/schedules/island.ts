@@ -3,9 +3,22 @@
 // The page globals of views/schedules/island.ts (schedules.js's and squad-dialog.js's names), for the tests
 // that drive a page by them (testing/page-names/README.md): the same names and wrappers the facades had.
 import {
-  decorateScheduleButton, deleteScheduleFlow, launchScheduledSession, loadSchedules, refreshSchedules, runScheduleNow,
-  scheduleById, scheduleChipHtml, scheduleLastRunLabel, scheduleMenuItems, scheduleNextRunLabel, schedulePauseLabel,
-  schedulesForFolder, schedulesForProject, showFolderScheduleMenu, showProjectScheduleMenu,
+  decorateScheduleButton,
+  deleteScheduleFlow,
+  launchScheduledSession,
+  loadSchedules,
+  refreshSchedules,
+  runScheduleNow,
+  scheduleById,
+  scheduleChipHtml,
+  scheduleLastRunLabel,
+  scheduleMenuItems,
+  scheduleNextRunLabel,
+  schedulePauseLabel,
+  schedulesForFolder,
+  schedulesForProject,
+  showFolderScheduleMenu,
+  showProjectScheduleMenu,
   toggleScheduleEnabled,
 } from '../../../../src/renderer/views/schedules/schedules-model';
 import type { Schedule, ScheduleLaunch, ScheduleMenuItem, SchedulePlace, ScheduleProject, ScheduledSession } from '../../../../src/renderer/views/schedules/schedules-model';
@@ -17,7 +30,11 @@ import { pageWindow } from '../../publish';
 
 type Target = Record<string, unknown>;
 
-const on = (target: Target) => (name: string, value: unknown): void => { target[name] = value; };
+const on =
+  (target: Target) =>
+  (name: string, value: unknown): void => {
+    target[name] = value;
+  };
 
 /** schedules.js's globals. */
 export function installSchedules(target: Target = pageWindow()): void {

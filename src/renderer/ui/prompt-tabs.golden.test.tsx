@@ -51,8 +51,7 @@ function legacyApi(marker: string): Legacy | null {
   const program = [
     fs.readFileSync(legacyOrClassic(LEGACY_DIR, 'session-config.js'), 'utf8'),
     fs.readFileSync(legacyOrClassic(LEGACY_DIR, 'utils.js'), 'utf8'),
-    'var PICONS = { chevronLeft: ' + block(source, '  chevronLeft: (s = 11) =>', '\n').replace('  chevronLeft: ', '').replace(/,$/, '') +
-      ', chevronRight: ' + block(source, '  chevronRight: (s = 11) =>', '\n').replace('  chevronRight: ', '') + ' };',
+    'var PICONS = { chevronLeft: ' + block(source, '  chevronLeft: (s = 11) =>', '\n').replace('  chevronLeft: ', '').replace(/,$/, '') + ', chevronRight: ' + block(source, '  chevronRight: (s = 11) =>', '\n').replace('  chevronRight: ', '') + ' };',
     source.includes('function showPromptDialog(') ? block(source, 'function showPromptDialog(', '\nasync function promptNewTrack') : '',
     source.includes('function bindScrollingTabs(') ? block(source, 'const scrollingTabsObservers', '/** A Compare window') : '',
     `;window.__legacyRf2 = { showPromptDialog: typeof showPromptDialog === 'function' ? showPromptDialog : null,
@@ -71,16 +70,27 @@ function key(target: EventTarget, k: string) {
 // --- Prompt ---
 
 type Opener = (o: PromptOptions) => Promise<string | null>;
-interface PromptApi { open: Opener; act(fn: () => void): void }
+interface PromptApi {
+  open: Opener;
+  act(fn: () => void): void;
+}
 
 const FULL: PromptOptions = { title: 'Rename <project>', label: 'Name & title', value: '  Shop <one> & co  ', placeholder: 'e.g. <api>', confirm: 'Rename', help: 'Shown in the sidebar & tabs.', type: 'number', min: 2 };
 
 const PROMPTS: Record<string, (api: PromptApi) => Promise<unknown[]>> = {
   'prompt-render': async (api) => {
     const out: unknown[] = [];
-    for (const [note, o] of [['full', FULL], ['title only', { title: 'New track' }], ['empty strings', { title: '', label: '', help: '', min: '' }]] as const) {
+    for (const [note, o] of [
+      ['full', FULL],
+      ['title only', { title: 'New track' }],
+      ['empty strings', { title: '', label: '', help: '', min: '' }],
+    ] as const) {
       let result: unknown = 'pending';
-      api.act(() => { void api.open(o).then(v => { result = v; }); });
+      api.act(() => {
+        void api.open(o).then((v) => {
+          result = v;
+        });
+      });
       const input = instance(byId('ws-prompt-input'), HTMLInputElement);
       out.push({ note, html: html(), focused: document.activeElement?.id || null, value: input.value, selection: [input.selectionStart, input.selectionEnd] });
       api.act(() => key(document, 'Escape'));
@@ -93,7 +103,9 @@ const PROMPTS: Record<string, (api: PromptApi) => Promise<unknown[]>> = {
   // value attribute: kept by the twin the pages call; React writes the value
   // as it is (its <PromptDialog> is not compared on this one).
   'prompt-quote': async (api) => {
-    api.act(() => { void api.open({ title: 'Quote', value: 'Shop "one"' }); });
+    api.act(() => {
+      void api.open({ title: 'Quote', value: 'Shop "one"' });
+    });
     const input = instance(byId('ws-prompt-input'), HTMLInputElement);
     const out = [{ html: html(), value: input.value }];
     api.act(() => key(document, 'Escape'));
@@ -102,25 +114,72 @@ const PROMPTS: Record<string, (api: PromptApi) => Promise<unknown[]>> = {
   'prompt-answers': async (api) => {
     const out: unknown[] = [];
     const ways: [string, (input: HTMLInputElement) => void][] = [
-      ['Enter trims', (i) => { i.value = '  Build  '; key(i, 'Enter'); }],
-      ['Enter on an empty field', (i) => { i.value = '   '; key(document.body, 'Enter'); }],
-      ['Cancel', (i) => { i.value = 'kept?'; first(document, '.add-project-cancel-btn').click(); }],
-      ['the primary button', (i) => { i.value = ' Done '; first(document, '.add-project-add-btn').click(); }],
-      ['another key', (i) => { i.value = 'x'; key(i, 'a'); }],
-      ['a click on the backdrop', (i) => { i.value = 'x'; first(document, '.add-project-overlay').click(); }],
+      [
+        'Enter trims',
+        (i) => {
+          i.value = '  Build  ';
+          key(i, 'Enter');
+        },
+      ],
+      [
+        'Enter on an empty field',
+        (i) => {
+          i.value = '   ';
+          key(document.body, 'Enter');
+        },
+      ],
+      [
+        'Cancel',
+        (i) => {
+          i.value = 'kept?';
+          first(document, '.add-project-cancel-btn').click();
+        },
+      ],
+      [
+        'the primary button',
+        (i) => {
+          i.value = ' Done ';
+          first(document, '.add-project-add-btn').click();
+        },
+      ],
+      [
+        'another key',
+        (i) => {
+          i.value = 'x';
+          key(i, 'a');
+        },
+      ],
+      [
+        'a click on the backdrop',
+        (i) => {
+          i.value = 'x';
+          first(document, '.add-project-overlay').click();
+        },
+      ],
     ];
     for (const [note, act] of ways) {
       let result: unknown = 'pending';
-      api.act(() => { void api.open({ title: note, value: 'start' }).then(v => { result = v; }); });
+      api.act(() => {
+        void api.open({ title: note, value: 'start' }).then((v) => {
+          result = v;
+        });
+      });
       api.act(() => act(instance(byId('ws-prompt-input'), HTMLInputElement)));
       await Promise.resolve();
       await Promise.resolve();
       out.push({ note, result, open: !!document.querySelector('.add-project-overlay') });
-      if (document.querySelector('.add-project-overlay')) { api.act(() => key(document, 'Escape')); await Promise.resolve(); }
+      if (document.querySelector('.add-project-overlay')) {
+        api.act(() => key(document, 'Escape'));
+        await Promise.resolve();
+      }
     }
     // Keys after it closed reach nothing.
     let after: unknown = 'pending';
-    api.act(() => { void api.open({ title: 'last' }).then(v => { after = v; }); });
+    api.act(() => {
+      void api.open({ title: 'last' }).then((v) => {
+        after = v;
+      });
+    });
     api.act(() => key(document, 'Escape'));
     api.act(() => key(document, 'Enter'));
     await Promise.resolve();
@@ -137,9 +196,19 @@ function reactPrompt(): PromptApi & { dispose(): void } {
   const host = document.createElement('div');
   const root: Root = createRoot(host);
   return {
-    open: (o) => new Promise(resolve => {
-      root.render(createElement(PromptDialog, { ...o, key: Math.random(), onResult: (v: string | null) => { root.render(null); resolve(v); } }));
-    }),
+    open: (o) =>
+      new Promise((resolve) => {
+        root.render(
+          createElement(PromptDialog, {
+            ...o,
+            key: Math.random(),
+            onResult: (v: string | null) => {
+              root.render(null);
+              resolve(v);
+            },
+          }),
+        );
+      }),
     act: (fn) => act(fn),
     dispose: () => act(() => root.unmount()),
   };
@@ -151,39 +220,81 @@ function reactPrompt(): PromptApi & { dispose(): void } {
 function installTabsLayout() {
   const scroll = new WeakMap<Element, number>();
   const proto = window.HTMLElement.prototype;
-  Object.defineProperty(proto, 'scrollLeft', { configurable: true, get(this: HTMLElement) { return scroll.get(this) || 0; }, set(this: HTMLElement, v: number) { scroll.set(this, Math.max(0, Math.min(v, this.scrollWidth - this.clientWidth))); } });
-  Object.defineProperty(proto, 'scrollWidth', { configurable: true, get(this: HTMLElement) { return this.dataset.bar ? this.children.length * 100 : 0; } });
-  Object.defineProperty(proto, 'clientWidth', { configurable: true, get(this: HTMLElement) { return this.dataset.bar ? Number(this.dataset.bar) : 0; } });
+  Object.defineProperty(proto, 'scrollLeft', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return scroll.get(this) || 0;
+    },
+    set(this: HTMLElement, v: number) {
+      scroll.set(this, Math.max(0, Math.min(v, this.scrollWidth - this.clientWidth)));
+    },
+  });
+  Object.defineProperty(proto, 'scrollWidth', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.dataset.bar ? this.children.length * 100 : 0;
+    },
+  });
+  Object.defineProperty(proto, 'clientWidth', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.dataset.bar ? Number(this.dataset.bar) : 0;
+    },
+  });
   proto.getBoundingClientRect = function (this: HTMLElement) {
-    const r = (left: number, width: number) => ({ left, right: left + width, top: 0, bottom: 20, width, height: 20, x: left, y: 0, toJSON() { return this; } }) as DOMRect;
+    const r = (left: number, width: number) =>
+      ({
+        left,
+        right: left + width,
+        top: 0,
+        bottom: 20,
+        width,
+        height: 20,
+        x: left,
+        y: 0,
+        toJSON() {
+          return this;
+        },
+      }) as DOMRect;
     if (this.dataset.bar) return r(10, Number(this.dataset.bar));
     const bar = this.closest<HTMLElement>('[data-bar]');
     if (bar) {
       const tab = this.closest('[data-bar] > *');
-      const item = [...bar.children].findIndex(child => child === tab);
+      const item = [...bar.children].findIndex((child) => child === tab);
       return r(10 + item * 100 - bar.scrollLeft, this.classList.contains('ws-tab-group') ? 100 : 90);
     }
     return r(0, 0);
   };
-  Reflect.set(proto, 'scrollBy', function (this: HTMLElement, o: unknown) { scrolled.push(JSON.parse(JSON.stringify(o))); });
+  Reflect.set(proto, 'scrollBy', function (this: HTMLElement, o: unknown) {
+    scrolled.push(JSON.parse(JSON.stringify(o)));
+  });
 }
 let scrolled: unknown[] = [];
 let observers: { observed: number; callback: () => void; disconnected: boolean }[] = [];
 let reduceMotion = false;
 function installObserver() {
-  Reflect.set(window, 'ResizeObserver', class {
-    rec: { observed: number; callback: () => void; disconnected: boolean };
-    constructor(callback: () => void) { this.rec = { observed: 0, callback, disconnected: false }; observers.push(this.rec); }
-    observe() { this.rec.observed += 1; }
-    disconnect() { this.rec.disconnected = true; }
-  });
+  Reflect.set(
+    window,
+    'ResizeObserver',
+    class {
+      rec: { observed: number; callback: () => void; disconnected: boolean };
+      constructor(callback: () => void) {
+        this.rec = { observed: 0, callback, disconnected: false };
+        observers.push(this.rec);
+      }
+      observe() {
+        this.rec.observed += 1;
+      }
+      disconnect() {
+        this.rec.disconnected = true;
+      }
+    },
+  );
   Reflect.set(globalThis, 'ResizeObserver', Reflect.get(window, 'ResizeObserver'));
   window.matchMedia = (q: string) => partly<MediaQueryList>({ matches: reduceMotion && q.includes('reduce') });
 }
 
-const TABS = (active: number, group = false) => Array.from({ length: 6 }, (_, i) => (
-  group && i === active ? `<span class="ws-tab-group"><button class="ws-tab active">Tab ${i}</button></span>` : `<button class="ws-tab${i === active ? ' active' : ''}">Tab ${i}</button>`
-)).join('');
+const TABS = (active: number, group = false) => Array.from({ length: 6 }, (_, i) => (group && i === active ? `<span class="ws-tab-group"><button class="ws-tab active">Tab ${i}</button></span>` : `<button class="ws-tab${i === active ? ' active' : ''}">Tab ${i}</button>`)).join('');
 
 interface TabsApi {
   /** Draw a bar in #host and bind it; returns the bar. */
@@ -192,7 +303,7 @@ interface TabsApi {
 }
 
 function tabState(bar: HTMLElement) {
-  return { scrollLeft: bar.scrollLeft, classes: bar.className, observers: observers.map(o => ({ observed: o.observed, disconnected: o.disconnected })) };
+  return { scrollLeft: bar.scrollLeft, classes: bar.className, observers: observers.map((o) => ({ observed: o.observed, disconnected: o.disconnected })) };
 }
 
 const TAB_SCENARIOS: Record<string, (api: TabsApi) => unknown[]> = {
@@ -200,9 +311,15 @@ const TAB_SCENARIOS: Record<string, (api: TabsApi) => unknown[]> = {
     const out: unknown[] = [];
     let bar = api.draw(5);
     out.push({ note: 'open tab at the right end', html: html(document.getElementById('host')), ...tabState(bar) });
-    api.act(() => { bar.scrollLeft = 0; bar.dispatchEvent(new window.Event('scroll')); });
+    api.act(() => {
+      bar.scrollLeft = 0;
+      bar.dispatchEvent(new window.Event('scroll'));
+    });
     out.push({ note: 'scrolled back to the start', ...tabState(bar) });
-    api.act(() => { bar.scrollLeft = 120; bar.dispatchEvent(new window.Event('scroll')); });
+    api.act(() => {
+      bar.scrollLeft = 120;
+      bar.dispatchEvent(new window.Event('scroll'));
+    });
     out.push({ note: 'in the middle', ...tabState(bar) });
     bar = api.draw(0, { scrollLeft: 300 });
     out.push({ note: 'kept scroll, open tab at the left', ...tabState(bar) });
@@ -217,7 +334,9 @@ const TAB_SCENARIOS: Record<string, (api: TabsApi) => unknown[]> = {
     const bar = api.draw(2);
     const wheel = (deltaX: number, deltaY: number) => {
       const e = new window.WheelEvent('wheel', { deltaX, deltaY, bubbles: true, cancelable: true });
-      api.act(() => { bar.dispatchEvent(e); });
+      api.act(() => {
+        bar.dispatchEvent(e);
+      });
       return e.defaultPrevented;
     };
     out.push({ note: 'wheel down', prevented: wheel(0, 40), ...tabState(bar) });
@@ -230,14 +349,18 @@ const TAB_SCENARIOS: Record<string, (api: TabsApi) => unknown[]> = {
     out.push({ note: 'arrows', scrolled: scrolled.splice(0) });
     const fits = api.draw(1, { width: 700 });
     const e = new window.WheelEvent('wheel', { deltaX: 0, deltaY: 40, bubbles: true, cancelable: true });
-    api.act(() => { fits.dispatchEvent(e); });
+    api.act(() => {
+      fits.dispatchEvent(e);
+    });
     out.push({ note: 'wheel on a bar that fits', prevented: e.defaultPrevented, ...tabState(fits) });
     return out;
   },
   'tabs-resize': (api) => {
     const bar = api.draw(0);
-    api.act(() => { bar.scrollLeft = 340; });
-    const last = observers.filter(o => !o.disconnected).at(-1);
+    api.act(() => {
+      bar.scrollLeft = 340;
+    });
+    const last = observers.filter((o) => !o.disconnected).at(-1);
     api.act(() => last?.callback());
     return [{ note: 'a resize reveals the open tab and syncs the fades', ...tabState(bar) }];
   },
@@ -263,18 +386,40 @@ function reactTabs(): TabsApi & { dispose(): void } {
   return {
     draw(active, { scrollLeft = 0, group = false, width = 250 } = {}) {
       const host = byId('host');
-      if (root) { const old = root; act(() => old.unmount()); }
+      if (root) {
+        const old = root;
+        act(() => old.unmount());
+      }
       host.innerHTML = '';
       root = createRoot(host);
-      const children = Array.from({ length: 6 }, (_, i) => (group && i === active
-        ? createElement('span', { key: i, className: 'ws-tab-group' }, createElement('button', { className: 'ws-tab active' }, `Tab ${i}`))
-        : createElement('button', { key: i, className: `ws-tab${i === active ? ' active' : ''}` }, `Tab ${i}`)));
+      const children = Array.from({ length: 6 }, (_, i) => (group && i === active ? createElement('span', { key: i, className: 'ws-tab-group' }, createElement('button', { className: 'ws-tab active' }, `Tab ${i}`)) : createElement('button', { key: i, className: `ws-tab${i === active ? ' active' : ''}` }, `Tab ${i}`)));
       const current = root;
-      act(() => current.render(createElement(ScrollingTabs, { className: 'ws-tabs', activeSelector: '.ws-tab.active', scrollLeft, barRef: (el: HTMLDivElement | null) => { if (el) el.dataset.bar = String(width); } }, children)));
+      act(() =>
+        current.render(
+          createElement(
+            ScrollingTabs,
+            {
+              className: 'ws-tabs',
+              activeSelector: '.ws-tab.active',
+              scrollLeft,
+              barRef: (el: HTMLDivElement | null) => {
+                if (el) el.dataset.bar = String(width);
+              },
+            },
+            children,
+          ),
+        ),
+      );
       return first(host, '.ws-tabs');
     },
     act: (fn) => act(fn),
-    dispose() { if (root) { const old = root; act(() => old.unmount()); } root = null; },
+    dispose() {
+      if (root) {
+        const old = root;
+        act(() => old.unmount());
+      }
+      root = null;
+    },
   };
 }
 
@@ -338,7 +483,10 @@ test('<ScrollingTabs> draws the legacy box and keeps the open tab in sight', () 
   const shownFirst = must(expected[0]);
   if (html(document.getElementById('host')) !== must(shownFirst.html).join('\n')) throw new Error(`html differs:\n${html(document.getElementById('host'))}`);
   if (bar.scrollLeft !== shownFirst.scrollLeft || bar.className !== shownFirst.classes) throw new Error(`state differs: ${bar.scrollLeft} ${bar.className}`);
-  api.act(() => { bar.scrollLeft = 120; bar.dispatchEvent(new window.Event('scroll', { bubbles: true })); });
+  api.act(() => {
+    bar.scrollLeft = 120;
+    bar.dispatchEvent(new window.Event('scroll', { bubbles: true }));
+  });
   const classes = (c: string) => c.split(' ').sort().join(' ');
   if (classes(bar.className) !== classes(must(expected[2]).classes)) throw new Error(`scroll classes differ: ${bar.className}`);
   const grouped = api.draw(3, { group: true });

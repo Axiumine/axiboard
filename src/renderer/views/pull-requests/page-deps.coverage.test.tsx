@@ -9,7 +9,10 @@ const stand = vi.hoisted(() => ({
   fileIconHtml: vi.fn((name: string) => `<i>${name}</i>`),
   openActionsRun: vi.fn(() => 'run'),
   projectGitView: vi.fn(() => 'git view'),
-  gitGraphLoadRepositories: vi.fn((_project: unknown, holder: { repositories?: unknown[] }) => { holder.repositories = [{ path: '/demo/a' }]; return Promise.resolve('ignored'); }),
+  gitGraphLoadRepositories: vi.fn((_project: unknown, holder: { repositories?: unknown[] }) => {
+    holder.repositories = [{ path: '/demo/a' }];
+    return Promise.resolve('ignored');
+  }),
   gitGraphRepoList: vi.fn(() => [{ path: '/demo/a' }]),
   gitGraphSortRepositories: vi.fn((repos: unknown[]) => [...repos].reverse()),
   gitGraphState: vi.fn((id: string) => ({ repositoryDropdownOrder: 'name', selectedRepo: id })),
@@ -35,10 +38,12 @@ import { pageDeps, pageHas } from './page-deps';
 import type { GgRepo } from '../git-graph/types';
 import { unchecked } from '../../../../testing/stand-in';
 
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 describe('the seams', () => {
-  test('the icons are the app\'s', () => {
+  test("the icons are the app's", () => {
     expect(pageDeps.PICONS()).toBe(stand.icons);
   });
 
@@ -57,7 +62,7 @@ describe('the seams', () => {
     expect(stand.helpers.projectTab).toHaveBeenCalledWith({ id: 'p1' });
   });
 
-  test('the Git workspace\'s view and the Actions run opener', () => {
+  test("the Git workspace's view and the Actions run opener", () => {
     expect(pageDeps.projectGitView({ id: 'p1' })).toBe('git view');
     expect(stand.projectGitView).toHaveBeenCalledWith({ id: 'p1' });
     const target = { repoPath: '/demo/a', runId: 7, jobId: null };
@@ -65,7 +70,7 @@ describe('the seams', () => {
     expect(stand.openActionsRun).toHaveBeenCalledWith({ id: 'p1' }, target);
   });
 
-  test('the Git Graph\'s repositories: the list, the loader that fills the holder, the sorter and the state', async () => {
+  test("the Git Graph's repositories: the list, the loader that fills the holder, the sorter and the state", async () => {
     expect(pageDeps.gitGraphRepoList({ id: 'p1' })).toEqual([{ path: '/demo/a' }]);
     const holder: { repositories?: GgRepo[] } = {};
     await expect(pageDeps.gitGraphLoadRepositories({ id: 'p1' }, holder)).resolves.toBeUndefined();

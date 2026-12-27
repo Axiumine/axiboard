@@ -9,7 +9,7 @@ const jsonc = require('jsonc-parser');
 globalThis.window = globalThis.window || new EventTarget();
 globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {} };
 
-const editorModule = name => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
 
 test('JSON: a missing comma is found where it is, with a readable message', async () => {
   const { jsonDiagnostics } = await editorModule('syntax-lint');
@@ -37,7 +37,11 @@ test('YAML: what its parser could not read', async () => {
   const { yaml } = await import('@codemirror/lang-yaml');
   // The first parse of a state has a 20 ms budget and stops short on a loaded machine: finish it,
   // then a transaction hands the whole tree to the next state, as the editor view does.
-  const state = doc => { const s = EditorState.create({ doc, extensions: yaml() }); ensureSyntaxTree(s, doc.length, 5000); return s.update({}).state; };
+  const state = (doc) => {
+    const s = EditorState.create({ doc, extensions: yaml() });
+    ensureSyntaxTree(s, doc.length, 5000);
+    return s.update({}).state;
+  };
   assert.deepEqual(yamlDiagnostics(state('on:\n  push:\n    branches: [master]\nsteps:\n  - run: make # ok\n')), []);
   const bad = yamlDiagnostics(state('a: [1, 2\nb: c\n'));
   assert.equal(bad.length, 1);

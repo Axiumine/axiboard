@@ -36,7 +36,7 @@ test('an OpenCode session is done for a wait only once its service agrees: a sub
   assert.equal(await settled(wait), false, 'not before the answer');
   service.questions[0].resolve('working'); // a subagent
   assert.equal(await settled(wait), false);
-  assert.deepEqual([...app.timers.values()].map(timer => timer.ms).sort(), [RECHECK_MS, 60_000]);
+  assert.deepEqual([...app.timers.values()].map((timer) => timer.ms).sort(), [RECHECK_MS, 60_000]);
   app.fireTimersOf(RECHECK_MS);
   assert.equal(service.questions.length, 2, 'asked again a while later');
   service.questions[1].resolve('unknown'); // the service did not answer: never idle

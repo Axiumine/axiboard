@@ -10,17 +10,29 @@ import { emptyDraft } from './model';
 import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 const overview = (extra: Record<string, unknown> = {}) => ({
-  ok: true, head: head(), timeline: { items: [], truncated: true, error: 'Could not read' }, approvals: { approved: true }, me: 'ann', ...extra,
+  ok: true,
+  head: head(),
+  timeline: { items: [], truncated: true, error: 'Could not read' },
+  approvals: { approved: true },
+  me: 'ann',
+  ...extra,
 });
 
 /** A call that waits until it is let go. */
 function hold(fn: typeof world.api.getGitlabMergeRequest): () => void {
   let release: () => void = () => {};
-  fn.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({ ok: true }); }));
+  fn.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        release = () => resolve({ ok: true });
+      }),
+  );
   return () => release();
 }
 
@@ -47,7 +59,7 @@ describe('the overview', () => {
     expect(ctl.detailOf(12).head?.iid).toBe(12);
   });
 
-  test('an error is kept in words, and an older answer does not take a newer one\'s place', async () => {
+  test("an error is kept in words, and an older answer does not take a newer one's place", async () => {
     const { ctl } = makeCtl();
     world.api.getGitlabMergeRequest.mockResolvedValue({ ok: false });
     await loadMr(ctl, 12);
@@ -99,9 +111,7 @@ describe('the other parts', () => {
 
   test('the pipelines open the latest one, which reads its jobs', async () => {
     const { ctl } = makeCtl();
-    world.api.getGitlabMergeRequest.mockImplementation((_id, _folder, opts) => Promise.resolve((unchecked<{ part: string }>(opts)).part === 'jobs'
-      ? { ok: true, jobs: [job(1)], truncated: false }
-      : { ok: true, pipelines: [pipeline(9), pipeline(8)] }));
+    world.api.getGitlabMergeRequest.mockImplementation((_id, _folder, opts) => Promise.resolve(unchecked<{ part: string }>(opts).part === 'jobs' ? { ok: true, jobs: [job(1)], truncated: false } : { ok: true, pipelines: [pipeline(9), pipeline(8)] }));
     await loadPart(ctl, 12, 'pipelines');
     await flush();
     const detail = ctl.detailOf(12);
@@ -190,7 +200,10 @@ describe('changes', () => {
     stop();
     expect(world.api.editGitlabMergeRequest).toHaveBeenCalledWith('p1', PATH, { remote: 'origin', kind: 'title', iid: 12, title: 'x' });
     expect(answer.ok).toBe(true);
-    expect(seen).toEqual([{ kind: 'busy', text: 'Saving…' }, { kind: 'ok', text: 'Title saved.' }]);
+    expect(seen).toEqual([
+      { kind: 'busy', text: 'Saving…' },
+      { kind: 'ok', text: 'Title saved.' },
+    ]);
     expect(ctl.data.loadedAt).toBe(0);
   });
 
@@ -247,7 +260,10 @@ describe('the new merge request', () => {
 
   test('a draft that was left meanwhile is not filled', async () => {
     const { ctl } = makeCtl();
-    world.api.getGitlabMergeRequestCandidates.mockImplementation(() => { ctl.data.draft = null; return Promise.resolve({ ok: true, ref: 'main' }); });
+    world.api.getGitlabMergeRequestCandidates.mockImplementation(() => {
+      ctl.data.draft = null;
+      return Promise.resolve({ ok: true, ref: 'main' });
+    });
     await openNewMr(ctl);
     expect(ctl.data.draft).toBeNull();
   });
@@ -274,16 +290,35 @@ describe('the new merge request', () => {
   test('creating sends what was written and opens the page of the new merge request', async () => {
     const { ctl } = makeCtl();
     ctl.data.draft = Object.assign(emptyDraft('main'), {
-      source: 'feat/x', title: 'Add x', description: 'why', draft: true, squash: true, removeSourceBranch: true, labels: [{ name: 'bug', color: '', description: '' }],
-      assignees: [{ id: 7, username: 'ann', name: 'Ann', avatar: null }], reviewers: [{ id: 8, username: 'bob', name: 'Bob', avatar: null }], milestone: { id: 4, iid: 1, title: '1.0', state: 'active', dueDate: null },
+      source: 'feat/x',
+      title: 'Add x',
+      description: 'why',
+      draft: true,
+      squash: true,
+      removeSourceBranch: true,
+      labels: [{ name: 'bug', color: '', description: '' }],
+      assignees: [{ id: 7, username: 'ann', name: 'Ann', avatar: null }],
+      reviewers: [{ id: 8, username: 'bob', name: 'Bob', avatar: null }],
+      milestone: { id: 4, iid: 1, title: '1.0', state: 'active', dueDate: null },
     });
     world.api.editGitlabMergeRequest.mockResolvedValue({ ok: true, message: 'Merge request created.', result: { iid: 33, url: 'u' } });
     world.api.getGitlabMergeRequest.mockResolvedValue(overview());
     await createMr(ctl);
     await flush();
     expect(world.api.editGitlabMergeRequest).toHaveBeenCalledWith('p1', PATH, {
-      remote: 'origin', kind: 'create', sourceBranch: 'feat/x', targetBranch: 'main', title: 'Add x', description: 'why', draft: true, squash: true, removeSourceBranch: true,
-      labels: ['bug'], assigneeIds: [7], reviewerIds: [8], milestoneId: 4,
+      remote: 'origin',
+      kind: 'create',
+      sourceBranch: 'feat/x',
+      targetBranch: 'main',
+      title: 'Add x',
+      description: 'why',
+      draft: true,
+      squash: true,
+      removeSourceBranch: true,
+      labels: ['bug'],
+      assigneeIds: [7],
+      reviewerIds: [8],
+      milestoneId: 4,
     });
     expect([ctl.data.draft, ctl.data.view]).toEqual([null, { kind: 'mr', iid: 33 }]);
   });

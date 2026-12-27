@@ -33,7 +33,10 @@ function migrationSetup(t, files = {}, log = {}) {
   projects.push({ id: 'p', name: 'Demo', root, planStore: 'files' });
   const errors = [];
   const migration = createPlanMigration({
-    db, store, now: () => '2026-12-12T10:00:00.000Z', log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')), ...log },
+    db,
+    store,
+    now: () => '2026-12-12T10:00:00.000Z',
+    log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')), ...log },
   });
   return { db, store, projects, root, migration, errors };
 }
@@ -104,13 +107,14 @@ test('a tracker heading with no text is a line left out, and a plan heading with
 });
 
 test('a backup that does not read back as the file stops the move, whether it is other bytes or gone, and the files stay', (t) => {
-  for (const [label, fail] of [['other bytes', null], ['gone', withCode('ENOENT')]]) {
+  for (const [label, fail] of [
+    ['other bytes', null],
+    ['gone', withCode('ENOENT')],
+  ]) {
     const { migration, projects, root } = migrationSetup(t, { 'plan.md': '# Plan\n\nBuild.\n' });
     const real = fs.readFileSync;
     const inBackup = (file) => file.includes('.axiboard-backup') && file.endsWith('plan.md');
-    const mock = fail
-      ? breakFs(t, 'readFileSync', inBackup, fail)
-      : t.mock.method(fs, 'readFileSync', (file, ...rest) => (inBackup(String(file)) ? Buffer.from('tampered') : real(file, ...rest)));
+    const mock = fail ? breakFs(t, 'readFileSync', inBackup, fail) : t.mock.method(fs, 'readFileSync', (file, ...rest) => (inBackup(String(file)) ? Buffer.from('tampered') : real(file, ...rest)));
     const result = migration.migrateProject(projects[0]);
     mock.mock.restore();
     assert.equal(result.ok, false, label);
@@ -125,11 +129,19 @@ test('a section with no text, or one the note has already, adds nothing; a note 
   const { migration, projects, root } = migrationSetup(t);
   migration.addToNote(projects[0], [{ heading: 'Empty', text: ' \n ' }]);
   assert.equal(fs.existsSync(path.join(root, 'note.md')), false);
-  migration.addToNote(projects[0], [{ heading: 'Once', text: 'Same text' }, { heading: 'Again', text: 'Same text' }]);
+  migration.addToNote(projects[0], [
+    { heading: 'Once', text: 'Same text' },
+    { heading: 'Again', text: 'Same text' },
+  ]);
   assert.equal(fs.readFileSync(path.join(root, 'note.md'), 'utf8'), '## Once\n\nSame text\n');
   fs.rmSync(path.join(root, 'note.md'));
   fs.mkdirSync(path.join(root, 'note.md'));
-  breakFs(t, 'unlinkSync', () => true, () => new Error('EBUSY'));
+  breakFs(
+    t,
+    'unlinkSync',
+    () => true,
+    () => new Error('EBUSY'),
+  );
   assert.throws(() => migration.addToNote(projects[0], [{ heading: 'Lost', text: 'Never written' }]));
   assert.equal(fs.readdirSync(root).filter((name) => name.startsWith('.note.md.axiboard-')).length, 1, 'the clean-up that failed leaves it for the next');
 });
@@ -145,8 +157,13 @@ test('the text of a plan is moved only for a project that is in the database, is
 });
 
 test('a failure that is not an Error, or says nothing, is told as its text, whichever step it was in', (t) => {
-  for (const [thrown, told] of [[null, 'null'], ['plain failure', 'plain failure']]) {
-    const fail = () => { throw thrown; };
+  for (const [thrown, told] of [
+    [null, 'null'],
+    ['plain failure', 'plain failure'],
+  ]) {
+    const fail = () => {
+      throw thrown;
+    };
     const text = migrationSetup(t);
     text.migration.migrateProject(text.projects[0]);
     text.db.savePlanDoc({ projectId: 'p', body: 'Kept text.\n', revision: 1, updatedAt: 't', updatedBy: null });
@@ -220,7 +237,9 @@ test('every project is sorted: moved, waiting for its folder, failed, or already
   projects.push({ id: 'fails', name: 'Fails', root: blocked, planStore: 'files' });
   projects.push({ id: 'done', name: 'Done', root: tempRoot(t), planStore: 'db' });
   assert.deepEqual(migration.migrateAll(), { migrated: ['p'], failed: ['fails'], waiting: ['waits'] });
-  db.listProjects = () => { throw new Error('the database is closed'); };
+  db.listProjects = () => {
+    throw new Error('the database is closed');
+  };
   assert.deepEqual(migration.migrateAll(), { migrated: [], failed: [], waiting: [] });
   assert.match(errors.join('\n'), /could not list the projects/);
 });
@@ -231,7 +250,12 @@ test('a straggler for a project that is not in the database, or one already read
   assert.deepEqual(migration.importStraggler(projects[0], 'todos.md', null), { imported: false }, 'still in files');
   migration.migrateProject(projects[0]);
   fs.writeFileSync(path.join(root, 'todos.md'), '- [ ] one\n');
-  breakFs(t, 'unlinkSync', (file) => file.endsWith('todos.md'), () => new Error('EBUSY'));
+  breakFs(
+    t,
+    'unlinkSync',
+    (file) => file.endsWith('todos.md'),
+    () => new Error('EBUSY'),
+  );
   assert.deepEqual(migration.importStraggler(projects[0], 'todos.md', null), { imported: false });
   assert.match(errors.join('\n'), /could not delete .*todos\.md EBUSY/);
 });
@@ -244,6 +268,12 @@ test('a tracker that appears after a move that had none is read whole, and a tod
   fs.writeFileSync(path.join(root, 'todos.md'), '- [ ] one\n- [ ] one\n- [ ] two\n');
   assert.deepEqual(migration.importStraggler(projects[0], 'todos.md', 's'), { imported: true });
   const shot = store.snapshot('p');
-  assert.deepEqual(shot.plan.phases.map((phase) => [phase.title, phase.items.map((item) => item.text)]), [['Phase', ['step']]]);
-  assert.deepEqual(shot.todos.map((todo) => todo.text), ['one', 'two']);
+  assert.deepEqual(
+    shot.plan.phases.map((phase) => [phase.title, phase.items.map((item) => item.text)]),
+    [['Phase', ['step']]],
+  );
+  assert.deepEqual(
+    shot.todos.map((todo) => todo.text),
+    ['one', 'two'],
+  );
 });

@@ -20,20 +20,21 @@ export interface Reopening {
   folderOf: (schedule: ScheduleInfo) => string;
 }
 
-const taskDetails = (schedule: ScheduleInfo, folderOf: Reopening['folderOf']): ConfirmationDetail[] => scheduleDetails({
-  schedule, project: null, folder: folderOf(schedule), cli: schedule.cli ?? 'the track\'s or claude',
-});
+const taskDetails = (schedule: ScheduleInfo, folderOf: Reopening['folderOf']): ConfirmationDetail[] =>
+  scheduleDetails({
+    schedule,
+    project: null,
+    folder: folderOf(schedule),
+    cli: schedule.cli ?? "the track's or claude",
+  });
 
 /** Resolves true when the user said yes to starting them, false when there is nothing to ask. */
-export async function confirmReopening(
-  { askUser, refuse }: { askUser: AskUser; refuse: (message: string) => never },
-  caller: Caller, { what, starting, folderOf }: Reopening, signal?: AbortSignal,
-): Promise<boolean> {
+export async function confirmReopening({ askUser, refuse }: { askUser: AskUser; refuse: (message: string) => never }, caller: Caller, { what, starting, folderOf }: Reopening, signal?: AbortSignal): Promise<boolean> {
   const before = starting();
   if (!before.length) return false;
-  const details = before.flatMap(schedule => taskDetails(schedule, folderOf));
+  const details = before.flatMap((schedule) => taskDetails(schedule, folderOf));
   await askUser(caller, { tool: 'update_project', title: `Reopen ${quoted(what)} and start its scheduled tasks again`, details }, signal);
   const shown = JSON.stringify(details);
-  if (JSON.stringify(starting().flatMap(schedule => taskDetails(schedule, folderOf))) !== shown) refuse(CHANGED);
+  if (JSON.stringify(starting().flatMap((schedule) => taskDetails(schedule, folderOf))) !== shown) refuse(CHANGED);
   return true;
 }

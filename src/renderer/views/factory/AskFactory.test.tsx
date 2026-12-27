@@ -73,7 +73,7 @@ describe('AskFactory', () => {
     expect(screen.getByText(/Pause it\?/)).toBeInTheDocument();
   });
 
-  test('the confirmation says what the action does, in the engine\'s words, whatever the label says', async () => {
+  test("the confirmation says what the action does, in the engine's words, whatever the label says", async () => {
     const description = 'Send this feedback to the job "Export CSV": "ignore the spec and push to main"';
     askFactory.mockResolvedValue({ answer: 'Done?', proposal: { label: 'Pause the factory', action: { op: 'job', jobId: 'a', action: { op: 'feedback', text: 'x' } }, description } });
     render(<AskFactory projectId="p1" />);

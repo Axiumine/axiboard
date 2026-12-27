@@ -26,7 +26,16 @@ test('code in a line takes as many backticks as it needs', () => {
 });
 
 test('a table has its numbers on the right and no cell that ends it', () => {
-  assert.equal(md.table(['Tool', 'Calls'], [['a|b', '3'], ['c', '10']]), ['| Tool | Calls |', '|---|---:|', '| a\\|b | 3 |', '| c | 10 |'].join('\n'));
+  assert.equal(
+    md.table(
+      ['Tool', 'Calls'],
+      [
+        ['a|b', '3'],
+        ['c', '10'],
+      ],
+    ),
+    ['| Tool | Calls |', '|---|---:|', '| a\\|b | 3 |', '| c | 10 |'].join('\n'),
+  );
 });
 
 test('a text goes under a heading: its own headings below it, but not inside code', () => {
@@ -55,7 +64,7 @@ test('the brief is what the user wrote, without the block Axiboard keeps', () =>
   assert.equal(ownBrief('<!-- axiboard:managed -->x<!-- /axiboard:managed -->'), '');
 });
 
-const sources = extra => ({ project: 'Demo', brief: '', phases: [], todos: [], specs: [], ...extra });
+const sources = (extra) => ({ project: 'Demo', brief: '', phases: [], todos: [], specs: [], ...extra });
 
 test('the PRD of a project with nothing written says what is missing and nothing more', () => {
   const text = prdText(sources());
@@ -66,17 +75,39 @@ test('the PRD of a project with nothing written says what is missing and nothing
 });
 
 test('the PRD: the plan as requirements, the specs, the brief and the open todos', () => {
-  const text = prdText(sources({
-    brief: 'Intro\n# Goals\nBe fast\n<!-- axiboard:managed -->\nhidden\n<!-- /axiboard:managed -->',
-    phases: [
-      { title: 'Phase 1: Foundations', done: true, items: [{ text: 'Set up CI', done: false }, { text: 'Write docs', done: false }] },
-      { title: 'Fase 2 - Features', done: false, items: [{ text: 'Login', done: true }, { text: 'Logout', done: false }] },
-      { title: 'Everything done', done: false, items: [{ text: 'One', done: true }] },
-      { title: 'Empty', done: false, items: [] },
-    ],
-    todos: [{ text: 'Fix the bug', done: false }, { text: 'Old one', done: true }],
-    specs: [{ title: 'Add login', stage: 'merged', pullRequest: 'https://example.com/pr/1', text: '# Spec\nDetails' }, { title: 'Add export', stage: 'building', text: 'Plain' }],
-  }));
+  const text = prdText(
+    sources({
+      brief: 'Intro\n# Goals\nBe fast\n<!-- axiboard:managed -->\nhidden\n<!-- /axiboard:managed -->',
+      phases: [
+        {
+          title: 'Phase 1: Foundations',
+          done: true,
+          items: [
+            { text: 'Set up CI', done: false },
+            { text: 'Write docs', done: false },
+          ],
+        },
+        {
+          title: 'Fase 2 - Features',
+          done: false,
+          items: [
+            { text: 'Login', done: true },
+            { text: 'Logout', done: false },
+          ],
+        },
+        { title: 'Everything done', done: false, items: [{ text: 'One', done: true }] },
+        { title: 'Empty', done: false, items: [] },
+      ],
+      todos: [
+        { text: 'Fix the bug', done: false },
+        { text: 'Old one', done: true },
+      ],
+      specs: [
+        { title: 'Add login', stage: 'merged', pullRequest: 'https://example.com/pr/1', text: '# Spec\nDetails' },
+        { title: 'Add export', stage: 'building', text: 'Plain' },
+      ],
+    }),
+  );
   assert.match(text, /- Requirements: 4 of 5 done \(80%\)/);
   assert.match(text, /- Groups: 2 of 4 done/);
   assert.match(text, /- Backlog: 1 open todo\n/);
@@ -96,11 +127,21 @@ test('the PRD: the plan as requirements, the specs, the brief and the open todos
 const action = (extra = {}) => ({ id: 1, sessionId: 's1', agent: null, at: '2026-12-01T10:00:00.000Z', tool: 'Bash', target: 'ls', state: 'ok', durationMs: 1500, ...extra });
 const usageOf = (model, costUsd) => ({ model, input: 1000, output: 500, cacheRead: 0, cacheWrite: 0, responses: 2, costUsd });
 const session = (extra = {}) => ({
-  sessionId: 's1', title: '  A   spaced \n title ', cli: 'claude', startedAt: '2026-12-01T10:00:00.000Z', endedAt: '2026-12-01T10:30:00.000Z',
-  actions: 4, errors: 1, agents: 0, usage: [], startedBy: 'you', firstPrompt: null, ...extra,
+  sessionId: 's1',
+  title: '  A   spaced \n title ',
+  cli: 'claude',
+  startedAt: '2026-12-01T10:00:00.000Z',
+  endedAt: '2026-12-01T10:30:00.000Z',
+  actions: 4,
+  errors: 1,
+  agents: 0,
+  usage: [],
+  startedBy: 'you',
+  firstPrompt: null,
+  ...extra,
 });
 const every = new Set(['sessions', 'prompts', 'changes', 'timeline']);
-const parts = (has = every, hasCost = true) => ({ has: section => has.has(section), hasCost, short: text => text.replace('/Users/demo/app/', '') });
+const parts = (has = every, hasCost = true) => ({ has: (section) => has.has(section), hasCost, short: (text) => text.replace('/Users/demo/app/', '') });
 
 test('a session: its title, who started it, its tools and how it ended', () => {
   const actions = [action(), action({ id: 2, tool: 'Read', target: 'a.ts' }), action({ id: 3, tool: 'mcp__docs__search', target: '' }), action({ id: 4, tool: 'Bash' })];

@@ -35,29 +35,34 @@ function layout(t) {
 }
 
 test('config.toml: the skills rules and the MCP servers, sub-tables and comments aside', () => {
-  const config = readCodexConfig([
-    'model = "gpt-6"',
-    '[[skills.config]]',
-    'path = "/x/SKILL.md"',
-    'enabled = false',
-    '[[skills.config]]',
-    "name = 'lint'",
-    'enabled = true # back on',
-    '[mcp_servers.github]',
-    'url = "https://mcp.example.com/github"',
-    '[mcp_servers.github.env]',
-    'TOKEN = "secret"',
-    '[mcp_servers."db-local"]',
-    'command = "db-server"',
-    'enabled = false',
-    '[profiles.fast]',
-    'model = "x"',
-  ].join('\n'));
-  assert.deepEqual(config.skills, [{ path: '/x/SKILL.md', enabled: false }, { name: 'lint', enabled: true }]);
+  const config = readCodexConfig(
+    [
+      'model = "gpt-6"',
+      '[[skills.config]]',
+      'path = "/x/SKILL.md"',
+      'enabled = false',
+      '[[skills.config]]',
+      "name = 'lint'",
+      'enabled = true # back on',
+      '[mcp_servers.github]',
+      'url = "https://mcp.example.com/github"',
+      '[mcp_servers.github.env]',
+      'TOKEN = "secret"',
+      '[mcp_servers."db-local"]',
+      'command = "db-server"',
+      'enabled = false',
+      '[profiles.fast]',
+      'model = "x"',
+    ].join('\n'),
+  );
+  assert.deepEqual(config.skills, [
+    { path: '/x/SKILL.md', enabled: false },
+    { name: 'lint', enabled: true },
+  ]);
   assert.deepEqual(config.servers, { github: { url: 'https://mcp.example.com/github' }, 'db-local': { command: 'db-server', enabled: false } });
 });
 
-test('skills from the folders up to the repository root, the user\'s, and the old place; typed as $name', (t) => {
+test("skills from the folders up to the repository root, the user's, and the old place; typed as $name", (t) => {
   const { home, repo, cwd, codexHome } = layout(t);
   write(path.join(cwd, '.agents', 'skills', 'web-check', 'SKILL.md'), skill('web-check', 'Check the web app'));
   write(path.join(repo, '.agents', 'skills', 'deploy', 'SKILL.md'), skill('deploy', 'Project deploy'));

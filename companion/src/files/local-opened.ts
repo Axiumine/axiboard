@@ -45,9 +45,7 @@ export function removeLocalOpened(list: readonly LocalOpened[], uri: string): Lo
 
 const isEntry = (value: unknown): value is LocalOpened => {
   const e = value as LocalOpened;
-  return !!e && typeof e === 'object' && typeof e.uri === 'string' && typeof e.name === 'string'
-    && typeof e.openedAt === 'string' && !Number.isNaN(Date.parse(e.openedAt)) && typeof e.copy === 'string'
-    && (e.bookmark === null || typeof e.bookmark === 'string') && typeof e.persisted === 'boolean';
+  return !!e && typeof e === 'object' && typeof e.uri === 'string' && typeof e.name === 'string' && typeof e.openedAt === 'string' && !Number.isNaN(Date.parse(e.openedAt)) && typeof e.copy === 'string' && (e.bookmark === null || typeof e.bookmark === 'string') && typeof e.persisted === 'boolean';
 };
 
 export function loadLocalOpened(): LocalOpened[] {

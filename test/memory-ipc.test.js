@@ -15,8 +15,13 @@ const { registerMemory } = require(paths.file('src/main/activity/memory-ipc'));
 
 const OFF = { error: "Turn on Project memory updates in the project's settings first." };
 let root;
-beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'memory-ipc-')); fs.writeFileSync(path.join(root, 'memory.md'), 'before\n'); });
-afterEach(() => { fs.rmSync(root, { recursive: true, force: true }); });
+beforeEach(() => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'memory-ipc-'));
+  fs.writeFileSync(path.join(root, 'memory.md'), 'before\n');
+});
+afterEach(() => {
+  fs.rmSync(root, { recursive: true, force: true });
+});
 
 function setup(settings = { index: true, memory: true }) {
   const launches = [];
@@ -24,10 +29,16 @@ function setup(settings = { index: true, memory: true }) {
   const ipc = fakeIpc();
   registerMemory(ipc.ipcMain, wrappers, {
     service: { settings: () => settings },
-    projectOf: id => (id === 'p1' || id === 'bare' ? { id, name: 'Demo', folders: id === 'p1' ? [root, '/other'] : [] } : null),
+    projectOf: (id) => (id === 'p1' || id === 'bare' ? { id, name: 'Demo', folders: id === 'p1' ? [root, '/other'] : [] } : null),
     review: {
-      launcher: { launch: async (request) => { launches.push(request); return { sessionId: 'new1' }; } },
-      placeOf: () => ({ target: { projectPath: root } }), now: () => new Date(Date.UTC(2026, 11, 20, 10, minute++)),
+      launcher: {
+        launch: async (request) => {
+          launches.push(request);
+          return { sessionId: 'new1' };
+        },
+      },
+      placeOf: () => ({ target: { projectPath: root } }),
+      now: () => new Date(Date.UTC(2026, 11, 20, 10, minute++)),
     },
   });
   return { invoke: ipc.invoke, launches };
@@ -51,7 +62,7 @@ test('a project that is not there, or has no folder, gets an error', async () =>
   }
 });
 
-test('on, the state is read, a session started and a copy restored in the project\'s own folder', async () => {
+test("on, the state is read, a session started and a copy restored in the project's own folder", async () => {
   const { invoke, launches } = setup();
   assert.equal((await invoke('get-activity-memory', 'p1')).copies, 0);
   assert.deepEqual(await invoke('start-memory-update', 'p1'), { sessionId: 'new1' });

@@ -49,7 +49,7 @@ const time = (iso: string): number => Date.parse(iso);
 /** The jobs of each column, the last updated first. */
 function columnsOf<J extends DatedJob>(jobs: readonly J[]): ColumnJobs<J>[] {
   return BOARD_COLUMNS.map((column) => {
-    const inColumn = jobs.filter(job => column.stages.includes(job.stage)).sort((a, b) => time(b.updatedAt) - time(a.updatedAt));
+    const inColumn = jobs.filter((job) => column.stages.includes(job.stage)).sort((a, b) => time(b.updatedAt) - time(a.updatedAt));
     // The column of the jobs that are ready is about branches when all of its jobs wait for a merge by hand.
     const local = inColumn.length > 0 && inColumn.every(isLocalReady);
     return { ...column, label: local ? LOCAL_READY_LABEL : column.label, jobs: inColumn };
@@ -58,12 +58,12 @@ function columnsOf<J extends DatedJob>(jobs: readonly J[]): ColumnJobs<J>[] {
 
 /** The jobs that wait for the user (a question or a decision), the oldest first. */
 function needsYou<J extends DatedJob>(jobs: readonly J[]): J[] {
-  return jobs.filter(job => job.stage === 'needs-info' || job.stage === 'needs-human').sort((a, b) => time(a.updatedAt) - time(b.updatedAt));
+  return jobs.filter((job) => job.stage === 'needs-info' || job.stage === 'needs-human').sort((a, b) => time(a.updatedAt) - time(b.updatedAt));
 }
 
 /** The jobs whose pull request (or branch) waits for the user's review, the oldest first. */
 function prReady<J extends DatedJob>(jobs: readonly J[]): J[] {
-  return jobs.filter(job => job.stage === 'pr-ready').sort((a, b) => time(a.updatedAt) - time(b.updatedAt));
+  return jobs.filter((job) => job.stage === 'pr-ready').sort((a, b) => time(a.updatedAt) - time(b.updatedAt));
 }
 
 /** A job in one of these stages is over: it blocks nothing and its work item may run again. */
@@ -130,7 +130,7 @@ const tokensText = ({ input, output }: { input: number; output: number }): strin
 
 /** The tokens of the runs that are not measured, added up; undefined when none of them said. */
 function unmeasuredTokens(runs: readonly RunCost[]): { input: number; output: number } | undefined {
-  const known = runs.flatMap(run => (run.costNotMeasured === true && run.tokens !== undefined ? [run.tokens] : []));
+  const known = runs.flatMap((run) => (run.costNotMeasured === true && run.tokens !== undefined ? [run.tokens] : []));
   if (known.length === 0) return undefined;
   return { input: known.reduce((sum, one) => sum + one.input, 0), output: known.reduce((sum, one) => sum + one.output, 0) };
 }
@@ -150,7 +150,7 @@ function notMeasuredText(tokens: { input: number; output: number } | undefined):
 /** A job's total: its measured dollars, and "not measured" for the runs of a provider that reports no cost (never $0 for them). */
 function jobCostText(job: { costUsd: number; runs?: readonly RunCost[] }): string {
   const runs = job.runs ?? [];
-  if (!runs.some(run => run.costNotMeasured === true)) return formatCost(job.costUsd);
+  if (!runs.some((run) => run.costNotMeasured === true)) return formatCost(job.costUsd);
   const rest = notMeasuredText(unmeasuredTokens(runs));
   return job.costUsd > 0 ? `${formatCost(job.costUsd)} + ${rest}` : rest;
 }
@@ -174,7 +174,7 @@ const REVIEW_ORDER: readonly ReviewerRole[] = ['code', 'security', 'ux', 'ui'];
 
 /** The verdict of each routed reviewer, in the order code, security, ux, ui. */
 function reviewChips(job: { reviewers?: Partial<Record<ReviewerRole, unknown>>; reviews: Partial<Record<ReviewerRole, ReviewState>> }): { role: ReviewerRole; state: ReviewState }[] {
-  return REVIEW_ORDER.filter(role => job.reviewers?.[role] !== undefined).map(role => ({ role, state: job.reviews[role] ?? 'pending' }));
+  return REVIEW_ORDER.filter((role) => job.reviewers?.[role] !== undefined).map((role) => ({ role, state: job.reviews[role] ?? 'pending' }));
 }
 
 /**
@@ -182,9 +182,9 @@ function reviewChips(job: { reviewers?: Partial<Record<ReviewerRole, unknown>>; 
  * that has moved on since (answered, approved, rejected, stopped) no longer needs anyone. A job the page does not know is kept.
  */
 function stillWaiting<R extends { jobId: string }>(rows: readonly R[], jobs: readonly (DatedJob & { id: string })[]): R[] {
-  const waiting = new Set(needsYou(jobs).map(job => job.id));
-  const known = new Set(jobs.map(job => job.id));
-  return rows.filter(row => waiting.has(row.jobId) || !known.has(row.jobId));
+  const waiting = new Set(needsYou(jobs).map((job) => job.id));
+  const known = new Set(jobs.map((job) => job.id));
+  return rows.filter((row) => waiting.has(row.jobId) || !known.has(row.jobId));
 }
 
 /** `issue:<number>`: the key the factory gives an issue. */
@@ -200,7 +200,6 @@ function issueKeyOf(factory: { enabled: boolean; defaultFolder: string | null; j
   const key = issueKey(number);
   return busyKeys(factory.jobs).has(key) ? null : key;
 }
-
 
 /** How many jobs wait for the user: a question, a decision, or a branch or pull request to merge. The label of the tab shows it. */
 function waitingCount(jobs: readonly DatedJob[]): number {
@@ -222,7 +221,7 @@ const keyOfJob = (job: KeyedJob): string | undefined => job.item?.key ?? job.ite
 
 /** The job that works on a work item, when it is not over. */
 function openJobOf<J extends KeyedJob>(jobs: readonly J[], key: string): J | undefined {
-  return jobs.find(job => keyOfJob(job) === key && !FINAL_STAGES.includes(job.stage));
+  return jobs.find((job) => keyOfJob(job) === key && !FINAL_STAGES.includes(job.stage));
 }
 
 /** The title of the chip a row shows while a job works on its item. */
@@ -344,7 +343,7 @@ function reportGroups(
   },
   jobs: readonly (DatedJob & { id: string })[],
 ): ReportGroup[] {
-  const ready = readyGroupLabel(report.prReady.flatMap(row => jobs.filter(job => job.id === row.jobId)));
+  const ready = readyGroupLabel(report.prReady.flatMap((row) => jobs.filter((job) => job.id === row.jobId)));
   const groups: ReportGroup[] = [
     { label: 'Merged', rows: [...report.merged] },
     { label: ready, rows: [...report.prReady] },
@@ -354,7 +353,7 @@ function reportGroups(
     { label: 'Went on by itself', rows: (report.recovered ?? []).map(({ jobId, title, why }) => ({ jobId, title, note: why })) },
     { label: 'Last 30 days', rows: measureRows(report.measures), uncounted: true },
   ];
-  return groups.filter(group => group.rows.length > 0);
+  return groups.filter((group) => group.rows.length > 0);
 }
 
 /** What the board and the Gantt view say when the project has no job. */
@@ -375,10 +374,7 @@ function outsideNote({ stage, waitsFor, baseBranch }: { stage: FactoryStage; wai
  * Why a job does not go on: what it waits for outside the factory, or why a new one is still in the queue when nothing else says so: the day's limit of jobs is used, or every slot is taken. A paused
  * project has its chip, and a job that waits for other jobs (it has a stage to resume) is held by them, not by the limits.
  */
-function queuedNote(
-  job: { stage: FactoryStage; resumeStage?: FactoryStage; waitsFor?: 'base' | 'checks' | 'queue'; baseBranch?: string },
-  state: { startedToday: number; running: number; paused: boolean; settings: Pick<FactorySettings, 'dailyJobs' | 'concurrency'> },
-): string | null {
+function queuedNote(job: { stage: FactoryStage; resumeStage?: FactoryStage; waitsFor?: 'base' | 'checks' | 'queue'; baseBranch?: string }, state: { startedToday: number; running: number; paused: boolean; settings: Pick<FactorySettings, 'dailyJobs' | 'concurrency'> }): string | null {
   const outside = outsideNote(job);
   if (outside !== null) return outside;
   if (job.stage !== 'queued' || job.resumeStage !== undefined || state.paused) return null;
@@ -389,8 +385,49 @@ function queuedNote(
 }
 
 export {
-  BOARD_COLUMNS, columnsOf, needsYou, prReady, FINAL_STAGES, busyKeys, isLocalReady, LOCAL_READY_LABEL, stageLabelOf, readyGroupLabel, localMergeHint, canFeedback, hasPr, issueKeyOf,
-  formatCost, formatTokens, notMeasuredText, jobCostText, formatAge, reviewChips, queuedNote, runCostText, stillWaiting, waitingCount, NO_JOBS, WAITING_TITLE, factoryCardText, openJobOf, markChipTitle, markTitle,
-  prOfJob, jobOfPr, BANNER_LABELS, bannerText, sourceLine, issueNumberOf, clipReason, rejectedReason, cardChips, cardNotes, REPORT_TITLE, REPORT_SEEN, superviseLabel, reportGroups,
+  BOARD_COLUMNS,
+  columnsOf,
+  needsYou,
+  prReady,
+  FINAL_STAGES,
+  busyKeys,
+  isLocalReady,
+  LOCAL_READY_LABEL,
+  stageLabelOf,
+  readyGroupLabel,
+  localMergeHint,
+  canFeedback,
+  hasPr,
+  issueKeyOf,
+  formatCost,
+  formatTokens,
+  notMeasuredText,
+  jobCostText,
+  formatAge,
+  reviewChips,
+  queuedNote,
+  runCostText,
+  stillWaiting,
+  waitingCount,
+  NO_JOBS,
+  WAITING_TITLE,
+  factoryCardText,
+  openJobOf,
+  markChipTitle,
+  markTitle,
+  prOfJob,
+  jobOfPr,
+  BANNER_LABELS,
+  bannerText,
+  sourceLine,
+  issueNumberOf,
+  clipReason,
+  rejectedReason,
+  cardChips,
+  cardNotes,
+  REPORT_TITLE,
+  REPORT_SEEN,
+  superviseLabel,
+  reportGroups,
 };
 export type { BoardColumn, CardChip, ColumnJobs, DatedJob, JobStage, ReportGroup, ReportRow };

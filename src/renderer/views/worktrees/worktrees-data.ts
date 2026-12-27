@@ -27,7 +27,8 @@ export interface Worktree {
   exists?: boolean;
   attached?: boolean;
   /** The project folder itself (a repository of its own): never attached, moved or removed from the tab. */
-  projectFolder?: boolean; hg?: boolean;
+  projectFolder?: boolean;
+  hg?: boolean;
   dirty?: boolean | null;
   ahead?: number;
   behind?: number;
@@ -75,7 +76,8 @@ export interface WorktreesState {
 /** The project the tab shows (the colors read its folders and root). */
 export interface WorktreesProject {
   folders?: ({ path?: string } | null | undefined)[] | null;
-  root?: string | null; id?: string;
+  root?: string | null;
+  id?: string;
 }
 
 /** A running session, as the shell keeps it (the fields this view reads). */
@@ -133,7 +135,7 @@ export const WT_START_OPTIONS: readonly (readonly [string, string])[] = [
 /** Badge text for where a worktree came from; the side-by-side default and anything else get none. */
 export const WT_KIND_LABELS: Record<string, string> = { main: 'Main', axiboard: 'Project', claude: 'Claude', codex: 'Codex', classic: '', other: '' };
 export const WT_KIND_HELP: Record<string, string> = {
-  main: 'The repository\'s main checkout',
+  main: "The repository's main checkout",
   axiboard: 'A worktree of this Axiboard project',
   claude: 'Made by claude --worktree, in .claude/worktrees',
   codex: 'Made by Codex, in its worktrees folder',

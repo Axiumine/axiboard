@@ -25,8 +25,14 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 const commands = (list) => list.map((x) => x.command);
 
 test('tabs: only those with entries, in order; a plain terminal starts on the CLI tab', () => {
-  assert.deepEqual(M.tabsFor({ entries: ENTRIES, target: 'agent' }).map((t) => t.id), ['commands', 'custom', 'cli', 'shortcuts']);
-  assert.deepEqual(M.tabsFor({ entries: ENTRIES, target: 'terminal' }).map((t) => t.id), ['cli', 'commands', 'custom', 'shortcuts']);
+  assert.deepEqual(
+    M.tabsFor({ entries: ENTRIES, target: 'agent' }).map((t) => t.id),
+    ['commands', 'custom', 'cli', 'shortcuts'],
+  );
+  assert.deepEqual(
+    M.tabsFor({ entries: ENTRIES, target: 'terminal' }).map((t) => t.id),
+    ['cli', 'commands', 'custom', 'shortcuts'],
+  );
   assert.deepEqual(M.tabsFor({ entries: [], target: 'agent' }), []);
   assert.deepEqual(M.tabsFor(null), []);
   assert.equal(M.tabOf(ENTRIES[9]), 'cli');
@@ -124,10 +130,13 @@ test('typing a command at the start of a prompt suggests the ones that complete 
   assert.deepEqual(commands(M.suggestionsFor(claude, '/summarizing')), []);
   assert.deepEqual(commands(M.suggestionsFor(claude, '/', { limit: 3 })), ['/clear', '/compact', '/add-dir']);
   assert.ok(commands(M.suggestionsFor(claude, '/dep')).includes('/deploy'));
-  const codex = { target: 'agent', entries: [
-    { id: 'codex:slash:model', cli: 'codex', kind: 'slash', command: '/model', name: 'model', description: 'm', source: 'cli-source' },
-    { id: 'codex:skill:user:deploy', cli: 'codex', kind: 'skill', command: '$deploy', name: 'deploy', description: 'd', source: 'user' },
-  ] };
+  const codex = {
+    target: 'agent',
+    entries: [
+      { id: 'codex:slash:model', cli: 'codex', kind: 'slash', command: '/model', name: 'model', description: 'm', source: 'cli-source' },
+      { id: 'codex:skill:user:deploy', cli: 'codex', kind: 'skill', command: '$deploy', name: 'deploy', description: 'd', source: 'user' },
+    ],
+  };
   assert.deepEqual(commands(M.suggestionsFor(codex, '$de')), ['$deploy']);
   assert.deepEqual(commands(M.suggestionsFor(codex, '/')), ['/model']);
   assert.deepEqual(commands(M.searchCommands(codex.entries, '$dep')), ['$deploy']);
@@ -152,7 +161,10 @@ test('versions and the badges they give', () => {
   assert.deepEqual(plain(M.badgesOf(ENTRIES[5], '2.1.200')), [{ id: 'newer', label: 'Needs v2.1.269' }]);
   assert.deepEqual(plain(M.badgesOf(ENTRIES[5], '2.1.300')), [{ id: 'requires', label: 'Since v2.1.269' }]);
   assert.deepEqual(plain(M.badgesOf(ENTRIES[6])), [{ id: 'source', label: 'Project: .claude/skills/deploy' }]);
-  assert.deepEqual(plain(M.badgesOf(ENTRIES[3])).map((b) => b.label), ['Ends the session']);
+  assert.deepEqual(
+    plain(M.badgesOf(ENTRIES[3])).map((b) => b.label),
+    ['Ends the session'],
+  );
 });
 
 test('safe names and labels', () => {

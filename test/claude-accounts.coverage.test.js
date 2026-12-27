@@ -16,12 +16,19 @@ let accounts;
 beforeEach(() => {
   home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'accounts-cov-')));
   const settings = {};
-  accounts = accountsModule.createClaudeAccounts({ home, env: {}, getSetting: k => settings[k] ?? null, setSetting: (k, v) => { settings[k] = v; } });
+  accounts = accountsModule.createClaudeAccounts({
+    home,
+    env: {},
+    getSetting: (k) => settings[k] ?? null,
+    setSetting: (k, v) => {
+      settings[k] = v;
+    },
+  });
   fs.mkdirSync(path.join(home, '.claude', 'projects'), { recursive: true });
 });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 
-const signedIn = id => accounts.list().find(account => account.id === id).signedIn;
+const signedIn = (id) => accounts.list().find((account) => account.id === id).signedIn;
 
 test('the default account id is exported', () => {
   assert.equal(accountsModule.DEFAULT_ACCOUNT, 'default');
@@ -78,7 +85,14 @@ test('a CLAUDE_CONFIG_DIR that is the default folder, or a link to it, is not a 
   const viaLink = path.join(home, 'link-to-default');
   fs.symlinkSync(path.join(home, '.claude'), viaLink);
   for (const dir of [path.join(home, '.claude'), viaLink]) {
-    const same = accountsModule.createClaudeAccounts({ home, env: { CLAUDE_CONFIG_DIR: dir }, getSetting: k => settings[k] ?? null, setSetting: (k, v) => { settings[k] = v; } });
+    const same = accountsModule.createClaudeAccounts({
+      home,
+      env: { CLAUDE_CONFIG_DIR: dir },
+      getSetting: (k) => settings[k] ?? null,
+      setSetting: (k, v) => {
+        settings[k] = v;
+      },
+    });
     assert.deepEqual(same.ids(), ['default']);
   }
 });
@@ -109,7 +123,14 @@ test('the key of a folder of an account that is not known is under that account'
 
 test('the account of a folder with nothing to go by is the fallback, and a note of the account already used changes nothing', () => {
   const settings = {};
-  const own = accountsModule.createClaudeAccounts({ home, env: {}, getSetting: k => settings[k] ?? null, setSetting: (k, v) => { settings[k] = v; } });
+  const own = accountsModule.createClaudeAccounts({
+    home,
+    env: {},
+    getSetting: (k) => settings[k] ?? null,
+    setSetting: (k, v) => {
+      settings[k] = v;
+    },
+  });
   assert.equal(own.lastUsedIn(null), 'default');
   assert.equal(own.lastUsedIn(undefined), 'default');
   own.noteUsed(null, 'default');

@@ -19,11 +19,21 @@ const percent = (value: number): `${number}%` => `${value * 100}%`;
 
 function Bar({ bar, slot }: { bar: TimelineBar; slot: number }) {
   if (bar.kind === 'planned') {
-    return <View style={[styles.bar, styles.planned, { left: bar.slot * slot, width: slot - 3 }]} accessibilityLabel={bar.title}><Text style={styles.plannedText} numberOfLines={1}>{bar.text}</Text></View>;
+    return (
+      <View style={[styles.bar, styles.planned, { left: bar.slot * slot, width: slot - 3 }]} accessibilityLabel={bar.title}>
+        <Text style={styles.plannedText} numberOfLines={1}>
+          {bar.text}
+        </Text>
+      </View>
+    );
   }
   return (
     <View style={[styles.bar, bar.kind === 'running' ? styles.running : styles.done, { left: percent(bar.from), width: percent(bar.span) }]} accessibilityLabel={bar.title}>
-      {bar.text === null ? null : <Text style={[styles.barText, bar.kind === 'running' && styles.onRunning]} numberOfLines={1}>{bar.text}</Text>}
+      {bar.text === null ? null : (
+        <Text style={[styles.barText, bar.kind === 'running' && styles.onRunning]} numberOfLines={1}>
+          {bar.text}
+        </Text>
+      )}
     </View>
   );
 }
@@ -44,25 +54,55 @@ export function FactoryTimeline({ project, state, now, active = true }: { projec
   const slot = slotWidth((job && beside ? area / 2 : area) - spacing.lg * 2, slots);
   const detail = job ? <FactoryJobDetail projectId={project.id} job={job} messages={takesMessages(state)} watching={active} onBack={() => open(null)} /> : null;
   if (detail && !beside) return detail;
-  const chart = rows.length === 0 ? <Text style={styles.empty}>{NO_JOBS}</Text> : (
-    <Section title="Stage times">
-      <View style={styles.axis}>
-        <View style={styles.real}>{ticks.map((tick) => <Text key={tick.at} style={[styles.tick, { left: percent(tick.at) }, tick.at === 1 && styles.last]}>{tick.label}</Text>)}</View>
-        <View style={{ width: slots * slot }} />
-      </View>
-      {rows.map((row) => (
-        <Pressable key={row.id} onPress={() => open(row.id)} style={({ pressed }) => [styles.row, pressed && styles.pressed, !row.running && styles.over]} accessibilityRole="button" accessibilityLabel={rowLabel(row)}>
-          <Text style={styles.title} numberOfLines={1}>{row.title}</Text>
-          <Text style={styles.stage}>{row.stage}</Text>
-          <View style={styles.track}>
-            <View style={styles.real}>{row.bars.filter((bar) => bar.kind !== 'planned').map((bar) => <Bar key={bar.key} bar={bar} slot={slot} />)}</View>
-            <View style={{ width: slots * slot }}>{row.bars.filter((bar) => bar.kind === 'planned').map((bar) => <Bar key={bar.key} bar={bar} slot={slot} />)}</View>
+  const chart =
+    rows.length === 0 ? (
+      <Text style={styles.empty}>{NO_JOBS}</Text>
+    ) : (
+      <Section title="Stage times">
+        <View style={styles.axis}>
+          <View style={styles.real}>
+            {ticks.map((tick) => (
+              <Text key={tick.at} style={[styles.tick, { left: percent(tick.at) }, tick.at === 1 && styles.last]}>
+                {tick.label}
+              </Text>
+            ))}
           </View>
-        </Pressable>
-      ))}
-    </Section>
+          <View style={{ width: slots * slot }} />
+        </View>
+        {rows.map((row) => (
+          <Pressable key={row.id} onPress={() => open(row.id)} style={({ pressed }) => [styles.row, pressed && styles.pressed, !row.running && styles.over]} accessibilityRole="button" accessibilityLabel={rowLabel(row)}>
+            <Text style={styles.title} numberOfLines={1}>
+              {row.title}
+            </Text>
+            <Text style={styles.stage}>{row.stage}</Text>
+            <View style={styles.track}>
+              <View style={styles.real}>
+                {row.bars
+                  .filter((bar) => bar.kind !== 'planned')
+                  .map((bar) => (
+                    <Bar key={bar.key} bar={bar} slot={slot} />
+                  ))}
+              </View>
+              <View style={{ width: slots * slot }}>
+                {row.bars
+                  .filter((bar) => bar.kind === 'planned')
+                  .map((bar) => (
+                    <Bar key={bar.key} bar={bar} slot={slot} />
+                  ))}
+              </View>
+            </View>
+          </Pressable>
+        ))}
+      </Section>
+    );
+  return detail ? (
+    <View style={styles.beside}>
+      <View style={styles.pane}>{chart}</View>
+      <View style={styles.pane}>{detail}</View>
+    </View>
+  ) : (
+    chart
   );
-  return detail ? <View style={styles.beside}><View style={styles.pane}>{chart}</View><View style={styles.pane}>{detail}</View></View> : chart;
 }
 
 const styles = StyleSheet.create({

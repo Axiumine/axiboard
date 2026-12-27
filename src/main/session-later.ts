@@ -27,8 +27,12 @@ export class SessionLater {
 
   /** `until` is in the form of toISOString: dates are compared as text. */
   put(sessionId: string, { until, note }: SetAside, isAsking: boolean): void {
-    this.#db.prepare<[string, string, string, number]>(`INSERT INTO session_later (sessionId, until, note, isAsking) VALUES (?, ?, ?, ?)
-      ON CONFLICT(sessionId) DO UPDATE SET until = excluded.until, note = excluded.note, isAsking = excluded.isAsking`).run(sessionId, until, note, isAsking ? 1 : 0);
+    this.#db
+      .prepare<[string, string, string, number]>(
+        `INSERT INTO session_later (sessionId, until, note, isAsking) VALUES (?, ?, ?, ?)
+      ON CONFLICT(sessionId) DO UPDATE SET until = excluded.until, note = excluded.note, isAsking = excluded.isAsking`,
+      )
+      .run(sessionId, until, note, isAsking ? 1 : 0);
   }
 
   /** Whether it was set aside. */

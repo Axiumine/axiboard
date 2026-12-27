@@ -9,19 +9,28 @@ const mocks = vi.hoisted(() => {
   class FakeTabs {
     host: unknown;
     options: unknown;
-    constructor(host: unknown, options: unknown) { this.host = host; this.options = options; }
+    constructor(host: unknown, options: unknown) {
+      this.host = host;
+      this.options = options;
+    }
   }
   class FakePanel {
     host: unknown;
     options: unknown;
-    constructor(host: unknown, options: unknown) { this.host = host; this.options = options; }
+    constructor(host: unknown, options: unknown) {
+      this.host = host;
+      this.options = options;
+    }
   }
   const app: { activeTab: string; cachedProjectTreeAll: unknown } = { activeTab: 'files', cachedProjectTreeAll: undefined };
   const box: { searchInput: { value: string } | null } = { searchInput: { value: 'query' } };
   return {
     app,
     box,
-    openSessions: new Map([['s1', {}], ['s2', {}]]),
+    openSessions: new Map([
+      ['s1', {}],
+      ['s2', {}],
+    ]),
     projectWindow: vi.fn((): unknown => null),
     showContextMenu: vi.fn(() => 'menu'),
     starIconSvg: vi.fn(() => '<star/>'),
@@ -34,14 +43,24 @@ const mocks = vi.hoisted(() => {
     openUnsupportedFile: vi.fn(() => Promise.resolve(false)),
     remapFileActionPath: vi.fn(() => '/moved'),
     fileTabsKey: vi.fn(() => 'tabs-key'),
-    getFilePanelState: vi.fn(() => new Map([['f1', {}], ['f2', {}], ['f3', {}]])),
+    getFilePanelState: vi.fn(
+      () =>
+        new Map([
+          ['f1', {}],
+          ['f2', {}],
+          ['f3', {}],
+        ]),
+    ),
     FakeTabs,
     FakePanel,
   };
 });
 
 vi.mock('../../app/shell/state', () => ({
-  app: mocks.app, el: () => mocks.box.searchInput, openSessions: mocks.openSessions, projectWindow: mocks.projectWindow,
+  app: mocks.app,
+  el: () => mocks.box.searchInput,
+  openSessions: mocks.openSessions,
+  projectWindow: mocks.projectWindow,
 }));
 vi.mock('../../ui/context-menu', () => ({ showContextMenu: mocks.showContextMenu }));
 vi.mock('../sidebar/sessions/model', () => ({ starIconSvg: mocks.starIconSvg }));
@@ -49,7 +68,9 @@ vi.mock('../project-files/files-tab', () => ({ projectEditorStorageKey: mocks.pr
 vi.mock('../project-page/routing', () => ({ hideProjectChrome: mocks.hideProjectChrome }));
 vi.mock('../sidebar/page-lookups', () => ({ byIdInPage: mocks.byIdInPage }));
 vi.mock('../viewer/editor-tabs', () => ({
-  EditorTabs: mocks.FakeTabs, closeFileInEditors: mocks.closeFileInEditors, editorProjectName: mocks.editorProjectName,
+  EditorTabs: mocks.FakeTabs,
+  closeFileInEditors: mocks.closeFileInEditors,
+  editorProjectName: mocks.editorProjectName,
   storedEditorTabs: mocks.storedEditorTabs,
 }));
 vi.mock('../viewer/file-actions', () => ({ openUnsupportedFile: mocks.openUnsupportedFile, remapFileActionPath: mocks.remapFileActionPath }));
@@ -66,7 +87,7 @@ afterEach(() => {
   mocks.projectWindow.mockReturnValue(null);
 });
 
-test('the shell\'s state is read when asked: the tab, the projects, the sessions, the file panels and the search box', () => {
+test("the shell's state is read when asked: the tab, the projects, the sessions, the file panels and the search box", () => {
   expect(page.activeTab()).toBe('files');
   expect(page.projects()).toEqual([]);
   mocks.app.cachedProjectTreeAll = { projects: [{ id: 'p' }] };

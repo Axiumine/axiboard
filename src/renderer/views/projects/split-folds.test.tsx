@@ -4,8 +4,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { foldSplit, splitFolded } from './split-folds';
 
-beforeEach(() => { sessionStorage.clear(); });
-afterEach(() => { vi.restoreAllMocks(); });
+beforeEach(() => {
+  sessionStorage.clear();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 test('a group is open until it is folded, and each is folded on its own', () => {
   expect(splitFolded('L1')).toBe(false);
@@ -22,7 +26,7 @@ test('it is in the storage a reload keeps and a restart does not', () => {
   expect([sessionStorage.getItem('projects.splitsFolded'), localStorage.getItem('projects.splitsFolded')]).toEqual(['["L1"]', null]);
 });
 
-test.each(['{nope', '{"L1":true}', 'null'])('a storage that holds %s folds nothing', saved => {
+test.each(['{nope', '{"L1":true}', 'null'])('a storage that holds %s folds nothing', (saved) => {
   sessionStorage.setItem('projects.splitsFolded', saved);
   expect(splitFolded('L1')).toBe(false);
   foldSplit('L1', true);
@@ -30,7 +34,9 @@ test.each(['{nope', '{"L1":true}', 'null'])('a storage that holds %s folds nothi
 });
 
 test('a storage that refuses to be written leaves the groups open', () => {
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('full');
+  });
   foldSplit('L1', true);
   expect(splitFolded('L1')).toBe(false);
 });

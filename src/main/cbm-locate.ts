@@ -25,8 +25,17 @@ const FAILED_RETRY_MS = 30_000;
 /** How long a failure is an answer even for a fresh look: the calls that follow at once would each stop the app for the whole time-out. */
 const FAILED_REST_MS = 2000;
 
-interface Found { path: string; source: string; version: string; ok: boolean }
-interface Registered { name: string | undefined; command: string; args: string[] }
+interface Found {
+  path: string;
+  source: string;
+  version: string;
+  ok: boolean;
+}
+interface Registered {
+  name: string | undefined;
+  command: string;
+  args: string[];
+}
 type ExecSync = (file: string, args: string[], options: childProcess.ExecFileSyncOptions) => string | Buffer;
 type ExecAsync = (file: string, args: string[], options: childProcess.ExecFileOptions) => Promise<{ stdout: string | Buffer }>;
 type ReadSync = (file: string, encoding: 'utf8') => string;
@@ -56,8 +65,17 @@ interface Deps {
 }
 
 /** `at` is when it was read; `asked` is the signature a new read was asked for. */
-interface Version { sig: string; output: Output; at: number; asked?: string }
-interface Agents { sig: string; server: Registered | null; asked?: string }
+interface Version {
+  sig: string;
+  output: Output;
+  at: number;
+  asked?: string;
+}
+interface Agents {
+  sig: string;
+  server: Registered | null;
+  asked?: string;
+}
 
 /** The answers kept, what is to be read again and the one job that reads it. */
 class Kept {
@@ -84,7 +102,9 @@ class Kept {
 
   #later(): void {
     if (this.#working) return;
-    this.#working = this.#readAgain().finally(() => { this.#working = null; });
+    this.#working = this.#readAgain().finally(() => {
+      this.#working = null;
+    });
   }
 
   async #readAgain(): Promise<void> {
@@ -93,7 +113,10 @@ class Kept {
       for (const bin of this.#staleBinaries) {
         this.#staleBinaries.delete(bin);
         const sig = this.#signature(bin);
-        const output = await execAsync(bin, ['--version'], { encoding: 'utf8', timeout: 10_000 }).then(({ stdout }) => stdout, () => null);
+        const output = await execAsync(bin, ['--version'], { encoding: 'utf8', timeout: 10_000 }).then(
+          ({ stdout }) => stdout,
+          () => null,
+        );
         this.#versions.set(bin, { sig, output, at: this.#deps.now() });
       }
       if (this.#staleConfig) {
@@ -126,7 +149,11 @@ class Kept {
       return this.#output(bin, kept.output);
     }
     let output: Output = null;
-    try { output = this.#deps.execSync(bin, args, options); } catch { /* kept as a program that did not run, until it is asked again */ }
+    try {
+      output = this.#deps.execSync(bin, args, options);
+    } catch {
+      /* kept as a program that did not run, until it is asked again */
+    }
     this.#versions.set(bin, { sig, output, at: this.#deps.now() });
     return this.#output(bin, output);
   }
@@ -172,11 +199,12 @@ export function createCbmLocate(options: Partial<Deps> & { locator: Locator }): 
   };
   const kept = new Kept(deps);
   const { locator, home, env } = deps;
-  return ({ fresh = false } = {}) => locator.locateCbm({
-    configured: deps.configured() ?? null,
-    home,
-    env,
-    exec: (bin, args, execOptions) => kept.version(fresh, bin, args, execOptions),
-    registered: () => kept.registered(fresh),
-  });
+  return ({ fresh = false } = {}) =>
+    locator.locateCbm({
+      configured: deps.configured() ?? null,
+      home,
+      env,
+      exec: (bin, args, execOptions) => kept.version(fresh, bin, args, execOptions),
+      registered: () => kept.registered(fresh),
+    });
 }

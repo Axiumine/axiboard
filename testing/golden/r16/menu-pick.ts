@@ -8,7 +8,7 @@ export function pick(items: unknown[], ...path: string[]): unknown {
   let rows = jsonList(items);
   let item: Record<string, unknown> | undefined;
   for (const label of path) {
-    item = rows.find(one => one.label === label);
+    item = rows.find((one) => one.label === label);
     if (!item) throw new Error(`fixtures: no menu item ${label}`);
     rows = jsonList(item.submenu || []);
   }

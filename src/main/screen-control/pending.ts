@@ -17,7 +17,10 @@ import { placesInWindow, scaleOf, shownParts, type Part } from './same-place';
 
 type Asks = NonNullable<ControlNow['asks']>;
 /** An act, and the picture it was shown on. */
-export interface Asked { meant: Meant; shot: Shot }
+export interface Asked {
+  meant: Meant;
+  shot: Shot;
+}
 
 /** A click this soon after the question was on its way to something else. */
 const READ_MS = 600;
@@ -30,7 +33,7 @@ const ON_A_MAC: Readonly<Record<Modifier, string>> = { main: 'Cmd', shift: 'Shif
 const ELSEWHERE: Readonly<Record<Modifier, string>> = { main: 'Ctrl', shift: 'Shift', alt: 'Alt' };
 export function saysKeys({ with: held, key }: Keys, platform: string): string {
   const names = platform === 'darwin' ? ON_A_MAC : ELSEWHERE;
-  return [...held.map(each => names[each]), key.length === 1 ? key.toUpperCase() : key].join('+');
+  return [...held.map((each) => names[each]), key.length === 1 ? key.toUpperCase() : key].join('+');
 }
 
 /** `within`: as large as there is room for, or as it is. */
@@ -55,11 +58,23 @@ function whereOf({ meant: { act }, shot }: Asked): Asks['where'] {
 }
 
 const shownOf = (asked: Asked, { may, warns }: Doubt): Asks => {
-  const { meant: { name, act, target, things }, shot } = asked;
+  const {
+    meant: { name, act, target, things },
+    shot,
+  } = asked;
   return {
-    name, target: inQuotes(target), isCalled: things.map(thing => inQuotes(thing?.name ?? '')).filter(Boolean).join(' → '),
-    keys: act.act === 'keys' ? saysKeys(act.keys, process.platform) : '', text: act.act === 'type' ? visible(act.text) : '',
-    may: [...may], warns: [...warns], seen: shownParts(shot, act).map(part => seenOf(shot, part)), where: whereOf(asked),
+    name,
+    target: inQuotes(target),
+    isCalled: things
+      .map((thing) => inQuotes(thing?.name ?? ''))
+      .filter(Boolean)
+      .join(' → '),
+    keys: act.act === 'keys' ? saysKeys(act.keys, process.platform) : '',
+    text: act.act === 'type' ? visible(act.text) : '',
+    may: [...may],
+    warns: [...warns],
+    seen: shownParts(shot, act).map((part) => seenOf(shot, part)),
+    where: whereOf(asked),
   };
 };
 

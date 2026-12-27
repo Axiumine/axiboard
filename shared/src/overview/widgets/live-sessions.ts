@@ -56,7 +56,7 @@ function workRow(one: OpenSession, sign: WorkSign | undefined, now: number): Row
 
 /** That a source the widget can do without could not be read. */
 function troubleIn({ sources }: WidgetInput, names: readonly SourceName[]): { trouble?: Trouble } {
-  const failed = names.filter(name => sources[name]?.state === 'error');
+  const failed = names.filter((name) => sources[name]?.state === 'error');
   const first = failed.at(0);
   if (!first) return {};
   return { trouble: { text: `Could not read ${SOURCE_LABELS[first]}`, act: { label: 'Retry', action: { op: 'read-again', sources: failed } } } };
@@ -64,14 +64,14 @@ function troubleIn({ sources }: WidgetInput, names: readonly SourceName[]): { tr
 
 /** The signs are read apart, and later: the rows do not wait for them, and are there without them when they cannot be read. */
 function signsIn(input: WidgetInput): ReadonlyMap<string, WorkSign> {
-  return new Map(softSource(input, 'signs')?.signs.map(sign => [sign.sessionId, sign]));
+  return new Map(softSource(input, 'signs')?.signs.map((sign) => [sign.sessionId, sign]));
 }
 
 function workingView({ sessions }: SessionsSource, input: WidgetInput): WidgetView {
   const atWork = sessions.filter(isAtWork).sort(byStart);
   if (!atWork.length) return { state: 'empty', text: 'Nothing is running' };
   const signs = signsIn(input);
-  const rows = atWork.map(one => workRow(one, signs.get(one.session.sessionId), input.now));
+  const rows = atWork.map((one) => workRow(one, signs.get(one.session.sessionId), input.now));
   return { state: 'ready', body: { kind: 'rows', rows }, count: countOf(rows.length, 'session'), ...troubleIn(input, ['signs']) };
 }
 
@@ -79,11 +79,11 @@ const working: WidgetDef = {
   ...CATALOG.working,
   sources: ['sessions', 'signs'],
   shape: 'rows',
-  view: input => fromSources(input, ['sessions'], ({ sessions }) => workingView(sessions, input)),
+  view: (input) => fromSources(input, ['sessions'], ({ sessions }) => workingView(sessions, input)),
 };
 
 function quietView({ sessions }: SessionsSource, input: WidgetInput): WidgetView {
-  const still = sessions.flatMap(one => (isAtWork(one) && one.live.quiet ? { one, ...one.live.quiet } : [])).sort((a, b) => a.since - b.since);
+  const still = sessions.flatMap((one) => (isAtWork(one) && one.live.quiet ? { one, ...one.live.quiet } : [])).sort((a, b) => a.since - b.since);
   if (!still.length) return { state: 'empty', text: 'No quiet sessions' };
   const signs = signsIn(input);
   const rows = still.map(({ one, command }): Row => {
@@ -99,11 +99,14 @@ const quiet: WidgetDef = {
   ...CATALOG.quiet,
   sources: ['sessions', 'signs'],
   shape: 'rows',
-  view: input => fromSources(input, ['sessions'], ({ sessions }) => quietView(sessions, input)),
+  view: (input) => fromSources(input, ['sessions'], ({ sessions }) => quietView(sessions, input)),
 };
 
 /** From these percents on a context is told in another colour. */
-const LEVELS: readonly [from: number, tone: Tone][] = [[95, 'bad'], [80, 'warn']];
+const LEVELS: readonly [from: number, tone: Tone][] = [
+  [95, 'bad'],
+  [80, 'warn'],
+];
 
 /** “72% · 144k”; only the tokens while the window of its model is not known, as no share is guessed. */
 function contextBar({ session: { sessionId }, title }: OpenSession, { tokens, window }: ContextUsage): Bar {
@@ -118,12 +121,16 @@ function contextBar({ session: { sessionId }, title }: OpenSession, { tokens, wi
 function contextView({ sessions }: SessionsSource): WidgetView {
   const open = sessions.filter(({ live, session: { type } }) => !live.exited && type !== 'terminal');
   if (!open.length) return { state: 'empty', text: 'No open sessions' };
-  const bars = open.flatMap(one => (one.live.context ? { bar: contextBar(one, one.live.context), tokens: one.live.context.tokens } : []))
-    .sort((a, b) => b.bar.share - a.bar.share || b.tokens - a.tokens).map(({ bar }) => bar);
+  const bars = open
+    .flatMap((one) => (one.live.context ? { bar: contextBar(one, one.live.context), tokens: one.live.context.tokens } : []))
+    .sort((a, b) => b.bar.share - a.bar.share || b.tokens - a.tokens)
+    .map(({ bar }) => bar);
   if (!bars.length) return { state: 'empty', text: 'No open session says how full its context is yet' };
   const left = open.length - bars.length;
   return {
-    state: 'ready', body: { kind: 'bars', bars, as: 'list' }, count: `${open.length} open`,
+    state: 'ready',
+    body: { kind: 'bars', bars, as: 'list' },
+    count: `${open.length} open`,
     ...(left && { note: `${countOf(left, 'session')} not read yet` }),
   };
 }
@@ -132,7 +139,7 @@ const context: WidgetDef = {
   ...CATALOG.context,
   sources: ['sessions'],
   shape: 'bars',
-  view: input => fromSources(input, ['sessions'], ({ sessions }) => contextView(sessions)),
+  view: (input) => fromSources(input, ['sessions'], ({ sessions }) => contextView(sessions)),
 };
 
 const STEP_TONES: Partial<Record<NextStepKey, Tone>> = { attention: 'warn', working: 'busy', review: 'info', done: 'good' };
@@ -144,7 +151,10 @@ interface Counted {
 }
 
 /** The sessions that are counted apart: those that wait for the user, and those set aside until later. */
-interface Apart { asking: ReadonlySet<string>; aside: ReadonlySet<string> }
+interface Apart {
+  asking: ReadonlySet<string>;
+  aside: ReadonlySet<string>;
+}
 
 /**
  * The open sessions, and the closed ones in review, by what comes next for them. The ones that wait for the user are those
@@ -166,7 +176,12 @@ function countSteps({ sessions }: SessionsSource, pulls: SessionPullsSource['byS
 }
 
 /** What the figures are made of besides the open sessions; null while it cannot be told. */
-interface Beside { waiting: WaitingSource; pulls: SessionPullsSource | null; later: LaterSource | null; isOff: boolean }
+interface Beside {
+  waiting: WaitingSource;
+  pulls: SessionPullsSource | null;
+  later: LaterSource | null;
+  isOff: boolean;
+}
 
 /** The steps that only the pull requests of a session tell. */
 const OF_PULLS: ReadonlySet<NextStepKey> = new Set(['review', 'done']);
@@ -178,9 +193,10 @@ function stepFigure(key: NextStepKey, label: string, { all, closed }: Counted): 
 
 function stepFigures(sessions: SessionsSource, { waiting, pulls, later, isOff }: Beside): Figure[] {
   // An app outside Axiboard is no session.
-  const items = waiting.items.filter(item => !isOfApp(item));
+  const items = waiting.items.filter((item) => !isOfApp(item));
   const counts = countSteps(sessions, pulls?.bySession ?? {}, {
-    asking: new Set(askersOf(items).map(({ sessionId }) => sessionId)), aside: new Set(later?.sessions.map(({ sessionId }) => sessionId)),
+    asking: new Set(askersOf(items).map(({ sessionId }) => sessionId)),
+    aside: new Set(later?.sessions.map(({ sessionId }) => sessionId)),
   });
   // Which sessions are idle is not known either without their pull requests.
   const isKnown = (key: NextStepKey): boolean => isOff || pulls !== null || key === 'attention' || key === 'working';
@@ -196,12 +212,13 @@ const nextstep: WidgetDef = {
   ...CATALOG.nextstep,
   sources: ['sessions', 'waiting', 'sessionPulls', 'later'],
   shape: 'figures',
-  view: input => fromSources(input, ['sessions', 'waiting'], ({ sessions, waiting }) => {
-    // A number that changes a moment later would have been a wrong one.
-    if (!isSettled(input, 'sessionPulls') || !isSettled(input, 'later')) return { state: 'loading' };
-    const beside = { waiting, pulls: softSource(input, 'sessionPulls'), later: softSource(input, 'later'), isOff: input.sources.sessionPulls?.state === 'off' };
-    return { state: 'ready', body: { kind: 'figures', figures: stepFigures(sessions, beside) }, ...troubleIn(input, ['sessionPulls', 'later']) };
-  }),
+  view: (input) =>
+    fromSources(input, ['sessions', 'waiting'], ({ sessions, waiting }) => {
+      // A number that changes a moment later would have been a wrong one.
+      if (!isSettled(input, 'sessionPulls') || !isSettled(input, 'later')) return { state: 'loading' };
+      const beside = { waiting, pulls: softSource(input, 'sessionPulls'), later: softSource(input, 'later'), isOff: input.sources.sessionPulls?.state === 'off' };
+      return { state: 'ready', body: { kind: 'figures', figures: stepFigures(sessions, beside) }, ...troubleIn(input, ['sessionPulls', 'later']) };
+    }),
 };
 
 export { context, isAtWork, nextstep, quiet, working };

@@ -16,7 +16,11 @@ export const RUNNING_SCENARIOS: Record<string, Scenario> = {
     },
   },
   'worktrees-with-state-git-fails': {
-    results: { getProjectGitStatus: () => { throw new Error('boom'); } },
+    results: {
+      getProjectGitStatus: () => {
+        throw new Error('boom');
+      },
+    },
     async run(d) {
       d.snap('web', { list: await d.call('projectWorktreesWithState', WEB) });
     },
@@ -42,7 +46,10 @@ export const RUNNING_SCENARIOS: Record<string, Scenario> = {
       d.world.projectSessions.p1 = [{ sessionId: 's1', name: 'Fix login' }, { sessionId: 's2', summary: 'Terminal <x>' }, { sessionId: 's3' }];
       d.world.running = new Set(['s1', 's2']);
       d.world.tasks = [{ label: 'dev server', projectPath: SHOP.root, run: { running: true } }, { label: 'idle task', projectPath: SHOP.root, run: { running: false } }, { label: 'no run' }];
-      d.world.sessionBusyState = new Map([['s1', true], ['s2', false]]);
+      d.world.sessionBusyState = new Map([
+        ['s1', true],
+        ['s2', false],
+      ]);
       // Mid-turn state is read from the world's map: both sides see it.
       const running = json(await d.call('runningWorkInProject', SHOP));
       d.snap('running', { running, any: await d.call('anyRunningWork', running), lines: await d.call('runningWorkLines', running), busy: await d.call('busyNote', running) });
@@ -57,9 +64,21 @@ export const RUNNING_SCENARIOS: Record<string, Scenario> = {
     },
   },
   'stop-running-work': {
-    results: { stopSession: (id: string) => (id === 's2' ? Promise.reject(new Error('gone')) : Promise.resolve(true)), stopTask: () => { throw new Error('no task'); } },
+    results: {
+      stopSession: (id: string) => (id === 's2' ? Promise.reject(new Error('gone')) : Promise.resolve(true)),
+      stopTask: () => {
+        throw new Error('no task');
+      },
+    },
     async run(d) {
-      const running = { sessions: [{ sessionId: 's1' }, { sessionId: 's2' }], tasks: [{ label: 'dev', projectPath: '/p' }, { label: 'lint', projectPath: '/p' }], busy: [] };
+      const running = {
+        sessions: [{ sessionId: 's1' }, { sessionId: 's2' }],
+        tasks: [
+          { label: 'dev', projectPath: '/p' },
+          { label: 'lint', projectPath: '/p' },
+        ],
+        busy: [],
+      };
       await d.call('stopRunningWork', running);
       d.snap('stopped', { pty: [...d.world.activePtyIds] });
     },
@@ -74,7 +93,14 @@ export const RUNNING_SCENARIOS: Record<string, Scenario> = {
   'confirm-stop-work': {
     async run(d) {
       d.world.sessionBusyState = new Map([['s1', true]]);
-      const work = { sessions: [{ sessionId: 's1', name: 'Fix login' }, { sessionId: 's2', name: 'Docs' }], tasks: [{ label: 'dev server' }], busy: [{ sessionId: 's1' }] };
+      const work = {
+        sessions: [
+          { sessionId: 's1', name: 'Fix login' },
+          { sessionId: 's2', name: 'Docs' },
+        ],
+        tasks: [{ label: 'dev server' }],
+        busy: [{ sessionId: 's1' }],
+      };
       const run = await d.start('confirmStopWork', SHOP, work);
       await d.settle();
       d.snap('open');
@@ -123,8 +149,18 @@ export const RUNNING_SCENARIOS: Record<string, Scenario> = {
   // --- mark done ---
   'mark-done-running': {
     async run(d) {
-      d.world.sessionBusyState = new Map([['s1', true], ['s2', true]]);
-      const running = { sessions: [{ sessionId: 's1', name: 'One' }, { sessionId: 's2', name: 'Two' }], tasks: [{ label: 'dev' }], busy: [{ sessionId: 's1' }, { sessionId: 's2' }] };
+      d.world.sessionBusyState = new Map([
+        ['s1', true],
+        ['s2', true],
+      ]);
+      const running = {
+        sessions: [
+          { sessionId: 's1', name: 'One' },
+          { sessionId: 's2', name: 'Two' },
+        ],
+        tasks: [{ label: 'dev' }],
+        busy: [{ sessionId: 's1' }, { sessionId: 's2' }],
+      };
       const run = await d.start('confirmMarkDone', PLAIN, { running, schedules: [], worktrees: [] });
       await d.settle();
       d.snap('open');
@@ -178,7 +214,10 @@ export const RUNNING_SCENARIOS: Record<string, Scenario> = {
   'mark-done-clean-worktrees-keep-escape': {
     async run(d) {
       const none = { sessions: [], tasks: [], busy: [] };
-      const worktrees = [{ path: `${HOME}/web.worktrees/a`, branch: 'a', dirty: false }, { path: `${HOME}/web.worktrees/b`, branch: 'b', dirty: false }];
+      const worktrees = [
+        { path: `${HOME}/web.worktrees/a`, branch: 'a', dirty: false },
+        { path: `${HOME}/web.worktrees/b`, branch: 'b', dirty: false },
+      ];
       let run = await d.start('confirmMarkDone', WEB, { running: none, schedules: [], worktrees });
       await d.settle();
       d.snap('open');
@@ -196,10 +235,17 @@ export const RUNNING_SCENARIOS: Record<string, Scenario> = {
       const patch = patchRecorder(d);
       await d.call('toggleTrackDone', SHOP, track, patch);
       d.snap('no-schedules');
-      d.world.schedules = [{ trackId: 't1', enabled: true }, { trackId: 't1', enabled: false }, { trackId: 't2', enabled: true }];
+      d.world.schedules = [
+        { trackId: 't1', enabled: true },
+        { trackId: 't1', enabled: false },
+        { trackId: 't2', enabled: true },
+      ];
       await d.call('toggleTrackDone', SHOP, track, patch);
       d.snap('one-paused');
-      d.world.schedules = [{ trackId: 't1', enabled: true }, { trackId: 't1', enabled: true }];
+      d.world.schedules = [
+        { trackId: 't1', enabled: true },
+        { trackId: 't1', enabled: true },
+      ];
       await d.call('toggleTrackDone', SHOP, track, patch);
       d.snap('two-paused');
       await d.call('toggleTrackDone', SHOP, { ...track, status: 'done' }, patch);
@@ -238,7 +284,10 @@ export const RUNNING_SCENARIOS: Record<string, Scenario> = {
     async run(d) {
       d.world.projectSessions.p2 = [{ sessionId: 's1', name: 'One' }];
       d.world.running = new Set(['s1']);
-      d.world.schedules = [{ name: 'Nightly', enabled: true }, { name: 'Off', enabled: false }];
+      d.world.schedules = [
+        { name: 'Nightly', enabled: true },
+        { name: 'Off', enabled: false },
+      ];
       const run = await d.start('toggleProjectDone', WEB);
       await d.settle();
       d.snap('open');

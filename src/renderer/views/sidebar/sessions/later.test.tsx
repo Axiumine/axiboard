@@ -14,8 +14,8 @@ import { initialsOf } from './ui-state';
 
 const later = { until: '2026-06-16T09:00:00.000Z', note: '' };
 const folders = () => [folderData('/work/demo', [sessionData('a'), sessionData('b')]), folderData('/work/shop', [sessionData('c', { slug: 's' }), sessionData('d', { slug: 's' })])];
-const idsIn = (list: ShownModel['later'] | null) => [...(list?.visible ?? []), ...(list?.older ?? [])].map(item => item.id);
-const inFolders = (model: ShownModel) => (model.folders ?? []).map(folder => [folder.title, idsIn(folder.list)]);
+const idsIn = (list: ShownModel['later'] | null) => [...(list?.visible ?? []), ...(list?.older ?? [])].map((item) => item.id);
+const inFolders = (model: ShownModel) => (model.folders ?? []).map((folder) => [folder.title, idsIn(folder.list)]);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -30,13 +30,16 @@ afterEach(() => {
 
 test('those set aside are in a list after the folders, each naming its own; a folder left with none stays', () => {
   const model = withLater(folders(), true, projectsModel);
-  expect(inFolders(model)).toEqual([['/work/demo', ['si-b']], ['/work/shop', []]]);
+  expect(inFolders(model)).toEqual([
+    ['/work/demo', ['si-b']],
+    ['/work/shop', []],
+  ]);
   expect(idsIn(model.later)).toEqual(['si-a', 'slug-s']);
-  expect(model.later?.visible.map(item => (item.kind === 'session' ? item.folderLabel : item.folder))).toEqual(['work/demo', 'work/shop']);
-  expect(model.sortedOrder.map(entry => entry.projectPath)).toEqual(['/work/demo', '/work/shop', 'later']);
-  expect(model.shown.map(session => session.sessionId)).toEqual(['b', 'a', 'c', 'd']);
-  expect(['si-a', 'si-b', 'si-d', 'slug-s'].every(id => model.ids.has(id))).toBe(true);
-  expect(['ph-later', 'older-later', 'slug-s', 'older-project-_work_demo'].every(key => model.keys.has(key))).toBe(true);
+  expect(model.later?.visible.map((item) => (item.kind === 'session' ? item.folderLabel : item.folder))).toEqual(['work/demo', 'work/shop']);
+  expect(model.sortedOrder.map((entry) => entry.projectPath)).toEqual(['/work/demo', '/work/shop', 'later']);
+  expect(model.shown.map((session) => session.sessionId)).toEqual(['b', 'a', 'c', 'd']);
+  expect(['si-a', 'si-b', 'si-d', 'slug-s'].every((id) => model.ids.has(id))).toBe(true);
+  expect(['ph-later', 'older-later', 'slug-s', 'older-project-_work_demo'].every((key) => model.keys.has(key))).toBe(true);
   expect(initialsOf(model).collapsed.get('slug-s')).toBe(true);
 });
 

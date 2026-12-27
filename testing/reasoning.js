@@ -15,7 +15,9 @@ const planSaid = (more = {}) => ({ goal: 'La pagina ha i suoi test, per non romp
 const resolve = ({ project }) => ({ project, details: [{ label: 'Project', value: project }], seal: `seal of ${project}` });
 
 /** Lets what was begun and not waited for go on. */
-const settled = async () => { for (let turn = 0; turn < 20; turn++) await Promise.resolve(); };
+const settled = async () => {
+  for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+};
 
 /** The user's click that takes out the step at this place, from 1, of the plan as it is now. @param {import('../src/main/manage/plan-proposals').PlanProposals} plans @param {number} place */
 function takeOut(plans, place) {

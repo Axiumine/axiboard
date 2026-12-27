@@ -22,17 +22,10 @@ import type { PrEntry, PrMerged, PrRepoData, PrTabState, PrView, Pr, Project, Re
 export type PickerSnap = { repos: Repository[]; selection: RepoSelection; colors: Record<string, string> } | null;
 
 /** What the tab shows when it was painted as a whole. */
-export type ShellSnap =
-  | { kind: 'empty' }
-  | { kind: 'norepo'; repo: Repository; picker: PickerSnap }
-  | { kind: 'tab'; picker: PickerSnap; summaryTitle: string; search: string };
+export type ShellSnap = { kind: 'empty' } | { kind: 'norepo'; repo: Repository; picker: PickerSnap } | { kind: 'tab'; picker: PickerSnap; summaryTitle: string; search: string };
 
 /** What the list shows, as it was when the list was painted. */
-export type ListSnap =
-  | { kind: 'loading' }
-  | { kind: 'error'; repoPath: string; data: PrRepoData }
-  | { kind: 'single'; repoPath: string; data: PrRepoData; view: PrView; now: Date; deps: ListDeps }
-  | { kind: 'multi'; entries: PrEntry[]; merged: PrMerged; now: Date; deps: ListDeps };
+export type ListSnap = { kind: 'loading' } | { kind: 'error'; repoPath: string; data: PrRepoData } | { kind: 'single'; repoPath: string; data: PrRepoData; view: PrView; now: Date; deps: ListDeps } | { kind: 'multi'; entries: PrEntry[]; merged: PrMerged; now: Date; deps: ListDeps };
 
 /** What a click does: the tab's functions, given to the regions. */
 export interface TabActions {
@@ -97,12 +90,16 @@ export class PrTabCtl {
     let set = this.subs.get(channel);
     if (!set) this.subs.set(channel, (set = new Set()));
     set.add(listener);
-    return () => { set.delete(listener); };
+    return () => {
+      set.delete(listener);
+    };
   }
 
   private notify(channel: string): void {
     this.versions.set(channel, this.version(channel) + 1);
-    const run = (): void => { for (const listener of [...(this.subs.get(channel) ?? [])]) listener(); };
+    const run = (): void => {
+      for (const listener of [...(this.subs.get(channel) ?? [])]) listener();
+    };
     flushSync(run);
   }
 

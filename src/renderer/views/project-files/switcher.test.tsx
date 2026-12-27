@@ -24,11 +24,23 @@ let body: HTMLElement;
 
 const down = (key: string, over: KeyboardEventInit = {}, target: EventTarget = document.body): KeyboardEvent => {
   const event = new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true, ...over });
-  target.addEventListener('keydown', () => { act(() => { onSwitcherKeydown(event); }); }, { once: true });
+  target.addEventListener(
+    'keydown',
+    () => {
+      act(() => {
+        onSwitcherKeydown(event);
+      });
+    },
+    { once: true },
+  );
   target.dispatchEvent(event);
   return event;
 };
-const up = (key = 'Control'): void => { act(() => { onSwitcherKeyup(new KeyboardEvent('keyup', { key })); }); };
+const up = (key = 'Control'): void => {
+  act(() => {
+    onSwitcherKeyup(new KeyboardEvent('keyup', { key }));
+  });
+};
 const rows = () => [...document.querySelectorAll('.quick-open-overlay [role="option"]')];
 const chosen = (): string | null | undefined => document.querySelector('.quick-open-overlay .selected')?.getAttribute('title');
 
@@ -43,7 +55,9 @@ beforeEach(() => {
   h.editors.set('p1', { tabs: { tabs: [c, a, b], active: a, select }, panel: { editorView: { focus } } });
 });
 afterEach(() => {
-  act(() => { closeSwitcher(); });
+  act(() => {
+    closeSwitcher();
+  });
   h.editors.clear();
   document.body.replaceChildren();
   vi.clearAllMocks();
@@ -51,7 +65,7 @@ afterEach(() => {
 
 test('Ctrl+Tab lists the files used last first, on the one before this; letting Ctrl go opens it', async () => {
   expect(down('Tab').defaultPrevented).toBe(true);
-  expect(rows().map(row => row.textContent)).toEqual(['a.tssrc/a.ts', 'b.ts/p/b.ts', 'c.ts/p/c.ts']);
+  expect(rows().map((row) => row.textContent)).toEqual(['a.tssrc/a.ts', 'b.ts/p/b.ts', 'c.ts/p/c.ts']);
   expect(chosen()).toBe('/p/b.ts');
   up('Shift');
   expect(rows()).toHaveLength(3);
@@ -83,18 +97,24 @@ test('Escape, the window losing the focus and the file already shown open nothin
   down('Tab');
   down('Escape');
   down('Tab');
-  act(() => { closeSwitcher(); });
+  act(() => {
+    closeSwitcher();
+  });
   down('Tab');
   down('ArrowUp');
   up();
   expect(select).not.toHaveBeenCalled();
   down('Tab');
-  act(() => { nth(rows(), 2).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); });
+  act(() => {
+    nth(rows(), 2).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  });
   expect(select).toHaveBeenCalledWith(c);
 });
 
 test('it is not for other keys, one file, another place than the Files tab, or a tab off screen', () => {
-  const refused = (over: KeyboardEventInit = {}, target?: EventTarget): void => { expect(down('Tab', over, target).defaultPrevented).toBe(false); };
+  const refused = (over: KeyboardEventInit = {}, target?: EventTarget): void => {
+    expect(down('Tab', over, target).defaultPrevented).toBe(false);
+  };
   refused({ ctrlKey: false });
   refused({ metaKey: true });
   refused({ altKey: true });

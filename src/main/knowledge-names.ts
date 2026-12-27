@@ -14,7 +14,12 @@ import type { CbmProject, FolderRow } from './knowledge-types';
 const NAME_MAX = 80;
 
 function nameSafe(value: unknown): string {
-  return withoutTrailing(textOf(value || '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[^A-Za-z0-9]+/, ''), '-');
+  return withoutTrailing(
+    textOf(value || '')
+      .replace(/[^A-Za-z0-9._-]+/g, '-')
+      .replace(/^[^A-Za-z0-9]+/, ''),
+    '-',
+  );
 }
 
 function folderNameBase(folderPath: string): string {
@@ -27,7 +32,7 @@ function folderNameBase(folderPath: string): string {
  */
 function worktreeNameBase(folder: FolderRow, byFolder: Map<string, string>, listed: CbmProject[]): string {
   if (!folder.sourcePath) return folderNameBase(folder.path);
-  const indexedSource = listed.find(p => samePath(p.root_path, folder.sourcePath));
+  const indexedSource = listed.find((p) => samePath(p.root_path, folder.sourcePath));
   const source = byFolder.get(folder.sourcePath) || (indexedSource && cleanName(indexedSource.name)) || folderNameBase(folder.sourcePath);
   const branch = nameSafe(folder.branch) || nameSafe(path.basename(folder.path)) || 'worktree';
   return withoutTrailing(`${source}-wt-${branch}`.slice(0, NAME_MAX - 4), '-.');
@@ -39,7 +44,8 @@ export function assignedNames(): { byFolder: Map<string, string>; taken: Set<str
   const taken = new Set<string>();
   for (const project of deps.db.listProjects()) {
     const { names } = settingsFor(project.id);
-    for (const [folder, name = ''] of Object.entries(names)) { // every folder held has a name
+    for (const [folder, name = ''] of Object.entries(names)) {
+      // every folder held has a name
       if (!byFolder.has(folder)) byFolder.set(folder, name);
       taken.add(name);
     }
@@ -60,8 +66,8 @@ export async function listProjects(): Promise<CbmProject[]> {
 
 /** The name of a folder no project has named yet; null for a project folder CBM is to name. */
 async function newName(row: FolderRow | null, folderPath: string, { byFolder, taken, listed }: { byFolder: Map<string, string>; taken: Set<string>; listed: CbmProject[] | null }): Promise<string | null> {
-  const indexed = listed || await listProjects();
-  const existing = indexed.find(p => samePath(p.root_path, folderPath));
+  const indexed = listed || (await listProjects());
+  const existing = indexed.find((p) => samePath(p.root_path, folderPath));
   if (existing && cleanName(existing.name)) return existing.name;
   // The project folder is named by CBM on its first index (index() reads the
   // name back), so an agent's session that starts there finds the same graph.
@@ -83,7 +89,7 @@ async function pickName(projectId: string, folderPath: string, listed: CbmProjec
   const row = folderRow(projectId, folderPath);
   const worktree = row?.mode === 'worktree';
   const { byFolder, taken } = assignedNames();
-  const name = byFolder.get(folderPath) || await newName(row, folderPath, { byFolder, taken, listed });
+  const name = byFolder.get(folderPath) || (await newName(row, folderPath, { byFolder, taken, listed }));
   if (name === null) return null;
   const fresh = settingsFor(projectId);
   fresh.names[folderPath] = name;

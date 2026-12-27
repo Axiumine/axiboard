@@ -5,9 +5,7 @@
 // Run: npx vitest run src/renderer/views/git-graph/settings/settings-panels.coverage.test.tsx
 import { fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import {
-  GlobalPreferences, NumberControl, RepositorySettings, SelectControl, SettingsHeader, TextControl, TextareaControl,
-} from './SettingsPanels';
+import { GlobalPreferences, NumberControl, RepositorySettings, SelectControl, SettingsHeader, TextControl, TextareaControl } from './SettingsPanels';
 import { first } from '../../../../../testing/must';
 import { firstOf } from '../../../../../testing/git-graph/kit';
 
@@ -29,9 +27,15 @@ test('the header and the tabs are drawn, and pressing them with no tab around do
 });
 
 const CONFIG = {
-  customDisplayName: 'Shop', perRemoteVisibility: { fork: false }, issueLinking: { regex: 'X-(\\d+)', url: 'https://x/$1' },
-  pullRequestProvider: { kind: 'github' }, onLoadShowSpecificBranches: ['dev', 'main'], fetchAvatars: false, showStashes: false,
-  includeCommitsMentionedByReflogs: true, commitsOrder: 'topo',
+  customDisplayName: 'Shop',
+  perRemoteVisibility: { fork: false },
+  issueLinking: { regex: 'X-(\\d+)', url: 'https://x/$1' },
+  pullRequestProvider: { kind: 'github' },
+  onLoadShowSpecificBranches: ['dev', 'main'],
+  fetchAvatars: false,
+  showStashes: false,
+  includeCommitsMentionedByReflogs: true,
+  commitsOrder: 'topo',
 };
 
 test('the repository settings show the config, and every control does nothing when changed or pressed with no tab around', () => {
@@ -67,8 +71,13 @@ test('with nothing configured the repository settings say so, and the fetch of a
 });
 
 const PREFS = {
-  dateFormat: 'iso', graphColours: ['#111', '#222'], columnVisibility: { date: false, author: true, commit: false },
-  commitDetailsView: { location: 'docked', autoCenter: false }, initialLoad: 500, loadMore: 25, fetchAvatars: true,
+  dateFormat: 'iso',
+  graphColours: ['#111', '#222'],
+  columnVisibility: { date: false, author: true, commit: false },
+  commitDetailsView: { location: 'docked', autoCenter: false },
+  initialLoad: 500,
+  loadMore: 25,
+  fetchAvatars: true,
 };
 
 test('the global preferences show the preferences, and every control does nothing with no tab around', () => {
@@ -98,7 +107,10 @@ test('empty global preferences show the defaults', () => {
 });
 
 test('a select drawn again is put back to what the draw says, and a value no option has shows the first option', () => {
-  const options = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }];
+  const options = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B' },
+  ];
   const view = render(<SelectControl id="s" options={options} selected="a" />);
   const select = firstOf(view.container, '#s', HTMLSelectElement);
   select.value = 'b';
@@ -110,11 +122,14 @@ test('a select drawn again is put back to what the draw says, and a value no opt
   expect(select.options).toHaveLength(0);
 });
 
-test('a select tells its handler the value the user chose, and the last draw\'s handler is the one that hears it', () => {
+test("a select tells its handler the value the user chose, and the last draw's handler is the one that hears it", () => {
   const heard: string[] = [];
-  const options = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }];
-  const view = render(<SelectControl id="s" options={options} selected="a" onChange={value => heard.push(`first:${value}`)} />);
-  view.rerender(<SelectControl id="s" options={options} selected="a" onChange={value => heard.push(`second:${value}`)} />);
+  const options = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B' },
+  ];
+  const view = render(<SelectControl id="s" options={options} selected="a" onChange={(value) => heard.push(`first:${value}`)} />);
+  view.rerender(<SelectControl id="s" options={options} selected="a" onChange={(value) => heard.push(`second:${value}`)} />);
   const select = firstOf(view.container, '#s', HTMLSelectElement);
   select.value = 'b';
   fireEvent.change(select);

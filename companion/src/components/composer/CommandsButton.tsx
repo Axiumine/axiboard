@@ -25,14 +25,10 @@ const DOCK_MIN = 240;
  * Its window button opens it in a window of its own where windows can open.
  * Nothing when the computer has no catalog for the session's CLI.
  */
-export function useCommandsPanel({ sessionId, session, state, write, onInsert, onRan }: {
-  sessionId: string;
-  session: Pick<Session, 'type' | 'runtime'> | null | undefined;
-  state: SessionState;
-  write: (data: string) => unknown;
-  onInsert: (text: string) => void;
-  onRan?: (entry: CommandDoc) => void;
-}): { button: ReactNode; dock: ReactNode } {
+export function useCommandsPanel({ sessionId, session, state, write, onInsert, onRan }: { sessionId: string; session: Pick<Session, 'type' | 'runtime'> | null | undefined; state: SessionState; write: (data: string) => unknown; onInsert: (text: string) => void; onRan?: (entry: CommandDoc) => void }): {
+  button: ReactNode;
+  dock: ReactNode;
+} {
   const clis = useCommandCatalogClis();
   const [open, setOpen] = useState(false);
   const pinned = useCommandsPin((s) => s.pinned);
@@ -42,34 +38,33 @@ export function useCommandsPanel({ sessionId, session, state, write, onInsert, o
   if (!hasCommandCatalog(clis, session)) return { button: null, dock: null };
 
   const common = {
-    sessionId, runtime: session?.runtime, state, isTerminal: session?.type === 'terminal', clis, write, onInsert, onRan,
+    sessionId,
+    runtime: session?.runtime,
+    state,
+    isTerminal: session?.type === 'terminal',
+    clis,
+    write,
+    onInsert,
+    onRan,
     onClose: () => setOpen(false),
-    onWindow: canWindow ? () => {
-      setOpen(false);
-      const title = titleOf(sessionId);
-      openWindow({ kind: 'commands', sessionId, runtime: session?.runtime ?? null, type: session?.type ?? null, title });
-    } : undefined,
+    onWindow: canWindow
+      ? () => {
+          setOpen(false);
+          const title = titleOf(sessionId);
+          openWindow({ kind: 'commands', sessionId, runtime: session?.runtime ?? null, type: session?.type ?? null, title });
+        }
+      : undefined,
   };
   const docked = open && pinned;
   const button = (
     <>
-      <Pressable
-        onPress={() => setOpen(!docked)}
-        hitSlop={2}
-        style={({ pressed }) => [styles.button, docked && styles.on, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel="Commands"
-        accessibilityHint="Lists what the CLI understands, to insert or run"
-        accessibilityState={{ expanded: open }}
-      >
+      <Pressable onPress={() => setOpen(!docked)} hitSlop={2} style={({ pressed }) => [styles.button, docked && styles.on, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Commands" accessibilityHint="Lists what the CLI understands, to insert or run" accessibilityState={{ expanded: open }}>
         <Text style={[styles.slash, docked && styles.slashOn]}>/</Text>
       </Pressable>
       <CommandsSheet visible={open && !pinned} onPin={() => setPinned(true)} {...common} />
     </>
   );
-  const dock = docked
-    ? <CommandsPanel mode="docked" height={Math.max(DOCK_MIN, Math.round(height * DOCK_SHARE))} onPin={() => setPinned(false)} {...common} />
-    : null;
+  const dock = docked ? <CommandsPanel mode="docked" height={Math.max(DOCK_MIN, Math.round(height * DOCK_SHARE))} onPin={() => setPinned(false)} {...common} /> : null;
   return { button, dock };
 }
 

@@ -53,9 +53,16 @@ test('test code counts towards the file cap only', async () => {
   const long = `${block('function tooLong() {', '}', 60)}${'// c\n'.repeat(500)}`;
   for (const path of ['test/a.test.js', 'testing/helper.js', 'e2e/flow.ts', 'src/renderer/View.test.tsx', 'src/x.test.mts']) {
     const found = await measured(long, path);
-    assert.deepEqual(found.map(([, kind]) => kind), ['file'], path);
+    assert.deepEqual(
+      found.map(([, kind]) => kind),
+      ['file'],
+      path,
+    );
   }
-  assert.deepEqual((await measured(long, 'src/not-a-test.ts')).map(([, kind]) => kind), ['file', 'function']);
+  assert.deepEqual(
+    (await measured(long, 'src/not-a-test.ts')).map(([, kind]) => kind),
+    ['file', 'function'],
+  );
   assert.deepEqual(await measured(block('function tooLong() {', '}', 60), 'test/x.js'), []);
 });
 
@@ -151,7 +158,11 @@ const fnWith = (code) => `function f() {\n${code}\n}\n`;
 const stack = (line, count) => `${line}\n`.repeat(count);
 
 test('nesting is over its cap above 4 levels of if, loop, switch and try', async () => {
-  const ifs = (count) => nest(Array.from({ length: count }, () => 'if (x) {'), 'void 0;');
+  const ifs = (count) =>
+    nest(
+      Array.from({ length: count }, () => 'if (x) {'),
+      'void 0;',
+    );
   assert.deepEqual(await measured(fnWith(ifs(4))), []);
   assert.deepEqual(await measured(fnWith(ifs(5))), [[1, 'nesting', 'f', 5]]);
   assert.deepEqual(await measured(fnWith(ifs(7))), [[1, 'nesting', 'f', 7]]);
@@ -187,7 +198,10 @@ test('an else if stays on the level of its if; an if inside an else block opens 
 });
 
 test('a nested function is measured on its own, and the outer one is not charged for it', async () => {
-  const deep = nest(Array.from({ length: 5 }, () => 'if (x) {'), 'void 0;');
+  const deep = nest(
+    Array.from({ length: 5 }, () => 'if (x) {'),
+    'void 0;',
+  );
   const code = `function outer() {\nif (a) {\nconst inner = () => {\n${deep}\n};\n}\n}\n`;
   assert.deepEqual(await measured(code), [[3, 'nesting', 'outer.inner', 5]]);
   const methods = `class K {\n  m() {\n${deep}\n  }\n}\n`;
@@ -195,7 +209,10 @@ test('a nested function is measured on its own, and the outer one is not charged
 });
 
 test('code outside any function is not nested-measured, and a class resets the level', async () => {
-  const top = nest(Array.from({ length: 6 }, () => 'if (x) {'), 'void 0;');
+  const top = nest(
+    Array.from({ length: 6 }, () => 'if (x) {'),
+    'void 0;',
+  );
   assert.deepEqual(await measured(top), []);
   const inClass = `function f() {\nif (a) {\nclass K {\n  static { ${'if (x) { '.repeat(5)}${'} '.repeat(5)}}\n}\n}\n}\n`;
   assert.deepEqual(await measured(inClass), []);

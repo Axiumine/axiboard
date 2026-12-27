@@ -61,9 +61,14 @@ export function readSamples(stream: MediaStream, onSamples: (samples: Float32Arr
   const readOn = async (): Promise<void> => {
     for (let next = await reader.read(); !next.done; next = await reader.read()) gatherer.add(samplesOf(next.value));
   };
-  const ended = readOn().catch(() => { /* the track is over, which its microphone tells */ });
+  const ended = readOn().catch(() => {
+    /* the track is over, which its microphone tells */
+  });
   return () => {
     gatherer.end();
-    void reader.cancel().then(() => ended).then(() => context.close());
+    void reader
+      .cancel()
+      .then(() => ended)
+      .then(() => context.close());
   };
 }

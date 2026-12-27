@@ -13,8 +13,10 @@ export const isNonEmptyString: Validator = (v) => typeof v === 'string';
 export const isStringOrNull: Validator = (v) => v === null || typeof v === 'string';
 export const isPlainObject = (v: unknown): v is Dict => !!v && typeof v === 'object' && !Array.isArray(v);
 export const isArrayOfStrings: Validator = (v) => isList(v) && v.every((item) => typeof item === 'string');
-export const isEnumOf = (...values: string[]): Validator => (v) => values.some((known) => known === v);
+export const isEnumOf =
+  (...values: string[]): Validator =>
+  (v) =>
+    values.some((known) => known === v);
 
 /** {name: string, templateUrl: string}[] — git-graph.customPullRequestProviders. */
-export const isCustomPullRequestProviderList: Validator = (v) => isList(v)
-  && v.every((entry) => isPlainObject(entry) && typeof entry.name === 'string' && typeof entry.templateUrl === 'string');
+export const isCustomPullRequestProviderList: Validator = (v) => isList(v) && v.every((entry) => isPlainObject(entry) && typeof entry.name === 'string' && typeof entry.templateUrl === 'string');

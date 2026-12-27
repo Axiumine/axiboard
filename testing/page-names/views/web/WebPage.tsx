@@ -20,7 +20,10 @@ export async function renderWebWindow<V extends { run(fn: () => void): Promise<u
   const { createRoot } = await import('react-dom/client');
   const { flushSync } = await import('react-dom');
   await view.run(() => {
-    mountWebWindow(must(env.document.getElementById('web-window')), (el, element) => { const root = createRoot(el); flushSync(() => root.render(element)); });
+    mountWebWindow(must(env.document.getElementById('web-window')), (el, element) => {
+      const root = createRoot(el);
+      flushSync(() => root.render(element));
+    });
   });
   return view;
 }

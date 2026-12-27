@@ -42,7 +42,17 @@ test('skillOff: a rule matches by path or by name, and the last one that says on
   const file = path.join('/s', 'a', 'SKILL.md');
   assert.equal(skillOff([], file, 'a'), false);
   assert.equal(skillOff([{ path: file, enabled: false }], file, 'a'), true);
-  assert.equal(skillOff([{ name: 'a', enabled: false }, { name: 'a', enabled: true }], file, 'a'), false);
+  assert.equal(
+    skillOff(
+      [
+        { name: 'a', enabled: false },
+        { name: 'a', enabled: true },
+      ],
+      file,
+      'a',
+    ),
+    false,
+  );
   assert.equal(skillOff([{ name: 'a' }, { name: 'b', enabled: false }], file, 'a'), false, 'a rule that says nothing about it, or about another skill');
 });
 
@@ -56,11 +66,13 @@ test('a skills folder holds only skills: a file and a folder with no SKILL.md ar
   write(path.join(skills, 'folder-name', 'SKILL.md'), skill('Its name is its folder'));
   write(path.join(skills, 'folder-two', 'SKILL.md'), '---\nname: 7\ndescription: A number is no name\n---\nbody\n');
   assert.ok(codexHome);
-  const names = scanCodexLocal({ cwd: null, home, env: {}, etc: null }).map((e) => e.name).sort();
+  const names = scanCodexLocal({ cwd: null, home, env: {}, etc: null })
+    .map((e) => e.name)
+    .sort();
   assert.deepEqual(names, ['folder-name', 'folder-two', 'linked']);
 });
 
-test('a session inside a skill\'s own folder shows that skill as the folder itself', (t) => {
+test("a session inside a skill's own folder shows that skill as the folder itself", (t) => {
   const { home, repo } = layout(t);
   const cwd = path.join(repo, '.agents', 'skills', 'self');
   write(path.join(cwd, 'SKILL.md'), skill('Here', 'self'));
@@ -68,7 +80,7 @@ test('a session inside a skill\'s own folder shows that skill as the folder itse
   assert.equal(entry.origin, '.');
 });
 
-test('the system folder is read too, as the config\'s', (t) => {
+test("the system folder is read too, as the config's", (t) => {
   const { root, home } = layout(t);
   const etc = path.join(root, 'etc-codex-skills');
   write(path.join(etc, 'audit', 'SKILL.md'), skill('From the system', 'audit'));
@@ -88,15 +100,21 @@ test('prompts: a name that is not plain, a file that cannot be read, and a promp
   const fsImpl = { ...fs, openSync };
   const entries = scanCodexLocal({ cwd: null, home, env: {}, fsImpl, etc: null });
   assert.deepEqual(entries.map((e) => e.name).sort(), ['prompts:plain']);
-  assert.equal(entries.every((e) => e.inputArgs === undefined), true);
+  assert.equal(
+    entries.every((e) => e.inputArgs === undefined),
+    true,
+  );
 });
 
 test('MCP servers: an id that is not plain is left out, and a server with no url nor command has no detail', (t) => {
   const { home, codexHome } = layout(t);
   write(path.join(codexHome, 'config.toml'), '[mcp_servers."bad name"]\ncommand = "x"\n[mcp_servers.bare]\nenabled = true\n[mcp_servers.web]\nurl = "https://mcp.example.com/web"\n');
   const entries = scanCodexLocal({ cwd: null, home, env: {}, etc: null });
-  assert.deepEqual(entries.map((e) => [e.name, e.description]), [
-    ['bare', 'MCP server.'],
-    ['web', 'MCP server: http https://mcp.example.com/web.'],
-  ]);
+  assert.deepEqual(
+    entries.map((e) => [e.name, e.description]),
+    [
+      ['bare', 'MCP server.'],
+      ['web', 'MCP server: http https://mcp.example.com/web.'],
+    ],
+  );
 });

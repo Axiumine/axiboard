@@ -19,11 +19,7 @@ const NOT_FOUND = { error: 'GitHub does not know this issue, or your account can
 const BAD_NUMBER = { error: 'Not an issue number', code: 'bad-request' };
 const BAD_CURSOR = { error: 'Not a page cursor', code: 'bad-request' };
 
-const TIMELINE_TYPES = [
-  'ISSUE_COMMENT', 'RENAMED_TITLE_EVENT', 'CLOSED_EVENT', 'REOPENED_EVENT', 'LABELED_EVENT', 'UNLABELED_EVENT',
-  'ASSIGNED_EVENT', 'UNASSIGNED_EVENT', 'MILESTONED_EVENT', 'DEMILESTONED_EVENT', 'LOCKED_EVENT', 'UNLOCKED_EVENT',
-  'PINNED_EVENT', 'UNPINNED_EVENT', 'CROSS_REFERENCED_EVENT',
-];
+const TIMELINE_TYPES = ['ISSUE_COMMENT', 'RENAMED_TITLE_EVENT', 'CLOSED_EVENT', 'REOPENED_EVENT', 'LABELED_EVENT', 'UNLABELED_EVENT', 'ASSIGNED_EVENT', 'UNASSIGNED_EVENT', 'MILESTONED_EVENT', 'DEMILESTONED_EVENT', 'LOCKED_EVENT', 'UNLOCKED_EVENT', 'PINNED_EVENT', 'UNPINNED_EVENT', 'CROSS_REFERENCED_EVENT'];
 
 const REACTIONS = 'reactionGroups { content viewerHasReacted reactors { totalCount } }';
 const MESSAGE = `id url body bodyHTML createdAt lastEditedAt authorAssociation
@@ -93,8 +89,14 @@ const TEMPLATES_QUERY = `query($owner: String!, $repo: String!) {
 
 /** The events only an issue has, by GitHub's name for them and the view's. */
 const OWN_EVENTS: Record<string, string> = {
-  ClosedEvent: 'closed', MilestonedEvent: 'milestoned', DemilestonedEvent: 'demilestoned', LockedEvent: 'locked',
-  UnlockedEvent: 'unlocked', PinnedEvent: 'pinned', UnpinnedEvent: 'unpinned', CrossReferencedEvent: 'referenced',
+  ClosedEvent: 'closed',
+  MilestonedEvent: 'milestoned',
+  DemilestonedEvent: 'demilestoned',
+  LockedEvent: 'locked',
+  UnlockedEvent: 'unlocked',
+  PinnedEvent: 'pinned',
+  UnpinnedEvent: 'unpinned',
+  CrossReferencedEvent: 'referenced',
 };
 
 const REASONS: Record<string, string> = { COMPLETED: 'completed', NOT_PLANNED: 'not-planned', DUPLICATE: 'duplicate' };
@@ -114,10 +116,10 @@ function referenced(node: Node): Record<string, unknown> {
 
 /** What each of those events says beyond who did it and when. */
 const EXTRAS = new Map<string, (node: Node) => Record<string, unknown>>([
-  ['closed', node => ({ message: REASONS[str(node.stateReason)] || 'completed' })],
-  ['milestoned', node => ({ subject: str(node.milestoneTitle) })],
-  ['demilestoned', node => ({ subject: str(node.milestoneTitle) })],
-  ['locked', node => ({ message: lockWords(node.lockReason) })],
+  ['closed', (node) => ({ message: REASONS[str(node.stateReason)] || 'completed' })],
+  ['milestoned', (node) => ({ subject: str(node.milestoneTitle) })],
+  ['demilestoned', (node) => ({ subject: str(node.milestoneTitle) })],
+  ['locked', (node) => ({ message: lockWords(node.lockReason) })],
   ['referenced', referenced],
 ]);
 
@@ -141,8 +143,13 @@ function milestoneOf(node: unknown) {
 
 /** What the account may do with the issue. */
 const canOf = (node: Node, canWrite: boolean) => ({
-  update: bool(node.viewerCanUpdate), close: bool(node.viewerCanClose), reopen: bool(node.viewerCanReopen), react: bool(node.viewerCanReact),
-  label: bool(node.viewerCanLabel), delete: bool(node.viewerCanDelete), write: canWrite,
+  update: bool(node.viewerCanUpdate),
+  close: bool(node.viewerCanClose),
+  reopen: bool(node.viewerCanReopen),
+  react: bool(node.viewerCanReact),
+  label: bool(node.viewerCanLabel),
+  delete: bool(node.viewerCanDelete),
+  write: canWrite,
 });
 
 function headOf(node: Node, canWrite: boolean) {
@@ -165,7 +172,7 @@ function headOf(node: Node, canWrite: boolean) {
     labels: nodes(node.labels).map(labelOf),
     assignees: nodes(node.assignees).map(personOf),
     milestone: milestoneOf(node.milestone),
-    participants: { totalCount: num(dig(node, 'participants', 'totalCount')), items: nodes(node.participants).map(user => ({ login: str(user.login), avatar: text(user.avatarUrl) })) },
+    participants: { totalCount: num(dig(node, 'participants', 'totalCount')), items: nodes(node.participants).map((user) => ({ login: str(user.login), avatar: text(user.avatarUrl) })) },
     can: canOf(node, canWrite),
   };
 }
@@ -181,11 +188,17 @@ async function read(dir: string, remote: string | null | undefined, query: strin
   return { failure: { ...(missing ? NOT_FOUND : answer), ...pr.targetSummary(target) } };
 }
 
-export interface DetailOptions { remote?: string | null; number?: unknown; after?: unknown }
+export interface DetailOptions {
+  remote?: string | null;
+  number?: unknown;
+  after?: unknown;
+}
 
 function timelineOf(connection: unknown) {
   return {
-    items: nodes(connection).map(timelineItem).filter(item => !!item),
+    items: nodes(connection)
+      .map(timelineItem)
+      .filter((item) => !!item),
     // filteredCount counts the kinds asked for, totalCount every kind of event.
     totalCount: num(dig(connection, 'filteredCount')),
     hasNextPage: bool(dig(connection, 'pageInfo', 'hasNextPage')),

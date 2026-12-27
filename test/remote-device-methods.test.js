@@ -16,21 +16,51 @@ function standIn(name, exports) {
 const knowledge = { path: '/opt/cbm', configured: null, set: [] };
 standIn('src/main/knowledge.ts', {
   binary: () => ({ binary: { found: knowledge.path ? { path: knowledge.path } : null }, settings: { binaryPath: knowledge.configured } }),
-  setGlobalSettings: (patch) => { knowledge.set.push(patch); return { ok: true }; },
+  setGlobalSettings: (patch) => {
+    knowledge.set.push(patch);
+    return { ok: true };
+  },
 });
-standIn('src/main/cbm-locator.ts', { listCbm: () => [{ path: '/opt/cbm', source: 'installed', version: '1.0.0', ok: true }, { path: '/usr/bin/cbm', source: 'agents', version: '0.9.0', ok: false }] });
-standIn('src/main/project-schedules.ts', { schedulePausedReason: row => (row.enabled ? null : 'off') });
+standIn('src/main/cbm-locator.ts', {
+  listCbm: () => [
+    { path: '/opt/cbm', source: 'installed', version: '1.0.0', ok: true },
+    { path: '/usr/bin/cbm', source: 'agents', version: '0.9.0', ok: false },
+  ],
+});
+standIn('src/main/project-schedules.ts', { schedulePausedReason: (row) => (row.enabled ? null : 'off') });
 
 const terminals = [];
 const ptyFile = require.resolve('node-pty');
 require.cache[ptyFile] = {
-  id: ptyFile, filename: ptyFile, loaded: true, children: [], paths: [],
+  id: ptyFile,
+  filename: ptyFile,
+  loaded: true,
+  children: [],
+  paths: [],
   exports: {
     spawn(file, args, options) {
       const child = {
-        file, args, options, written: [], sizes: [], killed: 0,
-        onData(listener) { child.data = listener; }, onExit(listener) { child.exit = listener; },
-        write: (data) => { child.written.push(data); }, resize: (cols, rows) => { child.sizes.push([cols, rows]); }, kill: () => { child.killed += 1; },
+        file,
+        args,
+        options,
+        written: [],
+        sizes: [],
+        killed: 0,
+        onData(listener) {
+          child.data = listener;
+        },
+        onExit(listener) {
+          child.exit = listener;
+        },
+        write: (data) => {
+          child.written.push(data);
+        },
+        resize: (cols, rows) => {
+          child.sizes.push([cols, rows]);
+        },
+        kill: () => {
+          child.killed += 1;
+        },
       };
       terminals.push(child);
       return child;
@@ -46,7 +76,10 @@ registry.install(ipcMain);
 const answers = {};
 const heard = [];
 for (const channel of ['get-merge-queue', 'list-env-files', 'list-schedules', 'get-open-questions', 'get-setting']) {
-  ipcMain.handle(channel, (_event, ...args) => { heard.push([channel, ...args]); return answers[channel]; });
+  ipcMain.handle(channel, (_event, ...args) => {
+    heard.push([channel, ...args]);
+    return answers[channel];
+  });
 }
 
 const { createRemoteApi } = require(srcPaths.file('src/main/remote-api.ts'));
@@ -55,15 +88,34 @@ const { closeDeviceDashboards } = require(srcPaths.file('src/main/remote-merge-q
 const { offerContinuation } = require(srcPaths.file('src/main/remote-handoff.ts'));
 
 const passed = [];
-const api = createRemoteApi({ getHandler: channel => ({ fn: (_event, ...args) => { passed.push([channel, ...args]); return 'done'; } }) });
+const api = createRemoteApi({
+  getHandler: (channel) => ({
+    fn: (_event, ...args) => {
+      passed.push([channel, ...args]);
+      return 'done';
+    },
+  }),
+});
 const ask = async (method, params = [], client = null) => (await api.call(method, params, client)).result;
 const refused = async (method, params) => assert.match((await api.call(method, params, null)).error, /Wrong parameter/, `${method} ${JSON.stringify(params)}`);
 
-beforeEach(() => { heard.length = 0; passed.length = 0; terminals.length = 0; });
+beforeEach(() => {
+  heard.length = 0;
+  passed.length = 0;
+  terminals.length = 0;
+});
 
 function device() {
   const sent = [];
-  const one = { device: { id: 'phone' }, waiting: 0, sent, send: (message) => { sent.push(message); }, bufferedAmount: () => one.waiting };
+  const one = {
+    device: { id: 'phone' },
+    waiting: 0,
+    sent,
+    send: (message) => {
+      sent.push(message);
+    },
+    bufferedAmount: () => one.waiting,
+  };
   return one;
 }
 const SIZE = { cols: 80, rows: 24 };
@@ -114,7 +166,9 @@ test('the page an interface is drawn in is the one of this build, or the device 
     throw new Error(String(file));
   });
   assert.deepEqual(await ask('get-gen-ui-page'), { html: '<html>' });
-  read.mock.mockImplementation(() => { throw new Error('ENOENT'); });
+  read.mock.mockImplementation(() => {
+    throw new Error('ENOENT');
+  });
   assert.match((await ask('get-gen-ui-page')).error, /has no page for interfaces/);
   read.mock.restore();
 });
@@ -123,7 +177,14 @@ test('a session goes on in another CLI: the computer writes the prompt, the devi
   const launched = [];
   let plan = { projectPath: '/code/a', projectId: 'p1', trackId: 't1', head: 'Read the old one.' };
   let written = { path: '/x/copy.md' };
-  offerContinuation({ plan: async () => plan, write: async () => written, launch: async (...args) => { launched.push(args); return { sessionId: 'new' }; } });
+  offerContinuation({
+    plan: async () => plan,
+    write: async () => written,
+    launch: async (...args) => {
+      launched.push(args);
+      return { sessionId: 'new' };
+    },
+  });
   const planned = await ask('plan-continuation', ['s1']);
   assert.equal(planned.head, 'Read the old one.');
   assert.ok(planned.instructions.length > 0);
@@ -148,14 +209,23 @@ test('a session goes on in another CLI: the computer writes the prompt, the devi
 
 test('a device chooses the code graph program among those found, and no other', async () => {
   const { programs } = await ask('list-knowledge-programs');
-  assert.deepEqual(programs.map(({ path, inUse }) => [path, inUse]), [['/opt/cbm', true], ['/usr/bin/cbm', false]]);
+  assert.deepEqual(
+    programs.map(({ path, inUse }) => [path, inUse]),
+    [
+      ['/opt/cbm', true],
+      ['/usr/bin/cbm', false],
+    ],
+  );
   assert.deepEqual(await ask('use-knowledge-program', ['/tmp/evil']), { error: 'This is not one of the programs found on the computer' });
   assert.deepEqual(knowledge.set, []);
   await ask('use-knowledge-program', ['/usr/bin/cbm']);
   await ask('use-knowledge-program', ['']);
   assert.deepEqual(knowledge.set, [{ binaryPath: '/usr/bin/cbm' }, { binaryPath: '' }]);
   knowledge.path = null;
-  assert.deepEqual((await ask('list-knowledge-programs')).programs.map(program => program.inUse), [false, false]);
+  assert.deepEqual(
+    (await ask('list-knowledge-programs')).programs.map((program) => program.inUse),
+    [false, false],
+  );
 });
 
 test('the env files of a folder that is no project yet are named, not read', async () => {
@@ -170,7 +240,7 @@ test('the calendar of a month has the tasks that are on, of one project or of al
   answers['list-schedules'] = [task('a', 'p1'), task('b', 'p2'), task('c', 'p1', false)];
   const next = new Date(new Date().getFullYear() + 1, 0, 1);
   const month = { year: next.getFullYear(), month: 0, firstDay: 1 };
-  const names = days => [...new Set(days.flatMap(day => day.runs.map(run => run.name)))].sort();
+  const names = (days) => [...new Set(days.flatMap((day) => day.runs.map((run) => run.name)))].sort();
   const all = await ask('get-schedule-calendar', [month]);
   assert.deepEqual([names(all.days), all.skipped], [['a', 'b'], 1]);
   assert.deepEqual(names((await ask('get-schedule-calendar', [{ ...month, projectId: 'p2' }])).days), ['b']);
@@ -185,7 +255,7 @@ test('"Test check" goes to the window\'s own handler, with a condition of the kn
   await refused('test-schedule-check', [{ condition: { command: 'x'.repeat(4001) } }]);
 });
 
-test('the questions that wait: the agent\'s words are left out where the user keeps them off the phones', async () => {
+test("the questions that wait: the agent's words are left out where the user keeps them off the phones", async () => {
   answers['get-open-questions'] = [{ sessionId: 's1', text: 'Which key?' }];
   answers['get-setting'] = {};
   assert.equal((await ask('get-open-questions'))[0].text, 'Which key?');
@@ -200,7 +270,10 @@ test('the questions that wait: the agent\'s words are left out where the user ke
 test('a session is set aside until a date, or brought back', async () => {
   await ask('set-session-later', ['s1', { until: '2026-12-24T09:00:00Z', note: 'After the call' }]);
   await ask('set-session-later', ['s1', null]);
-  assert.deepEqual(passed.map(([channel]) => channel), ['set-session-later', 'set-session-later']);
+  assert.deepEqual(
+    passed.map(([channel]) => channel),
+    ['set-session-later', 'set-session-later'],
+  );
   await refused('set-session-later', ['s1', { note: 'no date' }]);
 });
 
@@ -214,9 +287,15 @@ test('a squad starts from a preset, with a known CLI for each member', async () 
   await refused('start-squad', [{ ...request, clis: Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`m${i}`, 'claude'])) }]);
 });
 
-test('a folder\'s settings go by the folder\'s own key, never by another one', async () => {
+test("a folder's settings go by the folder's own key, never by another one", async () => {
   assert.equal(await ask('get-folder-settings', ['project:/code/a']), 'done');
   assert.equal(await ask('set-folder-settings', ['project:/code/a', { preLaunch: 'nvm use' }]), 'done');
-  assert.deepEqual(passed.map(([channel, key]) => [channel, key]), [['get-setting', 'project:/code/a'], ['patch-setting', 'project:/code/a']]);
+  assert.deepEqual(
+    passed.map(([channel, key]) => [channel, key]),
+    [
+      ['get-setting', 'project:/code/a'],
+      ['patch-setting', 'project:/code/a'],
+    ],
+  );
   for (const key of ['global', 'project:', 'project:relative', 5]) await refused('get-folder-settings', [key]);
 });

@@ -44,8 +44,14 @@ function fakeSpawn(handlers = {}) {
 const INIT = { initialize: () => ({ serverInfo: { name: 'codebase-memory-mcp', version: '0.12.1' } }) };
 
 test('a tool error with no text still rejects, with a message of its own', () => {
-  assert.throws(() => toolResult({ isError: true, content: [] }), (err) => err.code === 'cbm-tool-error' && err.message === 'codebase-memory-mcp reported an error');
-  assert.throws(() => toolResult({ isError: true }), (err) => err.code === 'cbm-tool-error' && err.message === 'codebase-memory-mcp reported an error');
+  assert.throws(
+    () => toolResult({ isError: true, content: [] }),
+    (err) => err.code === 'cbm-tool-error' && err.message === 'codebase-memory-mcp reported an error',
+  );
+  assert.throws(
+    () => toolResult({ isError: true }),
+    (err) => err.code === 'cbm-tool-error' && err.message === 'codebase-memory-mcp reported an error',
+  );
 });
 
 test('lines that are not an answer are skipped: blank, not JSON, not an object, an answer nobody waits for', async () => {
@@ -146,8 +152,12 @@ test('stopping a session whose stdin or process cannot be closed still stops it'
   const client = createCbmClient({ locate: () => FOUND, spawnImpl, log: quiet });
   await client.call('a');
   const { child } = spawned[0];
-  child.stdin.end = () => { throw new Error('already closed'); };
-  child.kill = () => { throw new Error('already gone'); };
+  child.stdin.end = () => {
+    throw new Error('already closed');
+  };
+  child.kill = () => {
+    throw new Error('already gone');
+  };
   client.stop();
   assert.equal(client.status().running, false);
   assert.equal(spawned[0].child.listenerCount('exit') > 0, true);
@@ -157,7 +167,9 @@ test('a halted client with no words of its own says why in its own words', async
   const { spawnImpl } = fakeSpawn({ ...INIT, 'tools/call': () => ({ structuredContent: { again: true } }) });
   let throwing = true;
   const client = createCbmClient({ locate: () => FOUND, spawnImpl, log: quiet, now: () => 0 });
-  client.on('change', () => { if (throwing) throw new Error(''); });
+  client.on('change', () => {
+    if (throwing) throw new Error('');
+  });
   for (let n = 0; n < 3; n += 1) await assert.rejects(client.call('a'), (err) => err.message === '');
   throwing = false;
   await assert.rejects(client.call('a'), (err) => err.code === 'cbm-halted' && err.message === 'codebase-memory-mcp keeps stopping');
@@ -173,7 +185,13 @@ test('without a spawn of a test the program is started by Node, and one that is 
 
 test('an answer under a text id belongs to no call', async () => {
   const wrong = { jsonrpc: '2.0', id: '3', result: { structuredContent: { wrong: true } } };
-  const { spawnImpl, spawned } = fakeSpawn({ ...INIT, 'tools/call': () => { spawned[0].child.say(wrong); return { structuredContent: { right: true } }; } });
+  const { spawnImpl, spawned } = fakeSpawn({
+    ...INIT,
+    'tools/call': () => {
+      spawned[0].child.say(wrong);
+      return { structuredContent: { right: true } };
+    },
+  });
   const client = createCbmClient({ locate: () => FOUND, spawnImpl, log: quiet });
   assert.deepEqual(await client.call('a'), { right: true });
   client.stop();

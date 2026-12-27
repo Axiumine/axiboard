@@ -2,10 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { busyKeys } from '@axiboard/shared/factory-board-model';
 import { LEVEL_LABELS, STAGE_LABELS } from '@axiboard/shared/factory-labels';
-import {
-  DEFAULT_FOLDER, EMPTY, JOB_TITLE, LOADING, NO_MATCH, OUTSIDE_AUTHOR, canTrust, fromOutside, inOrder, issueMeta, labeledByText, levelsUpTo, matching, orderedKeys, sourceOf,
-  untrustedLabeler, type Lists, type Loaded,
-} from '@axiboard/shared/factory-queue-lists';
+import { DEFAULT_FOLDER, EMPTY, JOB_TITLE, LOADING, NO_MATCH, OUTSIDE_AUTHOR, canTrust, fromOutside, inOrder, issueMeta, labeledByText, levelsUpTo, matching, orderedKeys, sourceOf, untrustedLabeler, type Lists, type Loaded } from '@axiboard/shared/factory-queue-lists';
 import type { FactoryLevel, FactorySource, FactoryStage } from '@axiboard/shared/factory-types';
 import type { FactoryLevelDto, FactoryRemoteAction, FactoryStateDto, FactoryWorkItemDto } from '@axiboard/shared/remote/dto-factory';
 

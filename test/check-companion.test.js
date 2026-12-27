@@ -30,7 +30,7 @@ function repository(t) {
   return { root, first, stubs: pathStubs(t, ['npm']) };
 }
 
-async function check(root, argv, refs = () => assert.fail('git\'s refs are not read')) {
+async function check(root, argv, refs = () => assert.fail("git's refs are not read")) {
   const { main } = await load();
   let text = '';
   const status = main(argv, { root, refs, write: (chunk) => (text += chunk) });
@@ -110,7 +110,7 @@ test('without the packages of companion/, or of its desktop/, it says so and pas
   assert.deepEqual(callsOf(stubs, 'npm'), []);
 });
 
-test('the command line reads git\'s refs from its standard input', () => {
+test("the command line reads git's refs from its standard input", () => {
   const nothing = cli('check-companion.ts', [], { input: '' });
   assert.deepEqual([nothing.status, nothing.stdout, nothing.stderr], [0, '', '']);
 });

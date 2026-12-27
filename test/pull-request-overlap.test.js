@@ -15,14 +15,23 @@ const DIR = '/code/widgets';
 const NONE = { ok: true, items: [], incomplete: false };
 
 let glab = null;
-beforeEach(() => { overlap.kept.clear(); });
-afterEach(() => { glab?.stop(); glab = null; pr.init({}); });
+beforeEach(() => {
+  overlap.kept.clear();
+});
+afterEach(() => {
+  glab?.stop();
+  glab = null;
+  pr.init({});
+});
 
 function gh(answer) {
   const calls = [];
   pr.init({
     git: { remoteList: async () => [{ name: 'origin', url: 'git@github.com:acme/widgets.git' }], configListIncludes: async () => [] },
-    runGh: async (args, opts) => { calls.push(JSON.parse(opts.input)); return answer(calls.length); },
+    runGh: async (args, opts) => {
+      calls.push(JSON.parse(opts.input));
+      return answer(calls.length);
+    },
   });
   return calls;
 }
@@ -32,9 +41,11 @@ function deps(settings = {}) {
   return { warned, getSetting: () => settings, log: { warn: (...args) => warned.push(args) } };
 }
 
-const files = (paths, more = false) => ({ pageInfo: { hasNextPage: more }, nodes: paths.map(path => ({ path })) });
+const files = (paths, more = false) => ({ pageInfo: { hasNextPage: more }, nodes: paths.map((path) => ({ path })) });
 const node = (number, paths, more = false) => ({ number, title: `Pull ${number}`, url: `https://github.com/acme/widgets/pull/${number}`, files: files(paths, more) });
-const answered = (own, nodes, totalCount = nodes.length + 1) => () => ({ code: 0, stderr: '', stdout: JSON.stringify({ data: { repository: { own, open: { totalCount, nodes } } } }) });
+const answered =
+  (own, nodes, totalCount = nodes.length + 1) =>
+  () => ({ code: 0, stderr: '', stdout: JSON.stringify({ data: { repository: { own, open: { totalCount, nodes } } } }) });
 
 test('one request names the open pull requests that share files, with those files only', async () => {
   const calls = gh(answered({ files: files(['a.js', 'b.js']) }, [node(12, ['b.js', 'z.js', 'a.js']), node(3, ['a.js']), node(8, ['c.js']), node(9, ['a.js'])], 4));
@@ -43,7 +54,9 @@ test('one request names the open pull requests that share files, with those file
   assert.deepEqual(calls[0].variables, { owner: 'acme', repo: 'widgets', number: 3 });
   assert.match(calls[0].query, /pullRequests\(states: OPEN, first: 100, orderBy: \{ field: UPDATED_AT, direction: DESC }\)/);
   assert.deepEqual(found, {
-    ok: true, incomplete: false, items: [
+    ok: true,
+    incomplete: false,
+    items: [
       { number: 12, title: 'Pull 12', url: 'https://github.com/acme/widgets/pull/12', files: ['b.js', 'a.js'] },
       { number: 9, title: 'Pull 9', url: 'https://github.com/acme/widgets/pull/9', files: ['a.js'] },
     ],
@@ -51,11 +64,7 @@ test('one request names the open pull requests that share files, with those file
 });
 
 test('more open pull requests, or more files, than were read make the answer incomplete', async () => {
-  const cases = [
-    answered({ files: files(['a'], true) }, []),
-    answered({ files: files(['a']) }, [node(4, ['x'], true)]),
-    answered({ files: files(['a']) }, [node(4, ['x'])], 40),
-  ];
+  const cases = [answered({ files: files(['a'], true) }, []), answered({ files: files(['a']) }, [node(4, ['x'], true)]), answered({ files: files(['a']) }, [node(4, ['x'])], 40)];
   for (const [at, answer] of cases.entries()) {
     gh(answer);
     const found = await overlap.overlapping(DIR, { forge: 'github', number: 100 + at }, deps());
@@ -99,20 +108,28 @@ test('a missing pull request, a folder with no GitHub remote, a gh that does not
   assert.equal((await overlap.overlapping(DIR, { number: 1 }, deps())).code, 'gh-failed');
   pr.init({ git: { remoteList: async () => [], configListIncludes: async () => [] } });
   assert.equal((await overlap.overlapping(DIR, { number: 2 }, deps())).code, 'no-github-remote');
-  gh(() => { throw new Error('boom'); });
+  gh(() => {
+    throw new Error('boom');
+  });
   assert.ok((await overlap.overlapping(DIR, { number: 3, remote: 'origin' }, deps())).error);
   assert.equal((await overlap.overlapping(DIR, { number: 'x' }, deps())).code, 'bad-request');
   assert.equal((await overlap.overlapping(DIR, undefined, deps())).code, 'bad-request');
 });
 
 test('a git that fails is answered and logged, not passed on', async () => {
-  pr.init({ git: { remoteList: async () => { throw new Error('no git'); } } });
+  pr.init({
+    git: {
+      remoteList: async () => {
+        throw new Error('no git');
+      },
+    },
+  });
   const world = deps();
   assert.equal((await overlap.overlapping(DIR, { number: 1 }, world)).code, 'git-failed');
   assert.equal(world.warned.length, 1);
 });
 
-const paths = (...list) => list.map(path => ({ path }));
+const paths = (...list) => list.map((path) => ({ path }));
 const merge = (iid, diffStats) => ({ iid: String(iid), title: `Merge ${iid}`, webUrl: `https://gitlab.com/acme/widgets/-/merge_requests/${iid}`, diffStats });
 
 test('GitLab: one GraphQL query for the merge request and the open ones', async () => {
@@ -125,7 +142,7 @@ test('GitLab: one GraphQL query for the merge request and the open ones', async 
 });
 
 test('GitLab: more open merge requests than were read, a missing one, a refusal and no project', async () => {
-  const answer = data => ({ code: 0, stderr: '', stdout: JSON.stringify({ data }) });
+  const answer = (data) => ({ code: 0, stderr: '', stdout: JSON.stringify({ data }) });
   glab = rig([[/^POST graphql$/, answer({ project: { own: {}, open: { count: 50, nodes: [] } } })]]);
   assert.deepEqual(await overlap.overlapping(DIR, { forge: 'gitlab', number: 1 }, deps()), { ok: true, items: [], incomplete: true });
   glab.stop();
@@ -142,9 +159,17 @@ test('GitLab: more open merge requests than were read, a missing one, a refusal 
 test('the channel checks the folder against the project, then asks', async () => {
   const handlers = new Map();
   const asked = [];
-  const wrap = fn => (event, ...args) => fn(...args);
-  github.register({ handle: (channel, fn) => handlers.set(channel, fn), on: () => {} }, { guarded: wrap, guardedEvent: fn => fn }, () => ({
-    projects: { requireGitFolder: (id, folder) => { asked.push([id, folder]); return { path: DIR }; } },
+  const wrap =
+    (fn) =>
+    (event, ...args) =>
+      fn(...args);
+  github.register({ handle: (channel, fn) => handlers.set(channel, fn), on: () => {} }, { guarded: wrap, guardedEvent: (fn) => fn }, () => ({
+    projects: {
+      requireGitFolder: (id, folder) => {
+        asked.push([id, folder]);
+        return { path: DIR };
+      },
+    },
     ...deps({ overlappingPulls: false }),
   }));
   assert.deepEqual(await handlers.get('get-overlapping-pulls')({}, 'p1', '/f', { number: 1 }), NONE);

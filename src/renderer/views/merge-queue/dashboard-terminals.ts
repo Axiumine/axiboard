@@ -46,8 +46,12 @@ class Dashboard implements DashboardView {
   readonly #projectId: string;
   readonly #element = document.createElement('div');
   readonly #terminal = new Terminal({
-    fontSize: terminalFontSize(), fontFamily: "'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace",
-    theme: terminalTheme(), minimumContrastRatio: terminalContrast(), scrollback: 0, screenReaderMode: true,
+    fontSize: terminalFontSize(),
+    fontFamily: "'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace",
+    theme: terminalTheme(),
+    minimumContrastRatio: terminalContrast(),
+    scrollback: 0,
+    screenReaderMode: true,
   });
   readonly #fitAddon = new FitAddon();
   readonly #listeners = new Set<(why: string) => void>();
@@ -63,7 +67,7 @@ class Dashboard implements DashboardView {
     this.#element.className = 'mq-terminal';
     this.#terminal.loadAddon(this.#fitAddon);
     // xterm takes Tab both ways: Shift+Tab goes to the page, so that the keyboard can leave the terminal.
-    this.#terminal.attachCustomKeyEventHandler(event => !(event.key === 'Tab' && event.shiftKey));
+    this.#terminal.attachCustomKeyEventHandler((event) => !(event.key === 'Tab' && event.shiftKey));
     // The registry moves the element and nothing else (the slot does not fit: fit() does).
     entries.set(this.key, { element: this.#element, terminal: this.#terminal, fitAddon: this.#fitAddon });
   }
@@ -75,11 +79,19 @@ class Dashboard implements DashboardView {
     skipHiddenRedraws(this.#terminal);
     this.#fitAddon.fit();
     this.#off = [
-      window.api.onMergeQueueDashboardData((id, data) => { if (id === this.#id) this.#terminal.write(data); }),
-      window.api.onMergeQueueDashboardExit((id) => { if (id === this.#id) this.#over(CLOSED); }),
+      window.api.onMergeQueueDashboardData((id, data) => {
+        if (id === this.#id) this.#terminal.write(data);
+      }),
+      window.api.onMergeQueueDashboardExit((id) => {
+        if (id === this.#id) this.#over(CLOSED);
+      }),
     ];
-    this.#terminal.onData((data) => { if (this.#id) window.api.sendMergeQueueDashboardInput(this.#id, data); });
-    this.#terminal.onResize(({ cols, rows }) => { if (this.#id) window.api.resizeMergeQueueDashboard(this.#id, { cols, rows }); });
+    this.#terminal.onData((data) => {
+      if (this.#id) window.api.sendMergeQueueDashboardInput(this.#id, data);
+    });
+    this.#terminal.onResize(({ cols, rows }) => {
+      if (this.#id) window.api.resizeMergeQueueDashboard(this.#id, { cols, rows });
+    });
     void this.#open();
   }
 
@@ -108,12 +120,16 @@ class Dashboard implements DashboardView {
   watch(listener: (why: string) => void): () => void {
     this.#listeners.add(listener);
     if (this.#why !== null) listener(this.#why);
-    return () => { this.#listeners.delete(listener); };
+    return () => {
+      this.#listeners.delete(listener);
+    };
   }
 
   release(): void {
     this.holders -= 1;
-    setTimeout(() => { if (this.holders === 0) this.end(); }, 0);
+    setTimeout(() => {
+      if (this.holders === 0) this.end();
+    }, 0);
   }
 
   /** Ends it now. */

@@ -15,7 +15,9 @@ const HOSTS = JSON.stringify({ hosts: [{ host: 'gitlab.com', state: 'success', t
 
 /** An answer glab gives for a successful call. */
 function ok(/** @type {unknown} */ json, /** @type {import('./glab-fakes').AnswerHeaders} */ headers = {}, status = '200 OK') {
-  const lines = Object.entries(headers).map(([name, value]) => `${name}: ${value}\r\n`).join('');
+  const lines = Object.entries(headers)
+    .map(([name, value]) => `${name}: ${value}\r\n`)
+    .join('');
   const body = json === undefined ? '' : JSON.stringify(json);
   return { stdout: `HTTP/2.0 ${status}\r\nContent-Type: application/json\r\n${lines}\r\n${body}`, stderr: '', code: 0 };
 }
@@ -51,7 +53,14 @@ function rig(/** @type {import('./glab-fakes').MrRoute[]} */ routes, { remoteUrl
       return typeof route[1] === 'function' ? route[1]({ method, endpoint, input }) : route[1];
     },
   });
-  return { calls, stop() { glab.init({}); remote.init({}); for (const cache of Object.values(target.caches)) cache.clear(); } };
+  return {
+    calls,
+    stop() {
+      glab.init({});
+      remote.init({});
+      for (const cache of Object.values(target.caches)) cache.clear();
+    },
+  };
 }
 
 module.exports = { rig, ok, refused, HOSTS };

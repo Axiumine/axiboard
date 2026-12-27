@@ -27,7 +27,11 @@ function CardMeta({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
 
 function CardReason({ job }: Readonly<{ job: FactoryJobView }>): ReactElement | null {
   const reason = rejectedReason(job);
-  return reason === null ? null : <div className="fx-card-meta fx-card-reason" title={reason}>{clipReason(reason)}</div>;
+  return reason === null ? null : (
+    <div className="fx-card-meta fx-card-reason" title={reason}>
+      {clipReason(reason)}
+    </div>
+  );
 }
 
 function CardChips({ job }: Readonly<{ job: FactoryJobView }>): ReactElement | null {
@@ -35,7 +39,11 @@ function CardChips({ job }: Readonly<{ job: FactoryJobView }>): ReactElement | n
   if (chips.length === 0) return null;
   return (
     <div className="fx-card-chips">
-      {chips.map(chip => <span key={chip.key} className={`fx-chip fx-chip-${chip.kind} fx-chip-${chip.tone}`}>{chip.text}</span>)}
+      {chips.map((chip) => (
+        <span key={chip.key} className={`fx-chip fx-chip-${chip.kind} fx-chip-${chip.tone}`}>
+          {chip.text}
+        </span>
+      ))}
     </div>
   );
 }
@@ -45,7 +53,11 @@ function CardFoot({ job }: Readonly<{ job: FactoryJobView }>): ReactElement {
     <div className="fx-card-foot">
       <span className="fx-card-cost">{jobCostText(job)}</span>
       <span className="fx-card-age">{formatAge(job.updatedAt, Date.now())}</span>
-      {job.pr && <a className="fx-card-pr" href={job.pr.url} target="_blank" rel="noreferrer" onClick={event => event.stopPropagation()}>PR #{job.pr.number}</a>}
+      {job.pr && (
+        <a className="fx-card-pr" href={job.pr.url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
+          PR #{job.pr.number}
+        </a>
+      )}
       {job.active && <span className="fx-card-active-mark">Active</span>}
     </div>
   );

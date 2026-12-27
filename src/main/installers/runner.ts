@@ -47,7 +47,11 @@ interface Cli {
 const wasCancelled = (job: Job): boolean => job.cancelled;
 
 function textOf(file: string): string {
-  try { return readFileSync(file, 'utf8'); } catch { return ''; }
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return '';
+  }
 }
 
 const CLIS: Record<InstallerCli, Cli> = {
@@ -56,7 +60,7 @@ const CLIS: Record<InstallerCli, Cli> = {
     read: parseClaude,
   },
   codex: {
-    spec: file => ({
+    spec: (file) => ({
       cli: 'codex',
       binary: 'codex',
       args: ['exec', '--ephemeral', '--skip-git-repo-check', '--dangerously-bypass-approvals-and-sandbox', '-o', file, '-'],
@@ -66,8 +70,8 @@ const CLIS: Record<InstallerCli, Cli> = {
     read: (result, file) => parseCodex({ ...result, fileText: textOf(file) }),
   },
   opencode: {
-    spec: session => ({ cli: 'opencode', binary: 'opencode', args: ['run', '--session', session, '--format', 'json', '--auto'], env: {} }),
-    read: result => parseOpencode(result, { last: true }),
+    spec: (session) => ({ cli: 'opencode', binary: 'opencode', args: ['run', '--session', session, '--format', 'json', '--auto'], env: {} }),
+    read: (result) => parseOpencode(result, { last: true }),
   },
 };
 
@@ -98,7 +102,7 @@ class InstallerRunner implements InstallerRunnerLike {
 
   /** Puts an entry in line to be installed, for the session `sessionId` and its CLI (or the one chosen in Settings). */
   async start(id: string, { sessionId, cli: runtime }: { sessionId: string; cli: string }): Promise<Started> {
-    const installer = this.#deps.store.list().find(entry => entry.id === id);
+    const installer = this.#deps.store.list().find((entry) => entry.id === id);
     if (!installer) return { ok: false, error: 'This entry is not in the list any more.' };
     if (this.#jobs.has(id)) return { ok: false, error: 'This is being installed already.' };
     const cli = engineFor(this.#deps.settings(), runtime);
@@ -109,7 +113,11 @@ class InstallerRunner implements InstallerRunnerLike {
       const place = await this.#deps.contextOf(sessionId, cli);
       if (wasCancelled(job)) return { ok: false, error: 'Cancelled.' };
       this.#keep(job, { status: 'waiting', cli, folder: place.projectPath, summary: '', startedAt: this.#now(), endedAt: null });
-      this.#last = this.#last.then(() => this.#install(job, cli, place)).catch((err: unknown) => { this.#deps.log.warn('[installers]', err); });
+      this.#last = this.#last
+        .then(() => this.#install(job, cli, place))
+        .catch((err: unknown) => {
+          this.#deps.log.warn('[installers]', err);
+        });
       return { ok: true };
     } catch (err) {
       this.#jobs.delete(id);
@@ -146,7 +154,9 @@ class InstallerRunner implements InstallerRunnerLike {
     const result = await this.#runCli(CLIS[cli].spec(id), place, {
       stdin: backgroundPrompt(job.installer, settings, cli),
       timeoutMs: settings.timeoutMin * MINUTE_MS,
-      onKill: (kill) => { job.kill = kill; },
+      onKill: (kill) => {
+        job.kill = kill;
+      },
     });
     const { status, summary } = wasCancelled(job) ? { status: 'cancelled' as const, summary: '' } : resultOf(cli, result, id, settings.timeoutMin);
     this.#cleanUp(cli, id, place);
@@ -167,7 +177,10 @@ class InstallerRunner implements InstallerRunnerLike {
 
   /** The file or the session of a run goes. Not waited for: the install has ended. */
   #cleanUp(cli: InstallerCli, id: string, place: RunPlace): void {
-    if (cli !== 'opencode') { rmSync(id, { force: true }); return; }
+    if (cli !== 'opencode') {
+      rmSync(id, { force: true });
+      return;
+    }
     void this.#runCli(opencodeCleanupSpec(id), place, { stdin: '', timeoutMs: CLEANUP_TIMEOUT_MS }).then((result) => {
       if (result.code !== 0) this.#deps.log.warn(`[installers] opencode session delete ${id}: ${result.stderr}`);
     });

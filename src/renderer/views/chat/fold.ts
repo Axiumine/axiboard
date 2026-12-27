@@ -19,7 +19,7 @@ export function useFold(id: string | undefined, fallback = false): [boolean, () 
   const opened = useContext(ChatFindContext);
   const token = (id && opened.get(id)) || 0;
   const [choice, setChoice] = useState<{ open: boolean; token: number } | null>(null);
-  const open = choice && choice.token === token ? choice.open : (token > 0 || fallback);
+  const open = choice && choice.token === token ? choice.open : token > 0 || fallback;
   return [open, () => setChoice({ open: !open, token })];
 }
 

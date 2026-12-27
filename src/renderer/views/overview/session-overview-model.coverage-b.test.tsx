@@ -28,14 +28,14 @@ const session = (id: string, days = 1, extra: Partial<Sess> = {}): Sess => ({ se
 
 type CtxPatch = Partial<OverviewContext<Sess>> & { running?: string[]; needing?: string[]; open?: string[] | 'all' };
 const ctx = ({ running = [], needing = [], open = 'all', ...rest }: CtxPatch = {}): OverviewContext<Sess> => ({
-  isOpen: id => open === 'all' || open.includes(id),
-  isRunning: id => running.includes(id) || needing.includes(id),
-  needsInput: id => needing.includes(id),
+  isOpen: (id) => open === 'all' || open.includes(id),
+  isRunning: (id) => running.includes(id) || needing.includes(id),
+  needsInput: (id) => needing.includes(id),
   isBusy: () => false,
   isResponseReady: () => false,
-  timeOf: s => Date.parse(s.modified),
-  folderOf: s => ({ key: s.projectPath, label: s.projectPath.split('/').pop() ?? '' }),
-  projectOf: s => s.project ?? null,
+  timeOf: (s) => Date.parse(s.modified),
+  folderOf: (s) => ({ key: s.projectPath, label: s.projectPath.split('/').pop() ?? '' }),
+  projectOf: (s) => s.project ?? null,
   launchGroupOf: () => ({ key: 'you', label: 'Started by you' }),
   now: NOW,
   visibleCount: 10,
@@ -43,7 +43,13 @@ const ctx = ({ running = [], needing = [], open = 'all', ...rest }: CtxPatch = {
   ...rest,
 });
 
-interface PrefsPatch { includeClosed?: boolean; showArchived?: boolean; filters?: Partial<SessionFilters>; sort?: Partial<SessionView['sort']>; group?: Partial<OverviewPrefs['group']> }
+interface PrefsPatch {
+  includeClosed?: boolean;
+  showArchived?: boolean;
+  filters?: Partial<SessionFilters>;
+  sort?: Partial<SessionView['sort']>;
+  group?: Partial<OverviewPrefs['group']>;
+}
 const prefs = (patch: PrefsPatch = {}): OverviewPrefs => {
   const base = overviewDefaults();
   return {
@@ -56,7 +62,7 @@ const prefs = (patch: PrefsPatch = {}): OverviewPrefs => {
   };
 };
 const build = (sessions: Sess[], patch?: PrefsPatch, context?: CtxPatch): OverviewResult<Sess> => buildOverview(sessions, prefs(patch), ctx(context));
-const ids = (result: OverviewResult<Sess>): string[] => result.groups.flatMap(group => group.cards.map(card => card.id));
+const ids = (result: OverviewResult<Sess>): string[] => result.groups.flatMap((group) => group.cards.map((card) => card.id));
 const first = (result: OverviewResult<Sess>) => must(result.groups.at(0));
 
 describe('which sessions are cards', () => {
@@ -119,13 +125,13 @@ describe('groups', () => {
   ];
   const states = { running: ['a'], needing: ['c'] };
   const by = (groupBy: OverviewPrefs['group']['by'], context: CtxPatch = {}): OverviewResult<Sess> => build(list, { group: { by: groupBy } }, { ...states, ...context });
-  const labels = (result: OverviewResult<Sess>): string[] => result.groups.map(g => g.label);
+  const labels = (result: OverviewResult<Sess>): string[] => result.groups.map((g) => g.label);
 
   test('each grouping gives the agreed groups in the agreed order', () => {
     const none = by('none');
     expect([none.groups.length, first(none).kind, ids(none)]).toEqual([1, 'none', ['a', 'b', 'c']]);
     const folders = by('folder');
-    expect(folders.groups.map(g => g.key)).toEqual(['/Users/demo/zeta', '/Users/demo/alpha']);
+    expect(folders.groups.map((g) => g.key)).toEqual(['/Users/demo/zeta', '/Users/demo/alpha']);
     expect(first(folders)).toMatchObject({ kind: 'folder', path: '/Users/demo/zeta' });
     expect(labels(by('project'))).toEqual(['Beta', 'Alpha', 'No project']);
     expect(labels(by('cli'))).toEqual(['Codex', 'Claude Code', 'Terminal']);
@@ -137,7 +143,7 @@ describe('groups', () => {
   });
 
   test('groups ordered by their first card keep their places until a re-sort, the one without a project staying last', () => {
-    const kept = (previousGroups: string[], resort = false): string[] => by('folder', { previousGroups, resort }).groups.map(g => g.key);
+    const kept = (previousGroups: string[], resort = false): string[] => by('folder', { previousGroups, resort }).groups.map((g) => g.key);
     expect(kept([])).toEqual(['/Users/demo/zeta', '/Users/demo/alpha']);
     expect(kept(['/Users/demo/alpha', '/Users/demo/zeta'])).toEqual(['/Users/demo/alpha', '/Users/demo/zeta']);
     // A group the last render did not have is new and goes on top.
@@ -145,21 +151,23 @@ describe('groups', () => {
     expect(kept(['/Users/demo/alpha', '/Users/demo/zeta'], true)).toEqual(['/Users/demo/zeta', '/Users/demo/alpha']);
     const projects = by('project', { previousGroups: ['__none__', 'p1', 'p2'] });
     expect(labels(projects).at(-1)).toBe('No project');
-    expect(by('period', { previousGroups: ['older', 'today'] }).groups.map(g => g.key)).toEqual(['today', 'yesterday', 'older']);
+    expect(by('period', { previousGroups: ['older', 'today'] }).groups.map((g) => g.key)).toEqual(['today', 'yesterday', 'older']);
   });
 
   test('Launched by: a launcher with the sessions it started, those of a launcher in another group, and the others last', () => {
     const sessions = [session('p', 3), session('c1', 1), session('c2', 4), session('g', 2), session('alone', 0)];
     const launcher: Record<string, { key: string; label: string; last?: boolean }> = {
-      p: { key: 'p', label: 'Fix parser and the sessions it started' }, c2: { key: 'p', label: 'Fix parser and the sessions it started' },
-      c1: { key: 'p', label: 'Fix parser and the sessions it started' }, g: { key: 'c1', label: 'Started by Write the tests' },
+      p: { key: 'p', label: 'Fix parser and the sessions it started' },
+      c2: { key: 'p', label: 'Fix parser and the sessions it started' },
+      c1: { key: 'p', label: 'Fix parser and the sessions it started' },
+      g: { key: 'c1', label: 'Started by Write the tests' },
       alone: { key: 'none', label: 'Not started by a session', last: true },
     };
     const launchGroupOf = (s: Sess) => must(launcher[s.sessionId]);
     const result = build(sessions, { group: { by: 'launcher' } }, { launchGroupOf });
-    expect(result.groups.map(g => g.key)).toEqual(['p', 'c1', 'none']);
+    expect(result.groups.map((g) => g.key)).toEqual(['p', 'c1', 'none']);
     const again = build(sessions, { group: { by: 'launcher' } }, { launchGroupOf, previousGroups: ['none', 'c1', 'p'] });
-    expect(again.groups.map(g => g.key)).toEqual(['c1', 'p', 'none']);
+    expect(again.groups.map((g) => g.key)).toEqual(['c1', 'p', 'none']);
   });
 });
 
@@ -186,10 +194,7 @@ describe('cards keep their places', () => {
   });
 
   test('the places of a render list each card, its earlier sessions and the ones held back', () => {
-    const result = build(
-      [session('live', 0.1), session('c1', 1, { slug: 's' }), session('c2', 2, { slug: 's' }), session('old', 40)],
-      { includeClosed: true }, { open: ['live'], visibleCount: 1 },
-    );
+    const result = build([session('live', 0.1), session('c1', 1, { slug: 's' }), session('c2', 2, { slug: 's' }), session('old', 40)], { includeClosed: true }, { open: ['live'], visibleCount: 1 });
     const places = overviewPlaces(result.groups);
     const all = must(places.get(key));
     expect(all).toEqual(expect.arrayContaining(['live', 'c1', 'c2', 'old']));
@@ -206,7 +211,7 @@ describe('slugs, truncation and cards', () => {
     const list = [session('a', 5, { slug: 's' }), session('b', 1, { slug: 's' }), session('c', 3, { slug: 's' }), session('d', 2, { slug: null }), session('live', 4, { slug: 's' })];
     const result = build(list, { includeClosed: true }, { open: ['live'] });
     expect(ids(result).sort((a, b) => a.localeCompare(b))).toEqual(['b', 'd', 'live']);
-    const latest = must(first(result).cards.find(card => card.id === 'b'));
+    const latest = must(first(result).cards.find((card) => card.id === 'b'));
     expect([latest.earlier, latest.earlierIds]).toEqual([2, ['c', 'a']]);
     expect(result.total).toBe(5);
   });
@@ -219,7 +224,7 @@ describe('slugs, truncation and cards', () => {
     expect(first(cut).older.length).toBeGreaterThan(0);
     expect(ids(cut)).not.toContain('ancient');
     expect(ids(build(list, { includeClosed: true }, { open: ['live'], visibleCount: 2, expanded: new Set(['__all__']) }))).toHaveLength(7);
-    expect(ids(build(list, { includeClosed: true }, { open: ['live'], visibleCount: 2, searchIds: new Set(list.map(s => s.sessionId)) }))).toHaveLength(7);
+    expect(ids(build(list, { includeClosed: true }, { open: ['live'], visibleCount: 2, searchIds: new Set(list.map((s) => s.sessionId)) }))).toHaveLength(7);
     expect(ids(build(list, { includeClosed: true, filters: { period: '30d' } }, { open: ['live'], visibleCount: 2 }))).toHaveLength(6);
     expect(ids(build(closed, { includeClosed: true }, { open: [], visibleCount: 2 }))).toHaveLength(2);
   });

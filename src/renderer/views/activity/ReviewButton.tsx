@@ -30,11 +30,25 @@ export function ReviewButton({ project }: Readonly<{ project: PProject }>): Reac
   };
   return (
     <>
-      <button type="button" className="ws-ghost ws-ghost--accent ac-review" disabled={busy} title="Starts a session that reads the past ones and proposes, as todos, what would make the next ones work better" onClick={() => { void start(); }}>
+      <button
+        type="button"
+        className="ws-ghost ws-ghost--accent ac-review"
+        disabled={busy}
+        title="Starts a session that reads the past ones and proposes, as todos, what would make the next ones work better"
+        onClick={() => {
+          void start();
+        }}
+      >
         {busy ? 'Starting...' : 'Review the sessions'}
       </button>
-      <button type="button" className="ws-ghost ac-schedule" title="Make the review a scheduled task, such as every Monday" onClick={() => scheduleReview(project)}>Schedule...</button>
-      {error === null ? null : <span className="ac-error ac-review-error" role="alert">{error}</span>}
+      <button type="button" className="ws-ghost ac-schedule" title="Make the review a scheduled task, such as every Monday" onClick={() => scheduleReview(project)}>
+        Schedule...
+      </button>
+      {error === null ? null : (
+        <span className="ac-error ac-review-error" role="alert">
+          {error}
+        </span>
+      )}
     </>
   );
 }

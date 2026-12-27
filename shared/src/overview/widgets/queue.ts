@@ -16,7 +16,7 @@ import { numberText } from './git-words';
 /** The tab shows its commits all together: there is no place of one alone to go to. */
 const QUEUE = { op: 'open-tab', tab: 'queue' } as const;
 
-const inState = ({ items }: QueueSource, state: QueueItemState): QueueItem[] => items.filter(item => item.state === state);
+const inState = ({ items }: QueueSource, state: QueueItemState): QueueItem[] => items.filter((item) => item.state === state);
 
 /** The session by its title, else by its name in its squad; nothing when neither is known any more. */
 const senderOf = ({ sessionId, sender }: QueueItem, { titles }: QueueSource): string => (sessionId && titles[sessionId]) || sender || '';
@@ -52,10 +52,7 @@ function figuresOf(source: QueueSource, now: number): Figure[] {
     const items = inState(source, state);
     return { key: state, value: numberText(items.length), label, ...(items.length > 0 && { hint: titlesOf(items), ...marks }), open: QUEUE };
   };
-  return [
-    figure('verifying', 'being checked', { tone: 'busy' }), figure('queued', 'waiting'), figure('rejected', 'rejected', { tone: 'bad', isFirst: true }),
-    { key: 'landed', value: text, label: 'landed today', ...(count > 0 && { tone: 'good' }), open: QUEUE },
-  ];
+  return [figure('verifying', 'being checked', { tone: 'busy' }), figure('queued', 'waiting'), figure('rejected', 'rejected', { tone: 'bad', isFirst: true }), { key: 'landed', value: text, label: 'landed today', ...(count > 0 && { tone: 'good' }), open: QUEUE }];
 }
 
 /** One that is being checked or waits, with the session it comes from, or its branch: in the text, as a narrow card leaves a detail out. */
@@ -63,8 +60,11 @@ function entryRow(item: QueueItem, source: QueueSource, now: number): Row {
   const from = senderOf(item, source) || item.branch;
   const [sign, says]: [Pick<Row, 'icon' | 'tone'>, string] = item.state === 'verifying' ? [{ icon: 'play', tone: 'busy' }, 'being checked'] : [{ icon: 'clock' }, 'waiting'];
   return {
-    key: item.id, ...sign, text: from ? `${item.title} · ${from}` : item.title,
-    state: [says, agoText(item.since, now)].filter(Boolean).join(' · '), open: QUEUE,
+    key: item.id,
+    ...sign,
+    text: from ? `${item.title} · ${from}` : item.title,
+    state: [says, agoText(item.since, now)].filter(Boolean).join(' · '),
+    open: QUEUE,
   };
 }
 
@@ -72,7 +72,7 @@ function entryRow(item: QueueItem, source: QueueSource, now: number): Row {
 function bodyOf(source: QueueSource, now: number): Body {
   const figures = figuresOf(source, now);
   const entries = source.problem ? [] : [...inState(source, 'verifying'), ...inState(source, 'queued')];
-  const rows = entries.map(item => entryRow(item, source, now));
+  const rows = entries.map((item) => entryRow(item, source, now));
   return rows.length ? { kind: 'rows', rows, figures, keepsFigures: true } : { kind: 'figures', figures };
 }
 
@@ -87,17 +87,14 @@ const queue: WidgetDef = {
   ...CATALOG.queue,
   sources: ['queue'],
   shape: 'figures',
-  view: input => fromSources(input, ['queue'], ({ queue: source }) => queueView(source, () => stateView(source, input.now))),
+  view: (input) => fromSources(input, ['queue'], ({ queue: source }) => queueView(source, () => stateView(source, input.now))),
 };
 
 /** Why, who deals with it, and what can no longer be done. */
 function rejectedText({ failure, fix }: QueueItem): string {
   if (!failure) return '';
   const { reason, retry, failedTest, files } = failure;
-  return [
-    rejectionText(reason), fix && fixText(fix), !retry && 'It cannot be retried any more: its time has passed.',
-    failedTest && `Failed test: ${failedTest}.`, files.length > 0 && `Files in conflict: ${files.join(', ')}.`,
-  ].filter(Boolean).join(' ');
+  return [rejectionText(reason), fix && fixText(fix), !retry && 'It cannot be retried any more: its time has passed.', failedTest && `Failed test: ${failedTest}.`, files.length > 0 && `Files in conflict: ${files.join(', ')}.`].filter(Boolean).join(' ');
 }
 
 /** What the Queue tab offers for it, and only that: it asks nothing before either. */
@@ -108,8 +105,7 @@ function rejectedButtons({ id, failure, fix }: QueueItem): RowButton[] {
   return buttons;
 }
 
-const rejectedRow = (item: QueueItem, now: number): Row =>
-  ({ ...commitRow(item, { icon: 'cross', tone: 'bad' }, rejectedText(item), now), lines: 2, buttons: rejectedButtons(item) });
+const rejectedRow = (item: QueueItem, now: number): Row => ({ ...commitRow(item, { icon: 'cross', tone: 'bad' }, rejectedText(item), now), lines: 2, buttons: rejectedButtons(item) });
 
 /** It was rejected, and nobody deals with it: neither the session that sent it nor a fixer. */
 const isLeft = ({ state, fix }: QueueItem): boolean => state === 'rejected' && fix?.offered === true;
@@ -118,27 +114,35 @@ const rejected: WidgetDef = {
   ...CATALOG.rejected,
   sources: ['queue'],
   shape: 'rows',
-  view: input => fromSources(input, ['queue'], ({ queue: source }) => queueView(source, () => {
-    const items = inState(source, 'rejected');
-    if (!items.length) return { state: 'empty', text: 'No rejected commits' };
-    const rows = items.map(item => rejectedRow(item, input.now));
-    return { state: 'ready', body: { kind: 'rows', rows }, count: numberText(rows.length) };
-  })),
+  view: (input) =>
+    fromSources(input, ['queue'], ({ queue: source }) =>
+      queueView(source, () => {
+        const items = inState(source, 'rejected');
+        if (!items.length) return { state: 'empty', text: 'No rejected commits' };
+        const rows = items.map((item) => rejectedRow(item, input.now));
+        return { state: 'ready', body: { kind: 'rows', rows }, count: numberText(rows.length) };
+      }),
+    ),
 };
 
 const landed: WidgetDef = {
   ...CATALOG.landed,
   sources: ['queue'],
   shape: 'rows',
-  view: input => fromSources(input, ['queue'], ({ queue: source }) => queueView(source, () => {
-    // The queue has them in its own order, the last to land last.
-    const items = inState(source, 'landed').reverse().sort((a, b) => Number(b.since) - Number(a.since));
-    if (!items.length) return { state: 'empty', text: 'Nothing landed yet' };
-    const { count, text } = landedCount(source, input.now);
-    const rows = items.map(item => commitRow(item, { icon: 'merge', tone: 'good' }, senderOf(item, source), input.now));
-    // The queue lists the last ones: of today there may be more.
-    return { state: 'ready', body: { kind: 'rows', rows }, count: `${text} today`, total: Math.max(rows.length, count) };
-  })),
+  view: (input) =>
+    fromSources(input, ['queue'], ({ queue: source }) =>
+      queueView(source, () => {
+        // The queue has them in its own order, the last to land last.
+        const items = inState(source, 'landed')
+          .reverse()
+          .sort((a, b) => Number(b.since) - Number(a.since));
+        if (!items.length) return { state: 'empty', text: 'Nothing landed yet' };
+        const { count, text } = landedCount(source, input.now);
+        const rows = items.map((item) => commitRow(item, { icon: 'merge', tone: 'good' }, senderOf(item, source), input.now));
+        // The queue lists the last ones: of today there may be more.
+        return { state: 'ready', body: { kind: 'rows', rows }, count: `${text} today`, total: Math.max(rows.length, count) };
+      }),
+    ),
 };
 
 export { isLeft, landed, queue, rejected, rejectedRow };

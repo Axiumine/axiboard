@@ -24,10 +24,13 @@ export function createProjectHeading(projectPath: string): HTMLDivElement {
 function insertHeading(container: HTMLElement, heading: HTMLElement, order: readonly { projectPath: string }[]): void {
   const orderIndex = new Map(order.map((e, i) => [e.projectPath, i]));
   const mine = orderIndex.get(String(heading.dataset.projectPath));
-  const next = mine === undefined ? undefined : headings(container).find((h) => {
-    const theirs = orderIndex.get(String(h.dataset.projectPath));
-    return theirs !== undefined && theirs > mine;
-  });
+  const next =
+    mine === undefined
+      ? undefined
+      : headings(container).find((h) => {
+          const theirs = orderIndex.get(String(h.dataset.projectPath));
+          return theirs !== undefined && theirs > mine;
+        });
   container.insertBefore(heading, next ?? null);
 }
 

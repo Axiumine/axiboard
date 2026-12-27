@@ -14,14 +14,21 @@ const BARS = [72, 54, 64, 40] as const;
 export function Skeleton({ shape, room }: { shape: Body['kind']; room: number }) {
   const { figures } = useCardScale().fit.heights;
   const isFigures = shape === 'figures';
-  const count = isFigures ? BARS.length : rowsThatFit(room, BARS.map(() => HEIGHTS.row));
+  const count = isFigures
+    ? BARS.length
+    : rowsThatFit(
+        room,
+        BARS.map(() => HEIGHTS.row),
+      );
   const height = isFigures ? figures : count * HEIGHTS.row;
   return (
     <View style={{ height: Math.min(room, height) }} accessible accessibilityLabel="Reading…">
       {shape === 'own' ? null : (
         <Later>
           <View style={isFigures ? styles.figures : null}>
-            {BARS.slice(0, count).map((width) => <View key={width} style={isFigures ? styles.figure : [styles.bar, { width: `${width}%` }]} />)}
+            {BARS.slice(0, count).map((width) => (
+              <View key={width} style={isFigures ? styles.figure : [styles.bar, { width: `${width}%` }]} />
+            ))}
           </View>
         </Later>
       )}

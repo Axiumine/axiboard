@@ -14,7 +14,9 @@ import { partly } from '../../../testing/stand-in';
 const highlights = new Map<string, { ranges: Range[] }>();
 class FakeHighlight {
   ranges: Range[];
-  constructor(...ranges: Range[]) { this.ranges = ranges; }
+  constructor(...ranges: Range[]) {
+    this.ranges = ranges;
+  }
 }
 
 let host: HTMLElement;
@@ -49,7 +51,7 @@ describe('what it reads and marks', () => {
     preview.open({ seed: false });
     type(find(), 'foo');
     expect(count(host)).toBe('1 of 3');
-    const marked = highlights.get('editor-preview-find')?.ranges.map(range => range.toString());
+    const marked = highlights.get('editor-preview-find')?.ranges.map((range) => range.toString());
     expect(marked).toEqual(['foo', 'foo', 'Foo']);
   });
 
@@ -58,7 +60,7 @@ describe('what it reads and marks', () => {
     preview.open({ seed: false });
     type(find(), 'foo two');
     expect(count(host)).toBe('1 of 1');
-    expect(highlights.get('editor-preview-find')?.ranges.map(range => range.toString())).toEqual(['foo two']);
+    expect(highlights.get('editor-preview-find')?.ranges.map((range) => range.toString())).toEqual(['foo two']);
   });
 
   test('a JSON reader that draws only a page of its items says so after the count, wherever the count is shown', () => {
@@ -271,7 +273,7 @@ describe('what a preview cannot do', () => {
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 
-  test('the editor\'s large-document delay does not apply: every query is searched at once', () => {
+  test("the editor's large-document delay does not apply: every query is searched at once", () => {
     vi.useFakeTimers();
     const preview = createPreviewFind(host, root);
     preview.open({ seed: false });

@@ -27,8 +27,12 @@ function SessionRow({ projectId, session, showCost, isOpen, onToggle, round }: R
   return (
     <li className={`ac-session${isOpen ? ' is-open' : ''}`} id={`ac-session-${session.sessionId}`}>
       <button type="button" className="ac-session-head" aria-expanded={isOpen} onClick={onToggle}>
-        <span className="ac-chevron" aria-hidden="true">{isOpen ? '\u25be' : '\u25b8'}</span>
-        <span className="ac-session-title" title={session.title}>{session.title}</span>
+        <span className="ac-chevron" aria-hidden="true">
+          {isOpen ? '\u25be' : '\u25b8'}
+        </span>
+        <span className="ac-session-title" title={session.title}>
+          {session.title}
+        </span>
         <span className="ac-chip">{cliLabel(session.cli)}</span>
         <span className="ac-session-when">{formatWhen(session.startedAt)}</span>
         <span className="ac-session-count">{times(session.actions, 'action')}</span>
@@ -44,9 +48,13 @@ export function SessionsSection({ projectId, sessions, showCost, open, onToggle,
   return (
     <section className="ac-section" id="ac-sessions">
       <h3 className="ac-h">Sessions</h3>
-      {sessions.length === 0 ? <div className="ac-note">No session did anything in this period.</div> : (
+      {sessions.length === 0 ? (
+        <div className="ac-note">No session did anything in this period.</div>
+      ) : (
         <ul className="ac-card ac-session-list">
-          {sessions.map(session => <SessionRow key={session.sessionId} projectId={projectId} session={session} showCost={showCost} isOpen={open.includes(session.sessionId)} onToggle={() => onToggle(session.sessionId)} round={round} />)}
+          {sessions.map((session) => (
+            <SessionRow key={session.sessionId} projectId={projectId} session={session} showCost={showCost} isOpen={open.includes(session.sessionId)} onToggle={() => onToggle(session.sessionId)} round={round} />
+          ))}
         </ul>
       )}
     </section>

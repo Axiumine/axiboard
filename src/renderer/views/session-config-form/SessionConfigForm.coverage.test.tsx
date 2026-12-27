@@ -12,7 +12,9 @@ import { must } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import type { CodexModelAnswer } from '../../../common/ipc/types';
 
-const setApi = (api: Partial<typeof window.api>): void => { window.api = partly<typeof window.api>(api); };
+const setApi = (api: Partial<typeof window.api>): void => {
+  window.api = partly<typeof window.api>(api);
+};
 const codexModels = (answer: () => Promise<CodexModelAnswer[]>) => vi.fn<typeof window.api.getCodexModels>(answer);
 
 const DEFAULT = { id: 'default', label: '~/.claude', dir: '/h/.claude', signedIn: true };
@@ -40,7 +42,7 @@ const row = (container: HTMLElement, key: string): HTMLElement => must(container
 
 test('each kind of row is drawn: permission buttons, a toggle, a select, a textarea, text with suggestions', () => {
   const { container } = form({ runtime: 'claude' });
-  expect([...container.querySelectorAll('.permission-option')].map(b => b.getAttribute('data-permission'))).toContain('dangerous-skip');
+  expect([...container.querySelectorAll('.permission-option')].map((b) => b.getAttribute('data-permission'))).toContain('dangerous-skip');
   expect(input('Chrome').checked).toBe(false);
   expect(row(container, 'permissionMode').className).toContain('settings-field-wide');
   expect(row(container, 'chrome').className).toBe('settings-field');
@@ -50,7 +52,7 @@ test('each kind of row is drawn: permission buttons, a toggle, a select, a texta
   fireEvent.click(screen.getByText('More options'));
   expect(container.querySelector('.session-config-more')?.hasAttribute('hidden')).toBe(false);
   expect(container.querySelector('.session-config-more-toggle')).toBeNull();
-  expect([...container.querySelectorAll('datalist option')].map(o => o.getAttribute('value'))).toEqual(['fable', 'opus', 'sonnet']);
+  expect([...container.querySelectorAll('datalist option')].map((o) => o.getAttribute('value'))).toEqual(['fable', 'opus', 'sonnet']);
   expect(input('Model').getAttribute('list')).toContain('-model');
   expect(container.querySelector('textarea.settings-input')).not.toBeNull();
   expect(container.querySelector('select.settings-select')).not.toBeNull();
@@ -122,7 +124,7 @@ test('the account of a session: not offered with one account, a choice with seve
   claudeAccounts.set([DEFAULT, WORK]);
   const several = form({ runtime: 'claude', overrides: { claudeConfigDir: 'old' } });
   const select = screen.getByLabelText<HTMLSelectElement>('Claude account');
-  expect([...select.options].map(o => o.value)).toEqual(['', 'default', 'work', 'old']);
+  expect([...select.options].map((o) => o.value)).toEqual(['', 'default', 'work', 'old']);
   expect(select.value).toBe('old');
   fireEvent.input(select, { target: { value: 'work' } });
   expect(several.model.saved.claudeConfigDir).toBe('work');
@@ -130,7 +132,7 @@ test('the account of a session: not offered with one account, a choice with seve
 
   claudeAccounts.set([DEFAULT]);
   form({ runtime: 'claude', overrides: { claudeConfigDir: 'default' } });
-  expect([...screen.getByLabelText<HTMLSelectElement>('Claude account').options].map(o => o.value)).toEqual(['', 'default']);
+  expect([...screen.getByLabelText<HTMLSelectElement>('Claude account').options].map((o) => o.value)).toEqual(['', 'default']);
 });
 
 test('a resume form leaves out what only a new session reads', () => {
@@ -162,9 +164,9 @@ async function codexForm(extra: Partial<FormOptions> = {}, host?: Element) {
   return result;
 }
 
-test('Codex\'s model catalog offers its visible models', async () => {
+test("Codex's model catalog offers its visible models", async () => {
   const { container } = await codexForm();
-  expect([...container.querySelectorAll('datalist option')].map(o => o.getAttribute('value'))).toEqual(['gpt-a', 'gpt-c']);
+  expect([...container.querySelectorAll('datalist option')].map((o) => o.getAttribute('value'))).toEqual(['gpt-a', 'gpt-c']);
   expect(window.api.getCodexModels).toHaveBeenCalledTimes(1);
 });
 
@@ -178,7 +180,7 @@ test('a model that does not support an effort disables it, and the effort the us
   const note = must(container.querySelector<HTMLElement>('.session-config-note'));
   expect(note.hidden).toBe(false);
   expect(note.textContent).toBe('gpt-a does not support High, so this is back to Default');
-  expect([...effort.options].filter(o => o.disabled).map(o => o.value)).toContain('high');
+  expect([...effort.options].filter((o) => o.disabled).map((o) => o.value)).toContain('high');
   expect(effort.querySelector('option[value=""]')?.hasAttribute('disabled')).toBe(false);
   expect(effort.querySelector('option[value="low"]')?.hasAttribute('disabled')).toBe(false);
 });
@@ -192,7 +194,7 @@ test('a model that supports the effort keeps it, and one the catalog does not li
   fireEvent.input(input('Model'), { target: { value: 'unknown-model' } });
   fireEvent.input(input('Model'), { target: { value: 'gpt-b' } });
   fireEvent.input(input('Model'), { target: { value: 'gpt-c' } });
-  expect([...effort.options].some(o => o.disabled)).toBe(false);
+  expect([...effort.options].some((o) => o.disabled)).toBe(false);
   expect(effort.value).toBe('low');
   fireEvent.input(effort, { target: { value: 'medium' } });
 });
@@ -226,7 +228,14 @@ test('the catalog is asked for once, and only when there is a model and an effor
 
 test('a catalog that comes after the form went, or with no models, or fails, changes nothing', async () => {
   let resolve: (value: CodexModelAnswer[]) => void = () => {};
-  setApi({ getCodexModels: codexModels(() => new Promise((r) => { resolve = r; })) });
+  setApi({
+    getCodexModels: codexModels(
+      () =>
+        new Promise((r) => {
+          resolve = r;
+        }),
+    ),
+  });
   const first = form({ runtime: 'codex' });
   first.unmount();
   resolve(MODELS);
@@ -237,7 +246,9 @@ test('a catalog that comes after the form went, or with no models, or fails, cha
     setApi({ getCodexModels: codexModels(() => Promise.resolve(unchecked<CodexModelAnswer[]>(answer))) });
     const { container, unmount } = form({ runtime: 'codex' });
     await waitFor(() => expect(window.api.getCodexModels).toHaveBeenCalled());
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(container.querySelectorAll('datalist option')).toHaveLength(0);
     unmount();
   }
@@ -252,7 +263,9 @@ test('a catalog for a form whose host left the page is dropped', async () => {
   setApi({ getCodexModels: codexModels(() => Promise.resolve(MODELS)) });
   const { container } = form({ runtime: 'codex' }, host);
   await waitFor(() => expect(window.api.getCodexModels).toHaveBeenCalled());
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+  });
   expect(container.querySelectorAll('datalist option')).toHaveLength(0);
 });
 
@@ -267,10 +280,13 @@ test('a value the model does not have shows as an empty field', () => {
 
 test('a row without choices draws no buttons or options, and a form with every optional row set has no "More options"', () => {
   const model = new FormModel({ runtime: 'claude' });
-  const permission = model.fields.find(f => f.type === 'permission');
-  const effort = model.fields.find(f => f.key === 'effort');
+  const permission = model.fields.find((f) => f.type === 'permission');
+  const effort = model.fields.find((f) => f.key === 'effort');
   if (!permission || !effort) throw new Error('rows missing');
-  (model as { visible: unknown }).visible = [{ ...permission, choices: undefined }, { ...effort, choices: undefined, more: false }];
+  (model as { visible: unknown }).visible = [
+    { ...permission, choices: undefined },
+    { ...effort, choices: undefined, more: false },
+  ];
   (model as { tucked: unknown }).tucked = [];
   const { container } = render(<SessionConfigForm model={model} uid={nextFormUid()} />);
   expect(container.querySelectorAll('.permission-option')).toHaveLength(1);
@@ -301,8 +317,8 @@ test('an effort the row has no option for is described by its own value', async 
 test('an effort row that is not on the page when the catalog comes is passed over', async () => {
   setApi({ getCodexModels: codexModels(() => Promise.resolve(MODELS)) });
   const model = new FormModel({ runtime: 'codex' });
-  (model as { visible: unknown }).visible = model.visible.filter(f => !f.modelField);
-  (model as { tucked: unknown }).tucked = model.tucked.filter(f => !f.modelField);
+  (model as { visible: unknown }).visible = model.visible.filter((f) => !f.modelField);
+  (model as { tucked: unknown }).tucked = model.tucked.filter((f) => !f.modelField);
   const { container } = render(<SessionConfigForm model={model} uid={nextFormUid()} />);
   fireEvent.click(screen.getByText('More options'));
   await waitFor(() => expect(container.querySelectorAll('datalist option')).toHaveLength(2));

@@ -129,7 +129,7 @@ describe('refreshSidebar', () => {
     searchExcluded.sessions.add('out');
     controls.refreshSidebar();
     const [drawn] = must(doubles.renderProjects.mock.lastCall);
-    expect(drawn.map(p => [p.projectPath, p.sessions.map(s => s.sessionId)])).toEqual([['/a', ['hit']]]);
+    expect(drawn.map((p) => [p.projectPath, p.sessions.map((s) => s.sessionId)])).toEqual([['/a', ['hit']]]);
     expect(searchActionsView.get().barHidden).toBe(false);
   });
 });
@@ -159,7 +159,7 @@ describe('what a search leaves out', () => {
 });
 
 describe('the sessions a search shows', () => {
-  it('are none without a search or in another tab, the project page\'s in Projects, the sidebar\'s in Sessions', () => {
+  it("are none without a search or in another tab, the project page's in Projects, the sidebar's in Sessions", () => {
     const a = session('a');
     expect(controls.searchShownSessions()).toEqual([]);
     app.searchMatchIds = new Set();
@@ -172,7 +172,7 @@ describe('the sessions a search shows', () => {
     expect(controls.searchShownSessions()).toEqual([]);
     app.activeTab = 'sessions';
     doubles.getSidebarSearchShown.mockReturnValue([a, session('b'), a]);
-    expect(controls.searchShownSessions().map(s => s.sessionId)).toEqual(['a', 'b']);
+    expect(controls.searchShownSessions().map((s) => s.sessionId)).toEqual(['a', 'b']);
   });
 });
 
@@ -274,7 +274,7 @@ describe('the session list combos', () => {
 });
 
 describe('lightWhileShown', () => {
-  const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   it('does nothing without a tab or a page', () => {
     const tab = document.createElement('div');

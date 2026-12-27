@@ -20,4 +20,4 @@ export const OFFERED: readonly OfferedModel[] = [
   { name: 'qwen3.5:9b-q4_K_M', gigabytes: 6.6, about: 'Larger and slower. For a computer with memory to spare: it was not measured.' },
 ];
 
-export const isOffered = (name: string): boolean => OFFERED.some(model => model.name === name);
+export const isOffered = (name: string): boolean => OFFERED.some((model) => model.name === name);

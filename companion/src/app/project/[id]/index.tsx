@@ -124,7 +124,12 @@ export default function ProjectScreen() {
   const gitInfo = useGitInfo(id, false);
   const chips = useMemo(() => (project ? folderChips(project, gitInfo.data?.repositories) : []), [project, gitInfo.data?.repositories]);
   const run = async (method: RemoteMethod, params: unknown[], after?: () => void) => {
-    try { await act(method, params); after?.(); } catch (err: any) { Alert.alert('That did not work', err.message); }
+    try {
+      await act(method, params);
+      after?.();
+    } catch (err: any) {
+      Alert.alert('That did not work', err.message);
+    }
     refresh();
   };
 
@@ -149,38 +154,39 @@ export default function ProjectScreen() {
     env: <EnvTab project={project} active={tab === 'env'} />,
     queue: <QueueTab project={project} active={tab === 'queue'} />,
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={selectTab} />,
-    session: cards || !sessionId ? (
-      <View style={styles.pane}>
-        <SessionsSwitchBar
+    session:
+      cards || !sessionId ? (
+        <View style={styles.pane}>
+          <SessionsSwitchBar
+            projectId={project.id}
+            value="cards"
+            only={!sessionId}
+            plain={plainSession}
+            waiting={sessionState === 'attention'}
+            onChange={(next) => {
+              if (next === 'cards') return;
+              if (!plainSession) remember(next);
+              nav.chooseView();
+              showMode('session');
+            }}
+          />
+          {cardsPage ? <OverviewPage projectId={project.id} /> : <SessionList projectId={project.id} />}
+        </View>
+      ) : (
+        <SessionTab
           projectId={project.id}
-          value="cards"
-          only={!sessionId}
-          plain={plainSession}
-          waiting={sessionState === 'attention'}
-          onChange={(next) => {
-            if (next === 'cards') return;
-            if (!plainSession) remember(next);
-            nav.chooseView();
-            showMode('session');
-          }}
+          sessionId={sessionId}
+          view={nav.view}
+          active={tab === 'session'}
+          actionsOpen={sessionActions}
+          onCloseActions={() => setSessionActions(false)}
+          onProjectActions={() => setActions(true)}
+          onSessionChange={nav.openSession}
+          onShowCards={() => showMode('cards')}
+          onChooseView={nav.chooseView}
+          onOpenActions={ON_COMPUTER ? () => setSessionActions(true) : undefined}
         />
-        {cardsPage ? <OverviewPage projectId={project.id} /> : <SessionList projectId={project.id} />}
-      </View>
-    ) : (
-      <SessionTab
-        projectId={project.id}
-        sessionId={sessionId}
-        view={nav.view}
-        active={tab === 'session'}
-        actionsOpen={sessionActions}
-        onCloseActions={() => setSessionActions(false)}
-        onProjectActions={() => setActions(true)}
-        onSessionChange={nav.openSession}
-        onShowCards={() => showMode('cards')}
-        onChooseView={nav.chooseView}
-        onOpenActions={ON_COMPUTER ? () => setSessionActions(true) : undefined}
-      />
-    ),
+      ),
   };
 
   return (
@@ -193,14 +199,10 @@ export default function ProjectScreen() {
           // The name, then the folders button: how many folders are attached, and a sheet with each and its branch.
           headerTitle: ({ children }) => (
             <View style={styles.titleRow}>
-              <Text style={styles.title} numberOfLines={1}>{children}</Text>
-              <Pressable
-                onPress={() => setFolderSheet(true)}
-                hitSlop={8}
-                style={({ pressed }) => [styles.foldersButton, pressed && styles.foldersPressed]}
-                accessibilityRole="button"
-                accessibilityLabel={`Folders, ${project.folders.length} attached`}
-              >
+              <Text style={styles.title} numberOfLines={1}>
+                {children}
+              </Text>
+              <Pressable onPress={() => setFolderSheet(true)} hitSlop={8} style={({ pressed }) => [styles.foldersButton, pressed && styles.foldersPressed]} accessibilityRole="button" accessibilityLabel={`Folders, ${project.folders.length} attached`}>
                 <Ionicons name="folder-outline" size={15} color={colors.textDim} />
                 <Text style={styles.foldersCount}>{project.folders.length}</Text>
               </Pressable>
@@ -209,13 +211,15 @@ export default function ProjectScreen() {
           // The note button is on every tab, beside the ⋯ (the desktop has it beside Tasks).
           headerRight: () => (
             <View style={styles.headerButtons}>
-              <HeaderButton icon="reader-outline" accessibilityLabel="Note" onPress={() => { openNote(project.id); }} />
-              {tab === 'session'
-                ? <HeaderButton icon="add" accessibilityLabel="New session" onPress={() => router.push({ pathname: '/new', params: { target: `p:${project.id}` } })} />
-                : null}
-              {tab === 'session' && !cards
-                ? <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Session actions" onPress={() => setSessionActions(true)} />
-                : <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Project actions" onPress={() => setActions(true)} />}
+              <HeaderButton
+                icon="reader-outline"
+                accessibilityLabel="Note"
+                onPress={() => {
+                  openNote(project.id);
+                }}
+              />
+              {tab === 'session' ? <HeaderButton icon="add" accessibilityLabel="New session" onPress={() => router.push({ pathname: '/new', params: { target: `p:${project.id}` } })} /> : null}
+              {tab === 'session' && !cards ? <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Session actions" onPress={() => setSessionActions(true)} /> : <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Project actions" onPress={() => setActions(true)} />}
             </View>
           ),
         }}
@@ -229,19 +233,45 @@ export default function ProjectScreen() {
         dots={sessionState === 'idle' ? undefined : { session: STATE_COLORS[sessionState] }}
         // As on the desktop, every tab but Session opens in a window of its own (DeX, a tablet).
         popOut={WINDOW_TABS}
-        onPopOut={canPopOut ? (key) => { if (key !== 'session') openWindow({ kind: 'project', projectId: project.id, tab: key }, project.name); } : undefined}
+        onPopOut={
+          canPopOut
+            ? (key) => {
+                if (key !== 'session') openWindow({ kind: 'project', projectId: project.id, tab: key }, project.name);
+              }
+            : undefined
+        }
       />
       <ProjectSessionContext.Provider value={nav.openSession}>
         <SwipeTabs tabs={tabs} active={tab} onChange={selectTab}>
-          {tabs.filter(({ key }) => key === tab || visited.includes(key)).map(({ key }) => (
-            <View key={key} style={[styles.pane, key !== tab && styles.hidden]}>{bodies[key]}</View>
-          ))}
+          {tabs
+            .filter(({ key }) => key === tab || visited.includes(key))
+            .map(({ key }) => (
+              <View key={key} style={[styles.pane, key !== tab && styles.hidden]}>
+                {bodies[key]}
+              </View>
+            ))}
         </SwipeTabs>
       </ProjectSessionContext.Provider>
 
-      <ProjectActions project={actions ? project : null} now={now} onClose={() => setActions(false)} onSettings={() => selectTab('settings')} onOverview={() => selectTab('overview')} onRemoved={() => { dropEdit(project.id); setTimeout(() => router.back(), 0); }} />
+      <ProjectActions
+        project={actions ? project : null}
+        now={now}
+        onClose={() => setActions(false)}
+        onSettings={() => selectTab('settings')}
+        onOverview={() => selectTab('overview')}
+        onRemoved={() => {
+          dropEdit(project.id);
+          setTimeout(() => router.back(), 0);
+        }}
+      />
       <Sheet visible={folderSheet} title="Folders" onClose={() => setFolderSheet(false)}>
-        <FolderChips chips={chips} onAttach={() => { setFolderSheet(false); attachFolder(); }} />
+        <FolderChips
+          chips={chips}
+          onAttach={() => {
+            setFolderSheet(false);
+            attachFolder();
+          }}
+        />
       </Sheet>
       <RenamePrompt rename={rename} run={run} onClose={() => setRename(null)} />
     </View>

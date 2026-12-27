@@ -8,17 +8,29 @@ const assert = require('node:assert/strict');
 const { lookingWorld, saying } = require('../testing/screen-looks');
 
 const MARKS = [{ kind: 'pointer', x: 5, y: 5 }];
-const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /** A world whose drawings are on the screen when the test says so. */
 async function slow() {
   const app = lookingWorld();
   const page = { loads: () => {}, fails: () => {} };
-  app.state.showing = () => new Promise((resolve, reject) => { page.loads = resolve; page.fails = reject; });
+  app.state.showing = () =>
+    new Promise((resolve, reject) => {
+      page.loads = resolve;
+      page.fails = reject;
+    });
   const { shot } = await app.look();
   let said = null;
-  const drawing = app.looks.annotate(app.looker, { shot, marks: MARKS }).then((answer) => { said = answer; return answer; });
-  drawing.catch(() => { /* Each test looks at it. */ });
+  const drawing = app.looks.annotate(app.looker, { shot, marks: MARKS }).then((answer) => {
+    said = answer;
+    return answer;
+  });
+  drawing.catch(() => {
+    /* Each test looks at it. */
+  });
   await settled();
   return { ...app, page, drawing, shot, said: () => said };
 }

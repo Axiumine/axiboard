@@ -19,7 +19,7 @@ import { pressIn, sidebarStage } from './overlays-stage.scenarios';
 import type { SidebarStage } from './overlays-stage.scenarios';
 
 function key(win: Window, name: string, init: KeyboardEventInit = {}): KeyboardEvent {
-  const event = new (unchecked<typeof globalThis>(win)).KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init });
+  const event = new (unchecked<typeof globalThis>(win).KeyboardEvent)('keydown', { key: name, bubbles: true, cancelable: true, ...init });
   win.document.dispatchEvent(event);
   return event;
 }
@@ -31,12 +31,16 @@ function gitDialogCases(stage: SidebarStage): void {
     stage.bridge.attach(stage.child);
     pressIn(stage.child);
     let answer: Promise<boolean> | undefined;
-    act(() => { answer = gitChangesConfirm({ title: 'Discard?', detail: 'Gone for good.', confirm: 'Discard' }); });
+    act(() => {
+      answer = gitChangesConfirm({ title: 'Discard?', detail: 'Gone for good.', confirm: 'Discard' });
+    });
     expect(whereIs('.gg-confirm-overlay')).toBe('main');
     expect(document.body.querySelector('.gg-confirm-overlay')?.closest('[data-react-owned]')).not.toBeNull();
     // Brought forward once, as the portal mounts (once under StrictMode too).
     expect(reveals).toEqual([[true]]);
-    act(() => { key(stage.child, 'Escape'); });
+    act(() => {
+      key(stage.child, 'Escape');
+    });
     expect(await answer).toBe(false);
     expect(whereIs('.gg-confirm-overlay')).toBeNull();
   });
@@ -60,10 +64,14 @@ function flowDialogCases(stage: SidebarStage): void {
     stage.bridge.attach(stage.child);
     pressIn(stage.child);
     let answer: Promise<boolean> | undefined;
-    act(() => { answer = openStopWorkDialog({ title: 'Stop?', busyNote: 'Busy.', lines: ['one'] }); });
+    act(() => {
+      answer = openStopWorkDialog({ title: 'Stop?', busyNote: 'Busy.', lines: ['one'] });
+    });
     expect(whereIs('.add-project-overlay')).toBe('main');
     expect(reveals).toHaveLength(0);
-    act(() => { key(stage.child, 'Escape'); });
+    act(() => {
+      key(stage.child, 'Escape');
+    });
     expect(await answer).toBe(false);
     expect(whereIs('.add-project-overlay')).toBeNull();
   });
@@ -74,7 +82,9 @@ function flowDialogCases(stage: SidebarStage): void {
     act(() => gitCommitToast('Committed abc'));
     expect(whereIs('.git-commit-toast')).toBe('main');
     expect(reveals).toHaveLength(0);
-    act(() => { (first(document.body, '.git-commit-toast')).click(); });
+    act(() => {
+      first(document.body, '.git-commit-toast').click();
+    });
     expect(whereIs('.git-commit-toast')).toBeNull();
   });
 }
@@ -109,7 +119,11 @@ export function overlayCasesA(makeBridge: (win: Window) => SidebarBridge): void 
     flowDialogCases(stage);
   });
 
-  describe('listeners', () => { listenerCases(stage); });
+  describe('listeners', () => {
+    listenerCases(stage);
+  });
 
-  describe('the sweep after each test: what one leaves open in either window must not reach the next', () => { sweepCases(stage); });
+  describe('the sweep after each test: what one leaves open in either window must not reach the next', () => {
+    sweepCases(stage);
+  });
 }

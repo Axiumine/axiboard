@@ -19,7 +19,11 @@ const DEFAULT = { id: 'default', dir: '/home/me/.claude', label: '~/.claude', si
 const WORK = { id: '/home/me/.claude-work', dir: '/home/me/.claude-work', label: '~/.claude-work', signedIn: false };
 
 /** Clicks the button with this text inside act and lets what it started settle. */
-const press = (text: string) => act(async () => { fireEvent.click(screen.getByText(text)); await Promise.resolve(); });
+const press = (text: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByText(text));
+    await Promise.resolve();
+  });
 
 type Api = Record<'addClaudeFolder' | 'getClaudeAccounts' | 'chooseClaudeFolder' | 'updateProject', ReturnType<typeof vi.fn>>;
 let api: Api;

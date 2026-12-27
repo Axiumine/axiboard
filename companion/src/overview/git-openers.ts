@@ -27,7 +27,14 @@ const idIn = (vcs: Vcs, { page: { project } }: Run): string => (vcs === 'hg' ? h
  * the other service's in its place. None where the one the tab was left on has it, nor for the views of git itself, which every
  * repository has.
  */
-async function repositoryWith(view: GitViewId, { page: { project: { id } } }: Run): Promise<string | undefined> {
+async function repositoryWith(
+  view: GitViewId,
+  {
+    page: {
+      project: { id },
+    },
+  }: Run,
+): Promise<string | undefined> {
   if (!forgeOfGitView(view)) return undefined;
   const answer = await act<ForgesAnswer>('get-project-forges', [id]).catch(() => null);
   const having = (answer?.repositories ?? []).filter((repo) => gitViewFor(view, repo) !== 'history');
@@ -41,7 +48,7 @@ export async function showRepositories(run: Run, { vcs, view, repoPath }: { vcs:
   const id = idIn(vcs, run);
   const gitView = parseGitView(view) ?? 'history';
   // On a repository without it, the tab would go to History.
-  const on = repoPath ?? await repositoryWith(gitView, run);
+  const on = repoPath ?? (await repositoryWith(gitView, run));
   if (!run.page.isInView()) return;
   showTab(run, vcs, () => {
     const { get, patch } = useProjectUiStore.getState();
@@ -71,7 +78,11 @@ async function openChanges({ vcs, repoPath, file }: Of<'open-changes'>, run: Run
 }
 
 export const GIT_OPENERS = {
-  'open-commit': ({ vcs, repoPath, hash }, run) => { router.push({ pathname: '/graph', params: { projectId: idIn(vcs, run), folder: repoPath, commit: hash } }); },
+  'open-commit': ({ vcs, repoPath, hash }, run) => {
+    router.push({ pathname: '/graph', params: { projectId: idIn(vcs, run), folder: repoPath, commit: hash } });
+  },
   'open-changes': openChanges,
-  'open-merged': ({ mainPath }, { page: { project } }) => { router.push({ pathname: '/worktrees/merged', params: { projectId: project.id, repo: mainPath } }); },
+  'open-merged': ({ mainPath }, { page: { project } }) => {
+    router.push({ pathname: '/worktrees/merged', params: { projectId: project.id, repo: mainPath } });
+  },
 } satisfies Partial<Handlers>;

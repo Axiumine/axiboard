@@ -10,7 +10,9 @@ import { IssuePage } from './IssuePage';
 import { instance, must } from '../../../../testing/must';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 function draw(headExtra: HeadExtra | null = {}, detail: Partial<IssueDetail> = {}) {
@@ -111,7 +113,7 @@ describe('the title', () => {
   });
 });
 
-describe('the timeline\'s pages', () => {
+describe("the timeline's pages", () => {
   test('has no Load more when it is all there', () => {
     expect(draw().container.querySelector('#iss-timeline-more')).toBeNull();
   });
@@ -123,7 +125,7 @@ describe('the timeline\'s pages', () => {
     fireEvent.click(pick('#iss-timeline-more'));
     await flush();
     expect(world.api.getIssue).toHaveBeenCalledWith('p1', PATH, { number: 7, after: 'c1' });
-    expect([...container.querySelectorAll('.pr-timeline .pr-msg')].map(node => node.getAttribute('data-msg'))).toEqual(['C1', 'C2']);
+    expect([...container.querySelectorAll('.pr-timeline .pr-msg')].map((node) => node.getAttribute('data-msg'))).toEqual(['C1', 'C2']);
     expect(container.querySelector('#iss-timeline-more')).toBeNull();
   });
 
@@ -158,7 +160,9 @@ describe('the buttons over the page', () => {
 
   test('the line over the page shows a notice, and Dismiss clears it', () => {
     const { container, data, ctl } = draw();
-    act(() => { ctl.notice(PATH, { kind: 'ok', text: 'Issue updated' }); });
+    act(() => {
+      ctl.notice(PATH, { kind: 'ok', text: 'Issue updated' });
+    });
     expect(container.querySelector('.wt-notice')?.textContent).toContain('Issue updated');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(data.notice).toBeNull();

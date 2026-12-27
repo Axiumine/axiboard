@@ -24,10 +24,12 @@ export function useSessionPullRequests(sessionId: string | (() => string)): read
 /** The lists as they were when nothing of a session changed: a mark is then not drawn again. */
 function keepingSame(next: Record<string, SessionPullRequest[]>): Record<string, SessionPullRequest[]> {
   const before = sessionPullRequests.get();
-  return Object.fromEntries(Object.entries(next).map(([id, list]) => {
-    const old = before[id];
-    return [id, old && JSON.stringify(old) === JSON.stringify(list) ? old : list];
-  }));
+  return Object.fromEntries(
+    Object.entries(next).map(([id, list]) => {
+      const old = before[id];
+      return [id, old && JSON.stringify(old) === JSON.stringify(list) ? old : list];
+    }),
+  );
 }
 
 /** Reads them now and at each change, and calls `redraw` once they are here: a list may group by them. */
@@ -38,8 +40,12 @@ export function followSessionPullRequests(redraw: () => void): void {
       if ('error' in answer) return;
       sessionPullRequests.set(keepingSame(answer.bySession));
       redraw();
-    } catch { /* what there is stays */ }
+    } catch {
+      /* what there is stays */
+    }
   };
-  window.api.onSessionPullRequestsChanged(() => { void load(); });
+  window.api.onSessionPullRequestsChanged(() => {
+    void load();
+  });
   void load();
 }

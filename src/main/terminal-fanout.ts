@@ -73,7 +73,7 @@ export interface TerminalFanout {
  * them a drag on the phone scrolls the program (companion/scripts/terminal-scroll.ts).
  */
 function mouseModes({ mouse }: FanoutSession): string {
-  return [mouse?.tracking, mouse?.encoding].map(mode => (mode ? `\x1b[?${mode}h` : '')).join('');
+  return [mouse?.tracking, mouse?.encoding].map((mode) => (mode ? `\x1b[?${mode}h` : '')).join('');
 }
 
 type ClearTimer = (timer: Timer) => void;
@@ -155,12 +155,20 @@ function sendStart(session: FanoutSession, ring: Ring, client: FanoutClient, { i
     if (missed) client.send({ event: 'terminal-data', args: [id, missed, seq] });
     return;
   }
-  client.send({ event: 'terminal-reset', args: [id, replayOf(session), seq, {
-    altScreen: !!session.altScreen,
-    plain: !!session.isPlainTerminal,
-    cols: session.pty?.cols ?? null,
-    rows: session.pty?.rows ?? null,
-  }] });
+  client.send({
+    event: 'terminal-reset',
+    args: [
+      id,
+      replayOf(session),
+      seq,
+      {
+        altScreen: !!session.altScreen,
+        plain: !!session.isPlainTerminal,
+        cols: session.pty?.cols ?? null,
+        rows: session.pty?.rows ?? null,
+      },
+    ],
+  });
 }
 
 function subscribe(session: FanoutSession, sessionId: string, client: FanoutClient): void {
@@ -188,10 +196,7 @@ function feedRing({ setTimer, clearTimer }: Timers, session: FanoutSession, data
   }
 }
 
-export function createTerminalFanout({
-  setTimer = setTimeout as (callback: () => void, ms: number) => Timer,
-  clearTimer = clearTimeout as (timer: Timer) => void,
-}: { setTimer?: (callback: () => void, ms: number) => Timer; clearTimer?: (timer: Timer) => void } = {}): TerminalFanout {
+export function createTerminalFanout({ setTimer = setTimeout as (callback: () => void, ms: number) => Timer, clearTimer = clearTimeout as (timer: Timer) => void }: { setTimer?: (callback: () => void, ms: number) => Timer; clearTimer?: (timer: Timer) => void } = {}): TerminalFanout {
   /**
    * Start sending a session's output to a client. With `sinceSeq` the client
    * gets what it missed since that position, if it is still in the ring;

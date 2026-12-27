@@ -37,7 +37,11 @@ function firstOfRecord(container: HTMLElement): Element {
 }
 
 /** Where the row and its panel are in the table's content, and how tall its head is. */
-interface RecordSpan { top: number; bottom: number; headHeight: number }
+interface RecordSpan {
+  top: number;
+  bottom: number;
+  headHeight: number;
+}
 
 function centerRecord(wrap: HTMLElement, { top, bottom, headHeight }: RecordSpan): void {
   const room = wrap.clientHeight - headHeight - (bottom - top);

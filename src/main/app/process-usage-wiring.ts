@@ -68,7 +68,8 @@ function createTasks({ ipcMain, dbModule, log, emit, cleanPtyEnv, resolveShell, 
     getShellProfile: (projectPath) => resolveShell(effectiveSettings(projectPath).shellProfile),
     // A project worktree inherits its source repo's tasks.json.
     resolveWorktreeParent: (projectPath) => projects.worktreeParentFor(projectPath),
-    log, envFiles: (projectPath) => commandEnvFiles(dbModule, projectPath, projects.worktreeParentFor(projectPath)),
+    log,
+    envFiles: (projectPath) => commandEnvFiles(dbModule, projectPath, projects.worktreeParentFor(projectPath)),
     send: emit,
   });
   registerTasks(ipcMain, () => ({ taskManager }));
@@ -108,7 +109,7 @@ function ownerRootPidOf({ ownedSession }: ProcessUsageWiringDeps, taskManager: T
   return (owner: ProcessOwner | null | undefined) => {
     if (owner?.kind === 'session') return (ownedSession(owner.id) as MeasuredSession | null)?.pty?.pid || null;
     if (owner?.kind === 'task') {
-      return taskManager.listProcesses().find(t => t.projectPath === owner.projectPath && t.label === owner.label)?.pid || null;
+      return taskManager.listProcesses().find((t) => t.projectPath === owner.projectPath && t.label === owner.label)?.pid || null;
     }
     return null;
   };
@@ -133,11 +134,7 @@ function createDiskReader({ getSetting }: ProcessUsageWiringDeps, processMonitor
  */
 function createUsageMeasure(deps: ProcessUsageWiringDeps, processMonitor: Monitor, taskManager: Tasks, readDisks: ReturnType<typeof createDiskReader>) {
   return async function measureProcessUsage() {
-    const [usage, memory, disks] = await Promise.all([
-      processMonitor.usage(processOwners(deps, taskManager), { appPid: process.pid, hostNames: TERMINAL_HOSTS }),
-      processMonitor.systemMemory(),
-      readDisks(),
-    ]);
+    const [usage, memory, disks] = await Promise.all([processMonitor.usage(processOwners(deps, taskManager), { appPid: process.pid, hostNames: TERMINAL_HOSTS }), processMonitor.systemMemory(), readDisks()]);
     return {
       platform: process.platform,
       totalMemBytes: memory.totalBytes,
@@ -158,9 +155,14 @@ function createUsageMeasure(deps: ProcessUsageWiringDeps, processMonitor: Monito
 // (graph-usage.ts): measured in the background and kept; the Task Manager asks while it is open, and
 // "Measure again" forces a new one. listMounts: what "Other files" opens.
 function createProjectUsage({ ipcMain, dbModule, log, cbmClient, knowledge, registerGraphUsage }: ProcessUsageWiringDeps, readDisks: ReturnType<typeof createDiskReader>) {
-  const measuredProjects = () => dbModule.listProjects().map(p => ({
-    id: p.id, name: p.name, root: p.root, status: p.status, folders: dbModule.listProjectFolders(p.id).map(f => f.path),
-  }));
+  const measuredProjects = () =>
+    dbModule.listProjects().map((p) => ({
+      id: p.id,
+      name: p.name,
+      root: p.root,
+      status: p.status,
+      folders: dbModule.listProjectFolders(p.id).map((f) => f.path),
+    }));
   const diskUsage = createDiskUsage({ listProjects: measuredProjects, listMounts: async () => (await readDisks()).map((disk: { mount: string }) => disk.mount), log });
   registerGraphUsage(ipcMain, { listProjects: measuredProjects, client: cbmClient, knowledge, log });
   return diskUsage;

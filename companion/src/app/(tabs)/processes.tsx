@@ -6,26 +6,7 @@ import { router, Stack, useNavigation } from 'expo-router';
 import { Fragment, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { ActivityIndicator, Alert, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import {
-  barShare,
-  formatBytes,
-  formatCpu,
-  formatDisk,
-  formatPercent,
-  formatShare,
-  formatUptime,
-  measureNote,
-  memoryLevel,
-  ownerKey,
-  ownerRef,
-  ownerSubtitle,
-  ownerTitle,
-  refreshInterval,
-  sessionsById,
-  type Owner,
-  type OwnedProcess,
-  type ProcessUsage,
-} from '@/processes/model';
+import { barShare, formatBytes, formatCpu, formatDisk, formatPercent, formatShare, formatUptime, measureNote, memoryLevel, ownerKey, ownerRef, ownerSubtitle, ownerTitle, refreshInterval, sessionsById, type Owner, type OwnedProcess, type ProcessUsage } from '@/processes/model';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { DisksCard } from '@/components/processes/DisksCard';
 import { GraphsCard } from '@/components/processes/GraphsCard';
@@ -140,7 +121,12 @@ function TaskManager() {
 
   const refreshSoon = () => setTimeout(() => usage.refetch(), 700);
   const update = (set: Dispatch<SetStateAction<Set<string>>>, key: string, on: boolean) =>
-    set((old) => { const next = new Set(old); if (on) next.add(key); else next.delete(key); return next; });
+    set((old) => {
+      const next = new Set(old);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
 
   const toggle = (key: string) => update(setExpanded, key, !expanded.has(key));
 
@@ -148,80 +134,75 @@ function TaskManager() {
     const key = ownerKey(owner);
     const what = owner.kind === 'task' ? 'task' : 'session';
     const count = `${owner.processCount} process${owner.processCount === 1 ? '' : 'es'}`;
-    Alert.alert(
-      `Stop this ${what}?`,
-      `“${ownerTitle(owner, sessions)}” uses ${formatBytes(owner.rssBytes)} across ${count}. All of them are ended, including any started in the background.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Stop', style: 'destructive', onPress: async () => {
-            update(setStopAsked, key, true);
-            update(setStopping, key, true);
-            refreshSoon();
-            try {
-              const result = await request<ActionResult>('stop-owner', [ownerRef(owner)], { timeoutMs: STOP_TIMEOUT_MS });
-              if (result && !result.ok && result.error) Alert.alert('Could not stop it', result.error);
-            } catch (err: any) {
-              Alert.alert('Could not stop it', err.message);
-            } finally {
-              update(setStopping, key, false);
-              queryClient.invalidateQueries({ queryKey: ['projects'] });
-              usage.refetch();
-            }
-          },
+    Alert.alert(`Stop this ${what}?`, `“${ownerTitle(owner, sessions)}” uses ${formatBytes(owner.rssBytes)} across ${count}. All of them are ended, including any started in the background.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Stop',
+        style: 'destructive',
+        onPress: async () => {
+          update(setStopAsked, key, true);
+          update(setStopping, key, true);
+          refreshSoon();
+          try {
+            const result = await request<ActionResult>('stop-owner', [ownerRef(owner)], { timeoutMs: STOP_TIMEOUT_MS });
+            if (result && !result.ok && result.error) Alert.alert('Could not stop it', result.error);
+          } catch (err: any) {
+            Alert.alert('Could not stop it', err.message);
+          } finally {
+            update(setStopping, key, false);
+            queryClient.invalidateQueries({ queryKey: ['projects'] });
+            usage.refetch();
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const forceStop = (owner: Owner) => {
-    Alert.alert(
-      'Force kill?',
-      `Every process of “${ownerTitle(owner, sessions)}” gets SIGKILL right away: anything unsaved in them is lost.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Force kill', style: 'destructive', onPress: async () => {
-            try {
-              const result = await request<ActionResult>('force-stop-owner', [ownerRef(owner)]);
-              if (result && !result.ok && result.error) Alert.alert('Could not kill it', result.error);
-            } catch (err: any) {
-              Alert.alert('Could not kill it', err.message);
-            }
-            queryClient.invalidateQueries({ queryKey: ['projects'] });
-            refreshSoon();
-          },
+    Alert.alert('Force kill?', `Every process of “${ownerTitle(owner, sessions)}” gets SIGKILL right away: anything unsaved in them is lost.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Force kill',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            const result = await request<ActionResult>('force-stop-owner', [ownerRef(owner)]);
+            if (result && !result.ok && result.error) Alert.alert('Could not kill it', result.error);
+          } catch (err: any) {
+            Alert.alert('Could not kill it', err.message);
+          }
+          queryClient.invalidateQueries({ queryKey: ['projects'] });
+          refreshSoon();
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const kill = (owner: Owner, proc: OwnedProcess) => {
     const killKey = `${ownerKey(owner)}#${proc.pid}`;
     const force = killAsked.has(killKey);
     const name = proc.label || proc.name;
-    Alert.alert(
-      force ? 'Still running' : 'End this process?',
-      force
-        ? `“${name}” (PID ${proc.pid}) is still running. Send SIGKILL?`
-        : `“${name}” (PID ${proc.pid}) uses ${formatBytes(proc.rssBytes)}. The ${owner.kind === 'task' ? 'task' : 'session'} keeps running; only this process ends.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: force ? 'Force kill' : 'Kill', style: 'destructive', onPress: async () => {
-            try {
-              const result = await request<ActionResult>('kill-owned-process', [ownerRef(owner), proc.pid, force]);
-              if (!result?.ok) { if (result?.error) Alert.alert('Could not end it', result.error); return; }
-              update(setKillAsked, killKey, true);
-            } catch (err: any) {
-              Alert.alert('Could not end it', err.message);
+    Alert.alert(force ? 'Still running' : 'End this process?', force ? `“${name}” (PID ${proc.pid}) is still running. Send SIGKILL?` : `“${name}” (PID ${proc.pid}) uses ${formatBytes(proc.rssBytes)}. The ${owner.kind === 'task' ? 'task' : 'session'} keeps running; only this process ends.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: force ? 'Force kill' : 'Kill',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            const result = await request<ActionResult>('kill-owned-process', [ownerRef(owner), proc.pid, force]);
+            if (!result?.ok) {
+              if (result?.error) Alert.alert('Could not end it', result.error);
               return;
             }
-            refreshSoon();
-          },
+            update(setKillAsked, killKey, true);
+          } catch (err: any) {
+            Alert.alert('Could not end it', err.message);
+            return;
+          }
+          refreshSoon();
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const open = (owner: Owner) => {
@@ -229,8 +210,7 @@ function TaskManager() {
       // As from the lists: highlighted in Projects, and on a Surface Duo on its project's Session tab.
       const session = sessions.get(owner.id);
       openSessionFromTabs(navigation, { sessionId: owner.id, projectPath: owner.projectPath }, session?.projectId);
-    }
-    else if (owner.projectPath && owner.label) router.push({ pathname: '/task-log', params: { projectPath: owner.projectPath, label: owner.label } });
+    } else if (owner.projectPath && owner.label) router.push({ pathname: '/task-log', params: { projectPath: owner.projectPath, label: owner.label } });
   };
 
   if (!online) {
@@ -246,75 +226,93 @@ function TaskManager() {
   // The card that fills the page may not be there: another computer, or one too old to say what the graphs take (it has one table, the sessions').
   const shown = (full === 'graphs' && !graphs.supported) || (full === 'disk' && !data?.disks?.length) ? null : full;
   const layout = graphs.supported ? { ...page, full: shown } : { view: 'ram' as const, merged: false, full: shown };
-  const parts: Record<Part, ReactNode> = data ? {
-    memory: <MemoryCard data={data} sessions={sessions} full={full === 'memory'} onFill={fill} />,
-    disk: data.disks?.length ? (
-      <DisksCard
-        disks={data.disks}
-        platform={data.platform}
-        projects={projectSizes ? projectDisk.data ?? null : null}
-        graphBytes={graphs.usage?.totalBytes ?? null}
-        tree={tree}
-        full={full === 'disk'}
-        onFill={fill}
-        onMeasure={measureAgain}
-      />
-    ) : null,
-    views: graphs.supported ? <ViewBar view={page.view} merged={page.merged} onShow={page.show} /> : null,
-    graphs: <GraphsCard graphs={graphs} format={(bytes) => formatDisk(bytes, data.platform)} full={full === 'graphs'} onFill={fill} />,
-    ram: (
-      <>
-        <View style={styles.listHead}>
-          <Text style={styles.listTitle}>By RAM</Text>
-          <Text style={styles.listMeta}>{usage.isError ? 'Refresh failed' : `Live · every ${refreshInterval(data.platform) / 1000}s · ${new Date(data.sampledAt).toLocaleTimeString()}`}</Text>
-        </View>
-        {owners.length ? owners.map((owner) => {
-          const key = ownerKey(owner);
-          return (
-            <OwnerRow
-              key={key}
-              owner={owner}
-              title={ownerTitle(owner, sessions)}
-              share={barShare(owner.rssBytes, maxBytes)}
-              totalMemBytes={data.totalMemBytes}
-              now={now}
-              open={expanded.has(key)}
-              pending={stopping.has(key)}
-              stopped={stopAsked.has(key) || owner.stopRequested}
-              killAsked={killAsked}
-              onToggle={() => toggle(key)}
-              onOpen={owner.kind === 'session' || taskLogs ? () => open(owner) : undefined}
-              onStop={() => stop(owner)}
-              onForceStop={() => forceStop(owner)}
-              onKill={(proc) => kill(owner, proc)}
-            />
-          );
-        }) : <Text style={styles.none}>No session or task is running.</Text>}
-        {notes.map((note) => <Text key={note} style={styles.footnote}>{note}</Text>)}
-      </>
-    ),
-  } : { memory: null, disk: null, views: null, graphs: null, ram: null };
+  const parts: Record<Part, ReactNode> = data
+    ? {
+        memory: <MemoryCard data={data} sessions={sessions} full={full === 'memory'} onFill={fill} />,
+        disk: data.disks?.length ? <DisksCard disks={data.disks} platform={data.platform} projects={projectSizes ? (projectDisk.data ?? null) : null} graphBytes={graphs.usage?.totalBytes ?? null} tree={tree} full={full === 'disk'} onFill={fill} onMeasure={measureAgain} /> : null,
+        views: graphs.supported ? <ViewBar view={page.view} merged={page.merged} onShow={page.show} /> : null,
+        graphs: <GraphsCard graphs={graphs} format={(bytes) => formatDisk(bytes, data.platform)} full={full === 'graphs'} onFill={fill} />,
+        ram: (
+          <>
+            <View style={styles.listHead}>
+              <Text style={styles.listTitle}>By RAM</Text>
+              <Text style={styles.listMeta}>{usage.isError ? 'Refresh failed' : `Live · every ${refreshInterval(data.platform) / 1000}s · ${new Date(data.sampledAt).toLocaleTimeString()}`}</Text>
+            </View>
+            {owners.length ? (
+              owners.map((owner) => {
+                const key = ownerKey(owner);
+                return (
+                  <OwnerRow
+                    key={key}
+                    owner={owner}
+                    title={ownerTitle(owner, sessions)}
+                    share={barShare(owner.rssBytes, maxBytes)}
+                    totalMemBytes={data.totalMemBytes}
+                    now={now}
+                    open={expanded.has(key)}
+                    pending={stopping.has(key)}
+                    stopped={stopAsked.has(key) || owner.stopRequested}
+                    killAsked={killAsked}
+                    onToggle={() => toggle(key)}
+                    onOpen={owner.kind === 'session' || taskLogs ? () => open(owner) : undefined}
+                    onStop={() => stop(owner)}
+                    onForceStop={() => forceStop(owner)}
+                    onKill={(proc) => kill(owner, proc)}
+                  />
+                );
+              })
+            ) : (
+              <Text style={styles.none}>No session or task is running.</Text>
+            )}
+            {notes.map((note) => (
+              <Text key={note} style={styles.footnote}>
+                {note}
+              </Text>
+            ))}
+          </>
+        ),
+      }
+    : { memory: null, disk: null, views: null, graphs: null, ram: null };
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      refreshControl={pull}
-    >
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={pull}>
       <Stack.Screen options={{ title: 'Task Manager' }} />
-      {data ? null : usage.error
-        ? <Text style={styles.error}>Could not read the process list: {(usage.error as Error).message}</Text>
-        : <ActivityIndicator color={colors.accent} style={styles.loading} />}
-      {data ? rowsOf(layout, wide).map((columns) => (
-        columns.length > 1
-          ? <View key={columns.join()} style={styles.columns}>{columns.map((part) => <View key={part} style={styles.half}>{parts[part]}</View>)}</View>
-          : <Fragment key={columns.join()}>{parts[columns[0]]}</Fragment>
-      )) : null}
+      {data ? null : usage.error ? <Text style={styles.error}>Could not read the process list: {(usage.error as Error).message}</Text> : <ActivityIndicator color={colors.accent} style={styles.loading} />}
+      {data
+        ? rowsOf(layout, wide).map((columns) =>
+            columns.length > 1 ? (
+              <View key={columns.join()} style={styles.columns}>
+                {columns.map((part) => (
+                  <View key={part} style={styles.half}>
+                    {parts[part]}
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Fragment key={columns.join()}>{parts[columns[0]]}</Fragment>
+            ),
+          )
+        : null}
     </ScrollView>
   );
 }
 
-function OwnerRow({ owner, title, share, totalMemBytes, now, open, pending, stopped, killAsked, onToggle, onOpen, onStop, onForceStop, onKill }: {
+function OwnerRow({
+  owner,
+  title,
+  share,
+  totalMemBytes,
+  now,
+  open,
+  pending,
+  stopped,
+  killAsked,
+  onToggle,
+  onOpen,
+  onStop,
+  onForceStop,
+  onKill,
+}: {
   owner: Owner;
   title: string;
   share: number;
@@ -344,11 +342,15 @@ function OwnerRow({ owner, title, share, totalMemBytes, now, open, pending, stop
           <Ionicons name={icon} size={16} color={colors.textDim} style={styles.rowIcon} />
           <View style={styles.flex}>
             <View style={styles.titleLine}>
-              <Text style={styles.title} numberOfLines={1}>{title}</Text>
+              <Text style={styles.title} numberOfLines={1}>
+                {title}
+              </Text>
               {badge ? <Text style={[styles.badge, badge === 'working' ? styles.badgeBusy : styles.badgeStop]}>{badge}</Text> : null}
               {!owner.found ? <Text style={styles.badge}>not measured</Text> : null}
             </View>
-            <Text style={styles.sub} numberOfLines={1}>{ownerSubtitle(owner)}</Text>
+            <Text style={styles.sub} numberOfLines={1}>
+              {ownerSubtitle(owner)}
+            </Text>
           </View>
           <View style={styles.ram}>
             <Text style={[styles.ramValue, { color: level === 'low' ? colors.text : LEVEL_COLORS[level] }]}>{formatBytes(owner.rssBytes)}</Text>
@@ -365,29 +367,36 @@ function OwnerRow({ owner, title, share, totalMemBytes, now, open, pending, stop
       </Pressable>
       <View style={styles.actions}>
         {onOpen ? <Button label="Open" onPress={onOpen} /> : null}
-        {pending
-          ? <Button label="Stopping…" disabled />
-          : stopped
-            ? <Button label="Force kill" danger onPress={onForceStop} />
-            : <Button label="Stop" stop onPress={onStop} />}
+        {pending ? <Button label="Stopping…" disabled /> : stopped ? <Button label="Force kill" danger onPress={onForceStop} /> : <Button label="Stop" stop onPress={onStop} />}
       </View>
       {open ? (
         <View style={styles.procs}>
-          {shown.length ? shown.map((proc) => {
-            const forcing = killAsked.has(`${ownerKey(owner)}#${proc.pid}`);
-            return (
-              <View key={proc.pid} style={[styles.proc, { paddingLeft: Math.min(proc.depth, 6) * 12 }]}>
-                <View style={styles.flex}>
-                  <Text style={styles.procName} numberOfLines={1}>{proc.depth ? '└ ' : ''}{proc.label || proc.name || '?'}</Text>
-                  <Text style={styles.procMeta} numberOfLines={1}>PID {proc.pid} · CPU {formatCpu(proc.cpu)} · {formatBytes(proc.rssBytes)}</Text>
-                  {proc.command ? <Text style={styles.procCmd} numberOfLines={2} selectable>{proc.command}</Text> : null}
+          {shown.length ? (
+            shown.map((proc) => {
+              const forcing = killAsked.has(`${ownerKey(owner)}#${proc.pid}`);
+              return (
+                <View key={proc.pid} style={[styles.proc, { paddingLeft: Math.min(proc.depth, 6) * 12 }]}>
+                  <View style={styles.flex}>
+                    <Text style={styles.procName} numberOfLines={1}>
+                      {proc.depth ? '└ ' : ''}
+                      {proc.label || proc.name || '?'}
+                    </Text>
+                    <Text style={styles.procMeta} numberOfLines={1}>
+                      PID {proc.pid} · CPU {formatCpu(proc.cpu)} · {formatBytes(proc.rssBytes)}
+                    </Text>
+                    {proc.command ? (
+                      <Text style={styles.procCmd} numberOfLines={2} selectable>
+                        {proc.command}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {proc.depth === 0 ? <Text style={styles.root}>root</Text> : <Button label={forcing ? 'Force kill' : 'Kill'} danger={forcing} small onPress={() => onKill(proc)} />}
                 </View>
-                {proc.depth === 0
-                  ? <Text style={styles.root}>root</Text>
-                  : <Button label={forcing ? 'Force kill' : 'Kill'} danger={forcing} small onPress={() => onKill(proc)} />}
-              </View>
-            );
-          }) : <Text style={styles.procMeta}>No process found for this PID.</Text>}
+              );
+            })
+          ) : (
+            <Text style={styles.procMeta}>No process found for this PID.</Text>
+          )}
           {hidden.length ? (
             <Text style={styles.procMeta}>
               …and {hidden.length} more process{hidden.length === 1 ? '' : 'es'}, {formatBytes(hidden.reduce((sum, proc) => sum + proc.rssBytes, 0))} in all.
@@ -412,16 +421,22 @@ function MemoryCard({ data, sessions, full, onFill }: { data: ProcessUsage; sess
   const { used, installed, ours } = totals;
   const running = [`${totals.sessions} session${totals.sessions === 1 ? '' : 's'}`];
   if (totals.tasks) running.push(`${totals.tasks} task${totals.tasks === 1 ? '' : 's'}`);
-  const center = used === null
-    ? { big: formatPercent(ours, installed) || '—', small: 'app and sessions' }
-    : { big: formatPercent(used, installed) || '—', small: 'in use' };
+  const center = used === null ? { big: formatPercent(ours, installed) || '—', small: 'app and sessions' } : { big: formatPercent(used, installed) || '—', small: 'in use' };
   return (
     <View style={styles.cardMain}>
       <CardHead card="memory" full={full} onFill={onFill} />
       <Text style={styles.cardValue} numberOfLines={1} adjustsFontSizeToFit>
         <Text style={styles.oursValue}>{formatBytes(ours)}</Text>
-        {used !== null ? <Text style={styles.usedValue}>{' / '}{formatBytes(used)}</Text> : null}
-        <Text style={styles.cardUnit}>{' / '}{formatBytes(installed)}</Text>
+        {used !== null ? (
+          <Text style={styles.usedValue}>
+            {' / '}
+            {formatBytes(used)}
+          </Text>
+        ) : null}
+        <Text style={styles.cardUnit}>
+          {' / '}
+          {formatBytes(installed)}
+        </Text>
       </Text>
       <Text style={styles.cardKey} numberOfLines={1} adjustsFontSizeToFit>
         {used !== null ? 'App and sessions / in use / installed' : 'App and sessions / installed'}
@@ -432,18 +447,10 @@ function MemoryCard({ data, sessions, full, onFill }: { data: ProcessUsage; sess
         format={formatBytes}
         center={center}
         stacked={full}
-        label={used !== null
-          ? `Axiboard and its sessions use ${formatBytes(ours)}; ${formatBytes(used)} of ${formatBytes(installed)} is in use on the computer`
-          : `Axiboard and its sessions use ${formatBytes(ours)} of ${formatBytes(installed)}`}
+        label={used !== null ? `Axiboard and its sessions use ${formatBytes(ours)}; ${formatBytes(used)} of ${formatBytes(installed)} is in use on the computer` : `Axiboard and its sessions use ${formatBytes(ours)} of ${formatBytes(installed)}`}
       />
       <Text style={styles.cardHint}>
-        {[
-          `app ${formatBytes(totals.appBytes)}`,
-          `${running.join(', ')} ${formatBytes(totals.ownersBytes)}`,
-          `${totals.processes} process${totals.processes === 1 ? '' : 'es'}`,
-          totals.free !== null ? `${formatBytes(totals.free)} free` : null,
-          `app CPU ${formatCpu(data.app.cpu)}`,
-        ].filter(Boolean).join(' · ')}
+        {[`app ${formatBytes(totals.appBytes)}`, `${running.join(', ')} ${formatBytes(totals.ownersBytes)}`, `${totals.processes} process${totals.processes === 1 ? '' : 'es'}`, totals.free !== null ? `${formatBytes(totals.free)} free` : null, `app CPU ${formatCpu(data.app.cpu)}`].filter(Boolean).join(' · ')}
       </Text>
     </View>
   );

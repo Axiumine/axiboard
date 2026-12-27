@@ -17,7 +17,11 @@ import { allow, allowEvent } from './remote-api';
 import { fields, isBool, isInt, isString, isText, oneOf, optional } from './remote-checks';
 // The shared model is still a plain script (the page loads it too).
 const { MODES, ENGINES, CLIS, MAX_PROMPT, MAX_TEMPLATE } = require('../../shared/src/prompt-improver-model') as {
-  MODES: string[]; ENGINES: string[]; CLIS: string[]; MAX_PROMPT: number; MAX_TEMPLATE: number;
+  MODES: string[];
+  ENGINES: string[];
+  CLIS: string[];
+  MAX_PROMPT: number;
+  MAX_TEMPLATE: number;
 };
 
 const isId = isString(200);
@@ -31,7 +35,7 @@ const SETTINGS_PATCH = fields({
   recentTurns: isInt(0, 20),
   timeoutSec: isInt(20, 600),
   models: fields({ claude: isText(120), codex: isText(120), opencode: isText(120) }),
-  template: v => v === null || isText(MAX_TEMPLATE)(v),
+  template: (v) => v === null || isText(MAX_TEMPLATE)(v),
 });
 
 allow('improve-prompt', [isId, isString(MAX_PROMPT), optional(IMPROVE_OPTIONS)]);

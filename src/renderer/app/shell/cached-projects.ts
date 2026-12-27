@@ -7,7 +7,7 @@ import type { AppSession } from './state';
 /** Puts `session` first in its project of both cached lists; a list without that project gets it, on top. */
 export function addToCachedProjects(session: AppSession, projectPath: string, folder: string): void {
   for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
-    let proj = projList.find(p => p.projectPath === projectPath);
+    let proj = projList.find((p) => p.projectPath === projectPath);
     if (!proj) {
       proj = { folder, projectPath, sessions: [] };
       projList.unshift(proj);

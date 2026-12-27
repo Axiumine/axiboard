@@ -25,7 +25,7 @@ const HEADING = /^#{1,6}\s/;
 
 function noteView({ text }: NoteSource): WidgetView {
   if (!text) return { state: 'empty', text: 'No note yet', act: { label: 'Write one', action: WRITE_NOTE } };
-  return { state: 'ready', body: { kind: 'text', lines: text.split('\n').map(line => ({ text: line, ...(HEADING.test(line) && { strong: true }) })) } };
+  return { state: 'ready', body: { kind: 'text', lines: text.split('\n').map((line) => ({ text: line, ...(HEADING.test(line) && { strong: true }) })) } };
 }
 
 const note: WidgetDef = {
@@ -33,14 +33,18 @@ const note: WidgetDef = {
   sources: ['note'],
   shape: 'text',
   opens: WRITE_NOTE,
-  view: input => fromSources(input, ['note'], sources => noteView(sources.note)),
+  view: (input) => fromSources(input, ['note'], (sources) => noteView(sources.note)),
 };
 
 // --- Tasks ---
 
 const isRunning = ({ state }: TaskItem): boolean => state === 'running';
 
-interface Sign { icon: IconName; tone: Tone; text: string }
+interface Sign {
+  icon: IconName;
+  tone: Tone;
+  text: string;
+}
 
 /** How the last run of a task ended; nothing of one that never ran since the app started. */
 function endOf({ state, exitCode }: TaskItem): Sign {
@@ -58,7 +62,10 @@ function taskButtons({ folder, name, state, startedAt, isStopping, cannotRun }: 
   const what = { op: 'task' as const, folder, name };
   if (state !== 'running') return cannotRun ? [] : [{ label: 'Run', action: { ...what, do: 'start' } }];
   if (startedAt === null || isStopping) return [];
-  return [{ label: 'Restart', action: { ...what, do: 'restart', startedAt } }, { label: 'Stop', action: { ...what, do: 'stop', startedAt } }];
+  return [
+    { label: 'Restart', action: { ...what, do: 'restart', startedAt } },
+    { label: 'Stop', action: { ...what, do: 'stop', startedAt } },
+  ];
 }
 
 function taskTime({ state, startedAt, endedAt }: TaskItem, now: number): string {
@@ -74,7 +81,9 @@ function taskRow(task: TaskItem, hasFolder: boolean, now: number): Row {
   const meta = taskTime(task, now);
   const buttons = taskButtons(task);
   return {
-    key: `${folder}\0${name}`, icon, tone,
+    key: `${folder}\0${name}`,
+    icon,
+    tone,
     text: hasFolder ? `${name} · ${baseName(folder)}` : name,
     ...(cannotRun && { detail: cannotRun }),
     ...(text && { state: text }),
@@ -107,7 +116,7 @@ function tasksView(source: TasksSource, now: number): WidgetView {
   const running = all.filter(isRunning).length;
   return {
     state: 'ready',
-    body: { kind: 'rows', rows: [...all].sort((a, b) => taskOrder(b) - taskOrder(a)).map(task => taskRow(task, hasFolder, now)) },
+    body: { kind: 'rows', rows: [...all].sort((a, b) => taskOrder(b) - taskOrder(a)).map((task) => taskRow(task, hasFolder, now)) },
     ...(running > 0 && { count: `${running} running` }),
     total: all.length,
     ...(trouble && { trouble }),
@@ -119,7 +128,7 @@ const tasks: WidgetDef = {
   sources: ['tasks'],
   shape: 'rows',
   opens: { op: 'pick-task' },
-  view: input => fromSources(input, ['tasks'], sources => tasksView(sources.tasks, input.now)),
+  view: (input) => fromSources(input, ['tasks'], (sources) => tasksView(sources.tasks, input.now)),
 };
 
 // --- Schedules ---
@@ -134,7 +143,7 @@ function lastText({ skipped, lastRunAt }: ScheduleItem, now: number): string {
 /** When it runs next, or why it does not. One that was skipped says it here: a narrow or a low card has no room for the rest. */
 function stateOf({ nextAt, paused, skipped }: ScheduleItem, now: number): string {
   const next = nextAt === null ? 'no next run' : dueText(nextAt, now);
-  const state = paused === 'over' ? 'done' : paused ?? next;
+  const state = paused === 'over' ? 'done' : (paused ?? next);
   if (!skipped) return state;
   return paused === 'missed' ? 'skipped' : `skipped · ${state}`;
 }
@@ -142,24 +151,26 @@ function stateOf({ nextAt, paused, skipped }: ScheduleItem, now: number): string
 function scheduleRow(schedule: ScheduleItem, now: number): Row {
   const { id, name, paused, skipped, lastSessionId } = schedule;
   return {
-    key: id, icon: paused ? 'pause' : 'clock',
+    key: id,
+    icon: paused ? 'pause' : 'clock',
     ...(!paused && { tone: 'info' }),
     ...(skipped && { tone: 'warn' }),
     text: name,
     state: stateOf(schedule, now),
-    detail: lastText(schedule, now), lines: 1,
+    detail: lastText(schedule, now),
+    lines: 1,
     open: lastSessionId ? { op: 'open-session', id: lastSessionId } : { op: 'open-schedule', id },
   };
 }
 
 /** The next to run first; the ones that do not run by themselves at the bottom. */
-const scheduleOrder = ({ paused, nextAt }: ScheduleItem): number => (paused ? Number.MAX_SAFE_INTEGER : nextAt ?? Number.MAX_SAFE_INTEGER - 1);
+const scheduleOrder = ({ paused, nextAt }: ScheduleItem): number => (paused ? Number.MAX_SAFE_INTEGER : (nextAt ?? Number.MAX_SAFE_INTEGER - 1));
 
 function schedulesView({ schedules: all }: SchedulesSource, now: number): WidgetView {
   if (!all.length) return { state: 'empty', text: 'Nothing scheduled' };
   return {
     state: 'ready',
-    body: { kind: 'rows', rows: [...all].sort((a, b) => scheduleOrder(a) - scheduleOrder(b)).map(schedule => scheduleRow(schedule, now)) },
+    body: { kind: 'rows', rows: [...all].sort((a, b) => scheduleOrder(a) - scheduleOrder(b)).map((schedule) => scheduleRow(schedule, now)) },
     count: `${all.filter(({ paused }) => !paused).length} on`,
     total: all.length,
   };
@@ -170,7 +181,7 @@ const schedules: WidgetDef = {
   sources: ['schedules'],
   shape: 'rows',
   opens: { op: 'open-page', page: 'schedules' },
-  view: input => fromSources(input, ['schedules'], sources => schedulesView(sources.schedules, input.now)),
+  view: (input) => fromSources(input, ['schedules'], (sources) => schedulesView(sources.schedules, input.now)),
 };
 
 // --- Plan usage ---
@@ -186,14 +197,15 @@ function windowBar(cli: QuotaPart['cli'], { key, label, used, resetsAt }: QuotaW
   if (resetsAt !== null && resetsAt <= now) return { ...bar, share: 0, text: 'has reset' };
   const percent = Math.min(100, Math.max(0, Math.floor(used)));
   return {
-    ...bar, share: percent / 100,
+    ...bar,
+    share: percent / 100,
     text: [`${percent}%`, resetsAt === null ? '' : `resets ${resetText(resetsAt, now)}`].filter(Boolean).join(' · '),
     ...(percent > HIGH && { tone: percent > FULL ? 'bad' : 'warn' }),
   };
 }
 
 function quotaTrouble(parts: readonly QuotaPart[]): Trouble | undefined {
-  const failed = parts.filter(part => part.failed !== undefined);
+  const failed = parts.filter((part) => part.failed !== undefined);
   if (!failed.length) return undefined;
   return {
     text: `Could not read the plan of ${failed.map(({ cli }) => cliLabel(cli)).join(' and ')}`,
@@ -203,7 +215,7 @@ function quotaTrouble(parts: readonly QuotaPart[]): Trouble | undefined {
 }
 
 function quotaView({ account, parts }: QuotaSource, now: number): WidgetView {
-  const bars = parts.flatMap(({ cli, windows }) => windows.map(window => windowBar(cli, window, now)));
+  const bars = parts.flatMap(({ cli, windows }) => windows.map((window) => windowBar(cli, window, now)));
   const trouble = quotaTrouble(parts);
   if (!bars.length) return trouble ? { state: 'error', ...trouble } : { state: 'empty', text: 'No plan to read' };
   return { state: 'ready', body: { kind: 'bars', bars, as: 'list' }, ...(account && { count: account }), ...(trouble && { trouble }) };
@@ -214,7 +226,7 @@ const quota: WidgetDef = {
   sources: ['quota'],
   shape: 'bars',
   opens: STATS,
-  view: input => fromSources(input, ['quota'], sources => quotaView(sources.quota, input.now)),
+  view: (input) => fromSources(input, ['quota'], (sources) => quotaView(sources.quota, input.now)),
 };
 
 // --- Memory and CPU ---
@@ -226,9 +238,12 @@ function memoryView({ sessions }: ProcessesSource): WidgetView {
   return {
     state: 'ready',
     body: {
-      kind: 'bars', as: 'list',
+      kind: 'bars',
+      as: 'list',
       bars: sorted.map(({ sessionId, session, bytes, cpu }) => ({
-        key: sessionId, label: session || 'New session', share: bytes / most,
+        key: sessionId,
+        label: session || 'New session',
+        share: bytes / most,
         text: [formatBytes(bytes), cpu === null ? '' : `${Math.round(cpu)}%`].filter(Boolean).join(' · '),
         open: { op: 'open-session', id: sessionId },
       })),
@@ -242,7 +257,7 @@ const memory: WidgetDef = {
   sources: ['processes'],
   shape: 'bars',
   opens: { op: 'open-page', page: 'task-manager' },
-  view: input => fromSources(input, ['processes'], sources => memoryView(sources.processes)),
+  view: (input) => fromSources(input, ['processes'], (sources) => memoryView(sources.processes)),
 };
 
 export { actions, memory, note, quota, schedules, tasks };

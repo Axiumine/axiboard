@@ -37,11 +37,19 @@ export interface FilesStorage {
 
 /** The filter last chosen, kept across restarts. */
 export function loadFilesFilter(storage: FilesStorage | null | undefined): FilesFilter {
-  try { return validFilesFilter(storage && storage.getItem(FILES_FILTER_KEY)); } catch { return 'all'; }
+  try {
+    return validFilesFilter(storage && storage.getItem(FILES_FILTER_KEY));
+  } catch {
+    return 'all';
+  }
 }
 
 export function saveFilesFilter(storage: FilesStorage | null | undefined, value: unknown): void {
-  try { if (storage) storage.setItem(FILES_FILTER_KEY, validFilesFilter(value)); } catch { /* storage is not available */ }
+  try {
+    if (storage) storage.setItem(FILES_FILTER_KEY, validFilesFilter(value));
+  } catch {
+    /* storage is not available */
+  }
 }
 
 /** Where a pinned file goes when moved one step up (-1) or down (+1); null when it cannot. */

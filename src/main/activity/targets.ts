@@ -17,23 +17,23 @@ const joined = (...parts: unknown[]): string => parts.map(text).filter(Boolean).
 const address = (value: unknown): string => text(value).split(/[?#]/, 1).join('');
 
 const TARGETS: Record<string, (input: Input) => string> = {
-  Bash: input => withoutDocuments(text(input.command)),
-  PowerShell: input => text(input.command),
-  Monitor: input => text(input.command),
-  Read: input => text(input.file_path),
-  Edit: input => text(input.file_path),
-  MultiEdit: input => text(input.file_path),
-  Write: input => text(input.file_path),
-  NotebookEdit: input => text(input.notebook_path),
-  LS: input => text(input.path),
-  Grep: input => joined(input.pattern, input.path),
-  Glob: input => joined(input.pattern, input.path),
-  WebFetch: input => address(input.url),
-  WebSearch: input => text(input.query),
-  Task: input => text(input.subagent_type),
-  Agent: input => text(input.subagent_type),
-  Skill: input => text(input.skill),
-  ToolSearch: input => text(input.query),
+  Bash: (input) => withoutDocuments(text(input.command)),
+  PowerShell: (input) => text(input.command),
+  Monitor: (input) => text(input.command),
+  Read: (input) => text(input.file_path),
+  Edit: (input) => text(input.file_path),
+  MultiEdit: (input) => text(input.file_path),
+  Write: (input) => text(input.file_path),
+  NotebookEdit: (input) => text(input.notebook_path),
+  LS: (input) => text(input.path),
+  Grep: (input) => joined(input.pattern, input.path),
+  Glob: (input) => joined(input.pattern, input.path),
+  WebFetch: (input) => address(input.url),
+  WebSearch: (input) => text(input.query),
+  Task: (input) => text(input.subagent_type),
+  Agent: (input) => text(input.subagent_type),
+  Skill: (input) => text(input.skill),
+  ToolSearch: (input) => text(input.query),
 };
 
 /** The files a patch in Codex's format changes, in its order. */
@@ -50,15 +50,18 @@ const DOCUMENT = /(?<!<)<<(?!<)-?\s*["']?(\w+)/;
 /** A command without the here-documents it carries, a file or a script: that is what was written, not what was done. */
 export function withoutDocuments(command: string): string {
   let end: string | null = null;
-  return command.split('\n').flatMap((line) => {
-    if (end !== null) {
-      if (line.trim() !== end) return [];
-      end = null;
-      return [line];
-    }
-    end = DOCUMENT.exec(line)?.[1] ?? null;
-    return end === null ? [line] : [line, '…'];
-  }).join('\n');
+  return command
+    .split('\n')
+    .flatMap((line) => {
+      if (end !== null) {
+        if (line.trim() !== end) return [];
+        end = null;
+        return [line];
+      }
+      end = DOCUMENT.exec(line)?.[1] ?? null;
+      return end === null ? [line] : [line, '…'];
+    })
+    .join('\n');
 }
 
 /** More than is kept, as masking makes a text shorter; a script of megabytes is not looked at whole. */
@@ -76,18 +79,15 @@ export function targetsOf(tool: string, input: unknown): string[] {
 }
 
 /** What goes before a command to say where it runs, and after it to cut what it prints. */
-const AROUND = [
-  /^cd [^;&|]+(?:&&|;) ?/,
-  /^export \w+=\S*(?: &&|;| ) ?/,
-  /^[A-Z_]+=\S* /,
-  / ?2>(?:&1|\/dev\/null)$/,
-  / ?\| ?(?:tail|head)(?: -n)? ?-?\d*$/,
-];
+const AROUND = [/^cd [^;&|]+(?:&&|;) ?/, /^export \w+=\S*(?: &&|;| ) ?/, /^[A-Z_]+=\S* /, / ?2>(?:&1|\/dev\/null)$/, / ?\| ?(?:tail|head)(?: -n)? ?-?\d*$/];
 const GIST_MAX = 160;
 
 /** A command without where it runs and how its output is cut: what two runs of the same command have in common. */
 export function gistOf(command: string): string {
-  let gist = command.slice(0, 4 * GIST_MAX).replace(/\s+/g, ' ').trim();
+  let gist = command
+    .slice(0, 4 * GIST_MAX)
+    .replace(/\s+/g, ' ')
+    .trim();
   for (let before = ''; before !== gist;) {
     before = gist;
     gist = AROUND.reduce((rest, part) => rest.replace(part, ''), gist).trim();

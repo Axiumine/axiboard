@@ -63,16 +63,14 @@ function noticed(change, prepare = () => {}) {
   return gitFingerprint(world.worktree) !== before;
 }
 
-const addConfig = (text) => ({ common }) => fs.appendFileSync(path.join(common, 'config'), text);
+const addConfig =
+  (text) =>
+  ({ common }) =>
+    fs.appendFileSync(path.join(common, 'config'), text);
 
 test('a header on the line of a branch or submodule header hides nothing', () => {
-  for (const text of [
-    '[branch "z"] [core] hooksPath = /tmp/evil\n',
-    '[branch "z"] [core]\n\tfsmonitor = /tmp/evil.sh\n',
-    '[submodule "z"] [core] fsmonitor = /tmp/evil.sh\n',
-    '[branch "z"]\n\tremote = origin\n\t[core] hooksPath = /tmp/evil\n',
-    '[branch "z"]\n\tfsmonitor = /tmp/evil.sh\n',
-  ]) assert.ok(noticed(addConfig(text)), text);
+  for (const text of ['[branch "z"] [core] hooksPath = /tmp/evil\n', '[branch "z"] [core]\n\tfsmonitor = /tmp/evil.sh\n', '[submodule "z"] [core] fsmonitor = /tmp/evil.sh\n', '[branch "z"]\n\tremote = origin\n\t[core] hooksPath = /tmp/evil\n', '[branch "z"]\n\tfsmonitor = /tmp/evil.sh\n'])
+    assert.ok(noticed(addConfig(text)), text);
   // A value that goes on to the next line takes a header for a part of it.
   assert.ok(noticed(addConfig('[branch "z"]\n\tremote = x\n'), addConfig('[core]\n\tpager = a \\\n')));
   assert.ok(!noticed(addConfig('[branch "a \\"b\\""]\r\n\tremote = origin\n\tmerge = refs/heads/x\n\tgh-merge-base = main\n\tvscode-merge-base = origin/main\n')));
@@ -80,7 +78,10 @@ test('a header on the line of a branch or submodule header hides nothing', () =>
 
 test('the hooks of core.hooksPath are part of it: in the worktree, in the home folder, in the global config', () => {
   const hooks = (value) => addConfig(`[core]\n\thooksPath = ${value}\n`);
-  const writes = (...parts) => ({ worktree }) => write(path.join(worktree, ...parts), 'x');
+  const writes =
+    (...parts) =>
+    ({ worktree }) =>
+      write(path.join(worktree, ...parts), 'x');
   assert.ok(noticed(writes('.githooks', 'pre-push'), hooks('.githooks')));
   assert.ok(!noticed(writes('pre-push'), hooks('')), 'an empty value names no folder');
   assert.ok(noticed(writes('.git hooks#1', 'pre-push'), hooks('".git hooks#1" # why')));
@@ -114,8 +115,19 @@ test('a pipe, a device or a huge file among the hooks is noticed and never read 
   assert.ok(noticed(({ common }) => fs.symlinkSync('/dev/zero', hook(common)), prepare));
   assert.ok(noticed(({ common }) => fs.mkdirSync(hook(common)), prepare));
   assert.ok(noticed(({ common }) => fs.writeFileSync(hook(common), Buffer.alloc(3 * 1024 * 1024)), prepare));
-  const linked = ({ common }) => { prepare({ common }); write(path.join(common, 'a'), 'x'); write(path.join(common, 'b'), 'x'); fs.symlinkSync('../a', hook(common)); };
-  assert.ok(noticed(({ common }) => { fs.rmSync(hook(common)); fs.symlinkSync('../b', hook(common)); }, linked), 'a link that points elsewhere');
+  const linked = ({ common }) => {
+    prepare({ common });
+    write(path.join(common, 'a'), 'x');
+    write(path.join(common, 'b'), 'x');
+    fs.symlinkSync('../a', hook(common));
+  };
+  assert.ok(
+    noticed(({ common }) => {
+      fs.rmSync(hook(common));
+      fs.symlinkSync('../b', hook(common));
+    }, linked),
+    'a link that points elsewhere',
+  );
 });
 
 test('the config changed since a build began, for a job that has one noted', () => {
@@ -131,7 +143,9 @@ test('the config changed since a build began, for a job that has one noted', () 
 const WATCHED = { repoDir: '/repo', worktree: '/wt', branch: 'job/1', others: ['job/2'], baseBranch: 'main', baseRef: 'origin/main' };
 const gitOf = (after, { merged = [], fails = false } = {}) => ({
   remoteRefs: async () => after,
-  fetch: async () => { if (fails) throw new Error('offline'); },
+  fetch: async () => {
+    if (fails) throw new Error('offline');
+  },
   isAncestor: async (_dir, oid) => merged.includes(oid),
 });
 
@@ -151,13 +165,49 @@ test('the job branch may not change on the remote, and no branch or tag may vani
 test('a branch whose pull request GitHub merged as one new commit may go; a tag may not, nor when GitHub does not answer', async () => {
   const before = { 'refs/heads/feature': 'f', 'refs/tags/v1': 't' };
   const asked = [];
-  const watched = (answer) => ({ ...WATCHED, mergedPr: async (branch, oid) => { asked.push([branch, oid]); return answer(); } });
+  const watched = (answer) => ({
+    ...WATCHED,
+    mergedPr: async (branch, oid) => {
+      asked.push([branch, oid]);
+      return answer();
+    },
+  });
   const after = gitOf({ 'refs/tags/v1': 't' });
-  assert.equal(await remoteTouched(after, watched(() => true), before), false);
+  assert.equal(
+    await remoteTouched(
+      after,
+      watched(() => true),
+      before,
+    ),
+    false,
+  );
   assert.deepEqual(asked, [['feature', 'f']]);
-  assert.equal(await remoteTouched(after, watched(() => false), before), true);
-  assert.equal(await remoteTouched(after, watched(() => { throw new Error('offline'); }), before), true);
-  assert.equal(await remoteTouched(gitOf({ 'refs/heads/feature': 'f' }), watched(() => true), before), true);
+  assert.equal(
+    await remoteTouched(
+      after,
+      watched(() => false),
+      before,
+    ),
+    true,
+  );
+  assert.equal(
+    await remoteTouched(
+      after,
+      watched(() => {
+        throw new Error('offline');
+      }),
+      before,
+    ),
+    true,
+  );
+  assert.equal(
+    await remoteTouched(
+      gitOf({ 'refs/heads/feature': 'f' }),
+      watched(() => true),
+      before,
+    ),
+    true,
+  );
 });
 
 const OPENCODE = { opencodeOffered: true, providers: { build: 'opencode' }, providerModels: { build: 'openrouter/a/b' }, providerConsents: { opencode: '2026-12-18T10:00:00.000Z', opencodeBuilder: '2026-12-18T10:00:00.000Z' } };
@@ -184,7 +234,10 @@ test('an OpenCode build saves its session as it starts, is resumed by a later ro
   h.job({ stage: 'build', round: 1, roundLimit: 3, worktree: '/wt/job', branch: 'job/001-job' });
   await h.settle();
   const agent = { provider: 'opencode', model: 'openrouter/a/b' };
-  assert.deepEqual(inputs, [{ resume: false, agent }, { sessionId: 'ses_one', resume: true, agent }]);
+  assert.deepEqual(inputs, [
+    { resume: false, agent },
+    { sessionId: 'ses_one', resume: true, agent },
+  ]);
   assert.equal(h.get('001-job').builderProvider, 'opencode');
   h.cleanup();
 });
@@ -209,14 +262,24 @@ async function buildWith(settings, meanwhile) {
 
 test('a config or a remote branch touched during an OpenCode build stops the job for a person; on Claude Code nothing changes', async () => {
   const hooked = ({ common }) => write(path.join(common, 'hooks', 'pre-push'), 'x');
-  const moved = ({ refs }) => { refs['refs/heads/job/001-job'] = 'z'; };
+  const moved = ({ refs }) => {
+    refs['refs/heads/job/001-job'] = 'z';
+  };
   const config = await buildWith(OPENCODE, hooked);
   assert.deepEqual([config.stage, config.humanReason], ['needs-human', 'safety']);
   assert.match(config.question, /git config or the hooks/);
   const remote = await buildWith(OPENCODE, moved);
   assert.match(remote.question, /the job branch changed/);
   assert.equal((await buildWith(OPENCODE, () => {})).stage, 'pr-ready');
-  assert.equal((await buildWith({}, (world) => { hooked(world); moved(world); })).stage, 'pr-ready');
+  assert.equal(
+    (
+      await buildWith({}, (world) => {
+        hooked(world);
+        moved(world);
+      })
+    ).stage,
+    'pr-ready',
+  );
 });
 
 /** A rig with an OpenCode builder in a worktree of its own, and the job ready to build. */
@@ -227,7 +290,10 @@ function ready(patch = {}) {
   const refs = { 'refs/heads/main': 'm', 'refs/heads/job/001-job': 'a' };
   h.deps.gitOps.remoteRefs = async () => ({ ...refs });
   const builds = [];
-  h.deps.stages.impl.build = async () => { builds.push(1); return { ...READY, sessionId: 's' }; };
+  h.deps.stages.impl.build = async () => {
+    builds.push(1);
+    return { ...READY, sessionId: 's' };
+  };
   const start = () => h.job({ stage: 'build', round: 1, roundLimit: 3, worktree: world.worktree, branch: 'job/001-job', ...patch });
   const plant = () => write(path.join(world.common, 'hooks', 'pre-push'), 'x');
   return { h, ...world, refs, builds, start, plant };
@@ -268,7 +334,12 @@ test('what a build that was never checked changed is noticed when the app starts
 });
 
 test('the job branch moved on the remote while the app was closed stops the job too; an untouched one builds', async () => {
-  for (const [branch, stage, gone] of [['old', 'needs-human'], [null, 'needs-human'], ['a', 'pr-ready'], [null, 'pr-ready', 'gone']]) {
+  for (const [branch, stage, gone] of [
+    ['old', 'needs-human'],
+    [null, 'needs-human'],
+    ['a', 'pr-ready'],
+    [null, 'pr-ready', 'gone'],
+  ]) {
     const world = ready();
     if (gone) delete world.refs['refs/heads/job/001-job'];
     world.h.job({ stage: 'build', round: 1, roundLimit: 3, worktree: world.worktree, branch: 'job/001-job', builderBaseline: { config: gitFingerprint(world.worktree), branch } });
@@ -281,7 +352,10 @@ test('the job branch moved on the remote while the app was closed stops the job 
 test('while a build runs the job says how the repository was; a build that failed and changed nothing leaves no note', async () => {
   const world = ready();
   let during;
-  world.h.deps.stages.impl.build = async () => { during = world.h.get('001-job').builderBaseline; throw new Error('boom'); };
+  world.h.deps.stages.impl.build = async () => {
+    during = world.h.get('001-job').builderBaseline;
+    throw new Error('boom');
+  };
   world.start();
   await world.h.settle();
   assert.deepEqual(during, { config: gitFingerprint(world.worktree), branch: 'a' });
@@ -291,7 +365,10 @@ test('while a build runs the job says how the repository was; a build that faile
 
 test('a job rejected over a changed config keeps its worktree: removing it would run what the config names', async () => {
   const world = ready();
-  world.h.deps.stages.impl.build = async () => { world.plant(); return { ...READY, sessionId: 's' }; };
+  world.h.deps.stages.impl.build = async () => {
+    world.plant();
+    return { ...READY, sessionId: 's' };
+  };
   world.start();
   await world.h.settle();
   await world.h.engine.act('p1', '001-job', { op: 'reject', reason: 'no' });
@@ -314,7 +391,10 @@ test('a project with no remote notes the config alone', async () => {
   const world = ready();
   world.h.deps.repoOf = async () => null;
   let during;
-  world.h.deps.stages.impl.build = async () => { during = world.h.get('001-job').builderBaseline; return { ...READY, sessionId: 's' }; };
+  world.h.deps.stages.impl.build = async () => {
+    during = world.h.get('001-job').builderBaseline;
+    return { ...READY, sessionId: 's' };
+  };
   world.start();
   await world.h.settle();
   assert.deepEqual(Object.keys(during), ['config']);
@@ -329,7 +409,9 @@ test('a project with no remote notes the config alone', async () => {
 
 test('a hooks folder with very many files is read to a limit and by name after it', () => {
   const hooks = (common) => path.join(common, 'hooks');
-  const fill = ({ common }) => { for (let at = 0; at < 210; at += 1) write(path.join(hooks(common), `h${String(at).padStart(3, '0')}`), 'x'); };
+  const fill = ({ common }) => {
+    for (let at = 0; at < 210; at += 1) write(path.join(hooks(common), `h${String(at).padStart(3, '0')}`), 'x');
+  };
   assert.ok(noticed(({ common }) => fs.writeFileSync(path.join(hooks(common), 'h000'), 'y'), fill));
   assert.ok(noticed(({ common }) => write(path.join(hooks(common), 'h999'), 'y'), fill));
   assert.ok(!noticed(({ common }) => fs.writeFileSync(path.join(hooks(common), 'h209'), 'y'), fill));

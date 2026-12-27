@@ -18,7 +18,10 @@ const DB = JSON.stringify(srcPaths.file('db'));
 function runInElectronNode(code, { home = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-cov2-'));
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir };
-  if (home) { delete env.AXIBOARD_DATA_DIR; env.HOME = dir; }
+  if (home) {
+    delete env.AXIBOARD_DATA_DIR;
+    env.HOME = dir;
+  }
   try {
     const result = spawnSync(require('electron'), ['-e', `const assert = require('node:assert/strict');\n${code}`], { cwd: APP_DIR, env, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -28,7 +31,8 @@ function runInElectronNode(code, { home = false } = {}) {
 }
 
 test('without a data folder given, the database is in .axiboard in the home folder, and one that cannot be closed is left open without a failure', () => {
-  runInElectronNode(`
+  runInElectronNode(
+    `
     const path = require('node:path');
     const Database = require('better-sqlite3');
     const db = require(${DB});
@@ -37,7 +41,9 @@ test('without a data folder given, the database is in .axiboard in the home fold
     Database.prototype.close = () => { throw new Error('busy'); };
     assert.doesNotThrow(() => db.closeDb());
     assert.equal(db.getSetting('global').permissionMode, 'bypassPermissions', 'still open');
-  `, { home: true });
+  `,
+    { home: true },
+  );
 });
 
 test('a start where the database refuses to clear the cache or to say its version still ends with the cache cleared and the version kept', () => {

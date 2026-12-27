@@ -35,10 +35,10 @@ const WITHOUT_INDEX: readonly HistorySection[] = ['prd', 'legend'];
 
 /** Why a section of the history cannot be had, or null when it can. Without the settings read yet, everything is on. */
 function historyUnavailable(id: HistorySection, settings: ActivitySettings | null): string | null {
-  const section = HISTORY_SECTIONS.find(one => one.id === id);
+  const section = HISTORY_SECTIONS.find((one) => one.id === id);
   if (!settings || WITHOUT_INDEX.includes(id)) return null;
   if (!settings.index) return 'Needs the index of the actions, which is off.';
-  if (section?.use && !settings[section.use]) return `Needs "${ACTIVITY_USES.find(one => one.use === section.use)?.label}", which is off.`;
+  if (section?.use && !settings[section.use]) return `Needs "${ACTIVITY_USES.find((one) => one.use === section.use)?.label}", which is off.`;
   return null;
 }
 
@@ -74,7 +74,11 @@ function formatDuration(ms: number): string {
   return seconds < 3600 ? twoUnits(seconds, 60, ['min', 's']) : twoUnits(Math.round(seconds / 60), 60, ['h', 'min']);
 }
 
-const UNITS: readonly [number, string][] = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k']];
+const UNITS: readonly [number, string][] = [
+  [1e9, 'G'],
+  [1e6, 'M'],
+  [1e3, 'k'],
+];
 
 function formatTokens(count: number): string {
   const unit = UNITS.find(([size]) => count >= size);
@@ -150,10 +154,7 @@ function agentLabel({ type, count, errors }: ActivityAgentCount): string {
  */
 function agentChoices(agents: readonly ActivityAgentCount[], value: string): { id: string; label: string }[] {
   if (agents.length === 0 && value === '') return [];
-  const choices = [
-    { id: '', label: 'All' }, { id: MAIN_AGENT, label: 'Main agent' },
-    ...agents.map(one => ({ id: one.type ?? UNTYPED_AGENT, label: agentLabel(one) })),
-  ];
+  const choices = [{ id: '', label: 'All' }, { id: MAIN_AGENT, label: 'Main agent' }, ...agents.map((one) => ({ id: one.type ?? UNTYPED_AGENT, label: agentLabel(one) }))];
   if (!choices.some(({ id }) => id === value)) choices.push({ id: value, label: `${value === UNTYPED_AGENT ? UNTYPED_NAME : value} (0)` });
   return choices;
 }
@@ -164,12 +165,18 @@ function signalText(signal: ActivitySignal): { subject: string; detail: string }
   const subject = signalName(signal);
   const seen = `${times(count, 'time')} in ${times(sessions, 'session')}`;
   switch (kind) {
-    case 'repeated-command': return { subject, detail: `run ${seen}: a script or a tool could do it` };
-    case 'throwaway-script': return { subject, detail: `${seen}: what comes back could be kept as a tool` };
-    case 'retried': return { subject, detail: `failed and was tried again ${seen}` };
-    case 'failing-tool': return { subject, detail: `fails ${percent(errors, count)} of the time: ${errors} of ${times(count, 'call')} in ${times(sessions, 'session')}` };
-    case 'large-output': return { subject, detail: `gave back a very long output ${seen}: ask for less, or cut it` };
-    case 'reread-file': return { subject, detail: `read ${seen}: what is looked for there could be in the brief` };
+    case 'repeated-command':
+      return { subject, detail: `run ${seen}: a script or a tool could do it` };
+    case 'throwaway-script':
+      return { subject, detail: `${seen}: what comes back could be kept as a tool` };
+    case 'retried':
+      return { subject, detail: `failed and was tried again ${seen}` };
+    case 'failing-tool':
+      return { subject, detail: `fails ${percent(errors, count)} of the time: ${errors} of ${times(count, 'call')} in ${times(sessions, 'session')}` };
+    case 'large-output':
+      return { subject, detail: `gave back a very long output ${seen}: ask for less, or cut it` };
+    case 'reread-file':
+      return { subject, detail: `read ${seen}: what is looked for there could be in the brief` };
   }
 }
 
@@ -184,5 +191,31 @@ function restoreMemoryText(lines: number | null, copied: number, when: string): 
 }
 
 export {
-  ACTIVITY_USES, HISTORY_SECTIONS, MAIN_AGENT, REVIEW_PROMPT, REVIEW_QUESTION, SAME_AS_COPIES, UNTYPED_AGENT, UNTYPED_NAME, agentChoices, allSignals, cliLabel, costText, costTotal, formatCost, formatDuration, formatSize, formatTokens, historyUnavailable, percent, restoreMemoryText, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
+  ACTIVITY_USES,
+  HISTORY_SECTIONS,
+  MAIN_AGENT,
+  REVIEW_PROMPT,
+  REVIEW_QUESTION,
+  SAME_AS_COPIES,
+  UNTYPED_AGENT,
+  UNTYPED_NAME,
+  agentChoices,
+  allSignals,
+  cliLabel,
+  costText,
+  costTotal,
+  formatCost,
+  formatDuration,
+  formatSize,
+  formatTokens,
+  historyUnavailable,
+  percent,
+  restoreMemoryText,
+  shortTarget,
+  signalName,
+  signalText,
+  times,
+  tokenTotal,
+  toolLabel,
+  weekCost,
 };

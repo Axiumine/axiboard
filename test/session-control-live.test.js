@@ -99,7 +99,12 @@ test('a state is the first that applies, in order', () => {
   const app = setup();
   assert.equal(app.live.stateOf('s'), 'closed');
   const all = { exited: true, attention: true, busy: true, subagents: true, starting: true };
-  const steps = [['exited', 'exited'], ['attention', 'waiting'], ['busy', 'working'], ['subagents', 'working']];
+  const steps = [
+    ['exited', 'exited'],
+    ['attention', 'waiting'],
+    ['busy', 'working'],
+    ['subagents', 'working'],
+  ];
   for (const [field, state] of steps) {
     app.open('s', all);
     assert.equal(app.live.stateOf('s'), state);
@@ -213,7 +218,11 @@ test('a wait ends at once with every session already done, and the others are pe
   app.open('fresh', { starting: true });
   const result = await app.live.waitFor(['works', 'idle', 'fresh', 'asks', 'gone'], idle);
   assert.deepEqual(result, {
-    done: [{ sessionId: 'idle', state: 'idle' }, { sessionId: 'asks', state: 'waiting' }, { sessionId: 'gone', state: 'closed' }],
+    done: [
+      { sessionId: 'idle', state: 'idle' },
+      { sessionId: 'asks', state: 'waiting' },
+      { sessionId: 'gone', state: 'closed' },
+    ],
     pending: ['works', 'fresh'],
     timedOut: false,
   });
@@ -294,7 +303,10 @@ test('the time given is the time waited, and a session done by then is not a tim
   const app = setup();
   app.open('s', { busy: true });
   const wait = app.live.waitFor(['s'], { until: 'idle', seconds: 7 });
-  assert.deepEqual([...app.timers.values()].map(t => t.ms), [7000]);
+  assert.deepEqual(
+    [...app.timers.values()].map((t) => t.ms),
+    [7000],
+  );
   app.sessions.get('s').busy = false; // no event says so
   app.fireTimers();
   assert.deepEqual(await wait, { done: [{ sessionId: 's', state: 'idle' }], pending: [], timedOut: false });
@@ -337,15 +349,26 @@ test('a wait that is over before it starts leaves nothing behind either', async 
 });
 
 test('a wait that cannot read the states fails alone, and cleans up', async () => {
-  const sessions = /** @type {Map<string, any>} */ (new Map([['good', { busy: true }], ['bad', { busy: true }]]));
+  const sessions = /** @type {Map<string, any>} */ (
+    new Map([
+      ['good', { busy: true }],
+      ['bad', { busy: true }],
+    ])
+  );
   const timers = new Set();
   const live = createLiveSessions({
     liveState: (id) => {
       if (sessions.get(id) === 'broken') throw new Error('cannot read');
       return sessions.get(id) || null;
     },
-    setTimer: () => { const timer = {}; timers.add(timer); return timer; },
-    clearTimer: (timer) => { timers.delete(timer); },
+    setTimer: () => {
+      const timer = {};
+      timers.add(timer);
+      return timer;
+    },
+    clearTimer: (timer) => {
+      timers.delete(timer);
+    },
   });
   const bad = live.waitFor(['bad'], idle);
   const good = live.waitFor(['good'], idle);

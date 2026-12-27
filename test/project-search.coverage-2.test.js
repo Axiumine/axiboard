@@ -52,7 +52,10 @@ test('a search skips what it cannot read: a file too big, a file that goes away,
   failFor(t, 'statSync', 'gone.txt');
   failFor(t, 'readFileSync', 'private.txt');
   const result = search.searchRoot(root, { query: 'needle' });
-  assert.deepEqual(result.files.map((file) => file.path), ['ok.txt']);
+  assert.deepEqual(
+    result.files.map((file) => file.path),
+    ['ok.txt'],
+  );
   assert.equal(result.matchCount, 1);
 });
 
@@ -112,13 +115,25 @@ test('a match that moved is left alone and counted as changed since the search, 
   put(root, 'two.txt', 'foo\n');
   const edit = (rel, matches) => ({ path: rel, matches });
   const result = search.replaceInRoot(root, {
-    query: 'foo', replace: 'X',
+    query: 'foo',
+    replace: 'X',
     files: [
-      edit('one.txt', [{ line: 1, column: 0, text: 'foo' }, { line: 9, column: 0, text: 'foo' }]),
-      edit('two.txt', [{ line: 'x', column: 0, text: 'foo' }, { line: 1, column: 1.5, text: 'foo' }, { line: 1, column: 1, text: 'foo' }, { line: 0, column: 0, text: 'foo' }]),
+      edit('one.txt', [
+        { line: 1, column: 0, text: 'foo' },
+        { line: 9, column: 0, text: 'foo' },
+      ]),
+      edit('two.txt', [
+        { line: 'x', column: 0, text: 'foo' },
+        { line: 1, column: 1.5, text: 'foo' },
+        { line: 1, column: 1, text: 'foo' },
+        { line: 0, column: 0, text: 'foo' },
+      ]),
     ],
   });
-  assert.deepEqual(result.skipped.map((skip) => skip.reason), ['1 match changed since the search', '4 matches changed since the search']);
+  assert.deepEqual(
+    result.skipped.map((skip) => skip.reason),
+    ['1 match changed since the search', '4 matches changed since the search'],
+  );
   assert.equal(fs.readFileSync(path.join(root, 'one.txt'), 'utf8'), 'X bar\nsecond foo\n');
   assert.equal(fs.readFileSync(path.join(root, 'two.txt'), 'utf8'), 'foo\n');
   assert.deepEqual([result.replaced, result.files], [1, 1]);
@@ -128,7 +143,19 @@ test('two replacements of the same place count once, and one that changes nothin
   const root = folder(t);
   put(root, 'a.txt', 'foo\n');
   put(root, 'same.txt', 'foo\n');
-  const twice = search.replaceInRoot(root, { query: 'foo', replace: 'bar', files: [{ path: 'a.txt', matches: [{ line: 1, column: 0, text: 'foo' }, { line: 1, column: 0, text: 'foo' }] }] });
+  const twice = search.replaceInRoot(root, {
+    query: 'foo',
+    replace: 'bar',
+    files: [
+      {
+        path: 'a.txt',
+        matches: [
+          { line: 1, column: 0, text: 'foo' },
+          { line: 1, column: 0, text: 'foo' },
+        ],
+      },
+    ],
+  });
   assert.deepEqual([twice.replaced, twice.files], [1, 1]);
   assert.equal(fs.readFileSync(path.join(root, 'a.txt'), 'utf8'), 'bar\n');
   const before = fs.statSync(path.join(root, 'same.txt')).mtimeMs;

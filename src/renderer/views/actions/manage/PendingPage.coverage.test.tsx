@@ -15,23 +15,61 @@ function makeHost() {
   const log: string[] = [];
   const notices: (Notice | null)[] = [];
   const host: ManageHost = {
-    projectId: 'p1', repoPath: '/repo', remote: () => 'origin', canWrite: () => true,
-    setNotice: (notice) => { notices.push(notice); }, setRate: () => {}, loaded: () => { log.push('loaded'); },
-    setDialogOpen: () => {}, refreshSoon: () => {},
-    openRun: (page) => { log.push(`run ${JSON.stringify(page)}`); }, retry: () => { log.push('retry'); },
-    openGitHubPage: () => {}, openLink: (kind, target) => { log.push(`${kind} ${JSON.stringify(target)}`); },
+    projectId: 'p1',
+    repoPath: '/repo',
+    remote: () => 'origin',
+    canWrite: () => true,
+    setNotice: (notice) => {
+      notices.push(notice);
+    },
+    setRate: () => {},
+    loaded: () => {
+      log.push('loaded');
+    },
+    setDialogOpen: () => {},
+    refreshSoon: () => {},
+    openRun: (page) => {
+      log.push(`run ${JSON.stringify(page)}`);
+    },
+    retry: () => {
+      log.push('retry');
+    },
+    openGitHubPage: () => {},
+    openLink: (kind, target) => {
+      log.push(`${kind} ${JSON.stringify(target)}`);
+    },
   };
   return { host, log, notices };
 }
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');
 const job = (key: string, patch: Partial<PendingJob> = {}): PendingJob => ({
-  key, runId: 7, attempt: 1, jobId: 70, workflow: 'CI', title: 'Fix the widget', job: 'build', branch: 'main', event: 'push', actor: 'dev-one',
-  labels: ['self-hosted', 'gpu'], state: 'queued', reason: 'runners_busy', url: 'https://github.com/acme/widgets/actions/runs/7/job/70',
-  since: '2026-01-01T11:55:00Z', ...patch,
+  key,
+  runId: 7,
+  attempt: 1,
+  jobId: 70,
+  workflow: 'CI',
+  title: 'Fix the widget',
+  job: 'build',
+  branch: 'main',
+  event: 'push',
+  actor: 'dev-one',
+  labels: ['self-hosted', 'gpu'],
+  state: 'queued',
+  reason: 'runners_busy',
+  url: 'https://github.com/acme/widgets/actions/runs/7/job/70',
+  since: '2026-01-01T11:55:00Z',
+  ...patch,
 });
 const answer = (jobs: PendingJob[], patch: Partial<PendingAnswer> = {}): PendingAnswer => ({
-  ok: true, owner: 'acme', repo: 'widgets', jobs, runs: jobs.length, truncated: false, runnersComplete: true, ...patch,
+  ok: true,
+  owner: 'acme',
+  repo: 'widgets',
+  jobs,
+  runs: jobs.length,
+  truncated: false,
+  runnersComplete: true,
+  ...patch,
 });
 
 let calls: unknown[][];
@@ -41,7 +79,12 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   calls = [];
   reply = () => answer([]);
-  window.api = partly<WindowApi>({ getActionsPending: (...args: unknown[]) => { calls.push(args); return Promise.resolve(reply()); } });
+  window.api = partly<WindowApi>({
+    getActionsPending: (...args: unknown[]) => {
+      calls.push(args);
+      return Promise.resolve(reply());
+    },
+  });
 });
 afterEach(() => {
   cleanup();
@@ -55,14 +98,16 @@ async function open(next: () => unknown) {
   const fixture = makeHost();
   const controller = new ManageController(fixture.host, 'pending');
   render(<ManageView controller={controller} />);
-  await act(async () => { await controller.loadPending(); });
+  await act(async () => {
+    await controller.loadPending();
+  });
   return { ...fixture, controller };
 }
 
 const LABELS: Partial<Record<string, string>> = { reason: 'Why', workflow: 'Workflow', job: 'Job', branch: 'Branch', event: 'Event', actor: 'By', labels: 'Needs labels', link: 'Link' };
 /** The queries of the n-th row of the table (the head is row 0). */
 const inRow = (n: number) => within(need(screen.getAllByRole('row')[n], `row ${n}`));
-const headers = () => screen.getAllByRole('columnheader').map(h => h.textContent);
+const headers = () => screen.getAllByRole('columnheader').map((h) => h.textContent);
 
 describe('the states', () => {
   test('before anything is read only the head shows; while it is read, a line says so', () => {
@@ -73,7 +118,9 @@ describe('the states', () => {
     expect(screen.getByRole('heading', { name: 'Pending jobs' })).toBeInTheDocument();
     expect(screen.getByText('Jobs waiting to start, and why')).toBeInTheDocument();
     expect(container.querySelector('.act-table, .git-loading, .act-empty')).toBeNull();
-    act(() => { void controller.loadPending(); });
+    act(() => {
+      void controller.loadPending();
+    });
     expect(screen.getByText('Reading the waiting jobs…')).toBeInTheDocument();
   });
 
@@ -98,7 +145,9 @@ describe('the states', () => {
   test('a read that fails after one that worked keeps the table and tells the tab', async () => {
     const { controller, notices } = await open(() => answer([job('a')]));
     reply = () => ({ error: 'GitHub needs a pause', code: 'rate-limited' });
-    await act(async () => { await controller.loadPending({ quiet: true }); });
+    await act(async () => {
+      await controller.loadPending({ quiet: true });
+    });
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(notices).toEqual([{ kind: 'error', text: 'GitHub needs a pause' }]);
   });
@@ -106,12 +155,7 @@ describe('the states', () => {
 
 describe('the table', () => {
   test('each waiting job is a row with its time, reason and labels; the head counts the ones that will not start', async () => {
-    await open(() => answer([
-      job('a'),
-      job('b', { reason: 'no_runner', job: '', jobId: null, labels: [], since: '2026-01-01T09:30:00Z' }),
-      job('c', { reason: 'runners_offline', since: '2025-12-30T09:00:00Z' }),
-      job('d', { reason: 'brand_new', since: '2026-01-01T11:59:50Z' }),
-    ]));
+    await open(() => answer([job('a'), job('b', { reason: 'no_runner', job: '', jobId: null, labels: [], since: '2026-01-01T09:30:00Z' }), job('c', { reason: 'runners_offline', since: '2025-12-30T09:00:00Z' }), job('d', { reason: 'brand_new', since: '2026-01-01T11:59:50Z' })]));
     expect(headers()).toEqual(['Waiting', 'Why', 'Workflow', 'Job', 'Branch', 'Event', 'By', 'Needs labels', 'Link']);
     expect(screen.getByText('4 jobs waiting, 2 will not start by themselves')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(5);
@@ -131,17 +175,13 @@ describe('the table', () => {
     expect(screen.getByText('1 job waiting')).toBeInTheDocument();
   });
 
-  test('Open goes to the job\'s page, or to the run\'s when the run has no job; the globe opens the browser', async () => {
+  test("Open goes to the job's page, or to the run's when the run has no job; the globe opens the browser", async () => {
     const { log } = await open(() => answer([job('a'), job('b', { jobId: null, runId: 9, url: 'https://github.com/acme/widgets/actions/runs/9' })]));
     const opens = screen.getAllByRole('button', { name: 'Open' });
     fireEvent.click(need(opens[0], 'Open button'));
     fireEvent.click(need(opens[1], 'second Open button'));
     fireEvent.click(need(screen.getAllByRole('button', { name: 'Open on GitHub in the browser' })[0], 'globe button'));
-    expect(log.filter(l => !l.startsWith('loaded'))).toEqual([
-      'run {"kind":"job","runId":7,"jobId":70,"attempt":null}',
-      'run {"kind":"run","runId":9,"attempt":null,"tab":"summary"}',
-      'link-browser {"url":"https://github.com/acme/widgets/actions/runs/7/job/70"}',
-    ]);
+    expect(log.filter((l) => !l.startsWith('loaded'))).toEqual(['run {"kind":"job","runId":7,"jobId":70,"attempt":null}', 'run {"kind":"run","runId":9,"attempt":null,"tab":"summary"}', 'link-browser {"url":"https://github.com/acme/widgets/actions/runs/7/job/70"}']);
   });
 
   test('the notes say when only the newest runs were looked at and when some runners could not be read', async () => {
@@ -163,7 +203,9 @@ describe('the table', () => {
 describe('the columns', () => {
   const openPicker = async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
   };
 
   test('the picker lists every column, checked when shown, and a choice takes effect and is kept', async () => {
@@ -171,7 +213,7 @@ describe('the columns', () => {
     await openPicker();
     const boxes = screen.getAllByRole<HTMLInputElement>('checkbox');
     expect(boxes).toHaveLength(13);
-    expect(boxes.filter(b => b.checked)).toHaveLength(DEFAULT_COLUMNS.length);
+    expect(boxes.filter((b) => b.checked)).toHaveLength(DEFAULT_COLUMNS.length);
     fireEvent.click(screen.getByLabelText('Repository'));
     fireEvent.click(screen.getByLabelText('Owner'));
     fireEvent.click(screen.getByLabelText('Job'));
@@ -182,7 +224,7 @@ describe('the columns', () => {
     expect(JSON.parse(window.localStorage.getItem(COLUMNS_STORAGE_KEY) || '[]')).toEqual(['waiting', 'reason', 'workflow', 'branch', 'event', 'actor', 'labels', 'repository', 'owner', 'link']);
   });
 
-  test('the table\'s grid has a track for each column shown', async () => {
+  test("the table's grid has a track for each column shown", async () => {
     await open(() => answer([job('a')]));
     const table = screen.getByRole('table');
     expect(table.style.getPropertyValue('--act-pending-grid').split(' minmax').length).toBeGreaterThan(5);
@@ -201,7 +243,7 @@ describe('the columns', () => {
   test('the last column shown cannot be hidden, and Reset brings the first ones back', async () => {
     await open(() => answer([job('a')]));
     await openPicker();
-    for (const key of DEFAULT_COLUMNS.filter(k => k !== 'waiting')) {
+    for (const key of DEFAULT_COLUMNS.filter((k) => k !== 'waiting')) {
       const label = LABELS[key];
       fireEvent.click(screen.getByLabelText(label ?? key));
     }
@@ -238,8 +280,12 @@ describe('what the controller does', () => {
     reply = () => answer([job('a')]);
     const { host } = makeHost();
     const controller = new ManageController(host, 'caches');
-    act(() => { controller.go('pending'); });
-    await act(async () => { await Promise.resolve(); });
+    act(() => {
+      controller.go('pending');
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(calls).toHaveLength(1);
     expect(controller.getSnapshot().pending.entry.data?.jobs).toHaveLength(1);
   });

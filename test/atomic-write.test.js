@@ -14,7 +14,10 @@ const posix = { skip: process.platform === 'win32' };
 
 function folder(t) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-atomic-')));
-  t.after(() => { fs.chmodSync(dir, 0o700); fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.chmodSync(dir, 0o700);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
 }
 const names = (dir) => fs.readdirSync(dir).sort();
@@ -36,7 +39,11 @@ test('a file keeps its own mode, whatever the mode given and the umask', posix, 
   fs.writeFileSync(file, '#!/bin/sh\n');
   fs.chmodSync(file, 0o750);
   const umask = process.umask(0o077);
-  try { writeFileThrough(file, '#!/bin/sh\necho hi\n', 0o600); } finally { process.umask(umask); }
+  try {
+    writeFileThrough(file, '#!/bin/sh\necho hi\n', 0o600);
+  } finally {
+    process.umask(umask);
+  }
   assert.equal(fs.statSync(file).mode & 0o777, 0o750);
   assert.equal(fs.readFileSync(file, 'utf8'), '#!/bin/sh\necho hi\n');
 });
@@ -100,11 +107,15 @@ test('a rename that fails removes the piece, and a piece that cannot be removed 
   const dir = folder(t);
   const file = path.join(dir, 'brief.md');
   fs.writeFileSync(file, 'old\n');
-  const rename = t.mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('EXDEV: cross-device link'), { code: 'EXDEV' }); });
+  const rename = t.mock.method(fs, 'renameSync', () => {
+    throw Object.assign(new Error('EXDEV: cross-device link'), { code: 'EXDEV' });
+  });
   assert.throws(() => writeFileThrough(file, 'new\n'), { code: 'EXDEV' });
   assert.deepEqual(names(dir), ['brief.md']);
   const realRm = fs.rmSync;
-  t.mock.method(fs, 'rmSync', () => { throw new Error('EBUSY'); });
+  t.mock.method(fs, 'rmSync', () => {
+    throw new Error('EBUSY');
+  });
   assert.throws(() => writeFileThrough(file, 'new\n'), { code: 'EXDEV' });
   t.mock.restoreAll();
   assert.equal(rename.mock.callCount(), 2);
@@ -139,7 +150,9 @@ test('a file that stays in use is written where it is, with its mode, within a s
   fs.writeFileSync(file, 'old\n');
   if (process.platform !== 'win32') fs.chmodSync(file, 0o640);
   const warned = t.mock.method(console, 'warn', () => {});
-  const rename = t.mock.method(fs, 'renameSync', () => { throw busy('EACCES'); });
+  const rename = t.mock.method(fs, 'renameSync', () => {
+    throw busy('EACCES');
+  });
   const started = Date.now();
   writeFileThrough(file, 'new\n');
   assert.ok(Date.now() - started < 1000, 'the callers wait for the write: it is a fraction of a second');
@@ -156,7 +169,9 @@ test('a file that is in use and cannot be written where it is either gives that 
   const file = path.join(dir, 'brief.md');
   fs.writeFileSync(file, 'old\n');
   t.mock.method(console, 'warn', () => {});
-  t.mock.method(fs, 'renameSync', () => { throw busy('EPERM'); });
+  t.mock.method(fs, 'renameSync', () => {
+    throw busy('EPERM');
+  });
   const real = fs.writeFileSync;
   t.mock.method(fs, 'writeFileSync', (target, ...rest) => {
     if (target === file) throw busy('EBUSY');

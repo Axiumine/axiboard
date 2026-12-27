@@ -30,13 +30,7 @@ export function FactoryJobBanner({ projectId, repoPath, pr }: { projectId: strin
       <Text style={styles.text}>{banner.text}</Text>
       <View style={styles.actions}>
         {banner.buttons.map((button) => (
-          <FactoryButton
-            key={button.key}
-            label={button.label}
-            disabled={busy && button.mode !== null}
-            danger={button.key === 'reject'}
-            onPress={() => (button.mode ? ask(banner.job, button.mode) : showJob(projectId, banner.job.id))}
-          />
+          <FactoryButton key={button.key} label={button.label} disabled={busy && button.mode !== null} danger={button.key === 'reject'} onPress={() => (button.mode ? ask(banner.job, button.mode) : showJob(projectId, banner.job.id))} />
         ))}
       </View>
       {element}

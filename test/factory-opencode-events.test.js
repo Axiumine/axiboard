@@ -93,9 +93,7 @@ test('the tool calls the rules refused are listed with what they asked for; a ca
   reader.push(call('read', { status: 'error', error: 'file not found', input: { path: 'nope' } }));
   reader.push(call('read', { status: 'completed', input: { path: 'a.txt' }, output: 'text' }));
   reader.push(line({ type: 'tool_use', part: { tool: 'read' } }));
-  assert.deepEqual(reader.reading().denials, [
-    'read: ../x', 'bash: touch f', 'grep: TOKEN', 'edit: /a/b', 'glob', 'unknown tool',
-  ]);
+  assert.deepEqual(reader.reading().denials, ['read: ../x', 'bash: touch f', 'grep: TOKEN', 'edit: /a/b', 'glob', 'unknown tool']);
 });
 
 test('a reading is a copy: what the caller does to it does not reach the reader', () => {

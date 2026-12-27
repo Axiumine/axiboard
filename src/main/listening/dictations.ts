@@ -39,8 +39,12 @@ export class Dictations {
     const { listener } = this.deps;
     const id = ++this.last;
     let isGone = false;
-    const toPage = (channel: string, value: unknown): void => { if (!isGone) page.send(channel, value); };
-    const tell = (event: DictationEvent): void => { toPage('dictation-heard', event); };
+    const toPage = (channel: string, value: unknown): void => {
+      if (!isGone) page.send(channel, value);
+    };
+    const tell = (event: DictationEvent): void => {
+      toPage('dictation-heard', event);
+    };
     const leave = (): void => {
       isGone = true;
       this.finish(page, id);
@@ -59,7 +63,12 @@ export class Dictations {
       onText: (text: string): void => {
         if (cutBy !== null) tell({ id, type: 'kept', text, why: cutBy });
         else if (sessionId === undefined) tell({ id, type: 'text', text });
-        else written = written.then(() => this.put(sessionId, text, (why) => { tell({ id, type: 'kept', text, why }); }));
+        else
+          written = written.then(() =>
+            this.put(sessionId, text, (why) => {
+              tell({ id, type: 'kept', text, why });
+            }),
+          );
       },
       onEnd: (problem: string | null): void => {
         this.open.delete(id);

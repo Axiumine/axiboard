@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { createRig } = require('../testing/factory-engine-rig');
 
 const CONSENT_AT = '2026-12-01T00:00:00.000Z';
-const keys = (h) => h.engine.state(h.P).jobs.map(j => j.item.key);
+const keys = (h) => h.engine.state(h.P).jobs.map((j) => j.item.key);
 
 test('two requests for the same work item at once make one job: the second is left out while the first reads the item', async () => {
   const h = createRig();
@@ -16,7 +16,10 @@ test('two requests for the same work item at once make one job: the second is le
   h.item('todo:b');
   const gate = h.gate();
   const get = h.deps.sources.get;
-  h.deps.sources.get = async (...args) => { await gate.promise; return get(...args); };
+  h.deps.sources.get = async (...args) => {
+    await gate.promise;
+    return get(...args);
+  };
   const first = h.engine.enqueue(h.P, ['todo:a']);
   const second = h.engine.enqueue(h.P, ['todo:a', 'todo:b']);
   gate.release();
@@ -32,7 +35,9 @@ test('a request that fails lets go of its keys: the next one for the same item g
   const h = createRig();
   h.enable();
   h.item('todo:a');
-  h.deps.sources.get = async () => { throw new Error('gh is down'); };
+  h.deps.sources.get = async () => {
+    throw new Error('gh is down');
+  };
   assert.deepEqual(await h.engine.enqueue(h.P, ['todo:a']), { error: 'gh is down' });
   h.deps.sources.get = async () => h.items.get('todo:a');
   assert.deepEqual(await h.engine.enqueue(h.P, ['todo:a']), { ok: true, jobs: ['001-item-a'] });
@@ -43,14 +48,14 @@ test('a request that fails lets go of its keys: the next one for the same item g
   h.cleanup();
 });
 
-test('the folder of a request wins over the folder of the item and the default, and must be one of the project\'s', async () => {
+test("the folder of a request wins over the folder of the item and the default, and must be one of the project's", async () => {
   const h = createRig({ projectFolders: () => ['/repo', '/second'] });
   h.enable();
   h.item('todo:a');
   h.item('plan:b', { folder: '/repo' });
   assert.deepEqual(await h.engine.enqueue(h.P, ['todo:a', 'plan:b'], { folder: '/second' }), { ok: true, jobs: ['001-item-a', '002-item-b'] });
   assert.deepEqual([h.get('001-item-a').folder, h.get('002-item-b').folder], ['/second', '/second']);
-  assert.deepEqual(await h.engine.enqueue(h.P, ['todo:a'], { folder: '/elsewhere' }), { error: 'That folder is not one of the project\'s folders.' });
+  assert.deepEqual(await h.engine.enqueue(h.P, ['todo:a'], { folder: '/elsewhere' }), { error: "That folder is not one of the project's folders." });
   h.item('todo:c');
   assert.deepEqual(await h.engine.enqueue(h.P, ['todo:c'], { level: 'spec', folder: '/repo' }), { ok: true, jobs: ['003-item-c'] });
   assert.deepEqual([h.get('003-item-c').folder, h.get('003-item-c').level], ['/repo', 'spec']);
@@ -65,7 +70,10 @@ test('the autopilot reads the labeled issues at most every minute, and keeps wha
   h.item('issue:7');
   h.item('issue:8');
   let reads = 0;
-  h.deps.sources.trustedIssues = async () => { reads += 1; return reads === 1 ? [h.items.get('issue:7')] : [h.items.get('issue:7'), h.items.get('issue:8')]; };
+  h.deps.sources.trustedIssues = async () => {
+    reads += 1;
+    return reads === 1 ? [h.items.get('issue:7')] : [h.items.get('issue:7'), h.items.get('issue:8')];
+  };
   await h.settle();
   assert.equal(reads, 1, 'many ticks make one read');
   assert.deepEqual(keys(h), ['issue:7']);
@@ -84,7 +92,10 @@ test('switching the autopilot on reads the issues at once, even when they were r
   h.enable({ autopilot: true, autopilotConsentAt: CONSENT_AT, dailyJobs: 10 });
   h.item('issue:7');
   let reads = 0;
-  h.deps.sources.trustedIssues = async () => { reads += 1; return reads === 1 ? [] : [h.items.get('issue:7')]; };
+  h.deps.sources.trustedIssues = async () => {
+    reads += 1;
+    return reads === 1 ? [] : [h.items.get('issue:7')];
+  };
   await h.settle();
   assert.equal(reads, 1);
   h.clock.t += 10_000;
@@ -102,7 +113,10 @@ test('a read of the issues that failed is not repeated before the minute is over
   const h = createRig();
   h.enable({ autopilot: true, autopilotConsentAt: CONSENT_AT });
   let reads = 0;
-  h.deps.sources.trustedIssues = async () => { reads += 1; throw new Error('rate limit'); };
+  h.deps.sources.trustedIssues = async () => {
+    reads += 1;
+    throw new Error('rate limit');
+  };
   await h.settle();
   await h.settle();
   assert.equal(reads, 1);
@@ -143,8 +157,13 @@ test('an error of a work item that is not a missing one is tried again every tic
 test('the autopilot counts the jobs waiting in the queue against the day, so a backlog does not pile up', async () => {
   const h = createRig();
   h.enable({ autopilot: true, autopilotConsentAt: CONSENT_AT, dailyJobs: 2, concurrency: 1 });
-  for (const key of ['todo:a', 'todo:b', 'todo:c', 'todo:d']) { h.item(key); h.engine.setMark(h.P, key, true); }
-  h.deps.stages.impl.intake = async () => { throw new Error('stop'); };
+  for (const key of ['todo:a', 'todo:b', 'todo:c', 'todo:d']) {
+    h.item(key);
+    h.engine.setMark(h.P, key, true);
+  }
+  h.deps.stages.impl.intake = async () => {
+    throw new Error('stop');
+  };
   await h.settle();
   assert.deepEqual(keys(h), ['todo:a', 'todo:b']);
   h.cleanup();

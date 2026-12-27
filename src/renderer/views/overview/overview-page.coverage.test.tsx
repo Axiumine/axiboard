@@ -10,8 +10,14 @@ import { app, openSessions } from '../../app/shell/state';
 import * as ov from './overview';
 
 beforeAll(installBrowserParts);
-beforeEach(() => { resetWorld(); resetOverviewModules(); });
-afterEach(() => { ov.closeSessionOverview(); resetOverviewModules(); });
+beforeEach(() => {
+  resetWorld();
+  resetOverviewModules();
+});
+afterEach(() => {
+  ov.closeSessionOverview();
+  resetOverviewModules();
+});
 
 const firstCard = (): HTMLElement => {
   const found = cards().at(0);
@@ -19,7 +25,7 @@ const firstCard = (): HTMLElement => {
   return found;
 };
 const cards = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-card')];
-const idsOf = (list: HTMLElement[]): string[] => list.map(card => card.dataset.sessionId ?? '').sort((a, b) => a.localeCompare(b));
+const idsOf = (list: HTMLElement[]): string[] => list.map((card) => card.dataset.sessionId ?? '').sort((a, b) => a.localeCompare(b));
 
 describe('opening the page', () => {
   test('every open session gets a card holding its terminal, and the page hides the terminal area', () => {
@@ -46,7 +52,7 @@ describe('opening the page', () => {
     expect(ov.isSessionOverviewOpen()).toBe(false);
     expect(document.getElementById('session-overview')).toBeNull();
     const terminals = byId('terminals');
-    expect([...openSessions.values()].every(entry => entry.element.parentNode === terminals)).toBe(true);
+    expect([...openSessions.values()].every((entry) => entry.element.parentNode === terminals)).toBe(true);
     expect(document.getElementById('terminal-area')?.style.display).toBe('none');
     expect(ov.overviewLastResults()).toBeNull();
   });

@@ -99,12 +99,17 @@ const ASK = 'Answer with one JSON object and nothing else: no text before or aft
 /** The stage's prompt, with the way to answer: OpenCode has no output schema to give the CLI. */
 const firstPrompt = (spec: AgentStageSpec): string => `${spec.prompt}\n\n${ASK}\n${spec.jsonSchema}`;
 
-const repairPrompt = (problem: string): string =>
-  `Your last answer cannot be used: ${problem}. Answer again with one JSON object that follows the schema, and nothing else.`;
+const repairPrompt = (problem: string): string => `Your last answer cannot be used: ${problem}. Answer again with one JSON object that follows the schema, and nothing else.`;
 
 /** The end of what the CLI wrote on stderr. */
 function stderrTail(stderr: string): string {
-  return stderr.split('\n').map((line) => line.trim()).filter(Boolean).slice(-5).join(' ').slice(-STDERR_CHARS);
+  return stderr
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(-5)
+    .join(' ')
+    .slice(-STDERR_CHARS);
 }
 
 /** Replaces the key wherever a text has it. */
@@ -117,10 +122,18 @@ async function runRound(context: Context, prompt: string, spent: number): Promis
   let stop: (() => void) | null = null;
   let overBudget = false;
   // The login shell's startup files may print a banner first: the log begins at the first JSON line (stage-stream.ts).
-  const log = createLogFilter((text) => { if (spec.logFile !== undefined) deps.appendLog?.(spec.logFile, scrubbed(text, key)); });
+  const log = createLogFilter((text) => {
+    if (spec.logFile !== undefined) deps.appendLog?.(spec.logFile, scrubbed(text, key));
+  });
   const remaining = Math.max(MIN_ROUND_MS, spec.timeoutMs - (deps.now() - context.startedAt));
   const shell = await deps.run({
-    cli: 'opencode', binary: deps.binary(), args: opencodeArgs(run), stdin: prompt, cwd: spec.cwd, env, launch,
+    cli: 'opencode',
+    binary: deps.binary(),
+    args: opencodeArgs(run),
+    stdin: prompt,
+    cwd: spec.cwd,
+    env,
+    launch,
     timeoutMs: remaining,
     onKill: (kill) => {
       stop = kill;
@@ -143,8 +156,10 @@ async function runRound(context: Context, prompt: string, spent: number): Promis
 
 function plus(one: OpenCodeReading['usage'], two: OpenCodeReading['usage']): OpenCodeReading['usage'] {
   return {
-    input: one.input + two.input, cachedInput: one.cachedInput + two.cachedInput,
-    output: one.output + two.output, reasoning: one.reasoning + two.reasoning,
+    input: one.input + two.input,
+    cachedInput: one.cachedInput + two.cachedInput,
+    output: one.output + two.output,
+    reasoning: one.reasoning + two.reasoning,
   };
 }
 
@@ -171,9 +186,20 @@ const NOTHING_SPENT: Spent = { costUsd: 0, usage: NO_USAGE, denials: [] };
 /** A result that did not work out. */
 function failed(clock: Clock, spent: Spent, flags: Partial<AgentStageResult>, error: string): AgentStageResult {
   return {
-    ok: false, structured: null, costUsd: spent.costUsd, sessionId: clock.sessionId ?? null, denials: [...spent.denials],
-    durationMs: clock.deps.now() - clock.startedAt, error: scrubbed(error, clock.key), timedOut: false, cancelled: false,
-    provider: 'opencode', usage: spent.usage, errorKind: 'other', costEstimated: true, ...flags,
+    ok: false,
+    structured: null,
+    costUsd: spent.costUsd,
+    sessionId: clock.sessionId ?? null,
+    denials: [...spent.denials],
+    durationMs: clock.deps.now() - clock.startedAt,
+    error: scrubbed(error, clock.key),
+    timedOut: false,
+    cancelled: false,
+    provider: 'opencode',
+    usage: spent.usage,
+    errorKind: 'other',
+    costEstimated: true,
+    ...flags,
   };
 }
 
@@ -218,9 +244,18 @@ async function judge(context: Context): Promise<AgentStageResult> {
     if ('end' in verdict) return verdict.end;
     if ('answer' in verdict) {
       return {
-        ok: true, structured: verdict.answer, costUsd: spent.costUsd, sessionId: context.sessionId, denials: spent.denials,
-        durationMs: context.deps.now() - context.startedAt, error: null, timedOut: false, cancelled: false,
-        provider: 'opencode', usage: spent.usage, costEstimated: true,
+        ok: true,
+        structured: verdict.answer,
+        costUsd: spent.costUsd,
+        sessionId: context.sessionId,
+        denials: spent.denials,
+        durationMs: context.deps.now() - context.startedAt,
+        error: null,
+        timedOut: false,
+        cancelled: false,
+        provider: 'opencode',
+        usage: spent.usage,
+        costEstimated: true,
       };
     }
     last = verdict.problem;

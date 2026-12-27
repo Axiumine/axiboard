@@ -16,14 +16,37 @@ import { useChosenRemotes } from '@/git/chosen-remotes';
 import { repoColors, repoLabel, type RepoRef } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
 import {
-  ACTION_COPY, badges, canEdit, DEFAULT_FILTER, emptyText, errorTitle, filterLabel, isDefaultFilter, mergeBlock,
-  inAppWebUrl, mergeRepoPullRequests, morePages, pagedWords, pageStates, PR_FILTERS, prStatus, rowMenu, summaryTextMany, toggleFilter, webUrl, whenText,
-  type Badge, type ConfirmAction, type OpenListing, type PrFilterKey, type PrStatus, type PullRequest, type PullRequestRepo, type RepoPullRequests,
+  ACTION_COPY,
+  badges,
+  canEdit,
+  DEFAULT_FILTER,
+  emptyText,
+  errorTitle,
+  filterLabel,
+  isDefaultFilter,
+  mergeBlock,
+  inAppWebUrl,
+  mergeRepoPullRequests,
+  morePages,
+  pagedWords,
+  pageStates,
+  PR_FILTERS,
+  prStatus,
+  rowMenu,
+  summaryTextMany,
+  toggleFilter,
+  webUrl,
+  whenText,
+  type Badge,
+  type ConfirmAction,
+  type OpenListing,
+  type PrFilterKey,
+  type PrStatus,
+  type PullRequest,
+  type PullRequestRepo,
+  type RepoPullRequests,
 } from '@/pulls/model';
-import {
-  pagesKey, reloadPullRequests, runPullRequestAction, setPullNotice, useOpenPullRequestsMany, usePagedPullRequestsMany, usePullNotice,
-  type Notice, type PullTarget,
-} from '@/pulls/queries';
+import { pagesKey, reloadPullRequests, runPullRequestAction, setPullNotice, useOpenPullRequestsMany, usePagedPullRequestsMany, usePullNotice, type Notice, type PullTarget } from '@/pulls/queries';
 import { openPullRequestWindow, windowActionLabel } from '@/pulls/web';
 import { relativeTime } from '@/sessions/model';
 import { useCapability, useConnection } from '@/store/connection';
@@ -55,9 +78,7 @@ const STALE_MS = 60_000;
 
 /** The sentence for a repository whose pull requests could not be read. */
 function failureText(listing: OpenListing | undefined): string {
-  return listing?.code === 'no-github-remote'
-    ? 'Pull requests are listed for repositories on GitHub, and this one has no GitHub remote.'
-    : listing?.error || 'Not connected to the computer.';
+  return listing?.code === 'no-github-remote' ? 'Pull requests are listed for repositories on GitHub, and this one has no GitHub remote.' : listing?.error || 'Not connected to the computer.';
 }
 
 /**
@@ -84,10 +105,7 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
   const shown = useMemo(() => repositories.filter((repo) => shownKey.split('\n').includes(repo.path)), [repositories, shownKey]);
   const multi = shown.length > 1;
   // Pull requests are on GitHub: a folder that is not a git repository has none.
-  const targets = useMemo<PullTarget[]>(
-    () => shown.filter((repo) => repo.git !== false).map((repo) => ({ folder: repo.path, remote: pullRemotes?.[repo.path] })),
-    [shown, pullRemotes],
-  );
+  const targets = useMemo<PullTarget[]>(() => shown.filter((repo) => repo.git !== false).map((repo) => ({ folder: repo.path, remote: pullRemotes?.[repo.path] })), [shown, pullRemotes]);
   // Which pull requests to show, as the desktop's filter: not saved.
   const [filter, setFilter] = useState<PrFilterKey[]>([...DEFAULT_FILTER]);
   const states = useMemo(() => pageStates(filter), [filter]);
@@ -105,30 +123,38 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
   const paged = usePagedPullRequestsMany(pid, readable, states, cursors, supported);
   const pagedBy = useMemo(() => Object.fromEntries(paged.map((state) => [state.folder, state])), [paged]);
 
-  const sides = useMemo<RepoPullRequests[]>(() => readable.map(({ folder }) => ({
-    key: folder,
-    open: listings[folder]?.items || [],
-    pages: states.length ? (pagedBy[folder]?.pages || []).flatMap((page) => page.items || []) : [],
-    hasMore: states.length > 0 && !!pagedBy[folder]?.next,
-  })), [readable, listings, pagedBy, states.length]);
+  const sides = useMemo<RepoPullRequests[]>(
+    () =>
+      readable.map(({ folder }) => ({
+        key: folder,
+        open: listings[folder]?.items || [],
+        pages: states.length ? (pagedBy[folder]?.pages || []).flatMap((page) => page.items || []) : [],
+        hasMore: states.length > 0 && !!pagedBy[folder]?.next,
+      })),
+    [readable, listings, pagedBy, states.length],
+  );
   const merged = useMemo(() => mergeRepoPullRequests(sides, filter), [sides, filter]);
   const nextPages = useMemo(() => (states.length ? morePages(sides, merged) : []), [sides, merged, states.length]);
-  const tags = useMemo(
-    () => (multi ? Object.fromEntries(targets.map(({ folder }) => [folder, { name: repoLabel(folder, repositories), color: colorOf[folder] }])) : {}),
-    [multi, targets, colorOf, repositories],
-  );
+  const tags = useMemo(() => (multi ? Object.fromEntries(targets.map(({ folder }) => [folder, { name: repoLabel(folder, repositories), color: colorOf[folder] }])) : {}), [multi, targets, colorOf, repositories]);
 
   // Shown again after a while (or back from the merge screen): read the stale ones again.
   const queryClient = useQueryClient();
   const folderList = targets.map((target) => target.folder).join('\n');
-  useFocusEffect(useCallback(() => {
-    if (!active || !online || !supported) return;
-    const folders = folderList.split('\n');
-    queryClient.invalidateQueries({
-      queryKey: ['pull-requests', pid],
-      predicate: (query) => folders.includes(query.queryKey[2] as string) && Date.now() - query.state.dataUpdatedAt > STALE_MS,
-    }, { cancelRefetch: false }).catch(() => {});
-  }, [active, online, supported, folderList, pid, queryClient]));
+  useFocusEffect(
+    useCallback(() => {
+      if (!active || !online || !supported) return;
+      const folders = folderList.split('\n');
+      queryClient
+        .invalidateQueries(
+          {
+            queryKey: ['pull-requests', pid],
+            predicate: (query) => folders.includes(query.queryKey[2] as string) && Date.now() - query.state.dataUpdatedAt > STALE_MS,
+          },
+          { cancelRefetch: false },
+        )
+        .catch(() => {});
+    }, [active, online, supported, folderList, pid, queryClient]),
+  );
   const reloadAll = useCallback(() => Promise.all(targets.map(({ folder }) => reloadPullRequests(pid, folder))), [pid, targets]);
   const pull = usePullRefresh(() => (online ? reloadAll() : undefined));
 
@@ -169,7 +195,10 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
 
   const merge = ({ folder, pr }: RepoPr) => {
     const block = mergeBlock(pr, listings[folder]?.repo);
-    if (block) { Alert.alert('Merge', block); return; }
+    if (block) {
+      Alert.alert('Merge', block);
+      return;
+    }
     router.push({ pathname: '/pulls/merge', params: { projectId: pid, folder, number: String(pr.number), remote: remoteOf(folder) ?? '' } });
   };
 
@@ -178,7 +207,10 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
   };
 
   const changeBase = ({ folder, pr }: RepoPr) => {
-    if (!canEdit(pr, listings[folder]?.repo)) { Alert.alert('Change base', 'Your GitHub account cannot change this pull request.'); return; }
+    if (!canEdit(pr, listings[folder]?.repo)) {
+      Alert.alert('Change base', 'Your GitHub account cannot change this pull request.');
+      return;
+    }
     router.push({ pathname: '/pulls/base', params: { projectId: pid, folder, remote: remoteOf(folder) ?? '', number: String(pr.number), id: pr.id ?? '', head: pr.head, base: pr.base } });
   };
 
@@ -188,9 +220,7 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
   const menuOptions = (): SheetOption[] => {
     if (menu?.kind === 'row') {
       const item: RepoPr = { folder: menu.folder, pr: menu.pr };
-      return rowMenu(item.pr, { canChangeBase: editable && !!item.pr.id }).map((key) => (key === 'base'
-        ? { label: 'Change base…', onPress: () => changeBase(item) }
-        : { label: ACTION_COPY[key].menu, destructive: ACTION_COPY[key].destructive, onPress: () => confirm(item, key) }));
+      return rowMenu(item.pr, { canChangeBase: editable && !!item.pr.id }).map((key) => (key === 'base' ? { label: 'Change base…', onPress: () => changeBase(item) } : { label: ACTION_COPY[key].menu, destructive: ACTION_COPY[key].destructive, onPress: () => confirm(item, key) }));
     }
     if (menu?.kind === 'remote') {
       return remoteChoices.flatMap(({ folder }) => {
@@ -226,7 +256,9 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
       <View style={styles.toolbar}>
         <View style={styles.flex}>
           <Text style={styles.toolbarTitle}>Pull requests</Text>
-          <Text style={styles.summary} numberOfLines={1}>{summaryTextMany(targets.map(({ folder }) => listings[folder])) || ' '}</Text>
+          <Text style={styles.summary} numberOfLines={1}>
+            {summaryTextMany(targets.map(({ folder }) => listings[folder])) || ' '}
+          </Text>
         </View>
         {editable && readable[0] ? (
           <Pressable onPress={() => router.push({ pathname: '/pulls/new', params: { projectId: pid, folder: readable[0].folder, remote: remoteOf(readable[0].folder) ?? '' } })} disabled={!online} style={({ pressed }) => [styles.control, pressed && styles.pressed]} accessibilityRole="button">
@@ -236,20 +268,24 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
       </View>
       <View style={styles.controls}>
         {remoteChoices.length ? (
-          <Pressable onPress={() => setMenu({ kind: 'remote' })} style={({ pressed }) => [styles.control, styles.flexShrink, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={multi ? 'Remotes: choose per repository' : `Remote: ${currentRemote ? `${currentRemote.name}, ${currentRemote.slug}` : 'choose'}`}>
+          <Pressable
+            onPress={() => setMenu({ kind: 'remote' })}
+            style={({ pressed }) => [styles.control, styles.flexShrink, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={multi ? 'Remotes: choose per repository' : `Remote: ${currentRemote ? `${currentRemote.name}, ${currentRemote.slug}` : 'choose'}`}
+          >
             <Ionicons name="cloud-outline" size={14} color={colors.textDim} />
-            <Text style={styles.controlText} numberOfLines={1}>{remoteLabel}</Text>
+            <Text style={styles.controlText} numberOfLines={1}>
+              {remoteLabel}
+            </Text>
             <Ionicons name="chevron-down" size={13} color={colors.textFaint} />
           </Pressable>
         ) : null}
-        <Pressable
-          onPress={() => setMenu({ kind: 'filter' })}
-          style={({ pressed }) => [styles.control, !isDefaultFilter(filter) && styles.filterOn, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={`Show: ${filterLabel(filter)}`}
-        >
+        <Pressable onPress={() => setMenu({ kind: 'filter' })} style={({ pressed }) => [styles.control, !isDefaultFilter(filter) && styles.filterOn, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Show: ${filterLabel(filter)}`}>
           <Ionicons name={isDefaultFilter(filter) ? 'funnel-outline' : 'funnel'} size={14} color={isDefaultFilter(filter) ? colors.textDim : colors.accent} />
-          <Text style={[styles.controlText, !isDefaultFilter(filter) && styles.filterOnText]} numberOfLines={1}>{filterLabel(filter)}</Text>
+          <Text style={[styles.controlText, !isDefaultFilter(filter) && styles.filterOnText]} numberOfLines={1}>
+            {filterLabel(filter)}
+          </Text>
         </Pressable>
       </View>
       {notice ? <NoticeBar key={`${notice.kind}:${notice.text}`} notice={notice} onClose={() => setPullNotice(pid, null)} /> : null}
@@ -268,19 +304,42 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
 
   let body;
   if (!shown.length) {
-    body = <View style={styles.emptyBox}><Text style={styles.emptyText}>No folder of this project is attached yet.</Text></View>;
+    body = (
+      <View style={styles.emptyBox}>
+        <Text style={styles.emptyText}>No folder of this project is attached yet.</Text>
+      </View>
+    );
   } else if (!targets.length) {
-    body = <View style={styles.emptyBox}><Text style={styles.emptyTitle}>Not a Git repository</Text><Text style={styles.emptyText}>{shown[0].path}</Text></View>;
+    body = (
+      <View style={styles.emptyBox}>
+        <Text style={styles.emptyTitle}>Not a Git repository</Text>
+        <Text style={styles.emptyText}>{shown[0].path}</Text>
+      </View>
+    );
   } else if (!answered && waiting) {
-    body = <View style={styles.loading}><ActivityIndicator color={colors.accent} /><Text style={styles.emptyText}>Reading pull requests…</Text></View>;
+    body = (
+      <View style={styles.loading}>
+        <ActivityIndicator color={colors.accent} />
+        <Text style={styles.emptyText}>Reading pull requests…</Text>
+      </View>
+    );
   } else if (!answered) {
     body = (
       <View style={styles.emptyBox}>
         {failed.length > 1 || multi ? <Text style={styles.emptyTitle}>The pull requests could not be read</Text> : <Text style={styles.emptyTitle}>{errorTitle(failed[0]?.listing?.code)}</Text>}
-        {failed.length ? failed.map((open) => (
-          <Text key={open.folder} style={styles.emptyText}>{multi ? `${repoLabel(open.folder, repositories)}: ` : ''}{failureText(open.listing)}</Text>
-        )) : <Text style={styles.emptyText}>{failureText(undefined)}</Text>}
-        <Pressable onPress={() => reloadAll()} accessibilityRole="button"><Text style={styles.link}>Try again</Text></Pressable>
+        {failed.length ? (
+          failed.map((open) => (
+            <Text key={open.folder} style={styles.emptyText}>
+              {multi ? `${repoLabel(open.folder, repositories)}: ` : ''}
+              {failureText(open.listing)}
+            </Text>
+          ))
+        ) : (
+          <Text style={styles.emptyText}>{failureText(undefined)}</Text>
+        )}
+        <Pressable onPress={() => reloadAll()} accessibilityRole="button">
+          <Text style={styles.link}>Try again</Text>
+        </Pressable>
       </View>
     );
   } else {
@@ -289,8 +348,12 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
       <>
         {failed.map((open) => (
           <View key={open.folder} style={styles.failed}>
-            <Text style={styles.failedText}>{repoLabel(open.folder, repositories)}: {failureText(open.listing)}</Text>
-            <Pressable onPress={() => reloadPullRequests(pid, open.folder)} accessibilityRole="button"><Text style={styles.link}>Try again</Text></Pressable>
+            <Text style={styles.failedText}>
+              {repoLabel(open.folder, repositories)}: {failureText(open.listing)}
+            </Text>
+            <Pressable onPress={() => reloadPullRequests(pid, open.folder)} accessibilityRole="button">
+              <Text style={styles.link}>Try again</Text>
+            </Pressable>
           </View>
         ))}
         {merged.items.length ? (
@@ -311,27 +374,33 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
               />
             ))}
           </View>
-        ) : loadingPages ? null : <View style={styles.emptyBox}><Text style={styles.emptyTitle}>{emptyText(filter)}</Text></View>}
+        ) : loadingPages ? null : (
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyTitle}>{emptyText(filter)}</Text>
+          </View>
+        )}
         {readable.some(({ folder }) => listings[folder]?.truncated) ? <Text style={styles.footer}>Only the newest 1000 open pull requests are listed{multi ? ' in a repository' : ''}.</Text> : null}
         {states.length ? (
           <View style={styles.pageFooter}>
             {loadingPages ? (
-              <><ActivityIndicator size="small" color={colors.accent} /><Text style={styles.footerText}>Reading {pageWords} pull requests…</Text></>
+              <>
+                <ActivityIndicator size="small" color={colors.accent} />
+                <Text style={styles.footerText}>Reading {pageWords} pull requests…</Text>
+              </>
             ) : pageErrors.length ? (
               <>
                 <Text style={[styles.footerText, { color: colors.danger }]}>{pageErrors.map((state) => (multi ? `${repoLabel(state.folder, repositories)}: ${state.error}` : state.error)).join('\n')}</Text>
-                <Pressable onPress={() => Promise.all(pageErrors.map((state) => reloadPullRequests(pid, state.folder)))} accessibilityRole="button"><Text style={styles.link}>Try again</Text></Pressable>
+                <Pressable onPress={() => Promise.all(pageErrors.map((state) => reloadPullRequests(pid, state.folder)))} accessibilityRole="button">
+                  <Text style={styles.link}>Try again</Text>
+                </Pressable>
               </>
             ) : paged.some((state) => state.pages.length) ? (
               <>
-                <Text style={styles.footerText}>{merged.pageShown} of {pageTotal} {pageWords} shown</Text>
+                <Text style={styles.footerText}>
+                  {merged.pageShown} of {pageTotal} {pageWords} shown
+                </Text>
                 {nextPages.length ? (
-                  <Pressable
-                    onPress={loadMore}
-                    disabled={moreLoading}
-                    style={({ pressed }) => [styles.moreButton, pressed && styles.pressed, moreLoading && { opacity: 0.5 }]}
-                    accessibilityRole="button"
-                  >
+                  <Pressable onPress={loadMore} disabled={moreLoading} style={({ pressed }) => [styles.moreButton, pressed && styles.pressed, moreLoading && { opacity: 0.5 }]} accessibilityRole="button">
                     <Text style={styles.moreText}>{moreLoading ? 'Loading…' : 'Load 10 more'}</Text>
                   </Pressable>
                 ) : null}
@@ -363,14 +432,7 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
               const last = on && filter.length === 1;
               const icon = STATE_ICONS[key];
               return (
-                <Pressable
-                  key={key}
-                  onPress={() => setFilter(toggleFilter(filter, key))}
-                  disabled={last}
-                  style={({ pressed }) => [styles.filterRow, pressed && styles.pressed]}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on, disabled: last }}
-                >
+                <Pressable key={key} onPress={() => setFilter(toggleFilter(filter, key))} disabled={last} style={({ pressed }) => [styles.filterRow, pressed && styles.pressed]} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: last }}>
                   <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? colors.accent : colors.textDim} style={last && { opacity: 0.5 }} />
                   <Ionicons name={icon.name} size={16} color={icon.color} />
                   <Text style={styles.filterLabel}>{label}</Text>
@@ -409,24 +471,21 @@ function PullRequestLinkTools({ pr }: { pr: PullRequest }) {
   const inside = inAppWebUrl(url);
   const title = `#${pr.number} ${pr.title}`;
   const tool = (icon: keyof typeof Ionicons.glyphMap, label: string, onPress: () => void, tint?: string) => (
-    <Pressable
-      key={label}
-      onPress={onPress}
-      hitSlop={2}
-      style={({ pressed }) => [styles.linkTool, pressed && styles.pressedButton]}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}, pull request ${pr.number}`}
-      accessibilityHint={label === 'Copy the address' ? url : undefined}
-    >
+    <Pressable key={label} onPress={onPress} hitSlop={2} style={({ pressed }) => [styles.linkTool, pressed && styles.pressedButton]} accessibilityRole="button" accessibilityLabel={`${label}, pull request ${pr.number}`} accessibilityHint={label === 'Copy the address' ? url : undefined}>
       <Ionicons name={icon} size={17} color={tint ?? colors.textDim} />
     </Pressable>
   );
   return (
     <View style={styles.linkTools}>
-      {tool(copied ? 'checkmark' : 'link-outline', 'Copy the address', () => {
-        Clipboard.setStringAsync(url).catch(() => {});
-        setCopied(true);
-      }, copied ? colors.running : undefined)}
+      {tool(
+        copied ? 'checkmark' : 'link-outline',
+        'Copy the address',
+        () => {
+          Clipboard.setStringAsync(url).catch(() => {});
+          setCopied(true);
+        },
+        copied ? colors.running : undefined,
+      )}
       {inside ? tool('browsers-outline', 'Open here', () => router.push({ pathname: '/pulls/web', params: { url: inside, title } })) : null}
       {inside ? tool('open-outline', windowActionLabel(canOpenWindows), () => openPullRequestWindow(inside, title, canOpenWindows)) : null}
       {tool('globe-outline', 'Open in the browser', () => openInAppBrowser(url))}
@@ -434,12 +493,26 @@ function PullRequestLinkTools({ pr }: { pr: PullRequest }) {
   );
 }
 
-const PullRequestRow = memo(function PullRequestRow({ pr, repo, repoTag, projectId, folder, remote, onMerge, onMore, onOpen }: {
-  pr: PullRequest; repo: PullRequestRepo | undefined;
+const PullRequestRow = memo(function PullRequestRow({
+  pr,
+  repo,
+  repoTag,
+  projectId,
+  folder,
+  remote,
+  onMerge,
+  onMore,
+  onOpen,
+}: {
+  pr: PullRequest;
+  repo: PullRequestRepo | undefined;
   /** With several repositories shown: the name of this one, in its color, right after the number. */
   repoTag?: { name: string; color?: string };
-  projectId: string; folder: string; remote: string | undefined;
-  onMerge: (item: RepoPr) => void; onMore: (item: RepoPr) => void;
+  projectId: string;
+  folder: string;
+  remote: string | undefined;
+  onMerge: (item: RepoPr) => void;
+  onMore: (item: RepoPr) => void;
   /** Open it on a screen of its own (a newer desktop); without it the row opens on its files. */
   onOpen?: (item: RepoPr) => void;
 }) {
@@ -460,7 +533,9 @@ const PullRequestRow = memo(function PullRequestRow({ pr, repo, repoTag, project
         <Ionicons name={!onOpen && expanded ? 'chevron-down' : 'chevron-forward'} size={13} color={colors.textFaint} style={styles.rowChevron} />
         <Ionicons name={icon.name} size={17} color={icon.color} style={styles.rowIcon} />
         <View style={styles.flex}>
-          <Text style={styles.title} numberOfLines={2}>{pr.title}</Text>
+          <Text style={styles.title} numberOfLines={2}>
+            {pr.title}
+          </Text>
           <View style={styles.badges}>
             {badges(pr).map((badge) => (
               <View key={badge.text} style={[styles.badge, { backgroundColor: BADGE_COLORS[badge.tone].background }]}>
@@ -470,10 +545,18 @@ const PullRequestRow = memo(function PullRequestRow({ pr, repo, repoTag, project
           </View>
           <Text style={styles.meta} numberOfLines={1}>
             #{pr.number}
-            {repoTag ? <>{' · '}<Text style={[styles.repoName, repoTag.color ? { color: repoTag.color } : null]}>{repoTag.name}</Text></> : null}
-            {' · '}{whenText(pr, (iso) => relativeTime(iso))} by {pr.author}
+            {repoTag ? (
+              <>
+                {' · '}
+                <Text style={[styles.repoName, repoTag.color ? { color: repoTag.color } : null]}>{repoTag.name}</Text>
+              </>
+            ) : null}
+            {' · '}
+            {whenText(pr, (iso) => relativeTime(iso))} by {pr.author}
           </Text>
-          <Text style={styles.branches} numberOfLines={1}>{pr.head} → {pr.base}</Text>
+          <Text style={styles.branches} numberOfLines={1}>
+            {pr.head} → {pr.base}
+          </Text>
           <Text style={styles.meta}>
             <Text style={styles.add}>+{pr.additions}</Text> <Text style={styles.del}>−{pr.deletions}</Text> · {pr.changedFiles} file{pr.changedFiles === 1 ? '' : 's'}
           </Text>
@@ -481,12 +564,7 @@ const PullRequestRow = memo(function PullRequestRow({ pr, repo, repoTag, project
         {pr.state === 'OPEN' ? (
           <View style={styles.rowActions}>
             {linkTools}
-            <Pressable
-              onPress={() => onMerge({ folder, pr })}
-              style={({ pressed }) => [styles.mergeButton, block && styles.mergeOff, pressed && styles.pressedButton]}
-              accessibilityRole="button"
-              accessibilityLabel={block ? `Merge is off: ${block}` : `Merge pull request ${pr.number}`}
-            >
+            <Pressable onPress={() => onMerge({ folder, pr })} style={({ pressed }) => [styles.mergeButton, block && styles.mergeOff, pressed && styles.pressedButton]} accessibilityRole="button" accessibilityLabel={block ? `Merge is off: ${block}` : `Merge pull request ${pr.number}`}>
               <Ionicons name="git-merge" size={14} color={block ? colors.textFaint : colors.accent} />
               <Text style={[styles.mergeText, block && { color: colors.textFaint }]}>Merge</Text>
             </Pressable>

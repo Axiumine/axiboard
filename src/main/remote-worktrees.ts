@@ -34,9 +34,9 @@ import { fieldsIn, isList } from '../common/unknown-values';
 // Free text a phone may also clear: a template, a command, a lock reason.
 const isId = isString(200);
 // The service resolves a relative path or ~ itself (resolveUserPath).
-const isFolder: Check = v => typeof v === 'string' && isString(4096)(v) && !v.startsWith('-');
+const isFolder: Check = (v) => typeof v === 'string' && isString(4096)(v) && !v.startsWith('-');
 // A ref or a hash, never something git could read as an option.
-const isRev: Check = v => typeof v === 'string' && isString(300)(v) && !v.startsWith('-');
+const isRev: Check = (v) => typeof v === 'string' && isString(300)(v) && !v.startsWith('-');
 
 // Same as COMMAND_LENGTH_MAX in worktree-options.js.
 const COMMAND_LENGTH_MAX = 2000;
@@ -53,16 +53,19 @@ const SETTINGS_PATCH = fields({
   collapsedGroups: arrayOf(isText(1000), 100),
 });
 
-const CREATE_SPEC = fields({
-  repoPath: isPath,
-  mode: oneOf('new', 'existing', 'remote', 'detached'),
-  branch: optional(isString(300)),
-  startPoint: optional(isRev),
-  remoteBranch: optional(isString(300)),
-  path: optional(isFolder),
-  attach: optional(isBool),
-  copyEnv: optional(arrayOf(isString(200), 50)),
-}, ['repoPath', 'mode']);
+const CREATE_SPEC = fields(
+  {
+    repoPath: isPath,
+    mode: oneOf('new', 'existing', 'remote', 'detached'),
+    branch: optional(isString(300)),
+    startPoint: optional(isRev),
+    remoteBranch: optional(isString(300)),
+    path: optional(isFolder),
+    attach: optional(isBool),
+    copyEnv: optional(arrayOf(isString(200), 50)),
+  },
+  ['repoPath', 'mode'],
+);
 
 interface EnvFilesDeps {
   requireRepository: (projectId: string, repoPath: string) => Promise<{ mainPath: string }>;
@@ -92,10 +95,12 @@ export function envFilesForPhone({ requireRepository, listEnvFiles, defaultEnvSe
 }
 
 /** Whether a repository of get-project-worktrees' answer is `repoPath`, or has a share there. */
-const holds = (repoPath: string) => (repo: Record<string, unknown>): boolean => {
-  const shares = repo['worktrees'];
-  return repo['mainPath'] === repoPath || (isList(shares) && shares.some((share) => fieldsIn(share)['path'] === repoPath));
-};
+const holds =
+  (repoPath: string) =>
+  (repo: Record<string, unknown>): boolean => {
+    const shares = repo['worktrees'];
+    return repo['mainPath'] === repoPath || (isList(shares) && shares.some((share) => fieldsIn(share)['path'] === repoPath));
+  };
 
 /**
  * The repository of the Mercurial screen that `repoPath` is, or is a share of, as the window lists them:
@@ -114,9 +119,7 @@ const mercurialRepository = listedRepository((projectId) => getHandler('get-proj
 
 // Wired on first use: worktrees.js and projects.js need the app's database.
 const realEnvFiles = envFilesForPhone({
-  requireRepository: (projectId, repoPath) => (splitVcsId(projectId).vcs === 'hg'
-    ? mercurialRepository(projectId, repoPath)
-    : (require('./worktrees') as WorktreesModule).requireProjectRepository(projectId, repoPath)),
+  requireRepository: (projectId, repoPath) => (splitVcsId(projectId).vcs === 'hg' ? mercurialRepository(projectId, repoPath) : (require('./worktrees') as WorktreesModule).requireProjectRepository(projectId, repoPath)),
   listEnvFiles: (dir) => (require('./projects') as ProjectsModule).listEnvFiles(dir),
   defaultEnvSelection: (dir) => (require('./projects') as ProjectsModule).defaultEnvSelection(dir),
 });
@@ -129,9 +132,19 @@ allow('list-worktree-branches', [isId, isPath]);
 allow('suggest-worktree-path', [isId, isPath, isString(300)]);
 allow('worktree-create', [isId, CREATE_SPEC]);
 allow('worktree-run-post-create', [isId, isPath]);
-allow('worktree-remove', [isId, isPath, optional(fields({
-  force: isBool, unlock: isBool, deleteBranch: isBool, forceDeleteBranch: isBool, skipPreRemove: isBool,
-}))]);
+allow('worktree-remove', [
+  isId,
+  isPath,
+  optional(
+    fields({
+      force: isBool,
+      unlock: isBool,
+      deleteBranch: isBool,
+      forceDeleteBranch: isBool,
+      skipPreRemove: isBool,
+    }),
+  ),
+]);
 allow('worktree-delete-branch', [isId, isPath, isString(300), optional(fields({ force: isBool }))]);
 allow('worktree-merged', [isId, isPath, isRev]);
 allow('worktree-lock', [isId, isPath, optional(isText(1000))]);

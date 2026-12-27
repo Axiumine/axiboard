@@ -34,10 +34,12 @@ const SEES: ReadonlySet<ReviewerRole> = new Set<ReviewerRole>(['ux', 'ui']);
 
 /** The routed reviewers of the job, with their models. */
 function routed(job: FactoryJob): [ReviewerRole, ModelAlias][] {
-  return Object.keys(job.reviewers).flatMap((name) => ROLES.filter((known) => known === name)).flatMap((role) => {
-    const model = job.reviewers[role];
-    return model === undefined ? [] : [[role, model] as [ReviewerRole, ModelAlias]];
-  });
+  return Object.keys(job.reviewers)
+    .flatMap((name) => ROLES.filter((known) => known === name))
+    .flatMap((role) => {
+      const model = job.reviewers[role];
+      return model === undefined ? [] : [[role, model] as [ReviewerRole, ModelAlias]];
+    });
 }
 
 interface Reviewed {
@@ -88,24 +90,32 @@ async function reviewOrKept(kept: Map<ReviewerRole, Reviewed>, role: ReviewerRol
 /** One reviewer: runs it and writes its review file. */
 async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [ReviewerRole, ModelAlias], { hook, shots, ...extras }: Shared): Promise<Reviewed> {
   const feedback = latestFeedback(deps.files.list(job.projectId, job.id));
-  const run = await runStage<ReviewOutput>(deps, job, {
-    name: `review-${role}`,
-    log: `round-${job.round}/review-${role}.log`,
-    mode: 'judge',
-    cwd: worktreeOf(job),
-    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review', hook), ...extras, ...(shots === undefined || !SEES.has(role) ? {} : { shots }) })),
-    ...runnerOf(deps.settings(job.projectId), 'review', model, hook.instead),
-    effort: 'medium',
-    schema: REVIEW_SCHEMA,
-    budgetUsd: deps.settings(job.projectId).budgets.judgeUsd,
-    timeoutMs: JUDGE_TIMEOUT_MS,
-  }, hook);
+  const run = await runStage<ReviewOutput>(
+    deps,
+    job,
+    {
+      name: `review-${role}`,
+      log: `round-${job.round}/review-${role}.log`,
+      mode: 'judge',
+      cwd: worktreeOf(job),
+      prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review', hook), ...extras, ...(shots === undefined || !SEES.has(role) ? {} : { shots }) })),
+      ...runnerOf(deps.settings(job.projectId), 'review', model, hook.instead),
+      effort: 'medium',
+      schema: REVIEW_SCHEMA,
+      budgetUsd: deps.settings(job.projectId).budgets.judgeUsd,
+      timeoutMs: JUDGE_TIMEOUT_MS,
+    },
+    hook,
+  );
   deps.files.write(job.projectId, job.id, `round-${job.round}/review-${role}.md`, reviewFile(role, run.output));
   return { role, output: run.output, costUsd: run.costUsd, run: run.run };
 }
 
 /** A reviewer's run that failed: what was thrown can be anything. */
-interface Rejected { status: 'rejected'; reason: unknown }
+interface Rejected {
+  status: 'rejected';
+  reason: unknown;
+}
 
 /** The reviews that came back, or the first failure among the reviewers, with the cost of every run in it. */
 function collect(settled: (PromiseFulfilledResult<Reviewed> | Rejected)[]): ReviewResult {
@@ -141,8 +151,7 @@ async function runReview(deps: StageDeps, job: FactoryJob, { shots, ...hook }: R
   const kept = keptFor(keeper, job, await deps.gitOps.head(worktreeOf(job)));
   const group = killGroup();
   hook.onKill?.(group.killAll);
-  const settled = await Promise.allSettled(routed(job).map((reviewer) => (
-    reviewOrKept(kept, reviewer[0], () => reviewOne(deps, job, reviewer, { ...cut, ...(shots === undefined ? {} : { shots }), hook: { ...hook, onKill: group.add } })))));
+  const settled = await Promise.allSettled(routed(job).map((reviewer) => reviewOrKept(kept, reviewer[0], () => reviewOne(deps, job, reviewer, { ...cut, ...(shots === undefined ? {} : { shots }), hook: { ...hook, onKill: group.add } }))));
   const result = collect(settled);
   keeper.delete(`${job.projectId}\0${job.id}`);
   return result;

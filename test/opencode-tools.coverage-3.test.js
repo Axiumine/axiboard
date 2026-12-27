@@ -14,7 +14,13 @@ const { REFUSALS } = require(srcPaths.file('opencode-caller'));
 
 const NO_SCRIPT = { shell: '/opt/none/fish' };
 const NEW_FOLDER = '/Users/demo/new';
-const deferred = () => { let resolve; const promise = new Promise((r) => { resolve = r; }); return { promise, resolve }; };
+const deferred = () => {
+  let resolve;
+  const promise = new Promise((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
 const refusing = (state) => (method, apiPath) => (apiPath.includes('/instructions/') ? { status: state.status, body: null } : undefined);
 const requestsOf = (rig, method) => rig.record.filter(([kind]) => kind === method);
 
@@ -52,18 +58,24 @@ test('a connection awaited while the session ends, or loses its tools, writes no
     const { session } = launch(rig, { ...NO_SCRIPT, isNew: false });
     await settle();
     if (change === 'ends') rig.tools.exited(session);
-    else { rig.settings[APP] = false; rig.tools.settingsChanged(); }
+    else {
+      rig.settings[APP] = false;
+      rig.tools.settingsChanged();
+    }
     gate.resolve(true);
     await settle();
     assert.deepEqual(requestsOf(rig, 'PUT'), [], change);
   }
 });
 
-test('a host that has no name for the folder gets the instructions under the app\'s own', async (t) => {
+test("a host that has no name for the folder gets the instructions under the app's own", async (t) => {
   const rig = makeRig(t, { serverNameOf: () => null });
   launch(rig, { ...NO_SCRIPT, isNew: false });
   await settle();
-  assert.deepEqual(requestsOf(rig, 'PUT').map((request) => request[3]), [instructionsFor(serverName(rig.dataDir, HOME))]);
+  assert.deepEqual(
+    requestsOf(rig, 'PUT').map((request) => request[3]),
+    [instructionsFor(serverName(rig.dataDir, HOME))],
+  );
 });
 
 test('the old text of a resumed session is taken away once the service answers, never after the app quit', async (t) => {
@@ -107,7 +119,10 @@ test('a re-key of another session changes nothing, and the one of a new session 
   assert.deepEqual(requestsOf(rig, 'PUT'), [], 'a new session has no text before its row is there');
   rig.tools.rekey('temp-1', 'ses_real');
   await settle();
-  assert.deepEqual(requestsOf(rig, 'PUT').map((request) => request[3]), [instructionsFor(serverName(rig.dataDir, HOME))]);
+  assert.deepEqual(
+    requestsOf(rig, 'PUT').map((request) => request[3]),
+    [instructionsFor(serverName(rig.dataDir, HOME))],
+  );
 });
 
 // --- a session that moves ---
@@ -135,7 +150,10 @@ test('a session that ends or loses its tools while its new folder connects keeps
     rig.tools.checkMoves();
     await settle();
     if (change === 'ends') rig.tools.exited(session);
-    else { rig.settings[APP] = false; rig.tools.settingsChanged(); }
+    else {
+      rig.settings[APP] = false;
+      rig.tools.settingsChanged();
+    }
     const releasedBefore = requestsOf(rig, 'release').length;
     gate.resolve(true);
     await settle();
@@ -143,7 +161,7 @@ test('a session that ends or loses its tools while its new folder connects keeps
   }
 });
 
-test('a database that cannot name the session\'s folder leaves it where it is', async (t) => {
+test("a database that cannot name the session's folder leaves it where it is", async (t) => {
   const { rig, session } = moving(t, { folders: { ses_new: new Error('database is locked') } });
   await settle();
   assert.doesNotThrow(() => rig.tools.checkMoves());

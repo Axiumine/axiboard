@@ -22,12 +22,16 @@ export function Explained({ explanation: { step, source, isUi } }: Readonly<{ ex
     // Before any listener of what is drawn: a press of a key on a link comes as a click too.
     for (const name of ['click', 'auxclick', 'submit', 'dragstart']) place?.addEventListener(name, stop, true);
     place?.parentElement?.scrollIntoView({ block: 'start' });
-    return () => { for (const name of ['click', 'auxclick', 'submit', 'dragstart']) place?.removeEventListener(name, stop, true); };
+    return () => {
+      for (const name of ['click', 'auxclick', 'submit', 'dragstart']) place?.removeEventListener(name, stop, true);
+    };
   }, [source]);
   return (
     <section className="voice-explained" aria-label={what}>
       <h4 className="voice-heading">{`${what} · the model's words, nothing here can be pressed`}</h4>
-      <div className="voice-explained-words" ref={words}>{isUi ? <GenUiView source={source} /> : <p>{source}</p>}</div>
+      <div className="voice-explained-words" ref={words}>
+        {isUi ? <GenUiView source={source} /> : <p>{source}</p>}
+      </div>
     </section>
   );
 }

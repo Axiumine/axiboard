@@ -58,8 +58,17 @@ export function useChatTranscript(sessionId: string | null): ChatTranscript {
   const loadEarlier = useCallback((count: number) => readEarlier(follow, show, before, count), [follow, show, before]);
 
   return {
-    items, error, loading, earlier, loadingEarlier,
-    loadEarlier: earlier > 0 && before !== undefined ? (count: number) => { void loadEarlier(count); } : undefined,
+    items,
+    error,
+    loading,
+    earlier,
+    loadingEarlier,
+    loadEarlier:
+      earlier > 0 && before !== undefined
+        ? (count: number) => {
+            void loadEarlier(count);
+          }
+        : undefined,
   };
 }
 

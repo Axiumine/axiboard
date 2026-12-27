@@ -190,7 +190,9 @@ describe('the OpenRouter key', () => {
   /** A request that answers when the test says so: the keychain of the computer waiting for the user. */
   function waiting() {
     let answer: (value: object) => void = () => undefined;
-    const pending = new Promise<object>((resolve) => { answer = resolve; });
+    const pending = new Promise<object>((resolve) => {
+      answer = resolve;
+    });
     return { factoryAction: vi.fn(() => pending), answer };
   }
   const permission = /may ask for your permission in a window of its own/;

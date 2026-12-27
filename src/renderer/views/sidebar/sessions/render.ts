@@ -30,7 +30,9 @@ let generation = 0;
 /** The sessions the last render showed for a search, folders and worktrees alike: what the search bar counts and what its Stop ends. */
 let searchShown: SidebarSession[] = [];
 export const getSidebarSearchShown = (): SidebarSession[] => searchShown;
-export const setSidebarSearchShown = (value: SidebarSession[]): void => { searchShown = value; };
+export const setSidebarSearchShown = (value: SidebarSession[]): void => {
+  searchShown = value;
+};
 
 /** Every item of the lists on screen, in order. */
 function itemsOf(model: ShownModel): ItemData[] {
@@ -64,7 +66,7 @@ function commitSidebar(model: ShownModel): void {
   // Re-apply active state
   const activeId = env.activeSessionId;
   if (activeId) {
-    const activeRow = rows.find(row => row.sessionId === activeId);
+    const activeRow = rows.find((row) => row.sessionId === activeId);
     if (activeRow) activeRow.active = true;
   }
   const bound = new Map<string, SidebarSession | undefined>();
@@ -81,7 +83,7 @@ function commitSidebar(model: ShownModel): void {
 
   // Auto-expand slug group if it contains the active session
   if (activeId) {
-    const holder = itemsOf(model).find(item => item.kind === 'slug' && item.ordered.some(row => row.sessionId === activeId));
+    const holder = itemsOf(model).find((item) => item.kind === 'slug' && item.ordered.some((row) => row.sessionId === activeId));
     if (holder && ui.isCollapsed(holder.id)) {
       ui.setCollapsed(holder.id, false, true);
       env.saveExpandedSlugs();

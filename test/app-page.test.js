@@ -30,6 +30,6 @@ test('not a page from elsewhere', () => {
   }
 });
 
-test('not a call without an event: a phone\'s, or the main process\'s own', () => {
+test("not a call without an event: a phone's, or the main process's own", () => {
   assert.equal(isAppPage(null), false);
 });

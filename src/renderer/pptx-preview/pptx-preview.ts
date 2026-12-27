@@ -72,17 +72,24 @@ zoom.addEventListener('change', async () => {
     updateControls();
   }
 });
-scroll.addEventListener('keydown', event => {
+scroll.addEventListener('keydown', (event) => {
   if (!loaded || event.target !== scroll || event.altKey || event.ctrlKey || event.metaKey) return;
   const deck = present(viewer, 'deck');
-  const index = event.key === 'ArrowRight' ? deck.currentSlideIndex + 1
-    : event.key === 'ArrowLeft' ? deck.currentSlideIndex - 1
-    : event.key === 'Home' ? 0 : event.key === 'End' ? deck.slideCount - 1 : null;
-  if (index !== null) { event.preventDefault(); void navigate(index); }
+  const index = event.key === 'ArrowRight' ? deck.currentSlideIndex + 1 : event.key === 'ArrowLeft' ? deck.currentSlideIndex - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? deck.slideCount - 1 : null;
+  if (index !== null) {
+    event.preventDefault();
+    void navigate(index);
+  }
 });
 
-interface PptxMessage { type?: string; buffer?: unknown }
-interface ThemeMessage { type?: string; vars?: unknown }
+interface PptxMessage {
+  type?: string;
+  buffer?: unknown;
+}
+interface ThemeMessage {
+  type?: string;
+  vars?: unknown;
+}
 
 /** The presentation cannot be shown: close its viewer and say so (unless the page is closing). */
 function previewFailed(): void {
@@ -140,8 +147,19 @@ window.addEventListener('message', (event: MessageEvent<ThemeMessage | null>) =>
 });
 
 // Deck hyperlinks must not navigate this frame away from the preview.
-document.addEventListener('click', event => {
-  if (elementOf(event.target)?.closest('a')) event.preventDefault();
-}, true);
+document.addEventListener(
+  'click',
+  (event) => {
+    if (elementOf(event.target)?.closest('a')) event.preventDefault();
+  },
+  true,
+);
 window.addEventListener('message', openPresentation);
-window.addEventListener('pagehide', () => { abort.abort(); viewer?.destroy(); }, { once: true });
+window.addEventListener(
+  'pagehide',
+  () => {
+    abort.abort();
+    viewer?.destroy();
+  },
+  { once: true },
+);

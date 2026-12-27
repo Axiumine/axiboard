@@ -22,7 +22,7 @@ function counter(prefix = 'e') {
 function setup() {
   const db = makeMemoryPlanDb();
   const changes = [];
-  const store = createPlanStore({ db, now: () => STAMP, newId: counter(), onChange: id => changes.push(id) });
+  const store = createPlanStore({ db, now: () => STAMP, newId: counter(), onChange: (id) => changes.push(id) });
   return { db, store, changes };
 }
 
@@ -38,7 +38,7 @@ function refusal(store, ops) {
   return result.error;
 }
 
-const titles = (store) => store.snapshot('p').plan.phases.map(phase => phase.title);
+const titles = (store) => store.snapshot('p').plan.phases.map((phase) => phase.title);
 
 test('a store given only a database stamps with the clock, names with UUIDs and tells nobody', () => {
   const db = makeMemoryPlanDb();
@@ -71,7 +71,10 @@ test('an entry goes after a sibling named by its id or its ref, first for null o
 
 test('a change that names no entry, or one that is not there, is refused', () => {
   const { store } = setup();
-  store.applyOps('p', [{ op: 'add_phase', text: 'Phase', ref: 'ph' }, { op: 'add_todo', text: 'Todo', ref: 'td' }]);
+  store.applyOps('p', [
+    { op: 'add_phase', text: 'Phase', ref: 'ph' },
+    { op: 'add_todo', text: 'Todo', ref: 'td' },
+  ]);
   const [phase] = store.snapshot('p').plan.phases;
   assert.match(refusal(store, [{ op: 'set_done', done: true }]), /"id" must be the id of a phase, an item or a todo/);
   assert.match(refusal(store, [{ op: 'set_done', id: 7, done: true }]), /"id" must be the id of a phase, an item or a todo/);
@@ -85,7 +88,10 @@ test('a change that names no entry, or one that is not there, is refused', () =>
 
 test('a phase is a phase, a todo does not change phase, and a deleted entry is not changed', () => {
   const { store } = setup();
-  store.applyOps('p', [{ op: 'add_phase', text: 'Phase' }, { op: 'add_todo', text: 'Todo' }]);
+  store.applyOps('p', [
+    { op: 'add_phase', text: 'Phase' },
+    { op: 'add_todo', text: 'Todo' },
+  ]);
   const { plan, todos } = store.snapshot('p');
   const phaseId = plan.phases[0].id;
   assert.equal(refusal(store, [{ op: 'add_item', phase: todos[0].id, text: 'Item' }]), `"phase": ${todos[0].id} is not a phase.`);
@@ -105,7 +111,10 @@ test('a change that is not an object, and too many changes at once, are refused'
 
 test('ticking, writing or restoring what is already so changes nothing and tells nobody', () => {
   const { store, changes } = setup();
-  store.applyOps('p', [{ op: 'add_phase', text: 'Phase' }, { op: 'add_todo', text: 'Todo' }]);
+  store.applyOps('p', [
+    { op: 'add_phase', text: 'Phase' },
+    { op: 'add_todo', text: 'Todo' },
+  ]);
   const { plan, todos } = store.snapshot('p');
   changes.length = 0;
   const same = [
@@ -119,15 +128,27 @@ test('ticking, writing or restoring what is already so changes nothing and tells
 
 test('a phase made and deleted by the same call leaves nothing, and its items need it to come back', () => {
   const { store } = setup();
-  assert.equal(store.applyOps('p', [{ op: 'add_phase', text: 'Passing', ref: 'x' }, { op: 'delete', id: 'x' }]).ok, true);
+  assert.equal(
+    store.applyOps('p', [
+      { op: 'add_phase', text: 'Passing', ref: 'x' },
+      { op: 'delete', id: 'x' },
+    ]).ok,
+    true,
+  );
   assert.deepEqual(titles(store), []);
-  store.applyOps('p', [{ op: 'add_phase', text: 'Phase', ref: 'ph' }, { op: 'add_item', phase: 'ph', text: 'Item' }]);
+  store.applyOps('p', [
+    { op: 'add_phase', text: 'Phase', ref: 'ph' },
+    { op: 'add_item', phase: 'ph', text: 'Item' },
+  ]);
   const [phase] = store.snapshot('p').plan.phases;
   const [item] = phase.items;
   store.applyOps('p', [{ op: 'delete', id: phase.id }]);
   assert.match(refusal(store, [{ op: 'restore', id: item.id }]), /Its phase is deleted: restore the phase first/);
   assert.equal(store.applyOps('p', [{ op: 'restore', id: phase.id }]).ok, true);
-  assert.deepEqual(store.snapshot('p').plan.phases[0].items.map(i => i.text), ['Item']);
+  assert.deepEqual(
+    store.snapshot('p').plan.phases[0].items.map((i) => i.text),
+    ['Item'],
+  );
 });
 
 test('an item with no phase, which only a damaged database holds, can still be ticked and opened', () => {
@@ -145,12 +166,18 @@ test('entries that share a place and a moment are read in the order of their ids
   db.insertPlanEntry(entry({ id: 'b', kind: 'todo', text: 'Second by id' }));
   db.insertPlanEntry(entry({ id: 'a', kind: 'todo', text: 'First by id' }));
   db.insertPlanEntry(entry({ id: 'c', kind: 'todo', text: 'Earlier', createdAt: '2026-12-12T09:00:00.000Z' }));
-  assert.deepEqual(store.snapshot('p').todos.map(todo => todo.text), ['Earlier', 'First by id', 'Second by id']);
+  assert.deepEqual(
+    store.snapshot('p').todos.map((todo) => todo.text),
+    ['Earlier', 'First by id', 'Second by id'],
+  );
 });
 
 test('entryAtLine names the entry on a line of the tracker or the todos, and none for any other line or list', () => {
   const { store } = setup();
-  store.applyOps('p', [{ op: 'add_phase', text: 'Phase' }, { op: 'add_todo', text: 'Todo' }]);
+  store.applyOps('p', [
+    { op: 'add_phase', text: 'Phase' },
+    { op: 'add_todo', text: 'Todo' },
+  ]);
   const { plan, todos } = store.snapshot('p');
   assert.equal(store.entryAtLine('p', 'plan', plan.phases[0].line), plan.phases[0].id);
   assert.equal(store.entryAtLine('p', 'todos', todos[0].line), todos[0].id);
@@ -168,7 +195,14 @@ test('a failure that is not a refusal is thrown again, and the changes before it
     if (++inserted > 1) throw new Error('disk full');
     insert(row);
   };
-  assert.throws(() => store.applyOps('p', [{ op: 'add_todo', text: 'One' }, { op: 'add_todo', text: 'Two' }]), /disk full/);
+  assert.throws(
+    () =>
+      store.applyOps('p', [
+        { op: 'add_todo', text: 'One' },
+        { op: 'add_todo', text: 'Two' },
+      ]),
+    /disk full/,
+  );
   assert.equal(db.planRows.entries.length, 0);
   assert.deepEqual(changes, []);
 });
@@ -178,6 +212,15 @@ test('revisions lists the last versions of the text, newest first, as many as as
   assert.deepEqual(store.revisions('p'), []);
   assert.equal(store.clearText('p'), 1);
   assert.equal(store.clearText('p', 'session-1'), 2);
-  assert.deepEqual(store.revisions('p').map(r => [r.revision, r.by]), [[2, 'session-1'], [1, null]]);
-  assert.deepEqual(store.revisions('p', 1).map(r => r.revision), [2]);
+  assert.deepEqual(
+    store.revisions('p').map((r) => [r.revision, r.by]),
+    [
+      [2, 'session-1'],
+      [1, null],
+    ],
+  );
+  assert.deepEqual(
+    store.revisions('p', 1).map((r) => r.revision),
+    [2],
+  );
 });

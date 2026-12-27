@@ -12,12 +12,24 @@ const h = require('./boot');
 /** @returns {import('../../src/main/main-types').DbModule} */
 const db = () => require(h.src('db.ts'));
 const seedGlobal = (/** @type {object} */ value) => () => db().setSetting('global', value);
-const mainOf = (/** @type {Ctx} */ ctx) => h.need(ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))), 'the main window');
+const mainOf = (/** @type {Ctx} */ ctx) =>
+  h.need(
+    ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))),
+    'the main window',
+  );
 const key = (/** @type {Record<string, unknown>} */ extra) => ({ type: 'keyDown', ...extra });
 /** @returns {Map<string, import('./types').FakeSession>} */
 const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
 /** An event whose preventDefault is noted. */
-const preventable = () => { const event = { prevented: false, preventDefault() { event.prevented = true; } }; return event; };
+const preventable = () => {
+  const event = {
+    prevented: false,
+    preventDefault() {
+      event.prevented = true;
+    },
+  };
+  return event;
+};
 
 test('the main window opens at its default size with a locked-down page', async () => {
   const ctx = await h.bootMain({ before: seedGlobal({}) });
@@ -27,7 +39,11 @@ test('the main window opens at its default size with a locked-down page', async 
   assert.deepEqual([win.options.width, win.options.height, win.options.minWidth, win.options.minHeight], [1400, 900, 800, 500]);
   const preferences = h.need(win.options.webPreferences);
   assert.deepEqual(preferences, {
-    preload: preferences.preload, nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, webviewTag: true,
+    preload: preferences.preload,
+    nodeIntegration: false,
+    nodeIntegrationInSubFrames: false,
+    contextIsolation: true,
+    webviewTag: true,
   });
   assert.match(String(preferences.preload), /preload/);
   assert.equal(win.setBoundsCalls, 0);
@@ -53,15 +69,28 @@ test('a saved size and a position on a display are restored, a position off ever
 });
 
 test('a build with a name of its own keeps it as the window title', async () => {
-  const ctx = await h.bootMain({ before: (c) => { seedGlobal({})(); c.app.name = 'Axiboard-Test'; } });
+  const ctx = await h.bootMain({
+    before: (c) => {
+      seedGlobal({})();
+      c.app.name = 'Axiboard-Test';
+    },
+  });
   const win = mainOf(ctx);
   assert.equal(win.options.title, 'Axiboard-Test');
   let prevented = 0;
-  win.emit('page-title-updated', { preventDefault() { prevented += 1; } });
+  win.emit('page-title-updated', {
+    preventDefault() {
+      prevented += 1;
+    },
+  });
   assert.equal(prevented, 1);
   const plain = await h.bootMain({ before: seedGlobal({}) });
   let kept = 0;
-  mainOf(plain).emit('page-title-updated', { preventDefault() { kept += 1; } });
+  mainOf(plain).emit('page-title-updated', {
+    preventDefault() {
+      kept += 1;
+    },
+  });
   assert.equal(kept, 0);
 });
 
@@ -87,7 +116,11 @@ test('the page may open only the sidebar window, and links go to the browser', a
 test('the page cannot navigate away, and window.open is routed through the app', async () => {
   const ctx = await h.bootMain({ before: seedGlobal({}) });
   const { webContents } = mainOf(ctx);
-  const navigate = (/** @type {string} */ url) => { const event = preventable(); webContents.emit('will-navigate', event, url); return event.prevented; };
+  const navigate = (/** @type {string} */ url) => {
+    const event = preventable();
+    webContents.emit('will-navigate', event, url);
+    return event.prevented;
+  };
   assert.equal(navigate(webContents.getURL()), false);
   assert.equal(navigate('https://example.test/x'), true);
   assert.equal(navigate('file:///elsewhere.html'), true);
@@ -100,7 +133,11 @@ test('the page cannot navigate away, and window.open is routed through the app',
 test('a reload shortcut is stopped, the other keys go through', async () => {
   const ctx = await h.bootMain({ before: seedGlobal({}) });
   const { webContents } = mainOf(ctx);
-  const press = (/** @type {object} */ input) => { const event = preventable(); webContents.emit('before-input-event', event, input); return event.prevented; };
+  const press = (/** @type {object} */ input) => {
+    const event = preventable();
+    webContents.emit('before-input-event', event, input);
+    return event.prevented;
+  };
   assert.equal(press(key({ key: 'R', meta: true })), true);
   assert.equal(press(key({ key: 'r', control: true, shift: true })), true);
   assert.equal(press(key({ key: 'r', control: true })), false);
@@ -139,7 +176,14 @@ test('a place that cannot be saved is logged, and the window goes on', async () 
   const real = h.real('db');
   const state = { fail: false };
   const ctx = await h.bootMain({
-    stubs: { 'db.setSetting': (/** @type {string} */ name, /** @type {unknown} */ value) => { if (state.fail) { throw new Error('database is closed'); } return real.setSetting(name, value); } },
+    stubs: {
+      'db.setSetting': (/** @type {string} */ name, /** @type {unknown} */ value) => {
+        if (state.fail) {
+          throw new Error('database is closed');
+        }
+        return real.setSetting(name, value);
+      },
+    },
     before: seedGlobal({}),
   });
   const win = mainOf(ctx);
@@ -153,17 +197,26 @@ test('a place that cannot be saved is logged, and the window goes on', async () 
 test('on macOS closing the window hides it while remote access runs', async () => {
   const ctx = await h.bootMain({ platform: 'darwin', before: seedGlobal({}) });
   const win = mainOf(ctx);
-  const closeEvent = () => { const event = preventable(); win.emit('close', event); return event.prevented; };
+  const closeEvent = () => {
+    const event = preventable();
+    win.emit('close', event);
+    return event.prevented;
+  };
   assert.equal(closeEvent(), false);
   ctx.fakes.remote.running = true;
   assert.equal(closeEvent(), true);
   assert.equal(win.state.visible, false);
-  assert.deepEqual(ctx.fakes.remote.events.filter(([channel]) => channel === 'window-visibility'), [['window-visibility', false]]);
+  assert.deepEqual(
+    ctx.fakes.remote.events.filter(([channel]) => channel === 'window-visibility'),
+    [['window-visibility', false]],
+  );
   /** @type {unknown[]} */
   const seen = [];
   /** @type {typeof import('../../src/main/broadcast')} */
   const { addSink } = require(h.src('broadcast.ts'));
-  addSink((channel, args) => { if (channel === 'window-visibility') seen.push(args[0]); });
+  addSink((channel, args) => {
+    if (channel === 'window-visibility') seen.push(args[0]);
+  });
   win.emit('restore');
   assert.equal(h.last(seen), true);
 });
@@ -179,7 +232,16 @@ test('closing the main window ends the sessions it started and its other windows
   activeSessions.set('running', session('running'));
   activeSessions.set('kept', session('kept', { pty: { detach: true, kill: () => killed.push('kept') } }));
   activeSessions.set('gone', session('gone', { exited: true }));
-  activeSessions.set('broken', session('broken', { pty: { kill() { throw new Error('already dead'); } } }));
+  activeSessions.set(
+    'broken',
+    session('broken', {
+      pty: {
+        kill() {
+          throw new Error('already dead');
+        },
+      },
+    }),
+  );
   const sidebar = new ctx.electron.BrowserWindow({ width: 380, height: 820 });
   win.webContents.emit('did-create-window', sidebar, { frameName: 'axiboard-sidebar' });
   win.emit('closed');
@@ -194,7 +256,7 @@ test('closing the main window ends the sessions it started and its other windows
 const webContentsCalls = (/** @type {Ctx} */ ctx, /** @type {string} */ name) => ctx.calls.filter((call) => Array.isArray(call)).filter((call) => call[0] === `webContents.${name}`);
 const throttling = (/** @type {Ctx} */ ctx) => webContentsCalls(ctx, 'setBackgroundThrottling').map(([, allowed]) => allowed);
 
-test('the main window\'s page runs in the background while a session runs or the sidebar shows it, and is throttled otherwise', async () => {
+test("the main window's page runs in the background while a session runs or the sidebar shows it, and is throttled otherwise", async () => {
   const ctx = await h.bootMain({ before: seedGlobal({}) });
   await ctx.flush();
   const { emit } = h.real('broadcast');
@@ -231,7 +293,12 @@ test('the main window\'s page runs in the background while a session runs or the
 });
 
 test('a main window that cannot load its page says so in the log', async () => {
-  const ctx = await h.bootMain({ before: (c) => { seedGlobal({})(); c.electron.BrowserWindow.prototype.loadFile = () => Promise.reject(new Error('ERR_FILE_NOT_FOUND')); } });
+  const ctx = await h.bootMain({
+    before: (c) => {
+      seedGlobal({})();
+      c.electron.BrowserWindow.prototype.loadFile = () => Promise.reject(new Error('ERR_FILE_NOT_FOUND'));
+    },
+  });
   await ctx.flush();
   assert.ok(ctx.logCalls.some(([level, text, err]) => level === 'warn' && text === '[window] the main window did not load' && h.record(err).message === 'ERR_FILE_NOT_FOUND'));
 });

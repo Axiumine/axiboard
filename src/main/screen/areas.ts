@@ -30,10 +30,12 @@ function around(area: Area, hole: Area): Area[] {
   if (!shared) return [area];
   const [right, bottom] = [shared.x + shared.width, shared.y + shared.height];
   return [
-    { ...area, height: shared.y - area.y }, { ...area, y: bottom, height: area.y + area.height - bottom },
-    { ...shared, x: area.x, width: shared.x - area.x }, { ...shared, x: right, width: area.x + area.width - right },
+    { ...area, height: shared.y - area.y },
+    { ...area, y: bottom, height: area.y + area.height - bottom },
+    { ...shared, x: area.x, width: shared.x - area.x },
+    { ...shared, x: right, width: area.x + area.width - right },
   ].filter(isRoom);
 }
 
 /** An area without some others, in parts that do not touch. */
-export const without = (area: Area, holes: readonly Area[]): Area[] => holes.reduce<Area[]>((left, hole) => left.flatMap(part => around(part, hole)), [area]);
+export const without = (area: Area, holes: readonly Area[]): Area[] => holes.reduce<Area[]>((left, hole) => left.flatMap((part) => around(part, hole)), [area]);

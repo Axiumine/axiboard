@@ -26,6 +26,8 @@ export async function pressText(renderer: Renderer, label: string): Promise<bool
   const node = renderer.container.queryAll((n) => n.type === 'Text' && n.children.join('') === label)[0];
   const press = handlerAbove((node?.unstable_fiber as Fiber | undefined) ?? null);
   if (!press) return false;
-  await act(async () => { press(); });
+  await act(async () => {
+    press();
+  });
   return true;
 }

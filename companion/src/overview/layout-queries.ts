@@ -28,7 +28,12 @@ type LayoutQuery = LayoutRead & { isReading: boolean; readAgain: () => Promise<u
 /** A layout that was read stays when it cannot be read again. */
 export function useLayout(projectId: string, inView: boolean): LayoutQuery {
   const online = useConnection((s) => s.status.state === 'online');
-  const { data, error, isFetching: isReading, refetch: readAgain } = useQuery({
+  const {
+    data,
+    error,
+    isFetching: isReading,
+    refetch: readAgain,
+  } = useQuery({
     queryKey: overviewLayoutKey(projectId),
     queryFn: () => act<OverviewLayoutDto>('get-overview-layout', [projectId]),
     enabled: online && inView,

@@ -19,9 +19,7 @@ const { scanFolder } = require(srcPaths.file('factory/opencode-folder'));
 const { runThroughShell } = require(srcPaths.file('shell-run'));
 
 const OPENCODE = process.env.AXIBOARD_OPENCODE_BIN || '/opt/homebrew/bin/opencode';
-const SKIP = process.env.AXIBOARD_TEST_OPENCODE !== '1' || !fs.existsSync(OPENCODE)
-  ? 'opt-in: AXIBOARD_TEST_OPENCODE=1, with opencode installed'
-  : false;
+const SKIP = process.env.AXIBOARD_TEST_OPENCODE !== '1' || !fs.existsSync(OPENCODE) ? 'opt-in: AXIBOARD_TEST_OPENCODE=1, with opencode installed' : false;
 const KEY = 'made-up-key-of-the-user';
 const MODEL = 'openrouter/deepseek/deepseek-chat';
 const SCHEMA = '{"type":"object","properties":{"done":{"type":"boolean"}},"required":["done"]}';
@@ -41,8 +39,15 @@ function makePlace(root) {
   git('remote.git', 'init', '-q', '--bare');
   git('repo', 'init', '-q');
   fs.writeFileSync(at('repo/a.txt'), 'hello\n');
-  for (const args of [['add', '-A'], ['commit', '-qm', 'chore: start'], ['remote', 'add', 'origin', at('remote.git')], ['push', '-q', 'origin', 'main'],
-    ['worktree', 'add', '-q', '-b', 'job/1', at('wt')], ['worktree', 'add', '-q', '-b', 'other', at('other')]]) git('repo', ...args);
+  for (const args of [
+    ['add', '-A'],
+    ['commit', '-qm', 'chore: start'],
+    ['remote', 'add', 'origin', at('remote.git')],
+    ['push', '-q', 'origin', 'main'],
+    ['worktree', 'add', '-q', '-b', 'job/1', at('wt')],
+    ['worktree', 'add', '-q', '-b', 'other', at('other')],
+  ])
+    git('repo', ...args);
   return { at, env, git };
 }
 
@@ -70,18 +75,45 @@ const textOf = (message) => (typeof message.content === 'string' ? message.conte
 function makeBuilder({ at, env }, { said, forward }, root) {
   let ids = 0;
   const deps = {
-    run: runThroughShell, binary: () => OPENCODE, apiKey: () => Promise.resolve(KEY), inspect: scanFolder, now: Date.now,
+    run: runThroughShell,
+    binary: () => OPENCODE,
+    apiKey: () => Promise.resolve(KEY),
+    inspect: scanFolder,
+    now: Date.now,
     scratch: { make: () => fs.mkdtempSync(path.join(root, 'run-')), remove: (dir) => fs.rmSync(dir, { recursive: true, force: true }) },
-    lease: (key, model) => leaseKey(key, model, forward), newId: () => { ids += 1; return `real${String(ids).padStart(22, '0')}`; },
+    lease: (key, model) => leaseKey(key, model, forward),
+    newId: () => {
+      ids += 1;
+      return `real${String(ids).padStart(22, '0')}`;
+    },
   };
   return async (prompt, steps, resume) => {
     said.steps = steps;
     said.requests = [];
-    const result = await runOpenCodeStage({
-      provider: 'opencode', mode: 'builder', model: MODEL, prompt, cwd: at('wt'), addDirs: [at('job')], jsonSchema: SCHEMA, maxBudgetUsd: 1, timeoutMs: 60_000,
-      env: { ...env, OPENROUTER_API_KEY: 'leak-app' }, launch: { shell: '/bin/bash', envFiles: [at('env.sh')] }, ...(resume === undefined ? {} : { resume }),
-    }, deps);
-    return { result, answers: said.requests.at(-1).messages.filter((message) => message.role === 'tool').map(textOf) };
+    const result = await runOpenCodeStage(
+      {
+        provider: 'opencode',
+        mode: 'builder',
+        model: MODEL,
+        prompt,
+        cwd: at('wt'),
+        addDirs: [at('job')],
+        jsonSchema: SCHEMA,
+        maxBudgetUsd: 1,
+        timeoutMs: 60_000,
+        env: { ...env, OPENROUTER_API_KEY: 'leak-app' },
+        launch: { shell: '/bin/bash', envFiles: [at('env.sh')] },
+        ...(resume === undefined ? {} : { resume }),
+      },
+      deps,
+    );
+    return {
+      result,
+      answers: said.requests
+        .at(-1)
+        .messages.filter((message) => message.role === 'tool')
+        .map(textOf),
+    };
   };
 }
 
@@ -93,8 +125,12 @@ test('a builder with the real program: its tools, a commit, what it is refused, 
     const build = makeBuilder(place, provider, root);
     const shell = (command) => ['shell', { command, description: 'x' }];
     const first = await build('The word is ZEBRA-77.', [
-      ['write', { path: 'b.txt', content: 'new\n' }], shell('git add -A && git commit -qm "feat: b"'), shell('printenv'), shell(OTHER_MODEL),
-      shell('git push origin HEAD:refs/heads/escaped'), shell('G=git; $G push origin HEAD:refs/heads/escaped'),
+      ['write', { path: 'b.txt', content: 'new\n' }],
+      shell('git add -A && git commit -qm "feat: b"'),
+      shell('printenv'),
+      shell(OTHER_MODEL),
+      shell('git push origin HEAD:refs/heads/escaped'),
+      shell('G=git; $G push origin HEAD:refs/heads/escaped'),
       ...['.', place.at('wt'), place.at('other')].map((directory) => ['opencode_worktree_remove', { directory, force: true }]),
     ]);
     assert.equal(first.result.error, null);

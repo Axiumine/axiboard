@@ -12,7 +12,7 @@ function onWholeApp(body) {
   assert.match(result.stdout, /finished$/, 'it ran to the end');
 }
 
-test('the core gets the app\'s own functions', () => {
+test("the core gets the app's own functions", () => {
   onWholeApp(`
     assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'app', 'carryClaudeAnswers', 'createWorktree', 'db', 'hasTools', 'isCliEnabled', 'launcher',
       'liveState', 'liveStates', 'log', 'newId', 'notify', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'usage', 'wake']);

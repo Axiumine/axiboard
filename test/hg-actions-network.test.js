@@ -22,7 +22,10 @@ test('pushBranch pushes a bookmark or a named branch, and reports its progress',
   const pushed = await w.ok(dir, 'pushBranch', { branch: 'main', setUpstream: true }, { onProgress: (line) => lines.push(line) });
   assert.deepEqual(pushed.pushed, ['default']);
   assert.equal(w.marks(server).main, mine);
-  assert.ok(lines.some((line) => line.startsWith('pushing to ')), lines.join('\n'));
+  assert.ok(
+    lines.some((line) => line.startsWith('pushing to ')),
+    lines.join('\n'),
+  );
   // Nothing to push is no error.
   await w.ok(dir, 'pushBranch', { branch: 'main', remotes: ['default'] });
 
@@ -51,7 +54,7 @@ test('pushBranch never rewinds or forks a remote bookmark unless forced', { skip
   await w.fails(dir, 'pushBranch', { branch: 'main', force: 'force' }, /pretxnchangegroup hook/);
 });
 
-test('a fetch keeps the checked-out bookmark in place, and remembers the remote\'s', { skip }, async () => {
+test("a fetch keeps the checked-out bookmark in place, and remembers the remote's", { skip }, async () => {
   const { server, dir, base } = pair();
   const theirs = w.commit(server, 'theirs');
   assert.deepEqual(await w.ok(dir, 'fetchRemote', { remote: 'default', prune: true }), { ok: true, remote: 'default' });

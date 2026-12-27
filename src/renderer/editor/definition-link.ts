@@ -10,7 +10,10 @@ import { effectsOf } from './effects';
 import { listenOnBothWindows } from '../views/sidebar/owner-document';
 import { editorContext } from './prefs';
 
-interface Range { from: number; to: number }
+interface Range {
+  from: number;
+  to: number;
+}
 
 const isMac = (): boolean => /Mac|iPhone|iPad/.test(navigator.platform);
 const setLink = StateEffect.define<Range | null>();
@@ -22,7 +25,7 @@ const linkField = StateField.define<DecorationSet>({
     for (const e of effectsOf(tr)) if (e.is(setLink)) return e.value ? Decoration.set([linkMark.range(e.value.from, e.value.to)]) : Decoration.none;
     return tr.docChanged ? Decoration.none : value;
   },
-  provide: field => EditorView.decorations.from(field),
+  provide: (field) => EditorView.decorations.from(field),
 });
 
 class LinkFollower {
@@ -33,11 +36,15 @@ class LinkFollower {
 
   constructor(view: EditorView) {
     this.view = view;
-    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Control' || e.key === 'Meta') this.follow(e); };
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Control' || e.key === 'Meta') this.follow(e);
+    };
     this.stops = [
       listenOnBothWindows('window', 'keydown', onKey),
       listenOnBothWindows('window', 'keyup', onKey),
-      listenOnBothWindows('window', 'blur', () => { this.show(null); }),
+      listenOnBothWindows('window', 'blur', () => {
+        this.show(null);
+      }),
     ];
   }
 
@@ -74,8 +81,12 @@ class LinkFollower {
 
 const linkFollower = ViewPlugin.fromClass(LinkFollower, {
   eventHandlers: {
-    mousemove(e, view) { if (view.state.facet(editorContext).file) this.moved(e); },
-    mouseleave() { this.left(); },
+    mousemove(e, view) {
+      if (view.state.facet(editorContext).file) this.moved(e);
+    },
+    mouseleave() {
+      this.left();
+    },
   },
 });
 

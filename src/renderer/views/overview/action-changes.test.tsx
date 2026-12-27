@@ -10,7 +10,9 @@ import { RESTART_QUESTION } from '../../../../shared/src/overview/widgets/preloa
 
 const said = (): unknown[] => alerts.mock.calls.map(([text]) => text);
 
-beforeEach(() => { openPage(); });
+beforeEach(() => {
+  openPage();
+});
 
 const OK = { ok: true };
 const TASK = { op: 'task', folder: '/work/shop', name: 'dev', startedAt: 5 } as const;

@@ -42,11 +42,13 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     const menus: unknown[] = [];
     const lastMenu: { label?: string; onClick?: () => void }[] = [];
     const env = golden.createEnv({
-      html: PAGE, results: scenario.results, time: NOW,
+      html: PAGE,
+      results: scenario.results,
+      time: NOW,
       globals: {
         showContextMenu: (items: { label?: string; danger?: boolean; sep?: boolean; onClick?: () => void }[]) => {
           lastMenu.splice(0, lastMenu.length, ...items);
-          menus.push(items.map(item => (item.sep ? { sep: true } : { label: item.label, danger: !!item.danger })));
+          menus.push(items.map((item) => (item.sep ? { sep: true } : { label: item.label, danger: !!item.danger })));
         },
       },
     });
@@ -54,8 +56,7 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     await installPullRequestHelpersIn(env.window);
     for (const file of HOST_SCRIPTS) runInPage(env, fs.readFileSync(legacyOrClassic(LEGACY, file), 'utf8'), file);
     installGitGraphDialogsIn(env.window);
-    const react = Object.assign(await golden.renderReact(
-      React.createElement(ActionsTab, { project: scenario.project }), { env, container: '#git-workspace-view' }), { menus, lastMenu });
+    const react = Object.assign(await golden.renderReact(React.createElement(ActionsTab, { project: scenario.project }), { env, container: '#git-workspace-view' }), { menus, lastMenu });
     const out = await drive(react, name);
     await react.unmount();
     golden.matchGolden(`tab-${name}`, out, { dir: GOLDENS });

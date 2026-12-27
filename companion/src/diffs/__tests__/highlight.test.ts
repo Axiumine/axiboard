@@ -14,7 +14,7 @@ const NUMBER = '#BD93F9';
 const colourOf = (line: CodePiece[] | null | undefined, text: string) => line?.find((piece) => piece.text === text)?.style?.color;
 const textOf = (line: CodePiece[] | null | undefined) => (line || []).map((piece) => piece.text).join('');
 
-test('a file\'s language comes from its name, then its extension', () => {
+test("a file's language comes from its name, then its extension", () => {
   expect(languageOf('src/app/index.tsx')?.name).toBe('TSX');
   expect(languageOf('README.MD')?.name).toBe('Markdown');
   expect(languageOf('locales/de.json')?.name).toBe('JSON');
@@ -59,7 +59,7 @@ test('Shell, TOML and Dockerfile are coloured by their stream modes, as in the e
   expect(colourOf(docker[1], 'RUN')).toBe(KEYWORD);
 });
 
-test('SQL takes the editor\'s words: keywords, types, a table\'s column left plain', () => {
+test("SQL takes the editor's words: keywords, types, a table's column left plain", () => {
   const lines = highlightCodeLines("SELECT u.id FROM users u\nLEFT JOIN t ON t.id = u.id WHERE x IS NOT NULL AND d > DATE '2024-01-01'", 'q.sql')!;
   expect(colourOf(lines[0], 'SELECT')).toBe(KEYWORD);
   // CodeMirror 5's SQL would make ".id" a type; the editor's leaves it plain.
@@ -70,7 +70,7 @@ test('SQL takes the editor\'s words: keywords, types, a table\'s column left pla
   expect(colourOf(lines[1], "'2024-01-01'")).toBe(STRING);
 });
 
-test('a stream mode goes on from line to line, and from a diff\'s context into its removed and added lines', () => {
+test("a stream mode goes on from line to line, and from a diff's context into its removed and added lines", () => {
   const code = diffCodeLines(['@@ -1,3 +1,3 @@', ' /* a', '-old */', '+new */', ' SELECT 1;'], 'q.sql')!;
   expect(code[2]).toEqual([{ text: 'old */', style: { color: COMMENT } }]);
   expect(code[3]).toEqual([{ text: 'new */', style: { color: COMMENT } }]);
@@ -89,16 +89,8 @@ test('a piece of a file that starts inside a /* */ comment reads as the comment'
   expect(colourOf(lines[2], 'const')).toBe(KEYWORD);
 });
 
-test('a diff\'s hunks are coloured side by side, the sign and the headers left out', () => {
-  const diff = [
-    '@@ -1,4 +1,4 @@',
-    ' /* a comment',
-    '-   over lines */',
-    '+   over two lines */',
-    ' const a = "s";',
-    '',
-    '\\ No newline at end of file',
-  ];
+test("a diff's hunks are coloured side by side, the sign and the headers left out", () => {
+  const diff = ['@@ -1,4 +1,4 @@', ' /* a comment', '-   over lines */', '+   over two lines */', ' const a = "s";', '', '\\ No newline at end of file'];
   const code = diffCodeLines(diff, 'a.js')!;
   expect(code[0]).toBeNull();
   expect(code[6]).toBeNull();

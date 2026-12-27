@@ -34,7 +34,7 @@ describe('text', () => {
     expect(ctx.detail.editing).toBeNull();
   });
 
-  test('the description is saved as the issue\'s body, a note as the note it is', async () => {
+  test("the description is saved as the issue's body, a note as the note it is", async () => {
     ctx.detail.editing = 'description';
     await saveText(ctx, ctx.head.message, 'Text');
     expect(sent()).toMatchObject({ kind: 'body', body: 'Text' });
@@ -59,7 +59,7 @@ describe('comments and reactions', () => {
     await comment(ctx, 'Hello');
     expect(sent()).toMatchObject({ kind: 'comment', body: 'Hello' });
     await comment(ctx, 'Done', 'close');
-    expect(callsOf(world.api.editGitlabIssue).map(call => (unchecked<{ kind: string }>(call[2])).kind)).toEqual(['comment', 'comment', 'close']);
+    expect(callsOf(world.api.editGitlabIssue).map((call) => unchecked<{ kind: string }>(call[2]).kind)).toEqual(['comment', 'comment', 'close']);
     await comment(ctx, '  ', 'reopen');
     expect(sent()).toMatchObject({ kind: 'reopen' });
   });
@@ -75,7 +75,12 @@ describe('comments and reactions', () => {
     await react(ctx, ctx.head.message, 'tada');
     expect(sent()).toMatchObject({ kind: 'react', name: 'tada' });
     expect(sent()).not.toHaveProperty('noteId');
-    const mine = message('101', { reactions: [{ name: 'tada', count: 2, mine: true, mineId: '55', users: ['ann', 'bob'] }, { name: 'eyes', count: 1, mine: false, mineId: null, users: ['bob'] }] });
+    const mine = message('101', {
+      reactions: [
+        { name: 'tada', count: 2, mine: true, mineId: '55', users: ['ann', 'bob'] },
+        { name: 'eyes', count: 1, mine: false, mineId: null, users: ['bob'] },
+      ],
+    });
     await react(ctx, mine, 'eyes');
     expect(sent()).toMatchObject({ kind: 'react', name: 'eyes', noteId: 101 });
     await react(ctx, mine, 'tada');

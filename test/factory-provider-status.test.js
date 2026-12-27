@@ -18,13 +18,20 @@ function setup({ answers = [READY] } = {}) {
     probe: () => {
       const next = answers[Math.min(log.probes, answers.length - 1)];
       log.probes += 1;
-      return new Promise((resolve, reject) => { waiting.push(() => (next instanceof Error ? reject(next) : resolve(next))); });
+      return new Promise((resolve, reject) => {
+        waiting.push(() => (next instanceof Error ? reject(next) : resolve(next)));
+      });
     },
     now: () => clock.t,
-    onChange: () => { log.changes += 1; },
+    onChange: () => {
+      log.changes += 1;
+    },
     log: (message) => log.logged.push(message),
   });
-  const release = async () => { waiting.shift()(); await new Promise((resolve) => setImmediate(resolve)); };
+  const release = async () => {
+    waiting.shift()();
+    await new Promise((resolve) => setImmediate(resolve));
+  };
   return { status, log, clock, release };
 }
 
@@ -86,7 +93,9 @@ test('why Codex may not be given stages: not checked yet, what is missing, or no
 test('ready() waits for the first probe, so a stage that starts at once does not read the "checking" answer', async () => {
   const { status, log, release } = setup();
   let answer = null;
-  const asked = status.ready().then((found) => { answer = found; });
+  const asked = status.ready().then((found) => {
+    answer = found;
+  });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(answer, null, 'still waiting for the probe');
   await release();

@@ -58,7 +58,9 @@ export function bootAppShell(): void {
   if (booted) return;
   booted = true;
   // app.js's lets got their first values as the script ran: read each once, in its order.
-  step('state', () => { for (const name of keysOf(app)) void app[name]; });
+  step('state', () => {
+    for (const name of keysOf(app)) void app[name];
+  });
   step('core', core.startCore);
   step('activity', activity.startActivity);
   step('ipc', ipc.startIpc);
@@ -73,7 +75,9 @@ export function bootAppShell(): void {
   step('status-bar', statusBar.startStatusBar);
   step('menu-clis', followMenuClis);
   // Read before the projects are, the links are there when the list is first drawn.
-  const redraw = (): void => { if (app.cachedAllProjects.length) sidebarControls.refreshSidebar(); };
+  const redraw = (): void => {
+    if (app.cachedAllProjects.length) sidebarControls.refreshSidebar();
+  };
   step('handoffs', () => followHandoffs(redraw));
   step('session-pull-requests', () => followSessionPullRequests(redraw));
   step('sessions-later', () => followSessionsLater(redraw));
@@ -94,4 +98,3 @@ export function installAppContainers(): void {
   if (document.getElementById('app-container')) return;
   mountIsland(document.createElement('div'), createPortal(createElement(AppContainers), document.body), { sync: true });
 }
-

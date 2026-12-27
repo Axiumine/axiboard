@@ -60,9 +60,17 @@ Module._load = function (request, ...rest) {
 `;
 
 const MODULES = {
-  claude: { SOURCES: [{ id: 'commands', url: 'https://docs.test/commands.md' }, { id: 'cli', url: 'https://docs.test/cli.md' }] },
+  claude: {
+    SOURCES: [
+      { id: 'commands', url: 'https://docs.test/commands.md' },
+      { id: 'cli', url: 'https://docs.test/cli.md' },
+    ],
+  },
   codex: {
-    SOURCES: [{ id: 'slash', url: 'https://raw.test/{tag}/slash.rs' }, { id: 'completion', run: ['codex', 'completion', 'fish'] }],
+    SOURCES: [
+      { id: 'slash', url: 'https://raw.test/{tag}/slash.rs' },
+      { id: 'completion', run: ['codex', 'completion', 'fish'] },
+    ],
     VERSION_COMMAND: ['codex', '--version'],
   },
 };
@@ -132,7 +140,7 @@ test('a CLI whose pages and version did not change is kept as it is, and without
   assert.match(schema.stdout, /^claude: docs unchanged\nWrote /);
 });
 
-test('a page that cannot be fetched, a CLI that is not installed or that fails, and a missing version stop the build with the CLI\'s name', () => {
+test("a page that cannot be fetched, a CLI that is not installed or that fails, and a missing version stop the build with the CLI's name", () => {
   const noPage = run({ pages: {} });
   assert.equal(noPage.status, 1);
   assert.equal(noPage.stderr, 'claude: https://docs.test/commands.md: HTTP 404\n');

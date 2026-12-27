@@ -8,8 +8,15 @@ import { fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  paint: vi.fn(), openContextMenu: vi.fn(), openFileIn: vi.fn(() => null), expand: vi.fn(), openWindow: vi.fn(), closeFile: vi.fn(), closeHost: vi.fn(),
-  placeFileView: vi.fn(), avatars: { value: false },
+  paint: vi.fn(),
+  openContextMenu: vi.fn(),
+  openFileIn: vi.fn(() => null),
+  expand: vi.fn(),
+  openWindow: vi.fn(),
+  closeFile: vi.fn(),
+  closeHost: vi.fn(),
+  placeFileView: vi.fn(),
+  avatars: { value: false },
 }));
 vi.mock('./paint', () => ({
   gitGraphPaint: mocks.paint,
@@ -21,9 +28,15 @@ vi.mock('./paint', () => ({
 vi.mock('./table', () => ({ gitGraphAvatarsEnabled: () => mocks.avatars.value, gitGraphAvatarUrlFor: () => 'https://img.example/a.png', gitGraphQueueAvatarFetch: vi.fn() }));
 vi.mock('./menu-ctx', () => ({ gitGraphOpenContextMenu: mocks.openContextMenu }));
 vi.mock('./file-view', () => ({
-  gitGraphPlaceFileView: mocks.placeFileView, gitGraphOpenFileIn: mocks.openFileIn, gitGraphOpenFileWindow: mocks.openWindow, gitGraphExpandOpenFile: mocks.expand,
-  gitGraphCloseOpenFile: mocks.closeFile, gitGraphCloseDiffHost: mocks.closeHost,
-  dropKeptFileView: (state: { keptFileView: unknown }) => { state.keptFileView = null; },
+  gitGraphPlaceFileView: mocks.placeFileView,
+  gitGraphOpenFileIn: mocks.openFileIn,
+  gitGraphOpenFileWindow: mocks.openWindow,
+  gitGraphExpandOpenFile: mocks.expand,
+  gitGraphCloseOpenFile: mocks.closeFile,
+  gitGraphCloseDiffHost: mocks.closeHost,
+  dropKeptFileView: (state: { keptFileView: unknown }) => {
+    state.keptFileView = null;
+  },
 }));
 vi.mock('../git-changes/GitChangesView', async () => {
   const { createElement } = await import('react');
@@ -31,10 +44,7 @@ vi.mock('../git-changes/GitChangesView', async () => {
 });
 
 import { pageDeps } from './page-deps';
-import {
-  GgDetailsBody, GgDetailsDiffNone, GgDiffHost, GgFileList, GgFileRow, GgFileWindow, GgFolderRow, GgInlineDetails, GgLinkifiedSubject, GgLoading,
-  GgOpenFilePane, GgSingleCommitHeader, gitGraphDetailsDrawn, gitGraphOpenFileFor,
-} from './details';
+import { GgDetailsBody, GgDetailsDiffNone, GgDiffHost, GgFileList, GgFileRow, GgFileWindow, GgFolderRow, GgInlineDetails, GgLinkifiedSubject, GgLoading, GgOpenFilePane, GgSingleCommitHeader, gitGraphDetailsDrawn, gitGraphOpenFileFor } from './details';
 import { GgDrawContext } from './root';
 import type { GgOpenFile, GgProject, GgState } from './types';
 import { first } from '../../../../testing/must';
@@ -45,19 +55,30 @@ const project: GgProject = { id: 'p1' };
 const SHOP = { path: '/work/shop', git: true };
 const API = { path: '/work/api', git: true };
 const COMMIT = {
-  hash: 'h1', subject: 'Fix PROJ-3', body: 'Body https://example.com\nline', parents: ['p1', 'p2'], authorName: 'Ada', authorEmail: 'ada@x.org',
-  authorDate: '2026-01-01T10:00:00Z', commitDate: '2026-01-01T10:00:00Z', committerName: 'Grace',
+  hash: 'h1',
+  subject: 'Fix PROJ-3',
+  body: 'Body https://example.com\nline',
+  parents: ['p1', 'p2'],
+  authorName: 'Ada',
+  authorEmail: 'ada@x.org',
+  authorDate: '2026-01-01T10:00:00Z',
+  commitDate: '2026-01-01T10:00:00Z',
+  committerName: 'Grace',
 };
 
-const stateOf = (extra: object = {}): GgState => stateWith({
-  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], rows: [], columnWidths: {}, fileViewType: 'tree', ...extra,
-});
+const stateOf = (extra: object = {}): GgState =>
+  stateWith({
+    repositories: [SHOP],
+    selectedRepo: SHOP.path,
+    selectedRepos: [SHOP.path],
+    rows: [],
+    columnWidths: {},
+    fileViewType: 'tree',
+    ...extra,
+  });
 
 /** A file open in a record, with `fields` over an empty one. */
-const openFileOf = (fields: object): GgOpenFile => Object.assign(
-  { key: '', kind: '', repoPath: '', path: '', oldPath: null, status: null, fromRev: null, toRev: null, loading: false, result: null, error: null },
-  fields,
-);
+const openFileOf = (fields: object): GgOpenFile => Object.assign({ key: '', kind: '', repoPath: '', path: '', oldPath: null, status: null, fromRev: null, toRev: null, loading: false, result: null, error: null }, fields);
 
 function withTab(state: GgState, ui: React.ReactElement) {
   const host = document.body.appendChild(document.createElement('div'));
@@ -70,7 +91,9 @@ beforeEach(() => {
   mocks.avatars.value = false;
   Object.assign(pageDeps, {
     gitRepoSelectionOf: (state: { selectedRepos?: string[]; selectedRepo?: string }) => ({ primary: state.selectedRepo, paths: state.selectedRepos ?? [state.selectedRepo] }),
-    gitGraphHydrateCodeReviewForDetails: vi.fn(), gitGraphIcon: () => '<i></i>', gitGraphDetailsView: (state: unknown) => state,
+    gitGraphHydrateCodeReviewForDetails: vi.fn(),
+    gitGraphIcon: () => '<i></i>',
+    gitGraphDetailsView: (state: unknown) => state,
   });
 });
 afterEach(() => {
@@ -134,7 +157,11 @@ test('the Uncommitted Changes record is the Changes of its repository, expands, 
   fireEvent.click(first(view.container, '#gg-uncommitted-close'));
   expect(state.detailsData).toBeNull();
   const big = stateOf({ detailsData: { mode: 'single', kind: 'uncommitted', hash: '#uncommitted' }, uncommittedMaximized: true });
-  expect(withTab(big, <GgDetailsBody state={big} />).container.querySelector('.is-maximized #gg-uncommitted-max')?.getAttribute('title')).toBe('Back among the commits');
+  expect(
+    withTab(big, <GgDetailsBody state={big} />)
+      .container.querySelector('.is-maximized #gg-uncommitted-max')
+      ?.getAttribute('title'),
+  ).toBe('Back among the commits');
   const noRepo = stateOf({ detailsData: { mode: 'single', kind: 'uncommitted', hash: '#uncommitted' }, repositories: [], selectedRepo: null });
   expect(withTab(noRepo, <GgDetailsBody state={noRepo} />).container.querySelector('#gg-uncommitted')).toBeNull();
   Reflect.deleteProperty(window, 'api');
@@ -165,7 +192,11 @@ test('a comparison with no hashes and a commit with no subject and no body show 
 });
 
 test('the files are a tree of folders that fold, or a flat list, and with none the panel says so', () => {
-  const files = [{ path: 'src/app/a.ts', status: 'modified', insertions: 3 }, { path: 'src/app/b.ts', status: 'added', deletions: 2, insertions: 1 }, { path: 'c.ts', status: 'deleted' }];
+  const files = [
+    { path: 'src/app/a.ts', status: 'modified', insertions: 3 },
+    { path: 'src/app/b.ts', status: 'added', deletions: 2, insertions: 1 },
+    { path: 'c.ts', status: 'deleted' },
+  ];
   expect(render(<GgFileList files={[]} opts={{}} />).container.textContent).toBe('No files changed.');
   const tree = render(<GgFileList files={files} opts={{ fileViewType: 'tree' }} />);
   expect(tree.container.querySelector('.gg-tree-folder-name')?.textContent).toBe('src/app');
@@ -173,7 +204,7 @@ test('the files are a tree of folders that fold, or a flat list, and with none t
   expect(tree.container.querySelector('.gg-diffstat')?.textContent).toBe('+3');
   const list = render(<GgFileList files={[...files, { path: 'c.ts', status: 'modified' }]} opts={{ fileViewType: 'list', collapsedFolders: new Set() }} />);
   expect(list.container.querySelectorAll('.gg-file-flat-list .gg-file-row')).toHaveLength(4);
-  expect([...list.container.querySelectorAll('.gg-diffstat')].map(el => el.textContent)).toEqual(['+3', '+1 -2']);
+  expect([...list.container.querySelectorAll('.gg-diffstat')].map((el) => el.textContent)).toEqual(['+3', '+1 -2']);
   const folded = render(<GgFileList files={files} opts={{ collapsedFolders: new Set(['src/app']) }} />);
   expect(folded.container.querySelectorAll('.gg-file-row')).toHaveLength(1);
 });
@@ -266,11 +297,12 @@ test('the commit header shows the working tree changes for no commit, and a root
 test('the commit header shows the subject with its issue link, the parents as links, the dates, the signature, the avatar and the linked body', () => {
   mocks.avatars.value = true;
   const state = stateOf({
-    repoConfig: { showSignatureStatus: true, issueLinking: { regex: 'PROJ-(\\d+)', url: 'https://issues.example/$1' } }, markdownRendering: false,
+    repoConfig: { showSignatureStatus: true, issueLinking: { regex: 'PROJ-(\\d+)', url: 'https://issues.example/$1' } },
+    markdownRendering: false,
   });
   const header = render(<GgSingleCommitHeader commit={{ ...COMMIT, commitDate: '2026-01-02T10:00:00Z', signature: { status: 'G' } }} state={state} />);
   expect(header.container.querySelector('a[href="https://issues.example/3"]')?.textContent).toBe('PROJ-3');
-  expect([...header.container.querySelectorAll('[data-gg-hash]')].map(a => a.textContent)).toEqual(['p1', 'p2']);
+  expect([...header.container.querySelectorAll('[data-gg-hash]')].map((a) => a.textContent)).toEqual(['p1', 'p2']);
   expect(header.container.querySelector('.gg-detail-secondary')?.textContent).toContain('committed');
   expect(header.container.querySelector('img.gg-avatar')?.getAttribute('src')).toBe('https://img.example/a.png');
   expect(header.container.querySelector('.gg-detail-body a')?.getAttribute('href')).toBe('https://example.com');
@@ -279,9 +311,11 @@ test('the commit header shows the subject with its issue link, the parents as li
   expect(same.container.querySelector('.gg-avatar')).toBeNull();
 });
 
-test('a parent opens its row when it is loaded, in the repository of the record, and a link\'s right click opens its menu; none does anything with no tab', () => {
+test("a parent opens its row when it is loaded, in the repository of the record, and a link's right click opens its menu; none does anything with no tab", () => {
   const state = stateOf({
-    repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path], detailsData: { mode: 'single', hash: `r1:${'a'.repeat(40)}` },
+    repositories: [SHOP, API],
+    selectedRepos: [SHOP.path, API.path],
+    detailsData: { mode: 'single', hash: `r1:${'a'.repeat(40)}` },
     rows: [{ hash: 'r1:p1' }],
   });
   const view = withTab(state, <GgSingleCommitHeader commit={COMMIT} state={state} />);

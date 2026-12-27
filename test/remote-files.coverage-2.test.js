@@ -35,7 +35,10 @@ test('a folder that cannot be read says why, and a link to nowhere is not a fold
   const dir = project(t);
   fs.mkdirSync(path.join(dir, 'real'));
   fs.symlinkSync(path.join(dir, 'nowhere'), path.join(dir, 'dead'));
-  assert.deepEqual(files.listFolders(dir).folders.map((folder) => folder.name), ['real']);
+  assert.deepEqual(
+    files.listFolders(dir).folders.map((folder) => folder.name),
+    ['real'],
+  );
   const stat = fs.statSync;
   t.mock.method(fs, 'statSync', (target, ...rest) => {
     if (target === dir) throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
@@ -112,7 +115,9 @@ test('a folder of parts that cannot be listed does not stop an upload', async (t
 
 test('a part that cannot be put in place for another reason than another disk is an error of the upload', async (t) => {
   const { dir, phone } = phoneFor(t);
-  t.mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' }); });
+  t.mock.method(fs, 'renameSync', () => {
+    throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+  });
   assert.deepEqual(await phone.upload(dir, '', 'a.bin', sent('eeeeeeeeeeeeeeee01')), { ok: false, error: 'EACCES: permission denied' });
 });
 
@@ -151,7 +156,12 @@ test('a path with ~ is in the home folder, a root that is gone is passed over, a
   fs.writeFileSync(path.join(dir, 'a.txt'), 'x');
   const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
   Object.assign(process.env, { HOME: dir, USERPROFILE: dir });
-  t.after(() => { for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
+  t.after(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
   const phone = files.createPhoneFiles({ roots: () => [path.join(dir, 'gone'), dir], shell });
   assert.deepEqual(await phone.locate('~'), { ok: true, root: dir, relativePath: '', type: 'directory' });
   assert.deepEqual(await phone.locate('~/a.txt'), { ok: true, root: dir, relativePath: 'a.txt', type: 'file' });

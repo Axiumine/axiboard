@@ -12,7 +12,11 @@ import { MinimapView, minimap } from '../../src/renderer/editor/minimap';
 import { partly, unchecked } from '../stand-in';
 
 /** What the canvas was told: each filled rectangle with its colour and the pass it belongs to. */
-export interface Fill { style: string; layer: 'plain' | 'token' | 'solid'; rect: number[] }
+export interface Fill {
+  style: string;
+  layer: 'plain' | 'token' | 'solid';
+  rect: number[];
+}
 
 export const fills: Fill[] = [];
 
@@ -25,7 +29,9 @@ function layerOf(alpha: number): Fill['layer'] {
 export const context = {
   fillStyle: '',
   globalAlpha: 1,
-  fillRect(...rect: number[]) { fills.push({ style: this.fillStyle, layer: layerOf(this.globalAlpha), rect }); },
+  fillRect(...rect: number[]) {
+    fills.push({ style: this.fillStyle, layer: layerOf(this.globalAlpha), rect });
+  },
   clearRect: vi.fn(),
   setTransform: vi.fn(),
 };
@@ -50,7 +56,12 @@ export function closeEditors(): void {
   for (const view of views.splice(0)) view.destroy();
 }
 
-export interface Layout { width?: number; height?: number; scrollTop?: number; scrollHeight?: number }
+export interface Layout {
+  width?: number;
+  height?: number;
+  scrollTop?: number;
+  scrollHeight?: number;
+}
 
 /** An editor with the minimap and a made-up layout: the scroller `height` px tall, scrolled `scrollTop` px. */
 export function open(doc: string, { extensions = [] as Extension[], width = 600, height = 100, scrollTop = 0, scrollHeight = 1000 }: Layout & { extensions?: Extension[] } = {}) {
@@ -77,7 +88,9 @@ export function open(doc: string, { extensions = [] as Extension[], width = 600,
 
 /** The minimap plugin of an editor. */
 export function findPlugin(view: EditorView): MinimapView {
-  const plugin = unchecked<{ plugins: { value?: unknown }[] }>(view).plugins.map(p => p.value).find(v => v instanceof MinimapView);
+  const plugin = unchecked<{ plugins: { value?: unknown }[] }>(view)
+    .plugins.map((p) => p.value)
+    .find((v) => v instanceof MinimapView);
   if (!plugin) throw new Error('the editor has no minimap');
   return plugin;
 }

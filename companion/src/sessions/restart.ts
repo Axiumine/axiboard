@@ -39,8 +39,7 @@ async function restart(project: Project, sessionId: string): Promise<void> {
   }
   const stopped = await request<{ ok?: boolean; error?: string } | null>('stop-session', [sessionId]);
   if (!stopped?.ok || !(await hasEnded(sessionId))) throw new Error(stopped?.error || 'The session did not stop, so it was not resumed.');
-  const started = await request<{ error?: string } | null>('launch-session', [{ mode: 'resume', sessionId }])
-    .catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }));
+  const started = await request<{ error?: string } | null>('launch-session', [{ mode: 'resume', sessionId }]).catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }));
   if (started?.error) throw new Error(`The session stopped, and did not start again: ${started.error}\n\nOpen it to try again.`);
 }
 

@@ -39,12 +39,7 @@ interface Request {
 
 const NOTHING_BUILT = 'Nothing was built yet: use Retry or Reject.';
 
-function newJob(
-  ctx: EngineCtx,
-  projectId: string,
-  item: WorkItem,
-  where: { folder: string; level: FactoryLevel; baseBranch: string },
-): FactoryJob {
+function newJob(ctx: EngineCtx, projectId: string, item: WorkItem, where: { folder: string; level: FactoryLevel; baseBranch: string }): FactoryJob {
   const { store, now } = ctx.deps;
   const settings = store.settings(projectId);
   const seq = store.nextSeq(projectId);

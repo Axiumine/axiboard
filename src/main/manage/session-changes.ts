@@ -13,7 +13,13 @@ import type { ManageSources } from './manage-types';
 import type { ScopeRules } from './read-scope';
 
 /** A change as the agent asks for it (update_sessions). */
-export interface SessionChange { sessionId: string; op: SessionOp; name?: string; project?: string; track?: string }
+export interface SessionChange {
+  sessionId: string;
+  op: SessionOp;
+  name?: string;
+  project?: string;
+  track?: string;
+}
 
 export interface SessionChangesDeps {
   db: {
@@ -43,8 +49,7 @@ const RUNNING = 'That session is running: stop it first.';
 const MOVED = 'When it is resumed it gets the folders and local.sh of its new project.';
 
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
-const named = <T extends { id: string; name: string }>(rows: T[], given: string): T | undefined =>
-  rows.find(row => row.id === given) ?? rows.find(row => sameName(row.name, given));
+const named = <T extends { id: string; name: string }>(rows: T[], given: string): T | undefined => rows.find((row) => row.id === given) ?? rows.find((row) => sameName(row.name, given));
 
 const numberIn = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 
@@ -121,7 +126,7 @@ export class SessionChanges {
   private noProject(id: string): { values: Values } | { error: string } {
     const { projects, reads } = this.deps;
     const folder = reads.rowOf(id).projectPath;
-    const holder = folder && projects.listProjects().find(project => projects.isInside(realOrResolved(folder), realOrResolved(project.root)));
+    const holder = folder && projects.listProjects().find((project) => projects.isInside(realOrResolved(folder), realOrResolved(project.root)));
     if (holder) return { error: `Its folder is in ${holder.name}, so it would go back there by itself.` };
     return { values: { projectId: null, trackId: null } };
   }

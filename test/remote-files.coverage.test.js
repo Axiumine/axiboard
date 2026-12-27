@@ -39,7 +39,9 @@ test('a save, a read and a download of a file that fails in the middle are answe
     return write(target, ...rest);
   });
   assert.deepEqual(files.saveProjectFile(dir, 'a.txt', 'new'), { ok: false, error: 'EROFS: read-only file system' });
-  t.mock.method(fs, 'readSync', () => { throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO' }); });
+  t.mock.method(fs, 'readSync', () => {
+    throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO' });
+  });
   assert.deepEqual(files.readProjectFileChunk(dir, 'a.txt', 0), { ok: false, error: 'EIO: i/o error' });
 });
 
@@ -101,7 +103,9 @@ test('the module offers the piece-by-piece upload by its name, and the drives ar
 test('the drives that answer are listed in order, and one that is already being asked is not asked again', async () => {
   const seen = [];
   let release;
-  const gate = new Promise((resolve) => { release = resolve; });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
   const access = async (dir) => {
     seen.push(dir);
     if (dir === 'C:\\') await gate;

@@ -3,37 +3,27 @@
 import { describe, expect, it } from '@jest/globals';
 
 import type { Session } from '@/sessions/model';
-import {
-  barShare,
-  diskFill,
-  formatBytes,
-  formatDisk,
-  formatPercent,
-  formatCpu,
-  formatShare,
-  formatUptime,
-  kindLabel,
-  measureNote,
-  memoryLevel,
-  memorySummary,
-  ownerKey,
-  ownerRef,
-  ownerSubtitle,
-  ownerTitle,
-  plainOutput,
-  refreshInterval,
-  runStateLabel,
-  sessionsById,
-  type Owner,
-} from '../model';
+import { barShare, diskFill, formatBytes, formatDisk, formatPercent, formatCpu, formatShare, formatUptime, kindLabel, measureNote, memoryLevel, memorySummary, ownerKey, ownerRef, ownerSubtitle, ownerTitle, plainOutput, refreshInterval, runStateLabel, sessionsById, type Owner } from '../model';
 
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 
 function owner(patch: Partial<Owner>): Owner {
   return {
-    kind: 'session', id: 's1', pid: 100, type: 'cli', runtime: 'claude', projectPath: '/code/acme/app', startedAt: null,
-    stopRequested: false, rssBytes: 0, cpu: 0, processCount: 1, processes: [], found: true, ...patch,
+    kind: 'session',
+    id: 's1',
+    pid: 100,
+    type: 'cli',
+    runtime: 'claude',
+    projectPath: '/code/acme/app',
+    startedAt: null,
+    stopRequested: false,
+    rssBytes: 0,
+    cpu: 0,
+    processCount: 1,
+    processes: [],
+    found: true,
+    ...patch,
   };
 }
 
@@ -100,7 +90,7 @@ describe('formatting', () => {
     expect(formatUptime(now - 20_000, now)).toBe('<1m');
     expect(formatUptime(now - 42 * 60_000, now)).toBe('42m');
     expect(formatUptime(now - (3 * 60 + 5) * 60_000, now)).toBe('3h 05m');
-    expect(formatUptime(now - (52 * 60) * 60_000, now)).toBe('2d 4h');
+    expect(formatUptime(now - 52 * 60 * 60_000, now)).toBe('2d 4h');
   });
 
   it('turns amber from 1 GB and red from 2 GB', () => {
@@ -129,8 +119,14 @@ describe('memorySummary', () => {
   it('gives the memory installed, in use and Axiboard’s with its sessions', () => {
     const summary = memorySummary({ totalMemBytes: 32 * GB, usedMemBytes: 27 * GB, app, axiboard: { rssBytes: 6 * GB, processCount: 13 }, owners });
     expect(summary).toMatchObject({
-      installed: 32 * GB, used: 27 * GB, free: 5 * GB, ours: 6 * GB, appBytes: GB, ownersBytes: 5 * GB,
-      processCount: 13, running: '2 sessions, 1 task',
+      installed: 32 * GB,
+      used: 27 * GB,
+      free: 5 * GB,
+      ours: 6 * GB,
+      appBytes: GB,
+      ownersBytes: 5 * GB,
+      processCount: 13,
+      running: '2 sessions, 1 task',
     });
     expect(summary.usedShare).toBeCloseTo(27 / 32);
     expect(summary.oursShare).toBeCloseTo(6 / 32);

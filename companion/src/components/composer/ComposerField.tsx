@@ -27,7 +27,13 @@ export function ComposerField({ minHeight = 44, style, ref, onSend, ...props }: 
       placeholderTextColor={chrome.input.placeholder}
       textAlignVertical="center"
       {...props}
-      onKeyPress={onSend ? (event) => { if (sendsOnEnter(event)) onSend(); } : undefined}
+      onKeyPress={
+        onSend
+          ? (event) => {
+              if (sendsOnEnter(event)) onSend();
+            }
+          : undefined
+      }
       style={[styles.input, GROWING_STYLE, { minHeight }, style]}
     />
   );

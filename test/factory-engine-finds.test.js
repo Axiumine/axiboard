@@ -20,8 +20,16 @@ function rig(rules, over = {}) {
   const h = createRig();
   h.enable({ ...PILOT, ...over, rules });
   h.deps.gitOps.remoteHead = async () => HEAD;
-  const look = async (minutes = 31) => { h.clock.t += minutes * MINUTE; await h.settle(); };
-  const added = () => h.names('planOps').flatMap((call) => call[2]).filter(({ op }) => op === 'add_todo').map(({ text }) => text);
+  const look = async (minutes = 31) => {
+    h.clock.t += minutes * MINUTE;
+    await h.settle();
+  };
+  const added = () =>
+    h
+      .names('planOps')
+      .flatMap((call) => call[2])
+      .filter(({ op }) => op === 'add_todo')
+      .map(({ text }) => text);
   return { h, look, added };
 }
 
@@ -90,9 +98,15 @@ test('nothing is looked for with the rules off, the autopilot off, no folder, no
   };
   await quiet({});
   await quiet({ findRedCi: true }, { autopilot: false, autonomy: 'assisted' });
-  await quiet({ findRedCi: true }, {}, (h) => { h.deps.defaultFolder = () => null; });
-  await quiet({ findRedCi: true }, {}, (h) => { h.state.repo = null; });
-  await quiet({ findRedCi: true }, {}, (h) => { h.deps.gitOps.remoteHead = async () => null; });
+  await quiet({ findRedCi: true }, {}, (h) => {
+    h.deps.defaultFolder = () => null;
+  });
+  await quiet({ findRedCi: true }, {}, (h) => {
+    h.state.repo = null;
+  });
+  await quiet({ findRedCi: true }, {}, (h) => {
+    h.deps.gitOps.remoteHead = async () => null;
+  });
   const { h, look } = rig({ findRedCi: true });
   h.deps.github.commitChecks = async () => red('t');
   h.deps.planOps = () => ({ error: 'the plan is locked' });
@@ -105,7 +119,12 @@ test('nothing is looked for with the rules off, the autopilot off, no folder, no
 function leavesOut(h, rest) {
   const { intake } = h.deps.stages.impl;
   let first = true;
-  h.deps.stages.impl.intake = async (job, opts) => { const result = await intake(job, opts); const mine = first || job.item.title.includes('the rest of'); first = false; return mine ? { ...result, output: { ...result.output, rest } } : result; };
+  h.deps.stages.impl.intake = async (job, opts) => {
+    const result = await intake(job, opts);
+    const mine = first || job.item.title.includes('the rest of');
+    first = false;
+    return mine ? { ...result, output: { ...result.output, rest } } : result;
+  };
 }
 
 test('what an item is too large for goes to the todos, marked, and a part is not split again', async () => {
@@ -113,10 +132,16 @@ test('what an item is too large for goes to the todos, marked, and a part is not
   leavesOut(h, ['The import\n page', ' ', 'b', 'c', 'd', 'e', 'f']);
   h.job();
   await h.settle();
-  assert.deepEqual(added(), ['The import page', 'b', 'c', 'd', 'e'].map((part) => `${part} (the rest of: Item t1)`));
+  assert.deepEqual(
+    added(),
+    ['The import page', 'b', 'c', 'd', 'e'].map((part) => `${part} (the rest of: Item t1)`),
+  );
   await h.settle();
   assert.equal(h.store.listJobs(h.P).filter((job) => job.stage === 'pr-ready').length, 6);
-  assert.deepEqual(h.names('notifyProject').map((call) => call[2]), ['"Item t1" is more than one pull request: the 5 parts left out are in the todos.']);
+  assert.deepEqual(
+    h.names('notifyProject').map((call) => call[2]),
+    ['"Item t1" is more than one pull request: the 5 parts left out are in the todos.'],
+  );
   h.cleanup();
 });
 
@@ -128,7 +153,11 @@ test('the parts of an issue wait for a mark; nothing is split with the rule off,
   assert.deepEqual([added().length, h.store.marks(h.P), h.store.listJobs(h.P).length], [1, [], 1]);
   assert.match(h.names('notifyProject')[0][2], /the part left out is in the todos, for you to mark\.$/);
   h.cleanup();
-  for (const [rules, item, rest] of [[{}, {}, ['x']], [{ splitWork: true }, { provenance: { trusted: false } }, ['x']], [{ splitWork: true }, {}, []]]) {
+  for (const [rules, item, rest] of [
+    [{}, {}, ['x']],
+    [{ splitWork: true }, { provenance: { trusted: false } }, ['x']],
+    [{ splitWork: true }, {}, []],
+  ]) {
     const one = rig(rules);
     leavesOut(one.h, rest);
     one.h.job({ item: one.h.item('todo:t1', item) });
@@ -142,7 +171,10 @@ test('the parts of an issue wait for a mark; nothing is split with the rule off,
 function lessonsRig(answer, rules = {}, count = 3) {
   const { h, look, added } = rig({ lessons: true, ...rules });
   const asked = [];
-  h.deps.runAgent = async (projectId, spec) => { asked.push(spec); return answer(spec); };
+  h.deps.runAgent = async (projectId, spec) => {
+    asked.push(spec);
+    return answer(spec);
+  };
   for (let seq = 1; seq <= count; seq += 1) {
     const { id } = h.job({ seq, stage: 'merged', round: 2, costUsd: seq === 1 ? 0 : 2, updatedAt: new Date(h.clock.t).toISOString() });
     h.deps.files.write(h.P, id, 'round-1/review-code.md', `VERDICT: CHANGES\nNo test for ${id}`);
@@ -152,7 +184,9 @@ function lessonsRig(answer, rules = {}, count = 3) {
   return { h, look, added, asked };
 }
 
-const says = (...lessons) => async () => ({ ok: true, structured: { lessons }, costUsd: 0.5, error: null });
+const says =
+  (...lessons) =>
+  async () => ({ ok: true, structured: { lessons }, costUsd: 0.5, error: null });
 
 test('once a week the last jobs are read for lessons, which go to the todos unmarked', async () => {
   const good = { change: 'Say in AGENTS.md\n that every view has a test.', jobs: ['001-job', '002-job', '001-job'] };
@@ -199,7 +233,10 @@ test('more lessons are told as many; none, a failed call or a damaged answer add
     await look();
     await look(1);
     assert.deepEqual(added(), []);
-    assert.equal(h.logs().some((line) => line.includes(log ?? 'lessons of')), log !== undefined);
+    assert.equal(
+      h.logs().some((line) => line.includes(log ?? 'lessons of')),
+      log !== undefined,
+    );
     h.cleanup();
   }
 });
@@ -214,11 +251,26 @@ test('no lessons are looked for with the rule off, too few jobs, no folder, or a
   };
   await quiet({ lessons: false });
   await quiet({}, 2);
-  await quiet({}, 3, (h) => { h.deps.defaultFolder = () => null; });
-  await quiet({ dayBudgetUsd: 1 }, 3, (h) => { const day = new Date(h.clock.t + 31 * MINUTE); h.store.saveNote(h.P, 'spent', { day: `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`, usd: 1 }); });
-  await quiet({}, 3, (h) => { h.state.quota = () => ({ sessionPercent: 99, weekPercent: 1, resetsAt: null, pausedBy: 'quota' }); });
+  await quiet({}, 3, (h) => {
+    h.deps.defaultFolder = () => null;
+  });
+  await quiet({ dayBudgetUsd: 1 }, 3, (h) => {
+    const day = new Date(h.clock.t + 31 * MINUTE);
+    h.store.saveNote(h.P, 'spent', { day: `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`, usd: 1 });
+  });
+  await quiet({}, 3, (h) => {
+    h.state.quota = () => ({ sessionPercent: 99, weekPercent: 1, resetsAt: null, pausedBy: 'quota' });
+  });
   let killed = 0;
-  const { h, look } = lessonsRig((spec) => new Promise((resolve) => { spec.onKill(() => { killed += 1; resolve({ ok: false, structured: null, costUsd: 0, error: 'Cancelled.' }); }); }));
+  const { h, look } = lessonsRig(
+    (spec) =>
+      new Promise((resolve) => {
+        spec.onKill(() => {
+          killed += 1;
+          resolve({ ok: false, structured: null, costUsd: 0, error: 'Cancelled.' });
+        });
+      }),
+  );
   await look();
   h.engine.stopAll(h.P);
   assert.equal(killed, 1);
@@ -232,8 +284,18 @@ test('the report has what the jobs of the last 30 days took; a cost nobody measu
   h.store.addEvent(h.P, '001-job', 'human', { op: 'feedback' });
   const { report } = h.engine.state(h.P);
   assert.deepEqual(report.measures, { jobs: 4, rounds: report.measures.rounds, interventions: 0.25, costUsd: 2 });
-  assert.deepEqual(reportGroups(report, []).at(-1).rows.map(({ title, note }) => `${title}: ${note}`).filter((_, i) => i !== 1), ['Jobs that ended: 4', 'Times you stepped in, for each: 0.3', 'Cost of each: $2.00']);
-  assert.ok(!reportGroups({ ...report, measures: { jobs: 1, rounds: 1, interventions: 0 } }, []).at(-1).rows.some(({ title }) => title === 'Cost of each'));
+  assert.deepEqual(
+    reportGroups(report, [])
+      .at(-1)
+      .rows.map(({ title, note }) => `${title}: ${note}`)
+      .filter((_, i) => i !== 1),
+    ['Jobs that ended: 4', 'Times you stepped in, for each: 0.3', 'Cost of each: $2.00'],
+  );
+  assert.ok(
+    !reportGroups({ ...report, measures: { jobs: 1, rounds: 1, interventions: 0 } }, [])
+      .at(-1)
+      .rows.some(({ title }) => title === 'Cost of each'),
+  );
   h.cleanup();
 });
 
@@ -249,11 +311,19 @@ test('the report says the last way a job went on by itself, also one it has no w
 
 test('the alerts of a repository: the serious ones with a fix, in the form such names have, the oldest first', async () => {
   const row = (number, over = {}) => ({
-    number, dependency: { package: { name: over.name ?? 'a' }, manifest_path: 'package-lock.json' }, security_advisory: { ghsa_id: 'GHSA-aaaa-bbbb-cccc', severity: over.severity ?? 'critical' },
+    number,
+    dependency: { package: { name: over.name ?? 'a' }, manifest_path: 'package-lock.json' },
+    security_advisory: { ghsa_id: 'GHSA-aaaa-bbbb-cccc', severity: over.severity ?? 'critical' },
     security_vulnerability: { first_patched_version: over.fixed === null ? null : { identifier: '2.0.0' } },
   });
   const asked = [];
-  const github = createGithub(async (args) => { asked.push(args); return { code: 0, stderr: '', stdout: JSON.stringify([row(9), row(3), row(4, { fixed: null }), row(5, { name: 'a; rm' }), row(6, { severity: 'low' })]) }; });
-  assert.deepEqual((await github.securityAlerts('o/r')).map(({ number }) => number), [3, 9]);
+  const github = createGithub(async (args) => {
+    asked.push(args);
+    return { code: 0, stderr: '', stdout: JSON.stringify([row(9), row(3), row(4, { fixed: null }), row(5, { name: 'a; rm' }), row(6, { severity: 'low' })]) };
+  });
+  assert.deepEqual(
+    (await github.securityAlerts('o/r')).map(({ number }) => number),
+    [3, 9],
+  );
   assert.match(asked[0][1], /^repos\/o\/r\/dependabot\/alerts\?state=open&severity=high,critical/);
 });

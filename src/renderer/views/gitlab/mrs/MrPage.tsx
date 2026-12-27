@@ -22,7 +22,18 @@ function Failure({ ctl, iid, error }: Readonly<{ ctl: MrsController; iid: number
   return (
     <Empty title="Could not read the merge request">
       {error}
-      <div><button type="button" className="ws-btn ws-btn--sm" id="mr-retry" onClick={() => { void loadMr(ctl, iid); }}>Try again</button></div>
+      <div>
+        <button
+          type="button"
+          className="ws-btn ws-btn--sm"
+          id="mr-retry"
+          onClick={() => {
+            void loadMr(ctl, iid);
+          }}
+        >
+          Try again
+        </button>
+      </div>
     </Empty>
   );
 }
@@ -38,15 +49,22 @@ export function MrPage({ ctl, data, source, iid }: Readonly<{ ctl: MrsController
       <>
         <Header ctx={ctx} source={source} />
         {detail.error ? <div className="pr-muted is-error">{detail.error}</div> : null}
-        <div className="pr-tab-body" role="tabpanel"><Tab ctx={ctx} /></div>
+        <div className="pr-tab-body" role="tabpanel">
+          <Tab ctx={ctx} />
+        </div>
       </>
     );
   }
   return (
     <div className="git-tab-shell pr-shell iss-shell iss-page">
       <div className="iss-page-top">
-        <button type="button" className="ws-btn ws-btn--sm" id="mr-back" onClick={() => ctl.go({ kind: 'list' })}><Icon name="back" size={12} />Merge requests</button>
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="mr-refresh" title="Refresh" disabled={detail.loading} onClick={() => ctl.refresh()}><Icon name="refresh" /></button>
+        <button type="button" className="ws-btn ws-btn--sm" id="mr-back" onClick={() => ctl.go({ kind: 'list' })}>
+          <Icon name="back" size={12} />
+          Merge requests
+        </button>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="mr-refresh" title="Refresh" disabled={detail.loading} onClick={() => ctl.refresh()}>
+          <Icon name="refresh" />
+        </button>
       </div>
       <NoticeLine notice={data.notice} onClose={() => ctl.notice(null)} />
       {body}

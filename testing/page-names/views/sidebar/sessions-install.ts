@@ -15,15 +15,26 @@ import { pageWindow } from '../../publish';
 
 /** The names of session-list.ts published as page globals (the two lists made from SessionViewModel come separately). */
 export const SESSION_LIST_GLOBALS = [
-  'SESSION_ORDERS', 'SESSION_LIST_DEFAULTS', 'FLAT_SESSIONS_KEY', 'SESSION_LIST_STORAGE_KEYS', 'sessionListChoices',
-  'validSessionListChoice', 'loadSessionListPrefs', 'saveSessionListPrefs', 'sessionFiltersActive', 'filterSessionsByPrefs',
-  'compareByOrder', 'sortSessionsByOrder', 'orderRenderItems', 'truncateRenderItems', 'sessionFolderLabel', 'flatSessionsFolder',
+  'SESSION_ORDERS',
+  'SESSION_LIST_DEFAULTS',
+  'FLAT_SESSIONS_KEY',
+  'SESSION_LIST_STORAGE_KEYS',
+  'sessionListChoices',
+  'validSessionListChoice',
+  'loadSessionListPrefs',
+  'saveSessionListPrefs',
+  'sessionFiltersActive',
+  'filterSessionsByPrefs',
+  'compareByOrder',
+  'sortSessionsByOrder',
+  'orderRenderItems',
+  'truncateRenderItems',
+  'sessionFolderLabel',
+  'flatSessionsFolder',
 ] as const;
 
 /** The names of search-results.ts published as page globals. */
-export const SEARCH_RESULTS_GLOBALS = [
-  'sessionTitleMatches', 'searchMatchesWithTitles', 'filterFoldersForSearch', 'projectSearchResults', 'runningAmong', 'uniqueSessions',
-] as const;
+export const SEARCH_RESULTS_GLOBALS = ['sessionTitleMatches', 'searchMatchesWithTitles', 'filterFoldersForSearch', 'projectSearchResults', 'runningAmong', 'uniqueSessions'] as const;
 
 type Page = Record<string, unknown>;
 

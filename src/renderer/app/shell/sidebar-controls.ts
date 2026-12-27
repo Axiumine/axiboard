@@ -48,13 +48,13 @@ let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 // session list moved, so the project page patches itself instead of rebuilding.
 export function refreshSidebar({ resort = false, reason = 'project' }: { resort?: boolean; reason?: string } = {}): void {
   // When searching, always use all projects (search ignores archive filter)
-  let projects = (app.searchMatchIds !== null)
-    ? app.cachedAllProjects
-    : (app.showArchived ? app.cachedAllProjects : app.cachedProjects);
+  let projects = app.searchMatchIds !== null ? app.cachedAllProjects : app.showArchived ? app.cachedAllProjects : app.cachedProjects;
 
   if (app.searchMatchIds !== null) {
     projects = filterFoldersForSearch(projects, {
-      matchIds: app.searchMatchIds, projectPaths: app.searchMatchProjectPaths, excluded: searchExcluded.sessions,
+      matchIds: app.searchMatchIds,
+      projectPaths: app.searchMatchProjectPaths,
+      excluded: searchExcluded.sessions,
     });
   }
 
@@ -94,7 +94,10 @@ export function updateSearchActions(): void {
   const searching = app.searchMatchIds !== null && (app.activeTab === 'sessions' || app.activeTab === 'projects');
   const now = searchActionsView.get();
   // A search that ends only hides the bar: the elements keep their last text.
-  if (!searching) { searchActionsView.set({ ...now, barHidden: true }); return; }
+  if (!searching) {
+    searchActionsView.set({ ...now, barHidden: true });
+    return;
+  }
   const shown = searchShownSessions();
   const running = runningAmong(shown, isSessionRunning);
   const leftOut = searchExcluded.sessions.size + searchExcluded.projects.size;
@@ -116,10 +119,10 @@ export function updateSearchActions(): void {
 export async function stopSearchResults(): Promise<void> {
   const sessions = runningAmong(searchShownSessions(), isSessionRunning);
   if (!sessions.length) return;
-  const busy = sessions.filter(s => sessionBusyState.get(s.sessionId) === true);
+  const busy = sessions.filter((s) => sessionBusyState.get(s.sessionId) === true);
   const running = { sessions, tasks: [], busy };
   const query = el<HTMLInputElement>('searchInput').value.trim();
-  if (!await projectFlows().confirmStopWork(null, running, { where: `matching "${query}"` })) return;
+  if (!(await projectFlows().confirmStopWork(null, running, { where: `matching "${query}"` }))) return;
   await projectFlows().stopRunningWork(running);
   refreshSidebar();
 }
@@ -162,7 +165,10 @@ export function lightWhileShown(tab: HTMLElement | null, page: HTMLElement | nul
 export function clearSearch(): void {
   el<HTMLInputElement>('searchInput').value = '';
   el('searchBar').classList.remove('has-query');
-  if (searchDebounceTimer) { clearTimeout(searchDebounceTimer); searchDebounceTimer = null; }
+  if (searchDebounceTimer) {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = null;
+  }
   if (app.activeTab === 'sessions' || app.activeTab === 'projects') {
     app.searchMatchIds = null;
     app.searchMatchProjectPaths = null;
@@ -177,7 +183,11 @@ export function clearSearch(): void {
 
 /** Every top-level function of this range, for the tests' page globals (testing/page-names/app/shell/install.ts). */
 export const globals = {
-  refreshSidebar, resetSearchExclusions, leaveOutOfSearch, updateSearchActions, stopSearchResults,
+  refreshSidebar,
+  resetSearchExclusions,
+  leaveOutOfSearch,
+  updateSearchActions,
+  stopSearchResults,
 };
 
 function wireSearchResultButtons(): void {
@@ -229,7 +239,9 @@ function wirePageTabs(): void {
 
   // Clicked again while already on screen, after another tab took the underline.
   for (const tab of [el('taskManagerTab'), el('globalSettingsBtn')]) {
-    tab.addEventListener('click', () => { if (tab.classList.contains('open')) tab.classList.add('selected'); });
+    tab.addEventListener('click', () => {
+      if (tab.classList.contains('open')) tab.classList.add('selected');
+    });
   }
   lightWhileShown(el('taskManagerTab'), el('processViewer'));
   // The same page holds a project's settings, which are not this tab's.
@@ -276,7 +288,11 @@ async function searchSessions(query: string): Promise<void> {
   const results = await window.api.search('session', query, app.searchTitlesOnly);
   // The index has no terminals and no session without a transcript yet,
   // so those are found by the title their row shows.
-  app.searchMatchIds = searchMatchesWithTitles(results.map(r => r.id), app.cachedAllProjects, query);
+  app.searchMatchIds = searchMatchesWithTitles(
+    results.map((r) => r.id),
+    app.cachedAllProjects,
+    query,
+  );
   resetSearchExclusions(query);
   app.searchMatchProjectPaths = app.searchTitlesOnly ? projectsNamed(query) : null;
   refreshSidebar({ resort: true });
@@ -285,16 +301,13 @@ async function searchSessions(query: string): Promise<void> {
 /** The plan's Group, Filter and Sort apply to what the search found. */
 async function searchPlans(query: string): Promise<void> {
   const results = await window.api.search('plan', query, app.searchTitlesOnly);
-  setPlansSearchMatch(new Set(results.map(r => r.id)));
+  setPlansSearchMatch(new Set(results.map((r) => r.id)));
 }
 
 /** The Files tab: agent files and the files opened in the app. */
 async function searchFiles(query: string): Promise<void> {
-  const [agentResults, openedResults] = await Promise.all([
-    window.api.search('memory', query, app.searchTitlesOnly),
-    window.api.search('opened', query, app.searchTitlesOnly),
-  ]);
-  const matchIds = new Set([...agentResults, ...openedResults].map(r => r.id));
+  const [agentResults, openedResults] = await Promise.all([window.api.search('memory', query, app.searchTitlesOnly), window.api.search('opened', query, app.searchTitlesOnly)]);
+  const matchIds = new Set([...agentResults, ...openedResults].map((r) => r.id));
   renderFiles(matchIds);
 }
 

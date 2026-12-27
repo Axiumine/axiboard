@@ -44,11 +44,13 @@ export function useLayout(projectId: string): LayoutRead & { readAgain: () => vo
     const turn = ++asked.current;
     void readLayout(projectId).then((next) => {
       // A later read answers for this one; and a layout on screen stays there when it cannot be read again.
-      if (turn === asked.current) setRead(before => (next.state === 'error' && before.state === 'ready' ? before : next));
+      if (turn === asked.current) setRead((before) => (next.state === 'error' && before.state === 'ready' ? before : next));
     });
   }, [projectId]);
   useEffect(() => {
-    const show = (changed: string): void => { if (changed === projectId) setRead(startOf(projectId)); };
+    const show = (changed: string): void => {
+      if (changed === projectId) setRead(startOf(projectId));
+    };
     showing.add(show);
     readAgain();
     return () => {
@@ -56,6 +58,8 @@ export function useLayout(projectId: string): LayoutRead & { readAgain: () => vo
       asked.current += 1;
     };
   }, [projectId, readAgain]);
-  useIpcEvent(optionalApi()?.onOverviewLayoutChanged, (changed) => { if (changed === null || changed === projectId) readAgain(); });
+  useIpcEvent(optionalApi()?.onOverviewLayoutChanged, (changed) => {
+    if (changed === null || changed === projectId) readAgain();
+  });
   return { ...read, readAgain };
 }

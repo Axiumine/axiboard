@@ -8,8 +8,17 @@ import { pinnedGroup, pinnedProjectId, STARRED, withPinnedOrder, withStarredOrde
 
 const s = (sessionId: string, extra: Partial<Session> = {}): Session => ({ sessionId, projectPath: '/code/app', ...extra });
 const project = (id: string, extra: Partial<Project> = {}): Project => ({
-  id, name: id, root: `/code/${id}`, status: 'active', snoozedUntil: null, defaultCwd: null,
-  folders: [], tracks: [], schedules: [], sessions: [], ...extra,
+  id,
+  name: id,
+  root: `/code/${id}`,
+  status: 'active',
+  snoozedUntil: null,
+  defaultCwd: null,
+  folders: [],
+  tracks: [],
+  schedules: [],
+  sessions: [],
+  ...extra,
 });
 
 describe('the order a drag gives', () => {
@@ -27,10 +36,7 @@ describe('the order a drag gives', () => {
 
   it("ranks a project's pinned sessions, in its tracks too, and leaves the other projects alone", () => {
     const tree = {
-      projects: [
-        project('p1', { sessions: [s('x', { starred: 1 }), s('loose')], tracks: [{ id: 't', name: 'T', status: 'active', cwd: null, cli: null, sessions: [s('y', { starred: 1 })] }] }),
-        project('p2', { sessions: [s('z', { starred: 1 })] }),
-      ],
+      projects: [project('p1', { sessions: [s('x', { starred: 1 }), s('loose')], tracks: [{ id: 't', name: 'T', status: 'active', cwd: null, cli: null, sessions: [s('y', { starred: 1 })] }] }), project('p2', { sessions: [s('z', { starred: 1 })] })],
     };
     const next = withPinnedOrder(tree, 'p1', ['y', 'x', 'loose', 'z']);
     expect(next.projects[0].sessions.map((x) => x.pinRank)).toEqual([1, undefined]);

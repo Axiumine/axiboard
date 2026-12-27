@@ -20,8 +20,20 @@ function optionsOf(opts: unknown): Record<string, unknown> & { remote: string | 
 
 export function registerMergeRequests(ipcMain: IpcMainLike, wrappers: Pick<Wrappers, 'guarded'>, folderOf: (id: unknown, folderPath: unknown) => string): void {
   const { guarded } = wrappers;
-  ipcMain.handle('get-gitlab-merge-requests', guarded((id: unknown, folderPath: unknown, opts: unknown) => list(folderOf(id, folderPath), optionsOf(opts))));
-  ipcMain.handle('get-gitlab-merge-request', guarded((id: unknown, folderPath: unknown, opts: unknown) => detail(folderOf(id, folderPath), optionsOf(opts))));
-  ipcMain.handle('get-gitlab-merge-request-candidates', guarded((id: unknown, folderPath: unknown, opts: unknown) => candidates(folderOf(id, folderPath), optionsOf(opts))));
-  ipcMain.handle('edit-gitlab-merge-request', guarded((id: unknown, folderPath: unknown, params: unknown) => edit(folderOf(id, folderPath), optionsOf(params))));
+  ipcMain.handle(
+    'get-gitlab-merge-requests',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => list(folderOf(id, folderPath), optionsOf(opts))),
+  );
+  ipcMain.handle(
+    'get-gitlab-merge-request',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => detail(folderOf(id, folderPath), optionsOf(opts))),
+  );
+  ipcMain.handle(
+    'get-gitlab-merge-request-candidates',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => candidates(folderOf(id, folderPath), optionsOf(opts))),
+  );
+  ipcMain.handle(
+    'edit-gitlab-merge-request',
+    guarded((id: unknown, folderPath: unknown, params: unknown) => edit(folderOf(id, folderPath), optionsOf(params))),
+  );
 }

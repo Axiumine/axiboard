@@ -5,30 +5,53 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
 import { exactly, must, nth } from '../../../../testing/test-dom';
-import {
-  EDITOR_TAB_INVALID_ICON, EDITOR_TAB_VALID_ICON, EditorTabSyntax, EditorTabsView, editorTabSyntaxTitle,
-} from './EditorTabsView';
+import { EDITOR_TAB_INVALID_ICON, EDITOR_TAB_VALID_ICON, EditorTabSyntax, EditorTabsView, editorTabSyntaxTitle } from './EditorTabsView';
 import type { EditorTabRow, EditorTabsHandlers, EditorTabsModel } from './EditorTabsView';
 import type { EditorTab } from './editor-tabs';
 
 const tab = (path: string, pinned = false): EditorTab => ({
-  path, data: {}, used: 0, pinned, loaded: true, kept: false, panel: null, element: null,
+  path,
+  data: {},
+  used: 0,
+  pinned,
+  loaded: true,
+  kept: false,
+  panel: null,
+  element: null,
 });
 
 const row = (file: EditorTab, extra: Partial<EditorTabRow> = {}): EditorTabRow => ({
-  tab: file, label: file.path.split('/').pop() ?? '', active: false, dirty: false, icon: '<i>ico</i>', key: 1, pinIcon: '', syntax: null, ...extra,
+  tab: file,
+  label: file.path.split('/').pop() ?? '',
+  active: false,
+  dirty: false,
+  icon: '<i>ico</i>',
+  key: 1,
+  pinIcon: '',
+  syntax: null,
+  ...extra,
 });
 
 function makeHandlers(): EditorTabsHandlers & { calls: string[] } {
   const calls: string[] = [];
   return {
     calls,
-    select: (file) => { calls.push(`select:${file.path}`); },
-    close: (file) => { calls.push(`close:${file.path}`); },
-    menu: (file, at) => { const where = 'anchor' in at ? 'anchor' : [at.x, at.y].join(',');
-      calls.push(`menu:${file.path}:${where}`); },
-    part: (name, element) => { calls.push(`part:${name}:${element ? 'set' : 'null'}`); },
-    slot: (file) => { calls.push(`slot:${file.path}`); },
+    select: (file) => {
+      calls.push(`select:${file.path}`);
+    },
+    close: (file) => {
+      calls.push(`close:${file.path}`);
+    },
+    menu: (file, at) => {
+      const where = 'anchor' in at ? 'anchor' : [at.x, at.y].join(',');
+      calls.push(`menu:${file.path}:${where}`);
+    },
+    part: (name, element) => {
+      calls.push(`part:${name}:${element ? 'set' : 'null'}`);
+    },
+    slot: (file) => {
+      calls.push(`slot:${file.path}`);
+    },
   };
 }
 
@@ -60,10 +83,7 @@ describe('the bar', () => {
   test('draws each tab with its icon, label, state classes, title and close button', () => {
     const one = tab('/a/one.md');
     const two = tab('/a/two.md', true);
-    draw({ rows: [
-      row(one, { active: true, key: 1 }),
-      row(two, { dirty: true, key: 2, pinIcon: '<i>pin</i>' }),
-    ] });
+    draw({ rows: [row(one, { active: true, key: 1 }), row(two, { dirty: true, key: 2, pinIcon: '<i>pin</i>' })] });
     const [first, second] = exactly(2, [...document.querySelectorAll<HTMLElement>('.editor-tab')]);
     expect(first.className).toBe('editor-tab editor-tabs-3 active');
     expect(first.getAttribute('aria-selected')).toBe('true');
@@ -129,7 +149,12 @@ describe('the body', () => {
   test('has a slot for each viewer, shown or hidden, handed to the tabs once it is in the page', () => {
     const one = tab('/a/one.md');
     const two = tab('/a/two.md');
-    const { handlers } = draw({ slots: [{ tab: one, key: 1, hidden: false }, { tab: two, key: 2, hidden: true }] });
+    const { handlers } = draw({
+      slots: [
+        { tab: one, key: 1, hidden: false },
+        { tab: two, key: 2, hidden: true },
+      ],
+    });
     const slots = [...document.querySelectorAll('.ws-editor-panel.editor-tab-panel')];
     expect(slots.map((slot) => slot.hasAttribute('hidden'))).toEqual([false, true]);
     expect(handlers.calls.filter((call) => call.startsWith('slot:'))).toEqual(['slot:/a/one.md', 'slot:/a/two.md']);

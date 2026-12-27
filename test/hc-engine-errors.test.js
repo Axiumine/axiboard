@@ -23,7 +23,7 @@ test('no hash of a token is in an error of herdr-core, nor in what it writes to 
   const clean = 'not a hash: ' + 'a1b2'.repeat(15) + 'a1b';
   const core = fakeCore({
     onCall(msg) {
-      if (msg.method !== 'terminal.list' || !core.calls.some(call => call.method === 'terminal.list' && call.id !== msg.id)) return false;
+      if (msg.method !== 'terminal.list' || !core.calls.some((call) => call.method === 'terminal.list' && call.id !== msg.id)) return false;
       const error = { code: -32000, message: `refused ${hash}, ${hash} and ${clean}`, data: { kind: 'broken', list: [{ tokenHash: other }, 7, null] } };
       core.toEngine.write(frameBytes(0, KIND.DATA, Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: msg.id, error }))));
       return true;
@@ -31,7 +31,10 @@ test('no hash of a token is in an error of herdr-core, nor in what it writes to 
   });
   const engine = await createHcEngine({ connect: core.connect, log: quiet });
   await engine.list(); // establish that every terminal is known
-  const error = await engine.list().then(() => null, err => err);
+  const error = await engine.list().then(
+    () => null,
+    (err) => err,
+  );
   assert.equal(error.message, `refused [hash], [hash] and ${clean}`);
   assert.deepEqual([error.kind, error.data], ['broken', { kind: 'broken', list: [{ tokenHash: '[hash]' }, 7, null] }]);
   engine.close();
@@ -44,10 +47,16 @@ test('no hash of a token is in an error of herdr-core, nor in what it writes to 
   const variable = `AXIBOARD_MCP_TOKEN_${'0f'.repeat(16)}`;
   fs.writeFileSync(binary, `#!/bin/sh\nprintf '%s' 'labels: ${hash} ${other} ${variable}=${token.slice(0, 15)}' >&2\nsleep 0.1\nprintf '%s' '${token.slice(15)}' >&2\nsleep 0.1\n`, { mode: 0o755 });
   const warned = [];
-  const started = createHcEngine({ binary, env: { PATH: '/usr/bin:/bin' }, log: { ...quiet, warn: text => warned.push(text) } });
-  await assert.rejects(Promise.race([
-    started, new Promise((_resolve, reject) => { setTimeout(() => reject(new Error('not in time')), 30000).unref(); }),
-  ]), /connection closed/);
+  const started = createHcEngine({ binary, env: { PATH: '/usr/bin:/bin' }, log: { ...quiet, warn: (text) => warned.push(text) } });
+  await assert.rejects(
+    Promise.race([
+      started,
+      new Promise((_resolve, reject) => {
+        setTimeout(() => reject(new Error('not in time')), 30000).unref();
+      }),
+    ]),
+    /connection closed/,
+  );
   assert.ok(warned.includes('[hc] herdr-core diagnostic withheld'), warned.join(' | '));
   for (const secret of [hash, other, token, variable]) assert.equal(warned.join().includes(secret), false);
 });
@@ -67,7 +76,7 @@ async function engineWithAnswers(t, ...answers) {
       return true;
     },
   });
-  core.raw = text => core.toEngine.write(frameBytes(0, KIND.DATA, Buffer.from(text)));
+  core.raw = (text) => core.toEngine.write(frameBytes(0, KIND.DATA, Buffer.from(text)));
   const engine = await createHcEngine({ connect: core.connect, log: quiet });
   t.after(() => engine.close());
   await engine.list();
@@ -75,27 +84,38 @@ async function engineWithAnswers(t, ...answers) {
 }
 
 /** A message with an error, written by JSON.stringify: lone surrogates and control characters are escapes in it. */
-const errorAnswer = error => id => JSON.stringify({ jsonrpc: '2.0', id, error });
+const errorAnswer = (error) => (id) => JSON.stringify({ jsonrpc: '2.0', id, error });
 
 test('what is hidden in an error never breaks the text around it', async (t) => {
   const before = {
-    'an escape character': '\u001b', 'a NUL': '\0', 'a backspace': '\b', 'a form feed': '\f',
-    'the first half of a pair': '\ud83d', 'the second half of a pair': '\udfff', 'a delete character': '\x7f', 'a backslash': '\\',
+    'an escape character': '\u001b',
+    'a NUL': '\0',
+    'a backspace': '\b',
+    'a form feed': '\f',
+    'the first half of a pair': '\ud83d',
+    'the second half of a pair': '\udfff',
+    'a delete character': '\x7f',
+    'a backslash': '\\',
   };
   for (const [what, char] of Object.entries(before)) {
     await t.test(what, async (st) => {
       // Long enough to become a hash only together with the end of the escape.
       const almost = `${char}${HASH.slice(0, 60)} ${char}${HASH.slice(0, 63)}`;
-      const { engine, ask } = await engineWithAnswers(st, errorAnswer({
-        code: -32000,
-        message: `refused ${char}${HASH}, ${HASH.toUpperCase()}${char} and ${almost}`,
-        data: { kind: `${char}${HASH}`, [`${char}${HASH}`]: [[{ deep: { [HASH]: `${char}${HASH}` } }], almost], [char]: null },
-      }));
+      const { engine, ask } = await engineWithAnswers(
+        st,
+        errorAnswer({
+          code: -32000,
+          message: `refused ${char}${HASH}, ${HASH.toUpperCase()}${char} and ${almost}`,
+          data: { kind: `${char}${HASH}`, [`${char}${HASH}`]: [[{ deep: { [HASH]: `${char}${HASH}` } }], almost], [char]: null },
+        }),
+      );
       const { error } = await ask()();
       assert.equal(error.message, `refused ${char}[hash], [hash]${char} and ${almost}`);
       assert.equal(error.kind, `${char}[hash]`);
       assert.deepEqual(error.data, {
-        kind: `${char}[hash]`, [`${char}[hash]`]: [[{ deep: { '[hash]': `${char}[hash]` } }], almost], [char]: null,
+        kind: `${char}[hash]`,
+        [`${char}[hash]`]: [[{ deep: { '[hash]': `${char}[hash]` } }], almost],
+        [char]: null,
       });
       assert.deepEqual((await follow(engine._call('probe'), 'a later call')()).value, {});
     });
@@ -104,12 +124,7 @@ test('what is hidden in an error never breaks the text around it', async (t) => 
 
 test('an error keeps its shape, and one that is not an object is an error too', async (t) => {
   const odd = '{"message":"m","data":{"__proto__":{"a":["' + HASH + '"]},"' + HASH + '":1,"n":[1.5,true,null,""]}}';
-  const { ask } = await engineWithAnswers(
-    t,
-    id => `{"id":${id},"error":${odd}}`,
-    errorAnswer(`refused ${HASH}`), errorAnswer([HASH]), errorAnswer(7), errorAnswer({ message: '' }),
-    errorAnswer({ message: { text: HASH } }), errorAnswer({ message: 'm', data: HASH }),
-  );
+  const { ask } = await engineWithAnswers(t, (id) => `{"id":${id},"error":${odd}}`, errorAnswer(`refused ${HASH}`), errorAnswer([HASH]), errorAnswer(7), errorAnswer({ message: '' }), errorAnswer({ message: { text: HASH } }), errorAnswer({ message: 'm', data: HASH }));
   const { error } = await ask()();
   assert.equal(JSON.stringify(error.data), '{"__proto__":{"a":["[hash]"]},"[hash]":1,"n":[1.5,true,null,""]}');
   assert.equal(Object.getPrototypeOf(error.data), Object.prototype);
@@ -123,8 +138,8 @@ test('an error that cannot be cleaned ends its call without anything from it', a
   const depth = 200_000;
   const { engine, ask } = await engineWithAnswers(
     t,
-    id => `{"id":${id},"error":{"message":"secret ${HASH}","data":${'['.repeat(depth)}"${HASH}"${']'.repeat(depth)}}}`,
-    id => `{"id":${id},"error":{"message":{"toString":"secret","valueOf":"${HASH}"},"data":{"kind":"secret"}}}`,
+    (id) => `{"id":${id},"error":{"message":"secret ${HASH}","data":${'['.repeat(depth)}"${HASH}"${']'.repeat(depth)}}}`,
+    (id) => `{"id":${id},"error":{"message":{"toString":"secret","valueOf":"${HASH}"},"data":{"kind":"secret"}}}`,
   );
   for (let i = 0; i < 2; i += 1) {
     const { error } = await ask()();
@@ -137,19 +152,19 @@ test('an error that cannot be cleaned ends its call without anything from it', a
 
 test('an answer that cannot be parsed ends its own call, says nothing of itself, and the others go on', async (t) => {
   const answers = {
-    'a broken escape': id => `{"jsonrpc":"2.0","id":${id},"error":{"message":"secret \\u[hash]"}}`,
-    'its id last, after others': id => `{"result":{"id":1,"list":[{"id":2}],"text":"\\"id\\":3, \\\\"},"note":"id","odd":\\x,"id" : ${id} }`,
-    'cut short': id => `{"id":${id},"result":{"secret":"not the e`,
-    'a raw control character': id => `{"id":${id},"result":"secret \n"}`,
-    'something after its end': id => `{"id":${id},"result":"secret"} secret`,
-    'something before its start': id => `secret {"id":${id},"result":"secret"}`,
-    'cut in its id': id => `{"result":"secret","id":${id}`,
+    'a broken escape': (id) => `{"jsonrpc":"2.0","id":${id},"error":{"message":"secret \\u[hash]"}}`,
+    'its id last, after others': (id) => `{"result":{"id":1,"list":[{"id":2}],"text":"\\"id\\":3, \\\\"},"note":"id","odd":\\x,"id" : ${id} }`,
+    'cut short': (id) => `{"id":${id},"result":{"secret":"not the e`,
+    'a raw control character': (id) => `{"id":${id},"result":"secret \n"}`,
+    'something after its end': (id) => `{"id":${id},"result":"secret"} secret`,
+    'something before its start': (id) => `secret {"id":${id},"result":"secret"}`,
+    'cut in its id': (id) => `{"result":"secret","id":${id}`,
     'no id': () => '{"result": secret}',
     'not a message at all': () => 'secret',
-    'nothing': () => '',
+    nothing: () => '',
     'a null': () => 'null',
     'a text': () => '"secret"',
-    'a list': id => `[{"id":${id},"result":"secret"}]`,
+    'a list': (id) => `[{"id":${id},"result":"secret"}]`,
   };
   for (const [what, answer] of Object.entries(answers)) {
     await t.test(what, async (st) => {
@@ -194,7 +209,10 @@ test('an answer that does not say whose it is never ends a call made after it, o
 });
 
 test('a start whose answer cannot be read may have started the program', async (t) => {
-  for (const [answer, lost] of [[id => `{"id":${id},"result":{"address":`, true], [errorAnswer({ message: `\u001b${HASH}` }), false]]) {
+  for (const [answer, lost] of [
+    [(id) => `{"id":${id},"result":{"address":`, true],
+    [errorAnswer({ message: `\u001b${HASH}` }), false],
+  ]) {
     const core = fakeCore({
       onCall(msg) {
         if (msg.method !== 'terminal.run') return false;
@@ -206,7 +224,7 @@ test('a start whose answer cannot be read may have started the program', async (
     t.after(() => engine.close());
     const pty = engine.spawn('/bin/sh', [], { cwd: '/' });
     const exits = [];
-    pty.onExit(info => exits.push(info));
+    pty.onExit((info) => exits.push(info));
     await soon(() => exits.length === 1, 'the start fails');
     assert.deepEqual(exits, [{ exitCode: 1, signal: undefined, ...(lost && { lost: true }) }]);
   }
@@ -214,15 +232,17 @@ test('a start whose answer cannot be read may have started the program', async (
 
 test('cold diagnostics keep only the terminal classification used for recovery', async (t) => {
   let kind = 'not_found';
-  const core = fakeCore({ onCall(msg, { fail }) {
-    if (msg.method !== 'terminal.list') return false;
-    fail(kind, 'private diagnostic text');
-    return true;
-  } });
+  const core = fakeCore({
+    onCall(msg, { fail }) {
+      if (msg.method !== 'terminal.list') return false;
+      fail(kind, 'private diagnostic text');
+      return true;
+    },
+  });
   const engine = await createHcEngine({ connect: core.connect, log: quiet });
   t.after(() => engine.close());
   for (const expected of ['not_found', undefined]) {
-    await assert.rejects(engine.list(), err => {
+    await assert.rejects(engine.list(), (err) => {
       assert.equal(err.message, 'herdr-core diagnostic withheld');
       assert.equal(err.kind, expected);
       assert.equal(err.data, undefined);
@@ -234,12 +254,12 @@ test('cold diagnostics keep only the terminal classification used for recovery',
 
 test('the first answer, a plain line, ends its call too', async () => {
   const answers = [
-    ['herdr-core diagnostic withheld', id => JSON.stringify({ id, error: { message: `\u001b${HASH}` } })],
-    ["herdr-core's answer could not be read", id => `{"id":${id},"result":{"framed":true,`],
-    ['herdr-core diagnostic withheld', id => `{"id":${id},"error":{"message":{"toString":1,"valueOf":1}}}`],
+    ['herdr-core diagnostic withheld', (id) => JSON.stringify({ id, error: { message: `\u001b${HASH}` } })],
+    ["herdr-core's answer could not be read", (id) => `{"id":${id},"result":{"framed":true,`],
+    ['herdr-core diagnostic withheld', (id) => `{"id":${id},"error":{"message":{"toString":1,"valueOf":1}}}`],
   ];
   for (const [message, answer] of answers) {
-    const core = fakeCore({ onCall: msg => core.toEngine.write(`${answer(msg.id)}\n`) || true });
+    const core = fakeCore({ onCall: (msg) => core.toEngine.write(`${answer(msg.id)}\n`) || true });
     const { error } = await follow(createHcEngine({ connect: core.connect, log: quiet }), 'the connection')();
     assert.equal(error.message, message);
   }
@@ -305,8 +325,8 @@ test('a start that fails shows no token, whatever kind of error it is', async ()
       const pty = engine.spawn('/bin/sh', [], { cwd: '/', env });
       const out = [];
       const exits = [];
-      pty.onData(text => out.push(text));
-      pty.onExit(info => exits.push(info));
+      pty.onData((text) => out.push(text));
+      pty.onExit((info) => exits.push(info));
       await soon(() => exits.length === 1, 'the start fails');
       engine.close();
       const shown = inspect([out, logged], { depth: null, showHidden: true });
@@ -318,16 +338,18 @@ test('a start that fails shows no token, whatever kind of error it is', async ()
 });
 
 test('a retained terminal seen only in the subscription keeps diagnostics private', async (t) => {
-  const core = fakeCore({ onCall(msg, { core, fail }) {
-    if (msg.method === 'events.subscribe') {
-      const result = { terminals: [{ address: 'ended-before-list' }], channel: 1 };
-      core.toEngine.write(frameBytes(0, KIND.DATA, Buffer.from(JSON.stringify({ id: msg.id, result }))));
+  const core = fakeCore({
+    onCall(msg, { core, fail }) {
+      if (msg.method === 'events.subscribe') {
+        const result = { terminals: [{ address: 'ended-before-list' }], channel: 1 };
+        core.toEngine.write(frameBytes(0, KIND.DATA, Buffer.from(JSON.stringify({ id: msg.id, result }))));
+        return true;
+      }
+      if (msg.method !== 'probe') return false;
+      fail('internal', 'private diagnostic text');
       return true;
-    }
-    if (msg.method !== 'probe') return false;
-    fail('internal', 'private diagnostic text');
-    return true;
-  } });
+    },
+  });
   const engine = await createHcEngine({ connect: core.connect, log: quiet });
   t.after(() => engine.close());
   assert.deepEqual(await engine.list(), []);

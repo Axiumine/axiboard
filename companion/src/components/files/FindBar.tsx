@@ -19,20 +19,15 @@ import { colors, spacing } from '@/theme';
  * shared text-search's. The bar sits over what it searches; closing it
  * clears the marks.
  */
-export function FindBar({ target, result, canReplace = false, textLength = 0, placeholder = 'Find', onClose }: {
-  target: RefObject<FindTarget | null>;
-  result: FindResult | null;
-  canReplace?: boolean;
-  textLength?: number;
-  placeholder?: string;
-  onClose: () => void;
-}) {
+export function FindBar({ target, result, canReplace = false, textLength = 0, placeholder = 'Find', onClose }: { target: RefObject<FindTarget | null>; result: FindResult | null; canReplace?: boolean; textLength?: number; placeholder?: string; onClose: () => void }) {
   const [query, setQuery] = useState('');
   const [replace, setReplace] = useState('');
   const [options, setOptions] = useState<FindOptions>(FIND_DEFAULTS);
   const [replaceOpen, setReplaceOpen] = useState(false);
   const optionsRef = useRef(options);
-  useEffect(() => { optionsRef.current = options; }, [options]);
+  useEffect(() => {
+    optionsRef.current = options;
+  }, [options]);
 
   // Search as the query or an option changes, after a short pause in the typing.
   useEffect(() => {
@@ -57,14 +52,7 @@ export function FindBar({ target, result, canReplace = false, textLength = 0, pl
     <View style={styles.bar}>
       <View style={styles.row}>
         {canReplace ? (
-          <Pressable
-            onPress={() => setReplaceOpen((open) => !open)}
-            style={styles.chevron}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={replaceOpen ? 'Hide replace' : 'Show replace'}
-            accessibilityState={{ expanded: replaceOpen }}
-          >
+          <Pressable onPress={() => setReplaceOpen((open) => !open)} style={styles.chevron} hitSlop={6} accessibilityRole="button" accessibilityLabel={replaceOpen ? 'Hide replace' : 'Show replace'} accessibilityState={{ expanded: replaceOpen }}>
             <Ionicons name={replaceOpen ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.textDim} />
           </Pressable>
         ) : null}
@@ -98,7 +86,9 @@ export function FindBar({ target, result, canReplace = false, textLength = 0, pl
 
       <View style={[styles.row, styles.statusRow]}>
         {canReplace ? <View style={styles.chevron} /> : null}
-        <Text style={[styles.count, failed && styles.countError]} numberOfLines={1} accessibilityLiveRegion="polite">{count}</Text>
+        <Text style={[styles.count, failed && styles.countError]} numberOfLines={1} accessibilityLiveRegion="polite">
+          {count}
+        </Text>
         <SearchIconButton icon="arrow-up" label="Previous match" small disabled={none} onPress={() => target.current?.findNext(-1)} />
         <SearchIconButton icon="arrow-down" label="Next match" small disabled={none} onPress={() => target.current?.findNext(1)} />
       </View>
@@ -125,13 +115,7 @@ export function FindBar({ target, result, canReplace = false, textLength = 0, pl
             </SearchToggle>
           </View>
           <SearchIconButton icon="swap-horizontal" label="Replace" small disabled={none} onPress={() => target.current?.replace?.(replace, options)} />
-          <Pressable
-            onPress={() => target.current?.replaceAll?.(replace, options)}
-            disabled={none}
-            style={({ pressed }) => [styles.replaceAll, none && searchStyles.disabled, pressed && searchStyles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Replace all"
-          >
+          <Pressable onPress={() => target.current?.replaceAll?.(replace, options)} disabled={none} style={({ pressed }) => [styles.replaceAll, none && searchStyles.disabled, pressed && searchStyles.pressed]} accessibilityRole="button" accessibilityLabel="Replace all">
             <Text style={styles.replaceAllText}>All</Text>
           </Pressable>
         </View>

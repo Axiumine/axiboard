@@ -23,29 +23,20 @@ import { htmlElement } from '../../ui/html-element';
 // when the syntax is valid, a yellow triangle with a black exclamation mark
 // when it is not. A file without a check shows nothing.
 export const EDITOR_TAB_VALID_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-export const EDITOR_TAB_INVALID_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.6L15 14H1z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6v4" stroke="#000" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="12" r="1" fill="#000"/></svg>';
+export const EDITOR_TAB_INVALID_ICON =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.6L15 14H1z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6v4" stroke="#000" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="12" r="1" fill="#000"/></svg>';
 
 /** The title of a syntax check's mark. */
 export function editorTabSyntaxTitle(syntax: EditorSyntax): string {
   const warnings = syntax.warnings ? ` (${syntax.warnings} warning${syntax.warnings === 1 ? '' : 's'})` : '';
-  return !syntax.errors
-    ? `Valid syntax${warnings}`
-    : `${syntax.errors} syntax error${syntax.errors === 1 ? '' : 's'}: ${syntax.first}`;
+  return !syntax.errors ? `Valid syntax${warnings}` : `${syntax.errors} syntax error${syntax.errors === 1 ? '' : 's'}: ${syntax.first}`;
 }
 
 /** The mark of a file's syntax check in its tab. */
 export function EditorTabSyntax({ syntax }: { syntax: EditorSyntax }): ReactElement {
   const valid = !syntax.errors;
   const title = editorTabSyntaxTitle(syntax);
-  return (
-    <span
-      className={`editor-tab-syntax ${valid ? 'valid' : 'invalid'}`}
-      title={title}
-      role="img"
-      aria-label={title}
-      dangerouslySetInnerHTML={{ __html: valid ? EDITOR_TAB_VALID_ICON : EDITOR_TAB_INVALID_ICON }}
-    />
-  );
+  return <span className={`editor-tab-syntax ${valid ? 'valid' : 'invalid'}`} title={title} role="img" aria-label={title} dangerouslySetInnerHTML={{ __html: valid ? EDITOR_TAB_VALID_ICON : EDITOR_TAB_INVALID_ICON }} />;
 }
 
 /** A tab of the bar as it was when the bar was rendered. */
@@ -101,10 +92,19 @@ function tabKeyDown<P extends EditorTabPanel>(tab: EditorTab<P>, handlers: Edito
       handlers.menu(tab, { anchor: element });
       return;
     }
-    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handlers.select(tab); }
-    else if (event.key === 'Delete') { event.preventDefault(); handlers.close(tab); }
-    else if (event.key === 'ArrowLeft') { event.preventDefault(); htmlElement(element.previousElementSibling)?.focus(); }
-    else if (event.key === 'ArrowRight') { event.preventDefault(); htmlElement(element.nextElementSibling)?.focus(); }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handlers.select(tab);
+    } else if (event.key === 'Delete') {
+      event.preventDefault();
+      handlers.close(tab);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      htmlElement(element.previousElementSibling)?.focus();
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      htmlElement(element.nextElementSibling)?.focus();
+    }
   };
 }
 
@@ -120,7 +120,9 @@ function TabElement<P extends EditorTabPanel>({ row, id, handlers }: { row: Edit
       title={dirty ? `${tab.path}\nUnsaved changes` : tab.path}
       onClick={() => handlers.select(tab)}
       // The middle button closes, and does not start the browser's scrolling.
-      onMouseDown={(event: MouseEvent) => { if (event.button === 1) event.preventDefault(); }}
+      onMouseDown={(event: MouseEvent) => {
+        if (event.button === 1) event.preventDefault();
+      }}
       onAuxClick={(event: MouseEvent) => {
         if (event.button !== 1) return;
         event.preventDefault();
@@ -135,9 +137,7 @@ function TabElement<P extends EditorTabPanel>({ row, id, handlers }: { row: Edit
     >
       <span className="editor-tab-icon" dangerouslySetInnerHTML={{ __html: row.icon }} />
       <span className="editor-tab-label">{label}</span>
-      {tab.pinned && (
-        <span className="editor-tab-pin" title="Pinned" role="img" aria-label="Pinned" dangerouslySetInnerHTML={{ __html: row.pinIcon }} />
-      )}
+      {tab.pinned && <span className="editor-tab-pin" title="Pinned" role="img" aria-label="Pinned" dangerouslySetInnerHTML={{ __html: row.pinIcon }} />}
       {row.syntax && <EditorTabSyntax syntax={row.syntax} />}
       <button
         type="button"
@@ -157,20 +157,24 @@ function TabElement<P extends EditorTabPanel>({ row, id, handlers }: { row: Edit
 export function EditorTabsView<P extends EditorTabPanel>({ model, handlers }: { model: EditorTabsModel<P>; handlers: EditorTabsHandlers<P> }): ReactElement {
   const { rows } = model;
   return (
-    <div className="editor-tabs" ref={el => handlers.part('el', el)}>
-      <div className="editor-tab-bar" role="tablist" aria-label="Open files" hidden={rows ? !rows.length : undefined} ref={el => handlers.part('bar', el)}>
-        {(rows || []).map(row => (
+    <div className="editor-tabs" ref={(el) => handlers.part('el', el)}>
+      <div className="editor-tab-bar" role="tablist" aria-label="Open files" hidden={rows ? !rows.length : undefined} ref={(el) => handlers.part('bar', el)}>
+        {(rows || []).map((row) => (
           <TabElement key={row.key} row={row} id={model.id} handlers={handlers} />
         ))}
       </div>
-      <div className="editor-tab-body" ref={el => handlers.part('body', el)}>
-        <div className="ws-editor-empty" hidden={model.emptyHidden} ref={el => handlers.part('emptyEl', el)}>Pick a file to read or edit it here.</div>
-        {model.slots.map(slot => (
+      <div className="editor-tab-body" ref={(el) => handlers.part('body', el)}>
+        <div className="ws-editor-empty" hidden={model.emptyHidden} ref={(el) => handlers.part('emptyEl', el)}>
+          Pick a file to read or edit it here.
+        </div>
+        {model.slots.map((slot) => (
           <div
             key={slot.key}
             className="ws-editor-panel editor-tab-panel"
             hidden={slot.hidden}
-            ref={(el) => { if (el) handlers.slot(slot.tab, el); }}
+            ref={(el) => {
+              if (el) handlers.slot(slot.tab, el);
+            }}
           />
         ))}
       </div>

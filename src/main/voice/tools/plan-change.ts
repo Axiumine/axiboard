@@ -11,7 +11,14 @@ import { entryNamed, type Looking } from './plan-entries';
 
 export const OPS = ['add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'archive', 'move'] as const;
 type Op = (typeof OPS)[number];
-export interface Change { op: Op; entry?: string; phase?: string; text?: string; done?: boolean; after?: string }
+export interface Change {
+  op: Op;
+  entry?: string;
+  phase?: string;
+  text?: string;
+  done?: boolean;
+  after?: string;
+}
 type Key = 'entry' | 'phase' | 'after';
 
 const NAME = { minLength: 1, maxLength: 200 } as const;
@@ -31,7 +38,12 @@ export const CHANGE: ToolProperty = {
 };
 
 /** A change as the plan takes it, and as the user reads it; `about`: the entries that must still be called as they read. */
-export interface Ready { op: Record<string, unknown>; label: string; value: string; about: readonly PlanEntry[] }
+export interface Ready {
+  op: Record<string, unknown>;
+  label: string;
+  value: string;
+  about: readonly PlanEntry[];
+}
 
 const EVERY = ['phase', 'item', 'todo'] as const;
 
@@ -76,7 +88,7 @@ class Reader {
   #named(key: Key, kinds: readonly PlanEntry['kind'][]): PlanEntry | undefined {
     const given = this.#change[key];
     if (!given) return undefined;
-    const entry = entryNamed(given, kinds, { ...this.#looking, withChosen: ref => this.#withChosen(key, ref) });
+    const entry = entryNamed(given, kinds, { ...this.#looking, withChosen: (ref) => this.#withChosen(key, ref) });
     this.about.push(entry);
     return entry;
   }
@@ -94,8 +106,8 @@ function added(what: 'phase' | 'todo', read: Reader): Written {
 }
 
 const WRITTEN: Readonly<Record<Op, (read: Reader, change: Change) => Written>> = {
-  add_phase: read => added('phase', read),
-  add_todo: read => added('todo', read),
+  add_phase: (read) => added('phase', read),
+  add_todo: (read) => added('todo', read),
   add_item: (read) => {
     const [phase, text, place] = [read.phase(), read.text(), read.place()];
     return { op: { op: 'add_item', phase: phase.id, text, ...place.op }, label: `Add to the phase ${quoted(phase.text)}`, value: `${visible(text)}${place.words}` };
@@ -120,7 +132,8 @@ const WRITTEN: Readonly<Record<Op, (read: Reader, change: Change) => Written>> =
     const entry = read.entry();
     const [phase, place] = [read.otherPhase(entry), read.place()];
     return {
-      op: { op: 'move', id: entry.id, ...(phase && { phase: phase.id }), ...place.op }, label: `Move the ${entry.kind}`,
+      op: { op: 'move', id: entry.id, ...(phase && { phase: phase.id }), ...place.op },
+      label: `Move the ${entry.kind}`,
       value: [quoted(entry.text), phase && `to the phase ${quoted(phase.text)}`].filter(Boolean).join(', ') + (place.words || ', to the last place'),
     };
   },

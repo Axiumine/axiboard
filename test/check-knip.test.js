@@ -7,21 +7,7 @@ const { cannedTool, cli, collect, collectThrowing, copyScripts, loadScript, put,
 
 const load = () => loadScript('check-knip.ts');
 const BASELINE = '.knip-baseline.json';
-const KINDS = [
-  'files',
-  'dependencies',
-  'devDependencies',
-  'optionalPeerDependencies',
-  'unlisted',
-  'binaries',
-  'unresolved',
-  'exports',
-  'types',
-  'enumMembers',
-  'namespaceMembers',
-  'catalog',
-  'subpaths',
-];
+const KINDS = ['files', 'dependencies', 'devDependencies', 'optionalPeerDependencies', 'unlisted', 'binaries', 'unresolved', 'exports', 'types', 'enumMembers', 'namespaceMembers', 'catalog', 'subpaths'];
 
 const names = (...list) => list.map((name) => ({ name }));
 const report = (...issues) => JSON.stringify({ issues });
@@ -47,27 +33,14 @@ test('keysOf makes a key of every finding of every kind: file::kind::name', asyn
 
 test('keysOf names a group of duplicates by its members, and has no key for a kind that is absent', async () => {
   const { keysOf } = await load();
-  const issues = [
-    { file: 'src/a.ts', exports: names('x'), duplicates: [names('a', 'b'), names('c', 'd', 'e')] },
-    { file: 'src/b.ts', duplicates: [] },
-    { file: 'src/c.ts' },
-    { file: 'src/d.ts', types: names('T'), unknownKind: names('ignored') },
-  ];
-  assert.deepEqual(keysOf({ issues }), [
-    'src/a.ts::exports::x',
-    'src/a.ts::duplicates::a|b',
-    'src/a.ts::duplicates::c|d|e',
-    'src/d.ts::types::T',
-  ]);
+  const issues = [{ file: 'src/a.ts', exports: names('x'), duplicates: [names('a', 'b'), names('c', 'd', 'e')] }, { file: 'src/b.ts', duplicates: [] }, { file: 'src/c.ts' }, { file: 'src/d.ts', types: names('T'), unknownKind: names('ignored') }];
+  assert.deepEqual(keysOf({ issues }), ['src/a.ts::exports::x', 'src/a.ts::duplicates::a|b', 'src/a.ts::duplicates::c|d|e', 'src/d.ts::types::T']);
   assert.deepEqual(keysOf({ issues: [] }), []);
 });
 
 test('main --init writes the findings as counts, and needs --force to replace the baseline', async (t) => {
   const { main } = await load();
-  const dir = root(
-    t,
-    report({ file: 'a.ts', exports: names('x', 'x') }, { file: 'b.ts', files: names('b.ts'), duplicates: [names('p', 'q')] }),
-  );
+  const dir = root(t, report({ file: 'a.ts', exports: names('x', 'x') }, { file: 'b.ts', files: names('b.ts'), duplicates: [names('p', 'q')] }));
   const first = collect();
   assert.equal(main(['--init'], first.io, dir), 0);
   assert.deepEqual(first.out, ['knip: wrote the baseline with 4 tolerated finding(s)']);
@@ -93,10 +66,7 @@ test('main checks Knip against the baseline: ok with a finding it tolerates', as
   const run = collect();
   assert.equal(main([], run.io, dir), 0);
   assert.deepEqual(run.err, []);
-  assert.deepEqual(run.out, [
-    'better: a.ts::exports::x 2 -> 1 (run --update-baseline to lock it in)',
-    'knip ok (1 tolerated finding(s) in the baseline)',
-  ]);
+  assert.deepEqual(run.out, ['better: a.ts::exports::x 2 -> 1 (run --update-baseline to lock it in)', 'knip ok (1 tolerated finding(s) in the baseline)']);
 });
 
 test('main fails on a finding that is not in the baseline, and says how to see it', async (t) => {

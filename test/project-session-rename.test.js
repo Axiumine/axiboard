@@ -11,18 +11,30 @@ const { installProjectList } = require('../testing/project-list-vm');
 function load({ answer = null } = {}) {
   const calls = { prompts: [], renamed: [], loaded: 0 };
   const context = vm.createContext({
-    window: { api: {
-      renameSession: async (id, name) => { calls.renamed.push({ id, name }); return { name }; },
-      writeClipboard: () => {},
-    } },
+    window: {
+      api: {
+        renameSession: async (id, name) => {
+          calls.renamed.push({ id, name });
+          return { name };
+        },
+        writeClipboard: () => {},
+      },
+    },
     sessionMoveItems: () => [],
     isSessionRunning: () => false,
     isDismissibleSession: () => false,
     projectForSession: () => null,
-    showPromptDialog: async (opts) => { calls.prompts.push({ ...opts }); return answer; },
-    loadProjects: () => { calls.loaded++; },
+    showPromptDialog: async (opts) => {
+      calls.prompts.push({ ...opts });
+      return answer;
+    },
+    loadProjects: () => {
+      calls.loaded++;
+    },
     starIconSvg: () => '',
-    toggleSessionStar: (s) => { calls.starred = (calls.starred || []).concat(s.sessionId); },
+    toggleSessionStar: (s) => {
+      calls.starred = (calls.starred || []).concat(s.sessionId);
+    },
   });
   installProjectList(context);
   installProjectFlows(context);
@@ -34,7 +46,7 @@ const session = (extra = {}) => ({ sessionId: 's1', summary: 'Fix the login page
 test('every project session menu offers Rename, terminals included', () => {
   for (const type of ['claude', 'terminal']) {
     const { context } = load();
-    const labels = context.sessionMenuItems(session({ type })).map(item => item.label);
+    const labels = context.sessionMenuItems(session({ type })).map((item) => item.label);
     assert.ok(labels.includes('Rename…'), `${type}: ${labels.join(', ')}`);
     assert.equal(labels.indexOf('Rename…') + 1, labels.indexOf('Copy session ID'));
   }
@@ -42,16 +54,16 @@ test('every project session menu offers Rename, terminals included', () => {
 
 test('every project session menu can star and unstar it', () => {
   const { context, calls } = load();
-  const star = context.sessionMenuItems(session()).find(i => i.label === 'Pin session');
+  const star = context.sessionMenuItems(session()).find((i) => i.label === 'Pin session');
   assert.ok(star);
   star.onClick();
   assert.deepEqual(calls.starred, ['s1']);
-  assert.ok(context.sessionMenuItems(session({ starred: 1 })).some(i => i.label === 'Unpin session'));
+  assert.ok(context.sessionMenuItems(session({ starred: 1 })).some((i) => i.label === 'Unpin session'));
 });
 
 test('the menu item opens the rename dialog with the current name', async () => {
   const { context, calls } = load();
-  const item = context.sessionMenuItems(session({ name: 'Login work' })).find(i => i.label === 'Rename…');
+  const item = context.sessionMenuItems(session({ name: 'Login work' })).find((i) => i.label === 'Rename…');
   await item.onClick();
   assert.equal(calls.prompts.length, 1);
   assert.equal(calls.prompts[0].title, 'Rename session');
@@ -94,7 +106,7 @@ test('cancel or an unchanged name saves nothing', async () => {
 
 test('an OpenCode session has no Fork yet; Claude and Codex sessions do', () => {
   const { context } = load();
-  const has = runtime => context.sessionMenuItems({ sessionId: 's', runtime, projectPath: '/p' }).some(i => i.label === 'Fork');
+  const has = (runtime) => context.sessionMenuItems({ sessionId: 's', runtime, projectPath: '/p' }).some((i) => i.label === 'Fork');
   assert.equal(has('claude'), true);
   assert.equal(has('codex'), true);
   assert.equal(has('opencode'), false);

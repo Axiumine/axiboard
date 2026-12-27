@@ -29,7 +29,11 @@ describe('the Modals of the app', () => {
 
   it('keep the keyboard from taking a field over: a TextInput in a Modal says disableFullscreenUI (Field does)', () => {
     // The tag of each TextInput, up to its closing "/>".
-    const tags = (code) => code.split('<TextInput').slice(1).map((rest) => rest.slice(0, rest.indexOf('/>')));
+    const tags = (code) =>
+      code
+        .split('<TextInput')
+        .slice(1)
+        .map((rest) => rest.slice(0, rest.indexOf('/>')));
     expect(modals.filter(({ code }) => tags(code).some((tag) => !tag.includes('disableFullscreenUI'))).map(({ file }) => file)).toEqual([]);
   });
 });

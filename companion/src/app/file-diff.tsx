@@ -23,7 +23,13 @@ const LINE_STYLES: Record<DiffLine['kind'], object> = {
 /** What one commit of a file's Timeline changed in it (no hash: the uncommitted changes). */
 export default function FileDiffScreen() {
   const { root, path, title, hash, repoPath, oldPath, detail } = useLocalSearchParams<{
-    root: string; path: string; title?: string; hash?: string; repoPath?: string; oldPath?: string; detail?: string;
+    root: string;
+    path: string;
+    title?: string;
+    hash?: string;
+    repoPath?: string;
+    oldPath?: string;
+    detail?: string;
   }>();
   const online = useConnection((s) => s.status.state === 'online');
   const change = useQuery({
@@ -41,8 +47,15 @@ export default function FileDiffScreen() {
       <ScrollView style={styles.body}>
         <ScrollView horizontal contentContainerStyle={styles.content}>
           <View>
-            {lines.length ? lines.map((line, i) => <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>{line.text || ' '}</Text>)
-              : <Text style={styles.line}>No differences.</Text>}
+            {lines.length ? (
+              lines.map((line, i) => (
+                <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>
+                  {line.text || ' '}
+                </Text>
+              ))
+            ) : (
+              <Text style={styles.line}>No differences.</Text>
+            )}
           </View>
         </ScrollView>
       </ScrollView>
@@ -52,7 +65,11 @@ export default function FileDiffScreen() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: title || path }} />
-      {detail ? <Text style={styles.detail} numberOfLines={2}>{detail}</Text> : null}
+      {detail ? (
+        <Text style={styles.detail} numberOfLines={2}>
+          {detail}
+        </Text>
+      ) : null}
       {body}
     </View>
   );

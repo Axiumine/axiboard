@@ -57,7 +57,7 @@ function build(contents) {
 }
 
 /** Does the legacy script `name` (projects-view.js, project-window.js) still exist? @param {string} name */
-const legacyExists = name => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
+const legacyExists = (name) => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
 
 /**
  * For a page that loads index.html's scripts (golden.loadLegacy beforeScripts), after R20a's script: once legacy
@@ -75,7 +75,7 @@ function r20bInstallIslands(win) {
  * @param {string[]} names
  */
 function r20bScripts(names) {
-  return names.filter(name => !REMOVED.includes(name) || legacyExists(name));
+  return names.filter((name) => !REMOVED.includes(name) || legacyExists(name));
 }
 
 /**

@@ -18,7 +18,11 @@ export function tabDrawer(): DrawTab {
     if (old && old !== body && !old.isConnected && isMounted(old)) unmountIsland(old);
     lastBody.set(projectId, body);
     if (isMounted(body)) {
-      try { unmountIsland(body, { sync: true }); } catch { /* its DOM was replaced by another tab */ }
+      try {
+        unmountIsland(body, { sync: true });
+      } catch {
+        /* its DOM was replaced by another tab */
+      }
     }
     body.replaceChildren();
     mountIsland(body, tab(++draws), { sync: true });

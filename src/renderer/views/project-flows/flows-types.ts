@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The types of the project flows (flows.ts) and what their parts (flows-*.ts) are built over.
 import type { FlowDialogs, MarkDoneWorktree } from './flows-dialogs';
-import type {
-  FlowFolder, FlowProject, FlowSchedule, FlowSession, FlowTrack, FlowsEnv, RunningWork,
-} from './flows-env';
+import type { FlowFolder, FlowProject, FlowSchedule, FlowSession, FlowTrack, FlowsEnv, RunningWork } from './flows-env';
 
 /** A row of a context menu, as showContextMenu takes it. */
 export interface FlowMenuItem {

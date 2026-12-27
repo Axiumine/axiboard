@@ -52,8 +52,8 @@ export interface SettingsDeps {
 
 /** The global settings with nothing on that is not for this computer yet, whoever writes them. */
 function withoutWhatIsNotHere(value: SettingValue): SettingValue {
-  const on = Object.keys(notHere()).filter(name => value?.[name] === true);
-  return on.length ? { ...value, ...Object.fromEntries(on.map(name => [name, false])) } : value;
+  const on = Object.keys(notHere()).filter((name) => value?.[name] === true);
+  return on.length ? { ...value, ...Object.fromEntries(on.map((name) => [name, false])) } : value;
 }
 
 /** The settings in force. Of no folder, it is the Settings page that asks: also which switch is not for this computer yet, and why. */
@@ -66,7 +66,9 @@ function effectiveFor({ effectiveSettings }: Pick<SettingsDeps, 'effectiveSettin
 function registerGlobalSettings(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
   ipcMain.handle('patch-setting', async (_event: unknown, key: string, patch: unknown) => {
     const { log, settingsPatcher } = ctx;
-    try { return await settingsPatcher.patch(key, patch); } catch (err) {
+    try {
+      return await settingsPatcher.patch(key, patch);
+    } catch (err) {
       log.error('[settings]', err);
       return { ok: false, error: messageIn(err) };
     }
@@ -77,8 +79,11 @@ function registerGlobalSettings(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
   ipcMain.handle('get-global-settings', async () => ({
     values: ctx.SettingsModel.effectiveGlobalValues(ctx.getSetting('global') || {}, ctx.SETTING_DEFAULTS),
     options: {
-      harnesses: ctx.allHarnesses().filter(h => h.buildLaunchArgs).map(h => ({ id: h.id, label: h.label, enabled: !ctx.disabledHarnessIds().has(h.id) })),
-      shellProfiles: (await ctx.shellProfileChoices(ctx.getSetting('global'))).map(p => ({ id: p.id, name: p.name })),
+      harnesses: ctx
+        .allHarnesses()
+        .filter((h) => h.buildLaunchArgs)
+        .map((h) => ({ id: h.id, label: h.label, enabled: !ctx.disabledHarnessIds().has(h.id) })),
+      shellProfiles: (await ctx.shellProfileChoices(ctx.getSetting('global'))).map((p) => ({ id: p.id, name: p.name })),
       terminalEngine: ctx.terminalEngineStatus,
       templatesDir: ctx.projects.templatesRoot() || null,
     },
@@ -86,7 +91,9 @@ function registerGlobalSettings(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
 
   ipcMain.handle('set-global-settings', async (_event: unknown, patch: unknown) => {
     const { log, settingsPatcher } = ctx;
-    try { return await settingsPatcher.patch('global', patch); } catch (err) {
+    try {
+      return await settingsPatcher.patch('global', patch);
+    } catch (err) {
       log.error('[settings]', err);
       return { ok: false, error: messageIn(err) };
     }
@@ -99,8 +106,8 @@ function registerHarnesses(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
     const { allHarnesses, disabledHarnessIds } = ctx;
     const disabled = disabledHarnessIds();
     return allHarnesses()
-      .filter(h => h.buildLaunchArgs)
-      .map(h => ({ id: h.id, label: h.label, enabled: !disabled.has(h.id) }));
+      .filter((h) => h.buildLaunchArgs)
+      .map((h) => ({ id: h.id, label: h.label, enabled: !disabled.has(h.id) }));
   });
 
   // Codex's model catalog, for model suggestions and the per-model reasoning
@@ -131,7 +138,7 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
       // The settings panel already prevents switching off every CLI: this is for any other writer.
       const kept = keepOneHarnessOn(value.disabledHarnesses, beforeSet, launchableHarnessIds());
       if (kept.length !== value.disabledHarnesses.length) {
-        log.warn(`[harness-toggle] refusing to disable every CLI; keeping ${value.disabledHarnesses.find(id => !kept.includes(id))} on`);
+        log.warn(`[harness-toggle] refusing to disable every CLI; keeping ${value.disabledHarnesses.find((id) => !kept.includes(id))} on`);
         value = { ...value, disabledHarnesses: kept };
       }
     }

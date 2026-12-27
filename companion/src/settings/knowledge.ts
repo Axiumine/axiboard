@@ -109,13 +109,7 @@ export type KnowledgeCommit = { saved: boolean; error: string | null; values?: R
  * otherwise the save. `error` is why it was not saved; the field then shows
  * the saved value again.
  */
-export async function commitKnowledgeField(
-  key: string,
-  kind: KnowledgeKeyKind | undefined,
-  raw: string,
-  saved: string | undefined,
-  save: (key: string, value: string) => Promise<Record<string, string> | null | void>,
-): Promise<KnowledgeCommit> {
+export async function commitKnowledgeField(key: string, kind: KnowledgeKeyKind | undefined, raw: string, saved: string | undefined, save: (key: string, value: string) => Promise<Record<string, string> | null | void>): Promise<KnowledgeCommit> {
   const limit = kind === 'limit';
   const value = raw.trim();
   const before = (saved ?? '').trim();

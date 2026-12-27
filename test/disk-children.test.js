@@ -25,7 +25,10 @@ function lister({ folders, mounts, sizes = new Map(), clock = { now: 1000 }, cal
     maxEntries,
     folders: () => folders,
     mounts,
-    sizesOf: async (dirs) => { calls.push(dirs); return new Map(dirs.map(d => [d, sizes.get(d) ?? 0])); },
+    sizesOf: async (dirs) => {
+      calls.push(dirs);
+      return new Map(dirs.map((d) => [d, sizes.get(d) ?? 0]));
+    },
     now: () => clock.now,
   });
 }
@@ -44,7 +47,10 @@ test('the ten largest entries, folders and files, with the rest summed up', asyn
   assert.equal(answer.entries[0].name, 'big.bin', 'a file can be the largest');
   assert.equal(answer.entries[0].isDir, false);
   assert.ok(answer.entries[0].bytes >= 64 * 1024);
-  assert.deepEqual(answer.entries.slice(1, 4).map(e => e.name), ['d12', 'd11', 'd10']);
+  assert.deepEqual(
+    answer.entries.slice(1, 4).map((e) => e.name),
+    ['d12', 'd11', 'd10'],
+  );
   assert.equal(answer.entries[1].isDir, true);
   assert.equal(answer.entries[1].hasProjects, undefined);
   assert.deepEqual(answer.others, { count: 3, bytes: 3000 + 2000 + 1000 });
@@ -60,7 +66,10 @@ test('asked for more, a folder lists as many entries as asked, from the same mea
   assert.deepEqual((await children(root)).others, { count: 15, bytes: 120_000 });
   const more = await children(root, { limit: 22 });
   assert.equal(more.entries.length, 22);
-  assert.deepEqual(more.entries.slice(9, 12).map(e => e.name), ['d16', 'd15', 'd14']);
+  assert.deepEqual(
+    more.entries.slice(9, 12).map((e) => e.name),
+    ['d16', 'd15', 'd14'],
+  );
   assert.deepEqual(more.others, { count: 3, bytes: 6000 });
   const all = await children(root, { limit: 500 });
   assert.equal(all.entries.length, 25);
@@ -75,7 +84,10 @@ test('folders with a great many entries do not pile up in the kept answers', asy
   const { dir } = fixture(t);
   const root = dir('p');
   const [a, b] = [dir('p', 'a'), dir('p', 'b')];
-  for (let i = 0; i < 4; i++) { fs.writeFileSync(path.join(a, `f${i}`), 'x'); fs.writeFileSync(path.join(b, `f${i}`), 'x'); }
+  for (let i = 0; i < 4; i++) {
+    fs.writeFileSync(path.join(a, `f${i}`), 'x');
+    fs.writeFileSync(path.join(b, `f${i}`), 'x');
+  }
   const calls = [];
   const { children } = lister({ folders: [root], calls, maxEntries: 6 });
   await children(a);
@@ -95,7 +107,10 @@ test('entries of the same size come in the order of their names, and links are l
   dir('p', 'a');
   fs.symlinkSync(path.join(root, 'a'), path.join(root, 'link'));
   const answer = await lister({ folders: [root] }).children(root);
-  assert.deepEqual(answer.entries.map(e => e.name), ['a', 'b']);
+  assert.deepEqual(
+    answer.entries.map((e) => e.name),
+    ['a', 'b'],
+  );
 });
 
 test('a folder that holds a project says so, in the entries shown', async (t) => {
@@ -105,7 +120,7 @@ test('a folder that holds a project says so, in the entries shown', async (t) =>
   dir('disk', 'other');
   fs.writeFileSync(path.join(disk, 'file.txt'), 'x');
   const answer = await lister({ folders: [project], mounts: () => [disk] }).children(disk);
-  const byName = Object.fromEntries(answer.entries.map(e => [e.name, e]));
+  const byName = Object.fromEntries(answer.entries.map((e) => [e.name, e]));
   assert.equal(byName.work.hasProjects, true);
   assert.equal(byName.other.hasProjects, undefined);
   assert.equal(byName['file.txt'].hasProjects, undefined);
@@ -137,13 +152,25 @@ test('without mounts, or when listing them fails, no disk can be opened', async 
   const root = dir('p');
   const disk = dir('disk');
   assert.equal((await lister({ folders: [root] }).children(disk)).ok, false);
-  assert.equal((await lister({ folders: [root], mounts: async () => { throw new Error('no disks'); } }).children(disk)).ok, false);
+  assert.equal(
+    (
+      await lister({
+        folders: [root],
+        mounts: async () => {
+          throw new Error('no disks');
+        },
+      }).children(disk)
+    ).ok,
+    false,
+  );
 });
 
 test('a folder that cannot be read is refused', async (t) => {
   const { dir } = fixture(t);
   const root = dir('p');
-  t.mock.method(fs.promises, 'readdir', async () => { throw new Error('denied'); });
+  t.mock.method(fs.promises, 'readdir', async () => {
+    throw new Error('denied');
+  });
   const answer = await lister({ folders: [root] }).children(root);
   assert.equal(answer.ok, false);
   assert.equal(answer.path, root);
@@ -154,9 +181,17 @@ test('a file that cannot be stat is unknown, and sorts last', async (t) => {
   const root = dir('p');
   fs.writeFileSync(path.join(root, 'a.bin'), 'x');
   const sub = dir('p', 'sub');
-  t.mock.method(fs.promises, 'lstat', async () => { throw new Error('gone'); });
+  t.mock.method(fs.promises, 'lstat', async () => {
+    throw new Error('gone');
+  });
   const answer = await lister({ folders: [root], sizes: new Map([[sub, 5]]) }).children(root);
-  assert.deepEqual(answer.entries.map(e => [e.name, e.bytes]), [['sub', 5], ['a.bin', null]]);
+  assert.deepEqual(
+    answer.entries.map((e) => [e.name, e.bytes]),
+    [
+      ['sub', 5],
+      ['a.bin', null],
+    ],
+  );
   assert.deepEqual(answer.others, { count: 0, bytes: 0 });
 });
 
@@ -226,11 +261,13 @@ test('entries with no size are unknown, sort by name, and add up to nothing in t
   const root = dir('p');
   dir('p', 'sub');
   for (let i = 0; i < 12; i++) fs.writeFileSync(path.join(root, `f${String(i).padStart(2, '0')}.bin`), 'x');
-  t.mock.method(fs.promises, 'lstat', async () => { throw new Error('gone'); });
+  t.mock.method(fs.promises, 'lstat', async () => {
+    throw new Error('gone');
+  });
   const { children } = createChildren({ folders: () => [root], mounts: undefined, sizesOf: async () => new Map(), now: () => 0 });
   const answer = await children(root, {});
   assert.equal(answer.entries.length, 10);
-  assert.ok(answer.entries.every(e => e.bytes === null));
-  assert.deepEqual(answer.entries.map(e => e.name).slice(0, 3), ['f00.bin', 'f01.bin', 'f02.bin']);
+  assert.ok(answer.entries.every((e) => e.bytes === null));
+  assert.deepEqual(answer.entries.map((e) => e.name).slice(0, 3), ['f00.bin', 'f01.bin', 'f02.bin']);
   assert.deepEqual(answer.others, { count: 3, bytes: 0 });
 });

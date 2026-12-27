@@ -10,8 +10,7 @@ import { isNamed, isNameless } from './names';
 export const hasName = ({ app, program }: SeenWindow, name: string): boolean => isNamed(app, name) || isNamed(program ?? '', name);
 
 /** The first of the app with this whole name. */
-export const windowOfApp = (windows: readonly SeenWindow[], app: string): SeenWindow | null =>
-  windows.find(window => !window.isOurs && !isNameless(window) && hasName(window, app)) ?? null;
+export const windowOfApp = (windows: readonly SeenWindow[], app: string): SeenWindow | null => windows.find((window) => !window.isOurs && !isNameless(window) && hasName(window, app)) ?? null;
 
 /** Why a window is not looked at yet: another one is in front, or one of Axiboard's is over it. */
 export type NotYet = 'behind' | 'covered';

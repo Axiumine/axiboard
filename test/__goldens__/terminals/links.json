@@ -1,27 +1,14 @@
 [
-  [
-    "web",
-    [
-      [
-        "api.openExternal",
-        "https://example.com/x"
-      ]
-    ],
-    null
-  ],
+  ["web", [["api.openExternal", "https://example.com/x"]], null],
   [
     "file",
     [
       [
         "api.resolveTerminalFiles",
-        [
-          "b.js"
-        ],
+        ["b.js"],
         {
           "cwd": "/work/app/sub",
-          "folders": [
-            "/work/lib"
-          ],
+          "folders": ["/work/lib"],
           "projectRoot": "/work"
         }
       ],
@@ -43,14 +30,10 @@
     [
       [
         "api.resolveTerminalFiles",
-        [
-          "a.js"
-        ],
+        ["a.js"],
         {
           "cwd": "/work/app/sub",
-          "folders": [
-            "/work/lib"
-          ],
+          "folders": ["/work/lib"],
           "projectRoot": "/work"
         }
       ],
@@ -87,12 +70,7 @@
     ],
     null
   ],
-  [
-    "menu",
-    "<div class=\"ctx-menu terminal-file-choices\"><div class=\"ctx-item\" tabindex=\"0\" role=\"button\" title=\"/work/app/a.js:3\">app</div><div class=\"ctx-item\" tabindex=\"0\" role=\"button\" title=\"/work/lib/a.js\">lib</div></div>",
-    "ctx-menu terminal-file-choices",
-    true
-  ],
+  ["menu", "<div class=\"ctx-menu terminal-file-choices\"><div class=\"ctx-item\" tabindex=\"0\" role=\"button\" title=\"/work/app/a.js:3\">app</div><div class=\"ctx-item\" tabindex=\"0\" role=\"button\" title=\"/work/lib/a.js\">lib</div></div>", "ctx-menu terminal-file-choices", true],
   [
     "chosen by key",
     [
@@ -108,38 +86,22 @@
     ],
     null
   ],
-  [
-    "hover",
-    [],
-    "/work/app/b.js:2:4"
-  ],
-  [
-    "leave",
-    [],
-    null
-  ],
+  ["hover", [], "/work/app/b.js:2:4"],
+  ["leave", [], null],
   [
     "hover unavailable",
     [
       [
         "api.resolveTerminalFiles",
-        [
-          "missing.txt"
-        ],
+        ["missing.txt"],
         {
           "cwd": "/work/app/sub",
-          "folders": [
-            "/work/lib"
-          ],
+          "folders": ["/work/lib"],
           "projectRoot": "/work"
         }
       ]
     ],
     "File unavailable: missing.txt"
   ],
-  [
-    "mouseleave",
-    [],
-    null
-  ]
+  ["mouseleave", [], null]
 ]

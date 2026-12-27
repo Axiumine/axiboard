@@ -9,21 +9,29 @@ import { EditorView } from '@codemirror/view';
 import type { MergeView as CmMergeView } from '@codemirror/merge';
 import { instance } from '../../../testing/must';
 import { partly } from '../../../testing/stand-in';
-import {
-  createCodeEditor, createMergeViewer, createUnifiedMergeViewer, editorText, setEditorText,
-} from './core';
+import { createCodeEditor, createMergeViewer, createUnifiedMergeViewer, editorText, setEditorText } from './core';
 import { CodeEditor, editorHandle, useSaveEvent } from './CodeEditor';
 import type { EditorHandle } from './CodeEditor';
 import { MergeView } from './MergeView';
 import { editor, requireEditorGlobal } from './factories';
 
 const installed = {
-  createCodeEditor, createMergeViewer, createUnifiedMergeViewer, cmGetText: editorText, cmSetText: setEditorText,
+  createCodeEditor,
+  createMergeViewer,
+  createUnifiedMergeViewer,
+  cmGetText: editorText,
+  cmSetText: setEditorText,
 };
 
-beforeAll(() => { Object.assign(window, installed); });
-afterAll(() => { for (const name of Object.keys(installed)) Reflect.deleteProperty(window, name); });
-afterEach(() => { Reflect.deleteProperty(window, 'cmEditorPrefs'); });
+beforeAll(() => {
+  Object.assign(window, installed);
+});
+afterAll(() => {
+  for (const name of Object.keys(installed)) Reflect.deleteProperty(window, name);
+});
+afterEach(() => {
+  Reflect.deleteProperty(window, 'cmEditorPrefs');
+});
 
 describe('editorHandle', () => {
   test('has no view, no text to set and nothing to focus while no editor is made', () => {
@@ -51,11 +59,13 @@ describe('the save event', () => {
     const view = render(<CodeEditor doc="x" ref={ref} />);
     const outside = vi.fn();
     view.container.addEventListener('cm-save', outside);
-    act(() => { ref.current?.view?.dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true })); });
+    act(() => {
+      ref.current?.view?.dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true }));
+    });
     expect(outside).toHaveBeenCalledTimes(1);
   });
 
-  test('has nothing to listen on before the editor\'s element is there', () => {
+  test("has nothing to listen on before the editor's element is there", () => {
     const onSave = vi.fn();
     const { unmount } = renderHook(() => useSaveEvent({ current: null }, onSave));
     expect(onSave).not.toHaveBeenCalled();
@@ -68,7 +78,9 @@ describe('the save event', () => {
     const ref = createRef<EditorHandle>();
     const view = render(<MergeView original="a" modified="b" onSave={first} ref={ref} />);
     view.rerender(<MergeView original="a" modified="b" onSave={second} ref={ref} />);
-    act(() => { ref.current?.view?.dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true })); });
+    act(() => {
+      ref.current?.view?.dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true }));
+    });
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
   });
@@ -90,13 +102,15 @@ describe('<MergeView> onReady', () => {
     const changed = vi.fn();
     const ref = createRef<EditorHandle>();
     render(<MergeView original="a" modified="b" onDocChange={changed} ref={ref} />);
-    act(() => { ref.current?.view?.dispatch({ changes: { from: 1, insert: 'c' } }); });
+    act(() => {
+      ref.current?.view?.dispatch({ changes: { from: 1, insert: 'c' } });
+    });
     expect(changed).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('the editor\'s preferences', () => {
-  test('are the page\'s cmEditorPrefs, and the factory says so when the page has none', () => {
+describe("the editor's preferences", () => {
+  test("are the page's cmEditorPrefs, and the factory says so when the page has none", () => {
     expect(() => editor.prefs()).toThrow(/no cmEditorPrefs/);
     const prefs = { names: ['wrap'] };
     Reflect.set(window, 'cmEditorPrefs', prefs);

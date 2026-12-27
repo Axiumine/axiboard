@@ -91,16 +91,10 @@ interface WebPageMenuActions {
 }
 
 /** One entry of the menu: a labelled action, a separator or a role. */
-export type WebPageMenuItem =
-  | { label: string; click: () => void }
-  | { type: 'separator' }
-  | { role: 'cut' | 'copy' | 'paste' | 'selectAll' };
+export type WebPageMenuItem = { label: string; click: () => void } | { type: 'separator' } | { role: 'cut' | 'copy' | 'paste' | 'selectAll' };
 
 /** The items of the menu a right click opens on such a page. */
-export function webPageMenuItems(
-  params: WebPageMenuParams = {},
-  { openExternal, copy }: WebPageMenuActions,
-): WebPageMenuItem[] {
+export function webPageMenuItems(params: WebPageMenuParams = {}, { openExternal, copy }: WebPageMenuActions): WebPageMenuItem[] {
   const items: WebPageMenuItem[] = [];
   const link = typeof params.linkURL === 'string' && /^https?:\/\//i.test(params.linkURL) ? params.linkURL : '';
   if (link) {
@@ -154,7 +148,9 @@ interface WebPageSetup {
 
 /** Watch every <webview> the app's pages make, and set up the web pages' session. */
 export function setupWebPages({ app, session, shell, clipboard, Menu, log }: WebPageSetup): void {
-  const openExternal = (url: string) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {}); };
+  const openExternal = (url: string) => {
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
+  };
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-attach-webview', (event, webPreferences, params) => {
       if (guardWebviewAttach(webPreferences, params)) return;
@@ -198,4 +194,3 @@ let lensSession: WebPageSession | null = null;
 export function lensPermission(permission: string): boolean {
   return permission === 'clipboard-sanitized-write';
 }
-

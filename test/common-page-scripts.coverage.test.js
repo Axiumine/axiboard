@@ -44,10 +44,7 @@ test('schedule-time puts its eleven names on the page window, or on globalThis w
 test('project-icon puts its nine names on the page window, or on globalThis without one', () => {
   const window = {};
   const added = loadAsPageScript(file('project-icon.ts'), { window });
-  assert.deepEqual(names(added), [
-    'PROJECT_ICON_ACCEPT', 'PROJECT_ICON_SIZE', 'centerSquare', 'iconSourceKind', 'makeProjectIcon', 'pickProjectIconFile',
-    'projectIconFromBase64', 'squareSvg', 'svgViewBox',
-  ]);
+  assert.deepEqual(names(added), ['PROJECT_ICON_ACCEPT', 'PROJECT_ICON_SIZE', 'centerSquare', 'iconSourceKind', 'makeProjectIcon', 'pickProjectIconFile', 'projectIconFromBase64', 'squareSvg', 'svgViewBox']);
   assert.equal(window.PROJECT_ICON_SIZE, 256);
   assert.equal(names(loadAsPageScript(file('project-icon.ts'))).length, 9);
   assert.equal('PROJECT_ICON_SIZE' in globalThis, false);

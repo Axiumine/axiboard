@@ -12,7 +12,9 @@ function fakeWindow() {
     onTop: true,
     webContents: {},
     isDestroyed: () => false,
-    setAlwaysOnTop(value) { win.onTop = value; },
+    setAlwaysOnTop(value) {
+      win.onTop = value;
+    },
   };
   return win;
 }
@@ -43,8 +45,12 @@ function setup() {
     webWindows: new Map([[windows['web-page'], 'https://github.com/']]),
     commandsWindows: new Map([['session-id', windows.commands]]),
     sessionWindows: { isSessionWindow: (webContents) => webContents === sessionWindow.webContents },
-    ipcMain: { handle: (name, handler) => { handlers[name] = handler; } },
-    BrowserWindow: { fromWebContents: (sender) => [...Object.values(windows), sessionWindow].find(w => w.webContents === sender) || null },
+    ipcMain: {
+      handle: (name, handler) => {
+        handlers[name] = handler;
+      },
+    },
+    BrowserWindow: { fromWebContents: (sender) => [...Object.values(windows), sessionWindow].find((w) => w.webContents === sender) || null },
     saveToolWindowSettings: (kind, patch) => saved.push([kind, { ...patch }]),
   };
   // main.js's lookup and handler, moved to app/window-pin.ts, registered as main.js does.
@@ -66,7 +72,7 @@ test('the pin lets every kind of window go behind the others and keeps the choic
   }
 });
 
-test('a session\'s window is pinned and unpinned without keeping the choice', () => {
+test("a session's window is pinned and unpinned without keeping the choice", () => {
   const { sessionWindow, saved, setOnTop } = setup();
   assert.equal(setOnTop(sessionWindow, false), false);
   assert.equal(sessionWindow.onTop, false);

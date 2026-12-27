@@ -40,7 +40,9 @@ export function register(ipcMain: IpcMainLike, get: () => DraftsDeps): void {
     }
   }
 
-  ipcMain.on('draft-get', (event: SyncEvent, filePath: unknown) => { event.returnValue = get().drafts.get(filePath); });
+  ipcMain.on('draft-get', (event: SyncEvent, filePath: unknown) => {
+    event.returnValue = get().drafts.get(filePath);
+  });
 
   ipcMain.on('draft-set', (event: SyncEvent, filePath: unknown, draft: Draft) => {
     const { drafts, log } = get();

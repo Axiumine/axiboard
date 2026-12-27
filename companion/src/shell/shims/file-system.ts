@@ -49,19 +49,37 @@ async function blobOf(uri: string): Promise<Blob> {
   return picked.get(uri) ?? (await fetch(uri)).blob();
 }
 
-export enum FileMode { ReadWrite = 'rw', ReadOnly = 'r', WriteOnly = 'w', Append = 'wa', Truncate = 'rwt' }
+export enum FileMode {
+  ReadWrite = 'rw',
+  ReadOnly = 'r',
+  WriteOnly = 'w',
+  Append = 'wa',
+  Truncate = 'rwt',
+}
 
 export class Directory {
   readonly uri: string;
 
-  constructor(...parts: Part[]) { this.uri = join(parts); }
+  constructor(...parts: Part[]) {
+    this.uri = join(parts);
+  }
 
-  get name() { return lastName(this.uri); }
-  get exists() { return needShell().files.exists(refOf(this.uri)); }
-  create(_options?: object) { needShell().files.makeFolder(refOf(this.uri)); }
-  delete() { needShell().files.remove(refOf(this.uri)); }
+  get name() {
+    return lastName(this.uri);
+  }
+  get exists() {
+    return needShell().files.exists(refOf(this.uri));
+  }
+  create(_options?: object) {
+    needShell().files.makeFolder(refOf(this.uri));
+  }
+  delete() {
+    needShell().files.remove(refOf(this.uri));
+  }
   list(): (Directory | File)[] {
-    return needShell().files.list(refOf(this.uri)).map(({ name, folder }) => (folder ? new Directory(this, name) : new File(this, name)));
+    return needShell()
+      .files.list(refOf(this.uri))
+      .map(({ name, folder }) => (folder ? new Directory(this, name) : new File(this, name)));
   }
   createDirectory(name: string): Directory {
     const made = new Directory(this, name);
@@ -80,23 +98,41 @@ export class Directory {
 export class File {
   uri: string;
 
-  constructor(...parts: Part[]) { this.uri = join(parts); }
+  constructor(...parts: Part[]) {
+    this.uri = join(parts);
+  }
 
-  private get blob() { return this.uri.startsWith('blob:'); }
-  get name() { return lastName(this.uri); }
-  get exists() { return this.blob || needShell().files.exists(refOf(this.uri)); }
+  private get blob() {
+    return this.uri.startsWith('blob:');
+  }
+  get name() {
+    return lastName(this.uri);
+  }
+  get exists() {
+    return this.blob || needShell().files.exists(refOf(this.uri));
+  }
   /** 0 for a blob: that is not known yet: reading it says. */
-  get size(): number { return this.blob ? picked.get(this.uri)?.size ?? 0 : needShell().files.size(refOf(this.uri)); }
+  get size(): number {
+    return this.blob ? (picked.get(this.uri)?.size ?? 0) : needShell().files.size(refOf(this.uri));
+  }
 
   create(_options?: object) {
     const { files } = needShell();
     files.makeFolder(refOf(parentUri(this.uri)));
     files.writeText(refOf(this.uri), '');
   }
-  delete() { needShell().files.remove(refOf(this.uri)); }
-  textSync(): string { return needShell().files.readText(refOf(this.uri)); }
-  async text(): Promise<string> { return this.blob ? (await blobOf(this.uri)).text() : this.textSync(); }
-  writeSync(text: string) { needShell().files.writeText(refOf(this.uri), text); }
+  delete() {
+    needShell().files.remove(refOf(this.uri));
+  }
+  textSync(): string {
+    return needShell().files.readText(refOf(this.uri));
+  }
+  async text(): Promise<string> {
+    return this.blob ? (await blobOf(this.uri)).text() : this.textSync();
+  }
+  writeSync(text: string) {
+    needShell().files.writeText(refOf(this.uri), text);
+  }
   write(content: string, { encoding, append = false }: { encoding?: 'utf8' | 'base64'; append?: boolean } = {}): Promise<void> {
     return needShell().files.write(refOf(this.uri), encoding === 'base64' ? { base64: content } : { text: content }, append);
   }
@@ -118,9 +154,7 @@ export class File {
     let offset = 0;
     const size = this.size;
     const read = async (length: number): Promise<Uint8Array> => {
-      const bytes = this.blob
-        ? new Uint8Array(await (await blobOf(this.uri)).slice(offset, offset + length).arrayBuffer())
-        : await needShell().files.read(refOf(this.uri), offset, length);
+      const bytes = this.blob ? new Uint8Array(await (await blobOf(this.uri)).slice(offset, offset + length).arrayBuffer()) : await needShell().files.read(refOf(this.uri), offset, length);
       offset += bytes.length;
       return bytes;
     };

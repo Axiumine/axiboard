@@ -20,7 +20,11 @@ import type { Placed } from '@axiboard/shared/overview/types';
 
 const WIDTH = 1200;
 const COLUMN = (WIDTH + GAP) / COLUMNS;
-const LAYOUT: readonly Placed[] = [{ id: 'prs', x: 0, y: 0, w: 6, h: 4 }, { id: 'from-the-future', x: 6, y: 0, w: 4, h: 4 }, { id: 'todos', x: 0, y: 4, w: 4, h: 8 }];
+const LAYOUT: readonly Placed[] = [
+  { id: 'prs', x: 0, y: 0, w: 6, h: 4 },
+  { id: 'from-the-future', x: 6, y: 0, w: 4, h: 4 },
+  { id: 'todos', x: 0, y: 4, w: 4, h: 8 },
+];
 
 type Handlers = Record<'onStart' | 'onUpdate' | 'onEnd', (event: object, isDone?: boolean) => void>;
 type Gesture = { kind: string; of: { kind: string; does: Handlers }[] };
@@ -62,7 +66,9 @@ beforeEach(async () => {
   page = newOverview({ width: WIDTH });
   await page.draw();
   await page.isHigh(800);
-  await act(async () => { askEdit('p'); });
+  await act(async () => {
+    askEdit('p');
+  });
   await page.tap('Continue');
   await page.isHigh(800);
 });
@@ -120,7 +126,9 @@ describe('the widgets in the grid', () => {
   });
 
   it('opens the size of the one that is tapped, with its moves in the grid', async () => {
-    await act(async () => { gestureOf(2).tap.onEnd({}, true); });
+    await act(async () => {
+      gestureOf(2).tap.onEnd({}, true);
+    });
     expect(page.has('8 columns')).toBe(true);
     await page.tap('Move right');
     await page.tap('8 columns');
@@ -136,9 +144,18 @@ describe('the widgets in the grid', () => {
 });
 
 describe('a widget that is dragged', () => {
-  const start = (at: number, where = finger()) => act(async () => { gestureOf(at).pan.onStart(where); });
-  const move = (at: number, where: object) => act(async () => { gestureOf(at).pan.onUpdate(where); });
-  const end = (at: number, isDone = true) => act(async () => { gestureOf(at).pan.onEnd({}, isDone); });
+  const start = (at: number, where = finger()) =>
+    act(async () => {
+      gestureOf(at).pan.onStart(where);
+    });
+  const move = (at: number, where: object) =>
+    act(async () => {
+      gestureOf(at).pan.onUpdate(where);
+    });
+  const end = (at: number, isDone = true) =>
+    act(async () => {
+      gestureOf(at).pan.onEnd({}, isDone);
+    });
 
   it('stays under the finger while the others make room, and goes where it is let go', async () => {
     await start(1);
@@ -165,7 +182,9 @@ describe('a widget that is dragged', () => {
     const alerts = hearAlerts();
     await start(1);
     await move(1, finger(2 * COLUMN));
-    await act(async () => { back.press(); });
+    await act(async () => {
+      back.press();
+    });
     expect(slotOf('from-the-future')).toContain('column 7, row 1');
     await start(1);
     await move(1, finger(2 * COLUMN));

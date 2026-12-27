@@ -12,10 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const codex = require(srcPaths.file('harnesses/codex'));
-const {
-  SERVER_NAME, isTokenVar, newLaunchId, sessionMcpOptions, removeLaunchFiles, removeSessionMcpFiles, tokensIn, withoutSecrets,
-  withoutToken,
-} = require(srcPaths.file('session-mcp-config'));
+const { SERVER_NAME, isTokenVar, newLaunchId, sessionMcpOptions, removeLaunchFiles, removeSessionMcpFiles, tokensIn, withoutSecrets, withoutToken } = require(srcPaths.file('session-mcp-config'));
 
 const onPosix = { skip: process.platform === 'win32' && 'modes and links are different there' };
 const URL_ = 'http://127.0.0.1:47000/mcp';
@@ -28,13 +25,13 @@ function newFolder(t) {
   return path.join(base, 'session-mcp');
 }
 
-const modeOf = file => (fs.lstatSync(file).mode & 0o777).toString(8);
-const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+const modeOf = (file) => (fs.lstatSync(file).mode & 0o777).toString(8);
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const forClaude = (dir, rest = {}) => sessionMcpOptions({ harnessId: 'claude', url: URL_, token: 't1', dir, sessionId: 'a', ...rest });
 
 // --- What each CLI gets ---
 
-test('Claude gets one config with the graph and Axiboard\'s server', (t) => {
+test("Claude gets one config with the graph and Axiboard's server", (t) => {
   const dir = newFolder(t);
   const graph = { mcpConfig: '/cbm/mcp-all.json', claudeServers: { cbm: CBM } };
   assert.deepEqual(forClaude(dir, { graph }), { mcpConfig: path.join(dir, 'a.json') });
@@ -48,22 +45,29 @@ test('Claude gets one config with the graph and Axiboard\'s server', (t) => {
   assert.deepEqual(graph, { mcpConfig: '/cbm/mcp-all.json', claudeServers: { cbm: CBM } });
 });
 
-test('without the graph, Claude gets Axiboard\'s server alone', (t) => {
+test("without the graph, Claude gets Axiboard's server alone", (t) => {
   for (const graph of [undefined, {}]) {
     const dir = newFolder(t);
     assert.deepEqual(Object.keys(read(forClaude(dir, { graph }).mcpConfig).mcpServers), ['axiboard']);
   }
 });
 
-test('Codex gets Axiboard\'s server over HTTP with its token in the environment, and no file', (t) => {
+test("Codex gets Axiboard's server over HTTP with its token in the environment, and no file", (t) => {
   const dir = newFolder(t);
-  const forCodex = graph => sessionMcpOptions({ harnessId: 'codex', url: URL_, token: 't1', graph, dir, sessionId: 'a' });
+  const forCodex = (graph) => sessionMcpOptions({ harnessId: 'codex', url: URL_, token: 't1', graph, dir, sessionId: 'a' });
   const axiboard = {
-    name: 'axiboard', url: URL_, toolTimeoutSec: 660, approvalMode: 'approve',
+    name: 'axiboard',
+    url: URL_,
+    toolTimeoutSec: 660,
+    approvalMode: 'approve',
   };
   const cbm = { name: 'cbm', command: '/opt/cbm', args: [] };
   const graph = { mcpServers: [cbm] };
-  for (const [given, others] of [[graph, [cbm]], [undefined, []], [{}, []]]) {
+  for (const [given, others] of [
+    [graph, [cbm]],
+    [undefined, []],
+    [{}, []],
+  ]) {
     const { mcpServers, env, ...rest } = forCodex(given);
     const [name] = Object.keys(env);
     assert.deepEqual([mcpServers, env, rest], [[...others, { ...axiboard, bearerTokenEnvVar: name }], { [name]: 't1' }, {}]);
@@ -72,7 +76,7 @@ test('Codex gets Axiboard\'s server over HTTP with its token in the environment,
   assert.equal(fs.existsSync(dir), false);
 });
 
-test('the variable with Codex\'s token has a new random name each time, whatever it is for', (t) => {
+test("the variable with Codex's token has a new random name each time, whatever it is for", (t) => {
   t.mock.method(Date, 'now', () => 1767261600000);
   const bytes = t.mock.method(crypto, 'randomBytes');
   const nameFor = (token = 't1', sessionId = 'a') => Object.keys(sessionMcpOptions({ harnessId: 'codex', url: URL_, token, sessionId }).env)[0];
@@ -82,8 +86,15 @@ test('the variable with Codex\'s token has a new random name each time, whatever
     assert.match(name, /^AXIBOARD_MCP_TOKEN_[0-9a-f]{32}$/);
     assert.ok(isTokenVar(name));
   }
-  assert.deepEqual(bytes.mock.calls.map(call => call.arguments), names.map(() => [16]));
-  assert.deepEqual(names, bytes.mock.calls.map(call => `AXIBOARD_MCP_TOKEN_${call.result.toString('hex')}`), 'all of it is random');
+  assert.deepEqual(
+    bytes.mock.calls.map((call) => call.arguments),
+    names.map(() => [16]),
+  );
+  assert.deepEqual(
+    names,
+    bytes.mock.calls.map((call) => `AXIBOARD_MCP_TOKEN_${call.result.toString('hex')}`),
+    'all of it is random',
+  );
   // Only Codex gets one.
   const dir = newFolder(t);
   for (const harnessId of ['claude', 'opencode']) {
@@ -97,19 +108,28 @@ test('every name that starts like the variable of a token is one, in any case', 
   const names = ['AXIBOARD_MCP_TOKEN', random, random.toLowerCase(), 'Axiboard_Mcp_Token', 'axiboard_mcp_token_X', 'AXIBOARD_MCP_TOKENS'];
   for (const name of names) assert.equal(isTokenVar(name), true, name);
   for (const name of ['', 'AXIBOARD_MCP_TOKE', 'AXIBOARD_DATA_DIR', 'MY_AXIBOARD_MCP_TOKEN', ' AXIBOARD_MCP_TOKEN']) assert.equal(isTokenVar(name), false, name);
-  assert.deepEqual(tokensIn({ ...Object.fromEntries(names.map((name, i) => [name, `t${i}`])), OTHER: 'o', MY_AXIBOARD_MCP_TOKEN: 'm' }), names.map((_name, i) => `t${i}`));
+  assert.deepEqual(
+    tokensIn({ ...Object.fromEntries(names.map((name, i) => [name, `t${i}`])), OTHER: 'o', MY_AXIBOARD_MCP_TOKEN: 'm' }),
+    names.map((_name, i) => `t${i}`),
+  );
   for (const none of [{}, undefined, null, { AXIBOARD_MCP_TOKEN: '' }, { AXIBOARD_MCP_TOKEN: undefined }]) assert.deepEqual(tokensIn(none), []);
 });
 
-test('a server of the user\'s with a shorter name, axi, stays apart from Axiboard\'s own', (t) => {
+test("a server of the user's with a shorter name, axi, stays apart from Axiboard's own", (t) => {
   assert.equal(SERVER_NAME, 'axiboard');
   const graph = { claudeServers: { cbm: CBM }, mcpServers: [{ name: 'cbm', command: '/opt/cbm', args: [] }] };
   const claudeServers = read(forClaude(newFolder(t), { graph }).mcpConfig).mcpServers;
   const { mcpServers } = sessionMcpOptions({ harnessId: 'codex', url: URL_, token: 't1', graph, sessionId: 'a' });
   const args = codex.buildLaunchArgs({ sessionId: 'a', isNew: true, options: { mcpServers } });
   const theirs = {
-    stdio: [{ type: 'stdio', command: '/Users/demo/server', args: ['--fast'] }, { command: '/Users/demo/server', args: ['--fast'] }],
-    HTTP: [{ type: 'http', url: 'https://example.com/mcp', headers: { A: 'b' } }, { url: 'https://example.com/mcp', bearer_token_env_var: 'DEMO' }],
+    stdio: [
+      { type: 'stdio', command: '/Users/demo/server', args: ['--fast'] },
+      { command: '/Users/demo/server', args: ['--fast'] },
+    ],
+    HTTP: [
+      { type: 'http', url: 'https://example.com/mcp', headers: { A: 'b' } },
+      { url: 'https://example.com/mcp', bearer_token_env_var: 'DEMO' },
+    ],
   };
   for (const [kind, [inClaude, inCodex]] of Object.entries(theirs)) {
     // Claude adds the servers of the file by their names, and theirs are replaced by those.
@@ -170,13 +190,22 @@ test('the file is written under a new name first, for this user only, and then r
   });
   forClaude(dir);
   forClaude(dir, { sessionId: 'b' });
-  assert.deepEqual(opened.map(([, ...rest]) => rest), [['wx', 0o600], ['wx', 0o600]]);
+  assert.deepEqual(
+    opened.map(([, ...rest]) => rest),
+    [
+      ['wx', 0o600],
+      ['wx', 0o600],
+    ],
+  );
   const names = opened.map(([file]) => file);
   assert.deepEqual(renamed, [
     [names[0], path.join(dir, 'a.json'), '600', URL_, false],
     [names[1], path.join(dir, 'b.json'), '600', URL_, false],
   ]);
-  assert.deepEqual(names.map(name => path.dirname(name)), [dir, dir]);
+  assert.deepEqual(
+    names.map((name) => path.dirname(name)),
+    [dir, dir],
+  );
   // The clean-up knows whose they are.
   assert.match(path.basename(names[0]), /^a\.[^/]+\.json$/);
   assert.match(path.basename(names[1]), /^b\.[^/]+\.json$/);
@@ -197,7 +226,11 @@ test('a file that cannot be written is an error, and leaves nothing', (t) => {
       throw Object.assign(new Error(`${step} failed`), { code: 'ENOSPC' });
     });
     let error = null;
-    try { forClaude(dir); } catch (err) { error = err; }
+    try {
+      forClaude(dir);
+    } catch (err) {
+      error = err;
+    }
     const calls = mock.mock.callCount();
     mock.mock.restore();
     assert.ok(calls > 0, `${step} is used`);
@@ -209,8 +242,12 @@ test('a file that cannot be written is an error, and leaves nothing', (t) => {
 
 test('when the temporary file cannot be removed either, the first error is the one thrown', onPosix, (t) => {
   const dir = newFolder(t);
-  const rename = t.mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('rename failed'), { code: 'ENOSPC' }); });
-  const remove = t.mock.method(fs, 'rmSync', () => { throw Object.assign(new Error('rm failed'), { code: 'EACCES' }); });
+  const rename = t.mock.method(fs, 'renameSync', () => {
+    throw Object.assign(new Error('rename failed'), { code: 'ENOSPC' });
+  });
+  const remove = t.mock.method(fs, 'rmSync', () => {
+    throw Object.assign(new Error('rm failed'), { code: 'EACCES' });
+  });
   assert.throws(() => forClaude(dir), { code: 'ENOSPC' });
   const removed = remove.mock.callCount();
   rename.mock.restore();
@@ -260,11 +297,13 @@ test('a launch has the id of its session, unless a file has that name', onPosix,
 
   fs.symlinkSync(path.join(dir, 'nowhere'), path.join(dir, 'linked.json'));
   fs.mkdirSync(path.join(dir, 'folder.json'));
-  const given = ['a', 'a', 'linked', 'folder'].map(id => newLaunchId(dir, id));
+  const given = ['a', 'a', 'linked', 'folder'].map((id) => newLaunchId(dir, id));
   assert.equal(new Set(given).size, 4);
   for (const id of given) assert.match(id, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
 
-  const failing = t.mock.method(fs, 'lstatSync', () => { throw Object.assign(new Error('no'), { code: 'EACCES' }); });
+  const failing = t.mock.method(fs, 'lstatSync', () => {
+    throw Object.assign(new Error('no'), { code: 'EACCES' });
+  });
   assert.throws(() => newLaunchId(dir, 'a'), { code: 'EACCES' });
   failing.mock.restore();
 });
@@ -342,7 +381,7 @@ test('without the folder there is nothing to remove, and it is not made', (t) =>
 });
 
 test('a file that cannot be removed is an error, once the others are gone', (t) => {
-  for (const remove of [dir => removeSessionMcpFiles(dir, []), dir => removeLaunchFiles(dir, 'b')]) {
+  for (const remove of [(dir) => removeSessionMcpFiles(dir, []), (dir) => removeLaunchFiles(dir, 'b')]) {
     const dir = newFolder(t);
     fill(dir, ['b.1.json', 'b.2.json', 'b.3.json']);
     const { unlinkSync } = fs;
@@ -386,7 +425,11 @@ test('what herdr-core says is shown without tokens, what looks like one, names o
   assert.equal(shown(`x${token}y\u001b${token}\n${other}${token}`), 'x[token]y\u001b[token]\n[token][token]');
   assert.equal(shown(`{\\"${name}\\":\\"${token}\\"}`), '{\\"AXIBOARD_MCP_TOKEN_[name]\\":\\"[token]\\"}');
   // One value can be a part of another, in any order.
-  for (const tokens of [['abc', 'abcdef'], ['abcdef', 'abc']]) assert.equal(shown('abcdef abc', tokens), '[token] [token]');
+  for (const tokens of [
+    ['abc', 'abcdef'],
+    ['abcdef', 'abc'],
+  ])
+    assert.equal(shown('abcdef abc', tokens), '[token] [token]');
   // From before the app was started again: its value is not known any more.
   for (const text of [`Bearer ${token}`, `${name}=${token}`, `"${token}"`, token, `\\"${token}\\"`]) {
     assert.equal(withoutSecrets(text, []).includes(token), false, text);

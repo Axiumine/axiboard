@@ -58,10 +58,7 @@ export function FactorySettings({ project, state, form: held, onForm }: { projec
     <View style={styles.page}>
       <FactorySettingsWhere draft={form.draft} folders={folders} automatic={settings.defaultFolder === undefined ? (state.defaultFolder ?? null) : null} onChange={change} />
       {folders.map((folder) => (
-        <FactorySettingsFolder
-          key={folder} projectId={project.id} folder={folder} draft={folderOf(form, settings, folder, viewOf(folder))} view={viewOf(folder)}
-          onChange={(patch: Partial<FolderDraft>) => onForm(editFolder(form, settings, folder, viewOf(folder), patch))}
-        />
+        <FactorySettingsFolder key={folder} projectId={project.id} folder={folder} draft={folderOf(form, settings, folder, viewOf(folder))} view={viewOf(folder)} onChange={(patch: Partial<FolderDraft>) => onForm(editFolder(form, settings, folder, viewOf(folder), patch))} />
       ))}
       <FactorySettingsLimits draft={form.draft} onChange={change} />
       {/* An older desktop has no rules, and would refuse them in a save. */}
@@ -71,7 +68,13 @@ export function FactorySettings({ project, state, form: held, onForm }: { projec
       <FactoryProviders project={project} settings={settings} providers={state.providers} quota={state.providerQuota} />
       <FactorySettingsModels draft={form.draft} settings={settings} providers={state.providers} onChange={change} />
       <FactorySettingsBudgets draft={form.draft} onChange={change} />
-      <PrimaryButton label="Save" busy={busy} onPress={() => { void save(); }} />
+      <PrimaryButton
+        label="Save"
+        busy={busy}
+        onPress={() => {
+          void save();
+        }}
+      />
       {result ? <SaveNotes notes={saveNotes(result)} /> : null}
       <ErrorText>{error}</ErrorText>
       <FactorySettingsConsents project={project} settings={settings} />
@@ -85,7 +88,9 @@ function SaveNotes({ notes }: { notes: readonly string[] }) {
   return (
     <View style={styles.notes} accessibilityLiveRegion="polite">
       <Text style={styles.saved}>{saved}</Text>
-      {rest.map((note) => <Hint key={note}>{note}</Hint>)}
+      {rest.map((note) => (
+        <Hint key={note}>{note}</Hint>
+      ))}
     </View>
   );
 }

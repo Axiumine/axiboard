@@ -34,7 +34,11 @@ class MainActivity : ReactActivity() {
 }
 `;
 
-const lines = (src) => src.split('\n').map((l) => l.trim()).filter(Boolean);
+const lines = (src) =>
+  src
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
 
 describe('the multi-window plugin', () => {
   it('lets the delegate share the host with the other windows', () => {

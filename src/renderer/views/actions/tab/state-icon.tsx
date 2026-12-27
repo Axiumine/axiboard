@@ -8,5 +8,9 @@ import { ACT_ICONS } from './icons';
 export function StateIcon({ state, size = 14 }: Readonly<{ state: AM.RunStateInfo | null; size?: number }>): React.ReactElement {
   const s = state || { bucket: 'queued' as const, label: '', a11y: '' };
   const icon = ACT_ICONS[s.bucket];
-  return <span className={`act-state act-state--${s.bucket}`} title={s.label} role="img" aria-label={s.a11y || s.label}>{icon(size)}</span>;
+  return (
+    <span className={`act-state act-state--${s.bucket}`} title={s.label} role="img" aria-label={s.a11y || s.label}>
+      {icon(size)}
+    </span>
+  );
 }

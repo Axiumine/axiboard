@@ -12,8 +12,9 @@ export const hgReader: SourceReader<HgSource, 'heavy'> = {
   maxAge: FILES_MS,
   events: [],
   watches: 'files',
-  read: (_project, tools) => readParts<HgState>(tools, {
-    none: 'No Mercurial repositories',
-    services: { hg: { signIn: MERCURIAL_MISSING, read: async ({ path }, _ask, within) => ({ items: [await toldByHg(() => readHgState(path, within))], total: 1 }) } },
-  }),
+  read: (_project, tools) =>
+    readParts<HgState>(tools, {
+      none: 'No Mercurial repositories',
+      services: { hg: { signIn: MERCURIAL_MISSING, read: async ({ path }, _ask, within) => ({ items: [await toldByHg(() => readHgState(path, within))], total: 1 }) } },
+    }),
 };

@@ -75,7 +75,9 @@ const eventListeners = new Set<DesktopEventListener>();
 /** Hear every event from the computer (terminal output, state changes). Returns the unsubscribe. */
 export function onDesktopEvent(listener: DesktopEventListener): () => void {
   eventListeners.add(listener);
-  return () => { eventListeners.delete(listener); };
+  return () => {
+    eventListeners.delete(listener);
+  };
 }
 
 const computerListeners = new Set<() => void>();
@@ -83,7 +85,9 @@ const computerListeners = new Set<() => void>();
 /** Hear that another computer is in use (or none): what was kept of the last one goes. Returns the unsubscribe. */
 export function onComputerChange(listener: () => void): () => void {
   computerListeners.add(listener);
-  return () => { computerListeners.delete(listener); };
+  return () => {
+    computerListeners.delete(listener);
+  };
 }
 
 /**
@@ -114,7 +118,11 @@ export function request(method: RemoteMethod, params: readonly unknown[] = [], o
  */
 export function knowledgeChangedKeys(payload: unknown): string[][] {
   const projectId = payload && typeof payload === 'object' ? (payload as { projectId?: string | null }).projectId : null;
-  if (projectId) return [['knowledge', projectId], ['knowledge-data', projectId]];
+  if (projectId)
+    return [
+      ['knowledge', projectId],
+      ['knowledge-data', projectId],
+    ];
   return [['knowledge'], ['knowledge-data'], ['knowledge-config'], ['knowledge-binary']];
 }
 
@@ -195,9 +203,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
   function put(desktop: SavedDesktop) {
     const { desktops, desktop: current } = get();
     set({
-      desktops: desktops.some((d) => d.deviceId === desktop.deviceId)
-        ? desktops.map((d) => (d.deviceId === desktop.deviceId ? desktop : d))
-        : [...desktops, desktop],
+      desktops: desktops.some((d) => d.deviceId === desktop.deviceId) ? desktops.map((d) => (d.deviceId === desktop.deviceId ? desktop : d)) : [...desktops, desktop],
       ...(current?.deviceId === desktop.deviceId ? { desktop } : {}),
     });
   }
@@ -213,7 +219,9 @@ export const useConnection = create<ConnectionStore>((set, get) => {
     if (desktop) connect(desktop);
     forgetAnswers();
     for (const listener of computerListeners) {
-      try { listener(); } catch {}
+      try {
+        listener();
+      } catch {}
     }
   }
 
@@ -248,7 +256,9 @@ export const useConnection = create<ConnectionStore>((set, get) => {
       onEvent: (event, args) => {
         if (client !== own) return;
         for (const listener of eventListeners) {
-          try { listener(event, args); } catch {}
+          try {
+            listener(event, args);
+          } catch {}
         }
         if (event === 'session-notices-changed') {
           set({ notices: noticesFrom(args[0]) });
@@ -404,8 +414,12 @@ export const useConnection = create<ConnectionStore>((set, get) => {
 
     async pair(payload, deviceName, route = 'lan') {
       const link = {
-        addresses: payload.addresses, port: payload.port, desktopKey: payload.desktopKey,
-        accessKey: payload.accessKey, internet: payload.routes, route,
+        addresses: payload.addresses,
+        port: payload.port,
+        desktopKey: payload.desktopKey,
+        accessKey: payload.accessKey,
+        internet: payload.routes,
+        route,
       };
       const { device, hello, address } = await pairWithDesktop(link, payload.code, deviceName);
       const paired = desktopFromPairing(payload, device, hello, route === 'lan' ? address : payload.addresses[0], route);

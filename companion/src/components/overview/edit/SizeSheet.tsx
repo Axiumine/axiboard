@@ -18,13 +18,25 @@ const WIDTHS = [4, 6, 8, COLUMNS];
 /** Those the widget can have, with the one it has now, whatever it is. */
 const widthsFor = ({ id, w }: Placed): number[] => [...new Set([...WIDTHS.filter((width) => width >= minOf(id).w), w])].sort((a, b) => a - b);
 
-const GRID_MOVES: readonly (readonly [Direction, string])[] = [['left', 'Move left'], ['right', 'Move right'], ['up', 'Move up'], ['down', 'Move down']];
+const GRID_MOVES: readonly (readonly [Direction, string])[] = [
+  ['left', 'Move left'],
+  ['right', 'Move right'],
+  ['up', 'Move up'],
+  ['down', 'Move down'],
+];
 
 type MovesProps = { item: Placed; items: Items; store: EditStore; isGrid: boolean };
 
 /** The place of a widget, for who does not drag it. */
 function Moves({ item: { id }, items, store, isGrid }: MovesProps) {
-  if (isGrid) return <View style={styles.line}>{GRID_MOVES.map(([to, label]) => <Tool key={to} label={label} onPress={() => store.nudge(id, to)} />)}</View>;
+  if (isGrid)
+    return (
+      <View style={styles.line}>
+        {GRID_MOVES.map(([to, label]) => (
+          <Tool key={to} label={label} onPress={() => store.nudge(id, to)} />
+        ))}
+      </View>
+    );
   const at = items.findIndex((item) => item.id === id);
   const end = items.length - 1;
   return (
@@ -44,7 +56,9 @@ function Size({ item, store }: Pick<MovesProps, 'item' | 'store'>) {
       <View style={styles.part} role="radiogroup" aria-label="Width">
         <Heading>Width, in columns of {COLUMNS}</Heading>
         <View style={styles.line}>
-          {widthsFor(item).map((width) => <Choice key={width} label={String(width)} name={`${width} columns`} isOn={width === w} onPress={() => store.setSize(id, width, h)} />)}
+          {widthsFor(item).map((width) => (
+            <Choice key={width} label={String(width)} name={`${width} columns`} isOn={width === w} onPress={() => store.setSize(id, width, h)} />
+          ))}
         </View>
       </View>
       <View style={styles.part}>

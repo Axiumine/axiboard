@@ -25,11 +25,19 @@ const { on, emit } = hub;
 
 beforeEach(() => {
   hub.reset();
-  openSessions.clear(); attentionSessions.clear(); sessionBusyState.clear(); sessions.clear();
+  openSessions.clear();
+  attentionSessions.clear();
+  sessionBusyState.clear();
+  sessions.clear();
   projectForSession.mockReset();
-  Object.assign(window, { api: {
-    onCliBusyState: on('busy'), onTerminalNotification: on('notice'), onProcessExited: on('exit'), onSessionDetected: on('detected'),
-  } });
+  Object.assign(window, {
+    api: {
+      onCliBusyState: on('busy'),
+      onTerminalNotification: on('notice'),
+      onProcessExited: on('exit'),
+      onSessionDetected: on('detected'),
+    },
+  });
 });
 afterEach(() => {
   cleanup();
@@ -66,7 +74,9 @@ describe('readSessionInfo and fileContextOf', () => {
     sessions.set('m1', { projectPath: '/proj' });
     projectForSession.mockReturnValueOnce({ project: { root: '/proj', folders: [{ path: '/a' }, { path: '/b' }] } });
     expect(fileContextOf('m1')).toEqual({ cwd: '/proj', projectRoot: '/proj', folders: ['/a', '/b'] });
-    projectForSession.mockImplementationOnce(() => { throw new Error('no helpers yet'); });
+    projectForSession.mockImplementationOnce(() => {
+      throw new Error('no helpers yet');
+    });
     expect(fileContextOf('m1')).toEqual({ cwd: '/proj', projectRoot: null, folders: [] });
     projectForSession.mockReturnValueOnce(null);
     expect(fileContextOf('m1')).toEqual({ cwd: '/proj', projectRoot: null, folders: [] });
@@ -139,7 +149,9 @@ describe('useChatSession', () => {
     emit('detected');
     expect(result.current).toMatchObject({ cli: 'OpenCode', running: true, cwd: '/w' });
     must(openSessions.get('late')).closed = true;
-    act(() => { vi.advanceTimersByTime(5000); });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
     expect(result.current.running).toBe(false);
   });
 });

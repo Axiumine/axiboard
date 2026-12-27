@@ -117,13 +117,16 @@ function onEvent({ live }: Core, msg: HcMessage): void {
 
 /** Was each of these terminals started by this engine, with the credential it knows? */
 function allKnown({ launched }: Core, records: unknown): boolean {
-  return isList(records) && records.every((record) => {
-    // A terminal this engine started without a token is stored as null.
-    const { address, labels } = fieldsOf(record);
-    if (typeof address !== 'string' || !launched.has(address)) return false;
-    const known: unknown = launched.get(address); // as the record says it, whatever it holds there
-    return known === (fieldsOf(labels).tokenHash ?? null);
-  });
+  return (
+    isList(records) &&
+    records.every((record) => {
+      // A terminal this engine started without a token is stored as null.
+      const { address, labels } = fieldsOf(record);
+      if (typeof address !== 'string' || !launched.has(address)) return false;
+      const known: unknown = launched.get(address); // as the record says it, whatever it holds there
+      return known === (fieldsOf(labels).tokenHash ?? null);
+    })
+  );
 }
 
 /** The inventory of one connection, and what each list of the core's says about showing its diagnostics. */
@@ -163,16 +166,30 @@ async function introduce(core: Core, wire: Wire, observe: (records: unknown) => 
   core.version = hello.core?.version || null;
   const sub = await subscribe(core, wire, observe);
   if (replacing) {
-    try { await core.inventory(); } catch { /* Continue reattaching with private diagnostics. */ }
+    try {
+      await core.inventory();
+    } catch {
+      /* Continue reattaching with private diagnostics. */
+    }
   }
-  if (sub.channel !== null && sub.channel !== undefined) listenEvents(wire, sub.channel, msg => { onEvent(core, msg); });
+  if (sub.channel !== null && sub.channel !== undefined)
+    listenEvents(wire, sub.channel, (msg) => {
+      onEvent(core, msg);
+    });
 }
 
 /** A wire on the connection, and what introduces it to the core. */
 export function dial(core: Core, conn: HcConnection, dropped: (wire: Wire) => void): Dialing {
   const trust: Trust = { known: false };
   if (conn.stderr) readDiagnostics(conn.stderr, trust, core);
-  const wire: Wire = createWire({ input: conn.input, output: conn.output, readError: error => readError(core, error, trust), onClose: () => { dropped(wire); } });
+  const wire: Wire = createWire({
+    input: conn.input,
+    output: conn.output,
+    readError: (error) => readError(core, error, trust),
+    onClose: () => {
+      dropped(wire);
+    },
+  });
   const { observe, inventory } = createInventory(core, wire, trust);
   core.inventory = inventory;
   return { wire, introduce: (replacing: boolean) => introduce(core, wire, observe, replacing) };

@@ -38,7 +38,9 @@ const listing = (preRemoveCmd?: string) => ({ repositories: [{ id: 'r', name: 'a
 
 async function screen() {
   const renderer = createRoot();
-  await act(async () => { renderer.render(<RemoveManyWorktreesScreen />); });
+  await act(async () => {
+    renderer.render(<RemoveManyWorktreesScreen />);
+  });
   const all = (type: string) => renderer.container.queryAll((node) => node.type === type);
   return { all, text: () => JSON.stringify(renderer.container.toJSON()) };
 }
@@ -46,7 +48,10 @@ async function screen() {
 beforeEach(() => {
   mockData = listing();
   mockRunning = new Map();
-  setPicked('p', worktrees.map((w) => w.path));
+  setPicked(
+    'p',
+    worktrees.map((w) => w.path),
+  );
   mockAsk.mockClear();
   mockRouter.back.mockClear();
   mockFocused = true;
@@ -61,8 +66,13 @@ describe('removing the ticked worktrees from the phone', () => {
     for (const name of ['dirty', 'held', 'abcdef12', 'make clean', '1 running']) expect(view.text()).toContain(name);
     const switches = () => view.all('switch');
     expect(switches()).toHaveLength(3);
-    for (const index of [0, 1, 2]) await act(async () => { (switches()[index].props.onChange as (on: boolean) => void)(true); });
-    await act(async () => { await (view.all('primary')[0].props.onPress as () => Promise<void>)(); });
+    for (const index of [0, 1, 2])
+      await act(async () => {
+        (switches()[index].props.onChange as (on: boolean) => void)(true);
+      });
+    await act(async () => {
+      await (view.all('primary')[0].props.onPress as () => Promise<void>)();
+    });
     expect(mockAsk).toHaveBeenCalledTimes(3);
     expect(mockAsk).toHaveBeenCalledWith('worktree-remove', ['p', worktrees[0].path, { unlock: false, force: true, deleteBranch: true }], 2);
     expect(mockNotice).toHaveBeenCalledWith('p', expect.objectContaining({ kind: 'ok', text: 'Removed 3 of 3 worktrees' }));
@@ -83,14 +93,18 @@ describe('removing the ticked worktrees from the phone', () => {
     mockRunning = new Map([[worktrees[2].path, [{}, {}]]]);
     const view = await screen();
     expect(view.text()).toContain('their');
-    await act(async () => { await (view.all('primary')[0].props.onPress as () => Promise<void>)(); });
+    await act(async () => {
+      await (view.all('primary')[0].props.onPress as () => Promise<void>)();
+    });
     expect(mockAsk).toHaveBeenCalledWith('worktree-remove', ['p', worktrees[2].path, { unlock: false, force: false, deleteBranch: false }], 1);
   });
 
   it('left while it removes, goes back from no other screen', async () => {
     mockFocused = false;
     const view = await screen();
-    await act(async () => { await (view.all('primary')[0].props.onPress as () => Promise<void>)(); });
+    await act(async () => {
+      await (view.all('primary')[0].props.onPress as () => Promise<void>)();
+    });
     expect(mockNotice).toHaveBeenCalled();
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
@@ -99,21 +113,30 @@ describe('removing the ticked worktrees from the phone', () => {
     setRemoving('p', 'Removing loose…');
     const view = await screen();
     expect(view.all('primary')[0].props).toMatchObject({ busy: true, busyLabel: 'Removing loose…' });
-    await act(async () => { await (view.all('primary')[0].props.onPress as () => Promise<void>)(); });
+    await act(async () => {
+      await (view.all('primary')[0].props.onPress as () => Promise<void>)();
+    });
     expect(mockAsk).not.toHaveBeenCalled();
   });
 
   it('can be started again after one that failed', async () => {
     mockAsk.mockRejectedValueOnce(new Error('gone'));
     const view = await screen();
-    await act(async () => { await expect((view.all('primary')[0].props.onPress as () => Promise<void>)()).rejects.toThrow('gone'); });
+    await act(async () => {
+      await expect((view.all('primary')[0].props.onPress as () => Promise<void>)()).rejects.toThrow('gone');
+    });
     expect(useWorktreeRemovals.getState().byProject.p).toBeNull();
   });
 
   it('reads the picks of a project', async () => {
     let seen: readonly string[] | null = [];
-    const Probe = () => { seen = usePicked('other'); return null; };
-    await act(async () => { createRoot().render(<Probe />); });
+    const Probe = () => {
+      seen = usePicked('other');
+      return null;
+    };
+    await act(async () => {
+      createRoot().render(<Probe />);
+    });
     expect(seen).toBeNull();
   });
 });

@@ -28,7 +28,7 @@ function control(label: string): HTMLInputElement | HTMLSelectElement {
 async function resumed(): Promise<Record<string, unknown>> {
   const resumeWith = resumeSpy();
   await showResumeSessionDialog(session, resumeWith);
-  (must(document.querySelector<HTMLButtonElement>('.new-session-start-btn'))).click();
+  must(document.querySelector<HTMLButtonElement>('.new-session-start-btn')).click();
   expect(resumeWith).toHaveBeenCalledOnce();
   return must(resumeWith.mock.calls[0])[1];
 }
@@ -51,7 +51,7 @@ test('opens with the model, the effort and the permission the launch chose, and 
   await showResumeSessionDialog(session, resumeWith);
   expect(control('Model').value).toBe('sonnet');
   expect(control('Effort').value).toBe('high');
-  (must(document.querySelector<HTMLButtonElement>('.new-session-start-btn'))).click();
+  must(document.querySelector<HTMLButtonElement>('.new-session-start-btn')).click();
   const picked = must(resumeWith.mock.calls[0])[1];
   expect(picked).toMatchObject({ model: 'sonnet', effort: 'high', permissionMode: 'plan' });
 });
@@ -63,7 +63,7 @@ test('hands over what the user changed over what the launch chose', async () => 
   const model = control('Model');
   model.value = 'opus';
   model.dispatchEvent(new Event('input', { bubbles: true }));
-  (must(document.querySelector<HTMLButtonElement>('.new-session-start-btn'))).click();
+  must(document.querySelector<HTMLButtonElement>('.new-session-start-btn')).click();
   expect(must(resumeWith.mock.calls[0])[1]).toMatchObject({ model: 'opus', effort: 'high' });
 });
 

@@ -8,7 +8,10 @@ import type { FoundEntry } from './detect';
 import { savedFor, type LspConfig } from './project-servers-choices';
 
 /** What lsp/locate.js finds for a server. */
-export interface LocatedServer { bin: string; path: string }
+export interface LocatedServer {
+  bin: string;
+  path: string;
+}
 
 export type Locate = (server: ServerDef) => Promise<LocatedServer | null>;
 
@@ -34,7 +37,7 @@ async function summarize(server: ServerDef, current: LspConfig, locate: Locate |
   return {
     id: server.id,
     label: server.label,
-    languages: server.languages.map(l => l.id),
+    languages: server.languages.map((l) => l.id),
     enabled: savedFor(current.enabled, server.id) ?? false,
     found: savedFor(current.found, server.id) || null,
     installed: !!located,
@@ -49,5 +52,5 @@ async function summarize(server: ServerDef, current: LspConfig, locate: Locate |
 /** Every server, the ones found in the project's folders first. */
 export async function serverSummaries(current: LspConfig, locate: Locate | null): Promise<ServerSummary[]> {
   const rows = await Promise.all(SERVERS.map((server) => summarize(server, current, locate)));
-  return rows.sort((a, b) => (Number(!!b.found) - Number(!!a.found)) || (b.found ? b.found.files : 0) - (a.found ? a.found.files : 0) || a.label.localeCompare(b.label));
+  return rows.sort((a, b) => Number(!!b.found) - Number(!!a.found) || (b.found ? b.found.files : 0) - (a.found ? a.found.files : 0) || a.label.localeCompare(b.label));
 }

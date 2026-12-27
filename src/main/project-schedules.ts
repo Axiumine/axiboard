@@ -44,8 +44,7 @@ export interface ScheduleRow {
 type Loose<T> = { [K in keyof T]?: T[K] | null };
 
 type ScheduleKey = 'id' | 'name' | 'prompt' | 'every' | 'created';
-export type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>>
-  & { enabled?: boolean | null; catchUp?: boolean | null; sessionConfig?: unknown };
+export type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>> & { enabled?: boolean | null; catchUp?: boolean | null; sessionConfig?: unknown };
 
 type Patch = Record<string, unknown>;
 
@@ -119,15 +118,25 @@ function checkFields(scheduleId: string) {
 /** A schedule row as the renderer sees it: booleans, nulls, and nothing it cannot use. */
 export function scheduleNode(row: ScheduleRow) {
   return {
-    id: row.id, name: row.name,
-    projectId: orNull(row.projectId), trackId: orNull(row.trackId), cwd: orNull(row.cwd),
+    id: row.id,
+    name: row.name,
+    projectId: orNull(row.projectId),
+    trackId: orNull(row.trackId),
+    cwd: orNull(row.cwd),
     prompt: row.prompt,
-    every: row.every, atHour: row.atHour ?? null, atMinute: row.atMinute ?? null,
-    weekday: row.weekday ?? null, cron: orNull(row.cron), runAt: orNull(row.runAt),
-    cli: orNull(row.cli), enabled: !!row.enabled, catchUp: !!row.catchUp,
+    every: row.every,
+    atHour: row.atHour ?? null,
+    atMinute: row.atMinute ?? null,
+    weekday: row.weekday ?? null,
+    cron: orNull(row.cron),
+    runAt: orNull(row.runAt),
+    cli: orNull(row.cli),
+    enabled: !!row.enabled,
+    catchUp: !!row.catchUp,
     sessionConfig: row.sessionConfig || {},
     sourceFile: orNull(row.sourceFile),
-    lastRunAt: orNull(row.lastRunAt), lastSessionId: orNull(row.lastSessionId),
+    lastRunAt: orNull(row.lastRunAt),
+    lastSessionId: orNull(row.lastSessionId),
     created: row.created,
     ...checkFields(row.id),
   };
@@ -168,9 +177,7 @@ interface ScheduleSpec {
 }
 
 /** Where a schedule belongs: { projectId, trackId, cwd } or { error }. */
-type PlaceResult =
-  | { error: string; projectId?: undefined; trackId?: undefined; cwd?: undefined }
-  | { error?: undefined; projectId: string | null; trackId: string | null; cwd: string | null };
+type PlaceResult = { error: string; projectId?: undefined; trackId?: undefined; cwd?: undefined } | { error?: undefined; projectId: string | null; trackId: string | null; cwd: string | null };
 
 const asText: (value: unknown) => string = String; // an id as it was sent
 
@@ -207,7 +214,9 @@ function normalizeScheduleConfig(value: unknown): { error: string; config?: unde
       if (!isHarnessId(runtime)) return { error: `Unknown CLI: ${runtime}` };
     }
     return { config };
-  } catch (err) { return { error: errMessage(err) }; }
+  } catch (err) {
+    return { error: errMessage(err) };
+  }
 }
 
 /** The row a new task starts as, or why it cannot be one. */
@@ -222,13 +231,21 @@ function newScheduleRow(spec: ScheduleSpec, name: string): { error: string; row?
   if (cli.error !== undefined) return { error: cli.error };
   const config = normalizeScheduleConfig(spec.sessionConfig === undefined ? {} : spec.sessionConfig);
   if (config.error !== undefined) return { error: config.error };
-  return { row: {
-    id: crypto.randomUUID(), name, ...place, prompt, ...timing.timing, cli: cli.cli,
-    sessionConfig: config.config,
-    enabled: spec.enabled !== false, catchUp: !!spec.catchUp,
-    sourceFile: typeof spec.sourceFile === 'string' ? spec.sourceFile : null,
-    created: new Date().toISOString(),
-  } };
+  return {
+    row: {
+      id: crypto.randomUUID(),
+      name,
+      ...place,
+      prompt,
+      ...timing.timing,
+      cli: cli.cli,
+      sessionConfig: config.config,
+      enabled: spec.enabled !== false,
+      catchUp: !!spec.catchUp,
+      sourceFile: typeof spec.sourceFile === 'string' ? spec.sourceFile : null,
+      created: new Date().toISOString(),
+    },
+  };
 }
 
 export function createSchedule(spec?: ScheduleSpec | null) {
@@ -263,11 +280,13 @@ const configStep: PatchStep = (clean, patch) => {
 };
 
 /** A text a task cannot be without: left alone when the patch has none. */
-const textStep = (key: 'name' | 'prompt', missing: string): PatchStep => (clean, patch) => {
-  if (typeof patch[key] !== 'string') return undefined;
-  clean[key] = trimmed(patch[key]);
-  return clean[key] ? undefined : missing;
-};
+const textStep =
+  (key: 'name' | 'prompt', missing: string): PatchStep =>
+  (clean, patch) => {
+    if (typeof patch[key] !== 'string') return undefined;
+    clean[key] = trimmed(patch[key]);
+    return clean[key] ? undefined : missing;
+  };
 
 // A schedule can move between tracks of its project, but never between a
 // project and a folder: that is a different row in a different place.
@@ -280,7 +299,7 @@ const trackStep: PatchStep = (clean, patch, row) => {
 };
 
 const timingStep: PatchStep = (clean, patch, row) => {
-  if (SCHEDULE_TIMING_KEYS.every(k => patch[k] === undefined)) return undefined;
+  if (SCHEDULE_TIMING_KEYS.every((k) => patch[k] === undefined)) return undefined;
   const timing = normalizeScheduleTiming(patch, row);
   Object.assign(clean, timing.timing);
   return timing.error;
@@ -299,9 +318,7 @@ const flagStep: PatchStep = (clean, patch) => {
   return undefined;
 };
 
-const PATCH_STEPS: PatchStep[] = [
-  configStep, textStep('name', 'Give the task a name'), textStep('prompt', 'The task needs a prompt'), trackStep, timingStep, cliStep, flagStep,
-];
+const PATCH_STEPS: PatchStep[] = [configStep, textStep('name', 'Give the task a name'), textStep('prompt', 'The task needs a prompt'), trackStep, timingStep, cliStep, flagStep];
 
 /** The columns a patch changes, or the first reason one of them cannot be saved. */
 function cleanSchedulePatch(row: ScheduleRow, patch: ScheduleSpec): { error: string; clean?: undefined } | { clean: Patch; error?: undefined } {
@@ -388,9 +405,7 @@ interface ScheduleTarget {
   projectName: string | null;
 }
 
-type ContextResult =
-  | { error: string; target?: undefined; runtime?: undefined }
-  | { error?: undefined; target: ScheduleTarget; runtime: string };
+type ContextResult = { error: string; target?: undefined; runtime?: undefined } | { error?: undefined; target: ScheduleTarget; runtime: string };
 
 /** What says where a task runs: of a saved one, or of one still in its dialog. */
 export type PlaceRow = Pick<ScheduleRow, 'projectId' | 'trackId' | 'cwd' | 'cli'>;
@@ -455,7 +470,17 @@ export function recordScheduleRun(scheduleId: string | null | undefined, session
 /** Import each old schedule-*.md once (schedules/legacy-import.ts); returns how many. */
 export function importLegacySchedules(scanned: ScannedSchedule[] | null | undefined) {
   const names: string[] = [];
-  const count = importScheduleFiles({ db, log, isDirectory, imported: name => { names.push(name); } }, scanned);
+  const count = importScheduleFiles(
+    {
+      db,
+      log,
+      isDirectory,
+      imported: (name) => {
+        names.push(name);
+      },
+    },
+    scanned,
+  );
   if (count) notifyRendererProjectsChanged();
   if (names.length) schedulesImported(names);
   return count;

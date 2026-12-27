@@ -47,10 +47,35 @@ test('writing nothing is ok, a file outside every project is refused, and a file
   assert.deepEqual(writeFileEdits(undefined, { folderOf: inside }), { ok: true, files: 0 });
   assert.deepEqual(writeFileEdits({ '/x/a': [], '/p/b': [] }, { folderOf: (file) => (file.startsWith('/p') ? '/p' : null) }), { error: 'Not in a project: /x/a' });
   const edits = { '/p/a.txt': [edit(range(0, 0, 0, 0), 'x')] };
-  assert.deepEqual(writeFileEdits(edits, { folderOf: inside, readFile: () => { throw new Error('EACCES'); } }), { error: 'Could not read /p/a.txt: EACCES' });
-  assert.deepEqual(writeFileEdits(edits, { folderOf: inside, readFile: () => { throw { message: 'odd' }; } }), { error: 'Could not read /p/a.txt: odd' });
+  assert.deepEqual(
+    writeFileEdits(edits, {
+      folderOf: inside,
+      readFile: () => {
+        throw new Error('EACCES');
+      },
+    }),
+    { error: 'Could not read /p/a.txt: EACCES' },
+  );
+  assert.deepEqual(
+    writeFileEdits(edits, {
+      folderOf: inside,
+      readFile: () => {
+        throw { message: 'odd' };
+      },
+    }),
+    { error: 'Could not read /p/a.txt: odd' },
+  );
   const written = [];
   assert.deepEqual(writeFileEdits(edits, { folderOf: inside, readFile: () => 'abc', writeFile: (file, text) => written.push([file, text]) }), { ok: true, files: 1 });
   assert.deepEqual(written, [['/p/a.txt', 'xabc']]);
-  assert.deepEqual(writeFileEdits(edits, { folderOf: inside, readFile: () => 'abc', writeFile: () => { throw new Error('ENOSPC'); } }), { error: 'Could not write /p/a.txt: ENOSPC' });
+  assert.deepEqual(
+    writeFileEdits(edits, {
+      folderOf: inside,
+      readFile: () => 'abc',
+      writeFile: () => {
+        throw new Error('ENOSPC');
+      },
+    }),
+    { error: 'Could not write /p/a.txt: ENOSPC' },
+  );
 });

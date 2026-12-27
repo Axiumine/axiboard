@@ -62,7 +62,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => { if (controller?.dialog) controller.close(); });
+  act(() => {
+    if (controller?.dialog) controller.close();
+  });
   controller = null;
   cleanup();
   vi.useRealTimers();
@@ -70,7 +72,11 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const flush = async (): Promise<void> => { await act(async () => { await vi.advanceTimersByTimeAsync(0); }); };
+const flush = async (): Promise<void> => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+};
 /** The controller on the page, with its dialog drawn when it opens. */
 const make = async (status: Status = OFF): Promise<RemoteAccessController> => {
   api.remoteAccessStatus.mockResolvedValue(status);
@@ -102,7 +108,9 @@ describe('setting up on the page', () => {
 
   test('the status main sends is shown at once', async () => {
     await make();
-    act(() => { lastHandler<Status>(api.onRemoteAccessStatus)(ON); });
+    act(() => {
+      lastHandler<Status>(api.onRemoteAccessStatus)(ON);
+    });
     expect(byId('remote-access-switch').classList.contains('on')).toBe(true);
     expect(byId('remote-access-switch').getAttribute('aria-checked')).toBe('true');
   });
@@ -134,13 +142,19 @@ describe('what the access says', () => {
     expect(document.querySelector('.remote-access-count')?.textContent).toBe('2/2');
     expect(byId('remote-access-devices-btn').title).toBe('Mobile app: 2 of 2 devices connected');
     expect(document.querySelector('.remote-access-dot')?.className).toBe('remote-access-dot on connected');
-    act(() => { lastHandler<Status>(api.onRemoteAccessStatus)({ ...ON, clients: [] }); });
+    act(() => {
+      lastHandler<Status>(api.onRemoteAccessStatus)({ ...ON, clients: [] });
+    });
     expect(document.querySelector('.remote-access-count')?.classList.contains('none-connected')).toBe(true);
     expect(document.querySelector('.remote-access-dot')?.className).toBe('remote-access-dot on');
-    act(() => { lastHandler<Status>(api.onRemoteAccessStatus)({ ...ON, paired: 0 }); });
+    act(() => {
+      lastHandler<Status>(api.onRemoteAccessStatus)({ ...ON, paired: 0 });
+    });
     expect(document.querySelector('.remote-access-count')?.textContent).toBe('');
     expect(byId('remote-access-devices-btn').title).toContain('Mobile app access: On');
-    act(() => { lastHandler<Status>(api.onRemoteAccessStatus)({ ...OFF, enabled: true, error: 'boom' }); });
+    act(() => {
+      lastHandler<Status>(api.onRemoteAccessStatus)({ ...OFF, enabled: true, error: 'boom' });
+    });
     expect(byId('remote-access-switch').classList.contains('error')).toBe(true);
     expect(document.querySelector('.remote-access-dot')?.className).toBe('remote-access-dot');
   });
@@ -149,7 +163,10 @@ describe('what the access says', () => {
 describe('the switch', () => {
   test('turning it on with no device paired opens the dialog and starts pairing', async () => {
     await make();
-    await act(async () => { byId('remote-access-switch').click(); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      byId('remote-access-switch').click();
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(api.setRemoteAccessEnabled).toHaveBeenCalledWith(true);
     expect(live().dialog).not.toBeNull();
     await flush();
@@ -160,19 +177,30 @@ describe('the switch', () => {
   test('turning it on with devices paired, or turning it off, opens nothing', async () => {
     api.listRemoteDevices.mockResolvedValue([{ id: 'd1', name: 'Phone', pairedAt: NOW }]);
     await make();
-    await act(async () => { byId('remote-access-switch').click(); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      byId('remote-access-switch').click();
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(live().dialog).toBeNull();
     api.setRemoteAccessEnabled.mockResolvedValue(OFF);
-    await act(async () => { byId('remote-access-switch').click(); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      byId('remote-access-switch').click();
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(live().dialog).toBeNull();
   });
 
   test('turning it on while the dialog is open does not open another', async () => {
     await make();
-    act(() => { live().open(); });
+    act(() => {
+      live().open();
+    });
     await flush();
     const open = live().dialog;
-    await act(async () => { byId('remote-access-switch').click(); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      byId('remote-access-switch').click();
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(live().dialog?.devices).toBe(open?.devices ?? live().dialog?.devices);
     expect(api.startRemotePairing).not.toHaveBeenCalled();
   });
@@ -189,83 +217,130 @@ describe('the switch', () => {
 describe('opening the dialog and pairing', () => {
   test('opening lists the devices; opening again does nothing, or pairs when asked to', async () => {
     await make(ON);
-    act(() => { live().open(); });
+    act(() => {
+      live().open();
+    });
     await flush();
     expect(live().dialog?.devices).toEqual([]);
-    act(() => { live().open(); });
+    act(() => {
+      live().open();
+    });
     expect(api.startRemotePairing).not.toHaveBeenCalled();
-    act(() => { live().open({ pair: true }); });
+    act(() => {
+      live().open({ pair: true });
+    });
     await flush();
     expect(api.startRemotePairing).toHaveBeenCalledTimes(1);
   });
 
   test('pairing is asked for when access is on, and says why not when it is off', async () => {
     await make();
-    act(() => { live().open(); });
+    act(() => {
+      live().open();
+    });
     await flush();
-    await act(async () => { await live().pair(); });
+    await act(async () => {
+      await live().pair();
+    });
     expect(api.startRemotePairing).not.toHaveBeenCalled();
     live().status = ON;
-    await act(async () => { await live().pair(); });
+    await act(async () => {
+      await live().pair();
+    });
     expect(api.startRemotePairing).toHaveBeenCalledTimes(1);
   });
 
   test('pairing turns the access on first; when it cannot, the dialog says so', async () => {
     api.setRemoteAccessEnabled.mockResolvedValue({ ...OFF, enabled: true, error: 'no network' });
     await make();
-    act(() => { live().open(); });
+    act(() => {
+      live().open();
+    });
     await flush();
-    await act(async () => { await live().startPairing(); });
+    await act(async () => {
+      await live().startPairing();
+    });
     expect(live().dialog?.message).toBe('Could not start: no network');
     expect(api.startRemotePairing).not.toHaveBeenCalled();
   });
 
   test('a code that cannot be made says why; a code shows its address and its time', async () => {
     await make(ON);
-    act(() => { live().open(); });
+    act(() => {
+      live().open();
+    });
     await flush();
     api.startRemotePairing.mockResolvedValueOnce({ error: 'not running' });
-    await act(async () => { await live().startPairing(); });
+    await act(async () => {
+      await live().startPairing();
+    });
     expect(live().dialog?.pairing).toBeNull();
     expect(live().dialog?.message).toBe('not running');
-    await act(async () => { await live().startPairing(); });
+    await act(async () => {
+      await live().startPairing();
+    });
     expect(live().dialog?.message).toBe('');
     expect(document.querySelector('.remote-pair-expiry')?.textContent).toBe('2:05');
   });
 
   test('the countdown ticks every second and the code expires', async () => {
     await make(ON);
-    act(() => { live().open({ pair: true }); });
+    act(() => {
+      live().open({ pair: true });
+    });
     await flush();
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
     expect(document.querySelector('.remote-pair-expiry')?.textContent).toBe('2:04');
-    await act(async () => { await vi.advanceTimersByTimeAsync(130_000); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(130_000);
+    });
     expect(live().dialog?.pairing).toBeNull();
     expect(live().dialog?.message).toBe('The pairing code expired.');
-    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
   });
 
   test('the tick without a pairing or a box does nothing', async () => {
     await make(ON);
-    act(() => { live().open(); });
+    act(() => {
+      live().open();
+    });
     await flush();
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
     expect(live().dialog?.pairing).toBeNull();
     const open = live().dialog;
     if (!open) throw new Error('not open');
     open.pairing = { qrSvg: '', expiresAt: NOW + 60_000, addresses: [], port: 1, knownIds: new Set() };
     live().box = null;
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
     expect(live().dialog?.pairing).not.toBeNull();
   });
 
   test('a device list that comes after the dialog was closed changes nothing', async () => {
     let finish!: (list: unknown[]) => void;
-    api.listRemoteDevices.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    api.listRemoteDevices.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     await make(ON);
-    act(() => { live().open({ pair: true }); });
-    act(() => { live().close(); });
-    await act(async () => { finish([{ id: 'x', name: 'X', pairedAt: NOW }]); await vi.advanceTimersByTimeAsync(0); });
+    act(() => {
+      live().open({ pair: true });
+    });
+    act(() => {
+      live().close();
+    });
+    await act(async () => {
+      finish([{ id: 'x', name: 'X', pairedAt: NOW }]);
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(live().dialog).toBeNull();
     expect(api.startRemotePairing).not.toHaveBeenCalled();
   });
@@ -274,68 +349,108 @@ describe('opening the dialog and pairing', () => {
 describe('a device that pairs, and closing', () => {
   test('a new device on the list ends the pairing and is named', async () => {
     await make(ON);
-    act(() => { live().open({ pair: true }); });
+    act(() => {
+      live().open({ pair: true });
+    });
     await flush();
     api.listRemoteDevices.mockResolvedValue([{ id: 'new', name: 'New phone', pairedAt: NOW }]);
-    await act(async () => { await live().refresh(); });
+    await act(async () => {
+      await live().refresh();
+    });
     expect(live().dialog?.pairing).toBeNull();
     expect(live().dialog?.message).toBe('Paired with New phone.');
   });
 
   test('the same devices keep the pairing, and access turned off ends it', async () => {
     await make(ON);
-    act(() => { live().open({ pair: true }); });
+    act(() => {
+      live().open({ pair: true });
+    });
     await flush();
-    await act(async () => { await live().refresh(); });
+    await act(async () => {
+      await live().refresh();
+    });
     expect(live().dialog?.pairing).not.toBeNull();
     live().status = OFF;
-    await act(async () => { await live().refresh(); });
+    await act(async () => {
+      await live().refresh();
+    });
     expect(live().dialog?.pairing).toBeNull();
   });
 
   test('a list that comes after closing changes nothing', async () => {
     await make(ON);
-    act(() => { live().open(); });
+    act(() => {
+      live().open();
+    });
     await flush();
     const d = live().dialog;
     let finish!: (list: unknown[]) => void;
-    api.listRemoteDevices.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    api.listRemoteDevices.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     const refreshing = live().refresh();
-    act(() => { live().close(); });
+    act(() => {
+      live().close();
+    });
     finish([]);
-    await act(async () => { await refreshing; });
+    await act(async () => {
+      await refreshing;
+    });
     expect(live().dialog).toBeNull();
     expect(d?.devices).toEqual([]);
   });
 
   test('closing stops the pairing and the countdown, and closing without a dialog is harmless', async () => {
     await make(ON);
-    act(() => { live().open({ pair: true }); });
+    act(() => {
+      live().open({ pair: true });
+    });
     await flush();
-    act(() => { live().close(); });
+    act(() => {
+      live().close();
+    });
     expect(api.cancelRemotePairing).toHaveBeenCalledTimes(1);
     expect(live().dialog).toBeNull();
-    act(() => { live().close(); });
+    act(() => {
+      live().close();
+    });
     expect(api.cancelRemotePairing).toHaveBeenCalledTimes(2);
   });
 
   test('Escape closes it, other keys do not', async () => {
     await make(ON);
-    act(() => { live().open(); });
+    act(() => {
+      live().open();
+    });
     await flush();
-    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' })); });
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+    });
     expect(live().dialog).not.toBeNull();
-    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
     expect(live().dialog).toBeNull();
   });
 
   test('opening the dialog twice in a row keeps one listener for Escape', async () => {
     await make(ON);
-    act(() => { live().open(); });
-    act(() => { live().close(); });
-    act(() => { live().open(); });
+    act(() => {
+      live().open();
+    });
+    act(() => {
+      live().close();
+    });
+    act(() => {
+      live().open();
+    });
     await flush();
-    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
     expect(live().dialog).toBeNull();
   });
 });

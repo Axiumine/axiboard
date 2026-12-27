@@ -11,7 +11,14 @@ const { createRemoteApi } = require(srcPaths.file('remote-api'));
 
 test('the arguments of a query that cannot be written as JSON are refused, not measured', async () => {
   const calls = [];
-  const api = createRemoteApi({ getHandler: () => ({ fn: (...args) => { calls.push(args); return { ok: true }; } }) });
+  const api = createRemoteApi({
+    getHandler: () => ({
+      fn: (...args) => {
+        calls.push(args);
+        return { ok: true };
+      },
+    }),
+  });
   const loop = {};
   loop.self = loop;
   assert.deepEqual(await api.call('knowledge-query', ['p1', '/code/api', 'trace_path', loop]), { error: 'Wrong parameter 4 for knowledge-query' });

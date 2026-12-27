@@ -23,7 +23,11 @@ export function Hint({ children, mono }: { children: ReactNode; mono?: boolean }
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {
-  return children ? <Text style={styles.error} accessibilityLiveRegion="polite">{children}</Text> : null;
+  return children ? (
+    <Text style={styles.error} accessibilityLiveRegion="polite">
+      {children}
+    </Text>
+  ) : null;
 }
 
 /**
@@ -33,17 +37,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
  */
 export function Field(props: TextInputProps & { mono?: boolean }) {
   const { mono, style, ...rest } = props;
-  return (
-    <TextInput
-      disableFullscreenUI
-      placeholderTextColor={chrome.input.placeholder}
-      autoCapitalize="none"
-      autoCorrect={false}
-      spellCheck={false}
-      {...rest}
-      style={[styles.input, mono && styles.mono, rest.multiline && styles.multiline, style]}
-    />
-  );
+  return <TextInput disableFullscreenUI placeholderTextColor={chrome.input.placeholder} autoCapitalize="none" autoCorrect={false} spellCheck={false} {...rest} style={[styles.input, mono && styles.mono, rest.multiline && styles.multiline, style]} />;
 }
 
 /** One of a few choices, as a row of chips. */
@@ -66,27 +60,15 @@ export function Chips<K extends string>({ items, selected, onSelect }: { items: 
  * One of many choices (branches): the current one in a row, the list in a
  * sheet. A disabled choice is listed with why, and explains itself if picked.
  */
-export function SelectRow({ title, choices, selected, onSelect, placeholder = 'Choose…', loading, disabledReason }: {
-  title: string;
-  choices: Choice[];
-  selected: string;
-  onSelect: (key: string) => void;
-  placeholder?: string;
-  loading?: boolean;
-  disabledReason?: (choice: Choice) => string;
-}) {
+export function SelectRow({ title, choices, selected, onSelect, placeholder = 'Choose…', loading, disabledReason }: { title: string; choices: Choice[]; selected: string; onSelect: (key: string) => void; placeholder?: string; loading?: boolean; disabledReason?: (choice: Choice) => string }) {
   const [open, setOpen] = useState(false);
   const current = choices.find((c) => c.key === selected);
   return (
     <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        disabled={loading || !choices.length}
-        style={({ pressed }) => [styles.select, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={`${title}: ${current?.label || placeholder}`}
-      >
-        <Text style={[styles.selectText, !current && { color: chrome.input.placeholder }]} numberOfLines={1}>{current?.label || placeholder}</Text>
+      <Pressable onPress={() => setOpen(true)} disabled={loading || !choices.length} style={({ pressed }) => [styles.select, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${title}: ${current?.label || placeholder}`}>
+        <Text style={[styles.selectText, !current && { color: chrome.input.placeholder }]} numberOfLines={1}>
+          {current?.label || placeholder}
+        </Text>
         {loading ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name="chevron-down" size={16} color={colors.textFaint} />}
       </Pressable>
       <Sheet
@@ -112,14 +94,7 @@ export function SelectRow({ title, choices, selected, onSelect, placeholder = 'C
  */
 export function SwitchRow({ label, help, value, onChange, disabled }: { label: ReactNode; help?: ReactNode; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
   return (
-    <Pressable
-      onPress={() => onChange(!value)}
-      disabled={disabled}
-      style={[styles.switchRow, disabled && { opacity: 0.5 }]}
-      accessibilityRole="switch"
-      accessibilityLabel={typeof label === 'string' ? label : undefined}
-      accessibilityState={{ checked: value, disabled: !!disabled }}
-    >
+    <Pressable onPress={() => onChange(!value)} disabled={disabled} style={[styles.switchRow, disabled && { opacity: 0.5 }]} accessibilityRole="switch" accessibilityLabel={typeof label === 'string' ? label : undefined} accessibilityState={{ checked: value, disabled: !!disabled }}>
       <View style={styles.flex}>
         <Text style={styles.switchLabel}>{label}</Text>
         {help ? <Text style={styles.switchHelp}>{help}</Text> : null}

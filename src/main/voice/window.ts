@@ -52,7 +52,9 @@ export class VoiceWindow {
   open(): void {
     if (!this.#win) {
       const win = this.#make(false);
-      win.once('ready-to-show', () => { win.focus(); });
+      win.once('ready-to-show', () => {
+        win.focus();
+      });
       return;
     }
     this.#win.show();
@@ -88,13 +90,17 @@ export class VoiceWindow {
     const win = createPageWindow(KIND, SPEC, { bounds: this.#place(), inactive });
     this.#win = win;
     const main = mainWindow();
-    const goWithIt = (): void => { this.close(); };
+    const goWithIt = (): void => {
+      this.close();
+    };
     main?.once('closed', goWithIt);
     win.on('focus', onFocus);
     // Words of models are in it: no page opens from there, not even in the browser.
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     // A page that fell is made again the next time.
-    win.webContents.on('render-process-gone', () => { win.destroy(); });
+    win.webContents.on('render-process-gone', () => {
+      win.destroy();
+    });
     win.on('closed', () => {
       main?.removeListener('closed', goWithIt);
       this.#win = null;

@@ -11,7 +11,11 @@ export function QueueTabLabel({ projectId }: Readonly<{ projectId: string }>): R
   return (
     <>
       Queue
-      {waiting > 0 ? <span className="ws-badge fx-tab-badge" title={WAITING_TITLE} aria-label={`${waiting} waiting for you`}>{waiting}</span> : null}
+      {waiting > 0 ? (
+        <span className="ws-badge fx-tab-badge" title={WAITING_TITLE} aria-label={`${waiting} waiting for you`}>
+          {waiting}
+        </span>
+      ) : null}
     </>
   );
 }

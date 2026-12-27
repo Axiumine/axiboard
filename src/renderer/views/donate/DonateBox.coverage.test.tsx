@@ -27,7 +27,9 @@ test('buildDonateBox makes a box of its own, without an X', () => {
   expect(isMounted(box)).toBe(true);
   expect(box.textContent).toContain('Support the work done so far with a donation.');
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-  act(() => { unmountIsland(box); });
+  act(() => {
+    unmountIsland(box);
+  });
 });
 
 test('Donate opens the page of the amount chosen, and keeps nothing', () => {
@@ -37,5 +39,7 @@ test('Donate opens the page of the amount chosen, and keeps nothing', () => {
   fireEvent.click(screen.getByRole('button', { name: /Donate/ }));
   expect(openExternal).toHaveBeenCalledExactlyOnceWith('https://www.paypal.com/paypalme/vinf/4.99EUR');
   expect(localStorage).toHaveLength(0);
-  act(() => { unmountIsland(box); });
+  act(() => {
+    unmountIsland(box);
+  });
 });

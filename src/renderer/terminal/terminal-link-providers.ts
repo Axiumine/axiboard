@@ -26,18 +26,26 @@ function registerProviders(terminal: Terminal, entry: TerminalEntry, parts: Term
   const { linkActions, cwdRegistration } = parts;
   // OSC 8 and web links retain precedence over detected filesystem paths.
   const fileLinks = createFileLinkProvider(terminal, {
-    getSession: () => entry.session, ...linkActions,
+    getSession: () => entry.session,
+    ...linkActions,
   });
   const fileLinkRegistration: IDisposable = terminal.registerLinkProvider(fileLinks);
   // The plain-text axiboard-ui://<id> of show_ui's result line; the session is read at click time (Codex re-keys, forks).
-  const genUiLinks = createGenUiLinkProvider(terminal, id => {
-    openGenUiDialog({ id, sessionId: entry.session.sessionId });
-    linkActions.hideTooltip();
-  }, linkActions);
+  const genUiLinks = createGenUiLinkProvider(
+    terminal,
+    (id) => {
+      openGenUiDialog({ id, sessionId: entry.session.sessionId });
+      linkActions.hideTooltip();
+    },
+    linkActions,
+  );
   const genUiLinkRegistration: IDisposable = terminal.registerLinkProvider(genUiLinks);
   return () => {
-    fileLinks.dispose(); fileLinkRegistration.dispose(); cwdRegistration.dispose();
-    genUiLinks.dispose(); genUiLinkRegistration.dispose();
+    fileLinks.dispose();
+    fileLinkRegistration.dispose();
+    cwdRegistration.dispose();
+    genUiLinks.dispose();
+    genUiLinkRegistration.dispose();
   };
 }
 
@@ -50,7 +58,8 @@ function leaveLinksOnChange(terminal: Terminal, container: HTMLElement, linkHand
   // On both windows: a terminal opened later is mirrored on the sidebar's window, as the bridge did.
   const stopBlurListen = listenOnBothWindows('window', 'blur', linkHandler.leave);
   return () => {
-    linkScroll.dispose(); linkResize.dispose();
+    linkScroll.dispose();
+    linkResize.dispose();
     container.removeEventListener('mouseleave', linkHandler.leave);
     container.removeEventListener('wheel', linkHandler.leave);
     stopBlurListen();
@@ -62,11 +71,14 @@ export function registerTerminalLinks(terminal: Terminal, container: HTMLElement
   const disposeProviders = registerProviders(terminal, entry, parts);
   const disposeListeners = leaveLinksOnChange(terminal, container, parts.linkHandler);
   terminal.loadAddon({
-    activate() { /* nothing to set up: the add-on is only here to be disposed with the terminal */ },
+    activate() {
+      /* nothing to set up: the add-on is only here to be disposed with the terminal */
+    },
     dispose() {
       disposeProviders();
       disposeListeners();
-      parts.linkHandler.dispose(); parts.linkTooltip.dispose();
+      parts.linkHandler.dispose();
+      parts.linkTooltip.dispose();
       parts.find.dispose();
     },
   });

@@ -16,7 +16,9 @@ beforeEach(() => {
   window.api = partly<typeof window.api>(voice.api);
   vi.spyOn(window, 'confirm').mockImplementation(confirm);
 });
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const AGAIN = 'Delete Engine a from this computer?\n\nYou can download it again.';
 test.each([
@@ -25,7 +27,10 @@ test.each([
   ['one that leaves its place to another', 'ready', true, AGAIN],
 ] as const)('%s', async (_which, other, isAlwaysListening, question) => {
   voice.engines.engines = [engine('a', { state: 'ready', isUsed: true }), engine('b', { state: other })];
-  await act(async () => { render(<VoiceEngines isSeen chosen="a" use={() => {}} isAlwaysListening={isAlwaysListening} />); await Promise.resolve(); });
+  await act(async () => {
+    render(<VoiceEngines isSeen chosen="a" use={() => {}} isAlwaysListening={isAlwaysListening} />);
+    await Promise.resolve();
+  });
   fireEvent.click(within(screen.getByRole('group', { name: 'Engine a' })).getByRole('button', { name: 'Delete' }));
   expect(confirm).toHaveBeenLastCalledWith(question);
   expect(voice.api.deleteSpeechEngine).not.toHaveBeenCalled();
@@ -34,8 +39,17 @@ test.each([
 const show = (chosen = '') => <VoiceEngines isSeen chosen={chosen} use={() => {}} isAlwaysListening={false} />;
 async function open() {
   let page: ReturnType<typeof render> | null = null;
-  await act(async () => { page = render(show()); await Promise.resolve(); });
-  return { choose: (id: string) => act(async () => { page?.rerender(show(id)); await Promise.resolve(); }) };
+  await act(async () => {
+    page = render(show());
+    await Promise.resolve();
+  });
+  return {
+    choose: (id: string) =>
+      act(async () => {
+        page?.rerender(show(id));
+        await Promise.resolve();
+      }),
+  };
 }
 const row = (name: string) => within(screen.getByRole('group', { name }));
 const shared = (more: Parameters<typeof engine>[1] = {}, toDownload = 0) => engine('v3', { totalBytes: 461e6, files: [{ path: '/home/FluidAudio/v3', bytes: 461e6 }], sharedBy: { app: 'FluidVoice', toDownload }, ...more });
@@ -46,7 +60,10 @@ test('a model of another app says whose it is, and what is missing comes as it i
   await open();
   expect(row('Engine v3').getByText('461 MB in the folder of FluidVoice. It is used from there, and nothing is copied. Only the voice detector is missing (1 MB): it comes when you press Use. It takes a minute.')).toBeInTheDocument();
   expect(row('Engine v3').queryByRole('button', { name: /Download|Delete/ })).toBeNull();
-  await act(async () => { fireEvent.click(row('Engine v3').getByRole('button', { name: 'Use' })); await Promise.resolve(); });
+  await act(async () => {
+    fireEvent.click(row('Engine v3').getByRole('button', { name: 'Use' }));
+    await Promise.resolve();
+  });
   expect(voice.api.downloadSpeechEngine).toHaveBeenCalledWith('v3');
   expect(row('Engine v3').getByRole('alert')).toHaveTextContent('No network');
 });
@@ -62,7 +79,11 @@ test('while the voice detector comes for it, it can be cancelled, and once it is
   await page.choose('v3');
   expect(row('Engine v3').getByText('461 MB in the folder of FluidVoice. It is used from there, and nothing is copied.')).toBeInTheDocument();
   expect(row('Engine v3').getByText('In use')).toBeInTheDocument();
-  expect(row('Engine v3').getAllByRole('button').map((button) => button.textContent)).toEqual(['Apache-2.0', 'About the model', '']);
+  expect(
+    row('Engine v3')
+      .getAllByRole('button')
+      .map((button) => button.textContent),
+  ).toEqual(['Apache-2.0', 'About the model', '']);
 });
 
 test('every file says how much it takes and where it is, and so do the voice detector and what macOS made ready', async () => {

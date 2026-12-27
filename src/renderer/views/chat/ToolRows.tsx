@@ -47,20 +47,32 @@ function Details({ tool, sessionId }: { tool: ToolItem; sessionId: string | null
       {diff && diff.lines.length ? (
         <div className="chat-diff">
           {diff.lines.map((line, i) => (
-            <div key={i} className={'chat-mono ' + (line.sign === '+' ? 'chat-added' : 'chat-removed')}>{line.sign}  {line.text}</div>
+            <div key={i} className={'chat-mono ' + (line.sign === '+' ? 'chat-added' : 'chat-removed')}>
+              {line.sign} {line.text}
+            </div>
           ))}
           {diff.more ? <div className="chat-mono chat-faint">{diff.more} more lines</div> : null}
         </div>
       ) : null}
       {kind === 'read' && !tool.error && tool.lines ? (
-        <div className="chat-faint">Read {tool.lines} {tool.lines === 1 ? 'line' : 'lines'}</div>
+        <div className="chat-faint">
+          Read {tool.lines} {tool.lines === 1 ? 'line' : 'lines'}
+        </div>
       ) : tool.result && (!diff || tool.error) ? (
         <pre className={'chat-mono chat-output' + (tool.error ? ' chat-error' : '')}>{tool.result}</pre>
       ) : null}
-      {images?.map((_, index) => <ResultImage key={index} images={images} index={index} />)}
+      {images?.map((_, index) => (
+        <ResultImage key={index} images={images} index={index} />
+      ))}
       {!tool.result && !command && !diff?.lines.length && !tool.images ? <div className="chat-faint">{tool.summary || 'No details'}</div> : null}
       {file && sessionId && !isFolderPath(file) ? (
-        <button type="button" className="chat-link" onClick={(event) => { void openFileRef(sessionId, file, { x: event.clientX, y: event.clientY }); }}>
+        <button
+          type="button"
+          className="chat-link"
+          onClick={(event) => {
+            void openFileRef(sessionId, file, { x: event.clientX, y: event.clientY });
+          }}
+        >
           Open {file.split('/').pop()}
         </button>
       ) : null}
@@ -74,19 +86,17 @@ export function ToolRow({ tool, running, sessionId, inset }: { tool: ToolItem; r
   const kind = toolKind(tool.name);
   return (
     <div className={'chat-tool' + (inset ? ' chat-inset' : '')} {...foldAttributes(tool.id, open)}>
-      <button
-        type="button"
-        className={'chat-tool-row chat-kind-' + (tool.error ? 'error' : kind)}
-        data-find-head={tool.id}
-        aria-expanded={open}
-        aria-busy={!!running}
-        aria-label={`${toolName(tool.name)} ${tool.summary}${running ? ', running' : ''}${tool.error ? ', failed' : ''}`}
-        onClick={toggle}
-      >
+      <button type="button" className={'chat-tool-row chat-kind-' + (tool.error ? 'error' : kind)} data-find-head={tool.id} aria-expanded={open} aria-busy={!!running} aria-label={`${toolName(tool.name)} ${tool.summary}${running ? ', running' : ''}${tool.error ? ', failed' : ''}`} onClick={toggle}>
         <span className="chat-bullet" />
         <span className="chat-tool-name">{toolName(tool.name)}</span>
         <span className="chat-tool-summary">{tool.summary}</span>
-        {running ? <span className="chat-spinner" role="progressbar" aria-label="Running" /> : <span className="chat-chevron" aria-hidden>{open ? '▾' : '▸'}</span>}
+        {running ? (
+          <span className="chat-spinner" role="progressbar" aria-label="Running" />
+        ) : (
+          <span className="chat-chevron" aria-hidden>
+            {open ? '▾' : '▸'}
+          </span>
+        )}
       </button>
       {open ? <Details tool={tool} sessionId={sessionId} /> : null}
     </div>
@@ -99,9 +109,16 @@ export function ThinkingRow({ id, text, inset }: { id?: string; text: string; in
   return (
     <div className={'chat-thinking' + (inset ? ' chat-inset' : '')} {...foldAttributes(id, open)}>
       <button type="button" className="chat-thinking-head" data-find-head={id} aria-expanded={open} onClick={toggle}>
-        <span className="chat-chevron" aria-hidden>{open ? '▾' : '▸'}</span>Thinking
+        <span className="chat-chevron" aria-hidden>
+          {open ? '▾' : '▸'}
+        </span>
+        Thinking
       </button>
-      {open ? <div className="chat-thinking-text" data-find-content={id}>{text}</div> : null}
+      {open ? (
+        <div className="chat-thinking-text" data-find-content={id}>
+          {text}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -110,7 +127,15 @@ export function ThinkingRow({ id, text, inset }: { id?: string; text: string; in
  * Tool calls in a row as one card: "Read 2 files, ran 1 command, edited 1 file".
  * Folded, except while it is the group running now and the session works or waits.
  */
-export function ToolGroup({ id, items, summary, running, active, busy, sessionId }: {
+export function ToolGroup({
+  id,
+  items,
+  summary,
+  running,
+  active,
+  busy,
+  sessionId,
+}: {
   /** The row's id: the search opens the group by it. */
   id?: string;
   items: ChatItem[];
@@ -128,16 +153,20 @@ export function ToolGroup({ id, items, summary, running, active, busy, sessionId
   return (
     <div className="chat-group" {...foldAttributes(id, open)}>
       <button type="button" className="chat-group-head" aria-expanded={open} onClick={toggle}>
-        <span className="chat-chevron" aria-hidden>{open ? '▾' : '▸'}</span>
+        <span className="chat-chevron" aria-hidden>
+          {open ? '▾' : '▸'}
+        </span>
         <span className="chat-group-summary">{summary}</span>
         {running && busy && !open ? <span className="chat-spinner" role="progressbar" aria-label="Running" /> : null}
       </button>
-      {open ? items.map((item, index) => (
-        <div key={item.id} className="chat-group-item">
-          {item.kind === 'tool' ? <ToolRow tool={item} running={running && busy && index === last} sessionId={sessionId} inset /> : null}
-          {item.kind === 'thinking' ? <ThinkingRow id={item.id} text={item.text} inset /> : null}
-        </div>
-      )) : null}
+      {open
+        ? items.map((item, index) => (
+            <div key={item.id} className="chat-group-item">
+              {item.kind === 'tool' ? <ToolRow tool={item} running={running && busy && index === last} sessionId={sessionId} inset /> : null}
+              {item.kind === 'thinking' ? <ThinkingRow id={item.id} text={item.text} inset /> : null}
+            </div>
+          ))
+        : null}
     </div>
   );
 }

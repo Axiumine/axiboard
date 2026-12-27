@@ -80,7 +80,12 @@ const SQUAD_ID = /^[A-Za-z0-9_-]{1,100}$/;
 const NAME = /^[a-z][a-z0-9-]{0,23}$/;
 const MESSAGE_FILE = /^(\d{4,})-.+\.md$/;
 const ALL = 'all';
-const STATUS_FIELDS: StatusField[] = [['issue', 'Issue'], ['files', 'Files'], ['next', 'Next'], ['blocked', 'Blocked']];
+const STATUS_FIELDS: StatusField[] = [
+  ['issue', 'Issue'],
+  ['files', 'Files'],
+  ['next', 'Next'],
+  ['blocked', 'Blocked'],
+];
 
 const numbered = (number: number): string => String(number).padStart(4, '0');
 // What goes in a cell of a Markdown table stays in that cell.
@@ -127,7 +132,11 @@ function readMessage({ number, file }: MessageFile): SquadMessage {
     if (colon > 0) fields[line.slice(0, colon)] = line.slice(colon + 2);
   }
   return {
-    number, from: fields.From ?? null, to: fields.To ?? null, subject: fields.Subject ?? '', at: fields.At ?? null,
+    number,
+    from: fields.From ?? null,
+    to: fields.To ?? null,
+    subject: fields.Subject ?? '',
+    at: fields.At ?? null,
     body: end < 0 ? '' : text.slice(end + 2),
   };
 }
@@ -143,8 +152,9 @@ function messageLog({ squadDir, folder }: Folders, now: () => number) {
       if (codeOf(err) === 'ENOENT') return [];
       throw err;
     }
-    return names.map(name => ({ number: Number(MESSAGE_FILE.exec(name)?.[1]), file: path.join(messagesDir, name) }))
-      .filter(entry => Number.isSafeInteger(entry.number) && entry.number > 0)
+    return names
+      .map((name) => ({ number: Number(MESSAGE_FILE.exec(name)?.[1]), file: path.join(messagesDir, name) }))
+      .filter((entry) => Number.isSafeInteger(entry.number) && entry.number > 0)
       .sort((a, b) => a.number - b.number);
   }
 
@@ -189,11 +199,11 @@ function reading({ squadDir, folder }: Folders, messageFiles: (squadId: string) 
    */
   return function unread(squadId: string, name: string, { peek = false }: { peek?: boolean } = {}): SquadMessage[] {
     const after = readCursor(squadId, name);
-    const newer = messageFiles(squadId).filter(entry => entry.number > after);
-    const messages = newer.map(readMessage).filter(message => message.to === name || (message.to === ALL && message.from !== name));
+    const newer = messageFiles(squadId).filter((entry) => entry.number > after);
+    const messages = newer.map(readMessage).filter((message) => message.to === name || (message.to === ALL && message.from !== name));
     if (!peek && newer.length) {
       folder(squadId, 'cursors');
-      writeWhole(cursorFile(squadId, name), String(Math.max(...newer.map(entry => entry.number))));
+      writeWhole(cursorFile(squadId, name), String(Math.max(...newer.map((entry) => entry.number))));
     }
     return messages;
   };
@@ -270,7 +280,7 @@ function readClaims(file: string): SquadClaim[] {
     throw err;
   }
   const list: unknown = JSON.parse(text);
-  return Array.isArray(list) ? (list as SquadClaim[]).filter(claim => typeof claim?.path === 'string' && typeof claim.by === 'string' && typeof claim.until === 'string') : [];
+  return Array.isArray(list) ? (list as SquadClaim[]).filter((claim) => typeof claim?.path === 'string' && typeof claim.by === 'string' && typeof claim.until === 'string') : [];
 }
 
 function claimBook({ squadDir, folder: makeFolder }: Folders, now: () => number) {
@@ -285,7 +295,9 @@ function claimBook({ squadDir, folder: makeFolder }: Folders, now: () => number)
 
   /** The claims that are not over, in the order they were made: [{ path, by, until }]. */
   function claims(squadId: string): SquadClaim[] {
-    return readClaims(claimsFile(squadId)).filter(isOn).map(({ path: claimed, by, until }) => ({ path: claimed, by, until }));
+    return readClaims(claimsFile(squadId))
+      .filter(isOn)
+      .map(({ path: claimed, by, until }) => ({ path: claimed, by, until }));
   }
 
   /**
@@ -295,21 +307,21 @@ function claimBook({ squadDir, folder: makeFolder }: Folders, now: () => number)
    */
   function claim(squadId: string, name: string, { folder, paths, minutes }: ClaimRequest): { conflicts: SquadClaim[] } {
     checked(name);
-    const wanted = [...new Set(paths.map(given => claimPath(folder, given)))];
+    const wanted = [...new Set(paths.map((given) => claimPath(folder, given)))];
     const list = claims(squadId);
-    const conflicts = list.filter(other => other.by !== name && wanted.some(own => meet(own, other.path)));
+    const conflicts = list.filter((other) => other.by !== name && wanted.some((own) => meet(own, other.path)));
     const until = new Date(now() + minutes * 60_000).toISOString();
-    const kept = list.filter(other => other.by !== name || !wanted.includes(other.path));
-    saveClaims(squadId, [...kept, ...wanted.map(own => ({ path: own, by: name, until }))]);
+    const kept = list.filter((other) => other.by !== name || !wanted.includes(other.path));
+    saveClaims(squadId, [...kept, ...wanted.map((own) => ({ path: own, by: name, until }))]);
     return { conflicts };
   }
 
   /** Take away a member's claims of `paths` (from `folder`), or all of them with null. Returns how many. */
   function release(squadId: string, name: string, paths: string[] | null, folder: string | null = null): number {
     checked(name);
-    const named = paths && new Set(paths.map(given => claimPath(folder ?? path.sep, given)));
+    const named = paths && new Set(paths.map((given) => claimPath(folder ?? path.sep, given)));
     const list = claims(squadId);
-    const kept = list.filter(other => other.by !== name || (named && !named.has(other.path)));
+    const kept = list.filter((other) => other.by !== name || (named && !named.has(other.path)));
     if (kept.length !== list.length) saveClaims(squadId, kept);
     return list.length - kept.length;
   }
@@ -328,11 +340,7 @@ interface Story {
 }
 
 function storyText({ members, statuses, held, messages }: Story): string {
-  const lines = [
-    '# Squad messages', '',
-    '| Name | CLI | Project | State |', '|---|---|---|---|',
-    ...members.map(member => `| ${[member.name, member.cli, member.project, member.state].map(cell).join(' | ')} |`), '',
-  ];
+  const lines = ['# Squad messages', '', '| Name | CLI | Project | State |', '|---|---|---|---|', ...members.map((member) => `| ${[member.name, member.cli, member.project, member.state].map(cell).join(' | ')} |`), ''];
   if (statuses.length) {
     lines.push('## Status', '');
     for (const [name, status] of statuses) {
@@ -340,7 +348,7 @@ function storyText({ members, statuses, held, messages }: Story): string {
     }
   }
   if (held.length) {
-    lines.push('## Claimed files', '', '| Path | By | Until |', '|---|---|---|', ...held.map(one => `| ${[one.path, one.by, one.until].map(cell).join(' | ')} |`), '');
+    lines.push('## Claimed files', '', '| Path | By | Until |', '|---|---|---|', ...held.map((one) => `| ${[one.path, one.by, one.until].map(cell).join(' | ')} |`), '');
   }
   lines.push('## Messages', '');
   if (!messages.length) lines.push('None yet.', '');
@@ -362,7 +370,8 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
   function writeStory(squadId: string, members: SquadMember[]): string {
     const messages = messageFiles(squadId).map(readMessage);
     // A name that cannot be a file's has no status.
-    const statuses = members.filter(member => NAME.test(String(member.name)))
+    const statuses = members
+      .filter((member) => NAME.test(String(member.name)))
       .map((member): [string, SquadStatus | null] => [String(member.name), statusOf(squadId, String(member.name))])
       .filter((entry): entry is [string, SquadStatus] => entry[1] !== null && Boolean(entry[1]));
     const text = storyText({ members, statuses, held: claims(squadId), messages });

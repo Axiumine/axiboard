@@ -63,7 +63,9 @@ test('with the clock of the system, a file that cannot be written and cannot be 
     if (typeof target === 'number') throw new Error('ENOSPC');
     return write(target, ...rest);
   });
-  t.mock.method(fs, 'unlinkSync', () => { throw new Error('EPERM'); });
+  t.mock.method(fs, 'unlinkSync', () => {
+    throw new Error('EPERM');
+  });
   assert.deepEqual(attachments.save('s1', 'b.txt', Buffer.from('y')), { ok: false, error: 'Could not save the file' });
 });
 
@@ -77,7 +79,9 @@ test('a folder of attachments that is not a folder any more, a file that cannot 
     if (String(target).endsWith('a.txt')) throw new Error('EACCES');
     return lstat(target, ...rest);
   });
-  t.mock.method(fs, 'rmdirSync', () => { throw new Error('ENOTEMPTY'); });
+  t.mock.method(fs, 'rmdirSync', () => {
+    throw new Error('ENOTEMPTY');
+  });
   assert.equal(attachments.save('new', 'b.txt', Buffer.from('y')).ok, true);
   t.mock.restoreAll();
   fs.rmSync(dir, { recursive: true, force: true });

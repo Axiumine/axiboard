@@ -2,12 +2,15 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 
 /** What each session that continues another one is linked to, by its id. */
-export type Handoffs = Record<string, {
-  /** The ids it continues, the oldest link first: more than one when the old session changed id. */
-  from: string[];
-  /** The title of the one it continues, masked. */
-  title: string;
-}>;
+export type Handoffs = Record<
+  string,
+  {
+    /** The ids it continues, the oldest link first: more than one when the old session changed id. */
+    from: string[];
+    /** The title of the one it continues, masked. */
+    title: string;
+  }
+>;
 
 /** What the window that continues a session shows and starts with. */
 export interface HandoffPlan {

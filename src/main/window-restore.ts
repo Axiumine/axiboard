@@ -10,7 +10,12 @@ import { fieldsOf, isList } from '../common/unknown-values';
 
 export const MAX_WINDOWS = 24;
 
-interface Bounds { x: number; y: number; width: number; height: number }
+interface Bounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 /** A window as kept in the settings: a tool window by kind, a project window by project and tab, a session's by its scope and sessions. */
 export interface SavedWindow {
   kind: string;
@@ -21,7 +26,11 @@ export interface SavedWindow {
   bounds?: Bounds | null;
 }
 /** An open session window: the name its panes' layout is kept under (`window:<scope>`), and its sessions. */
-export interface OpenSessionWindow { win: WindowLike; scope: string; sessionIds: string[] }
+export interface OpenSessionWindow {
+  win: WindowLike;
+  scope: string;
+  sessionIds: string[];
+}
 type WindowLike = Pick<BrowserWindow, 'isDestroyed' | 'isMinimized' | 'getNormalBounds' | 'getBounds'>;
 /** What `windowsToRestore` returns: the entry as it can be opened again. */
 interface WindowToRestore {
@@ -53,11 +62,7 @@ function boundsOf(win: WindowLike): Bounds | null {
  * windows by project and tab (`${projectId}\n${tab}` keys), session windows
  * by their sessions, each with its place and size.
  */
-export function describeOpenWindows(
-  toolWindows: Iterable<[string, WindowLike | null | undefined]> | null | undefined,
-  projectWindows: Iterable<[string, WindowLike | null | undefined]> | null | undefined,
-  sessionWindows: readonly OpenSessionWindow[] = [],
-): SavedWindow[] {
+export function describeOpenWindows(toolWindows: Iterable<[string, WindowLike | null | undefined]> | null | undefined, projectWindows: Iterable<[string, WindowLike | null | undefined]> | null | undefined, sessionWindows: readonly OpenSessionWindow[] = []): SavedWindow[] {
   const list: SavedWindow[] = [];
   for (const [kind, win] of toolWindows || []) {
     if (!win || win.isDestroyed()) continue;

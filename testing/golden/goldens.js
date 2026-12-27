@@ -33,7 +33,7 @@ const isArray = (/** @type {unknown} */ value) => Array.isArray(value);
 const isObject = (/** @type {unknown} */ value) => !!value && typeof value === 'object';
 /** @returns {unknown} */
 function mapHtml(/** @type {unknown} */ value, /** @type {(html: unknown) => unknown} */ fn) {
-  if (isArray(value)) return value.map(v => mapHtml(v, fn));
+  if (isArray(value)) return value.map((v) => mapHtml(v, fn));
   if (!isObject(value)) return value;
   /** @type {Record<string, unknown>} */
   const out = {};
@@ -41,13 +41,21 @@ function mapHtml(/** @type {unknown} */ value, /** @type {(html: unknown) => unk
   return out;
 }
 function toFile(/** @type {unknown} */ value) {
-  return JSON.stringify(mapHtml(value, v => (typeof v === 'string' ? v.split('\n') : v)), null, 2) + '\n';
+  return (
+    JSON.stringify(
+      mapHtml(value, (v) => (typeof v === 'string' ? v.split('\n') : v)),
+      null,
+      2,
+    ) + '\n'
+  );
 }
 function fromFile(/** @type {string} */ text) {
-  return mapHtml(JSON.parse(text), v => (isArray(v) && v.every(l => typeof l === 'string') ? v.join('\n') : v));
+  return mapHtml(JSON.parse(text), (v) => (isArray(v) && v.every((l) => typeof l === 'string') ? v.join('\n') : v));
 }
 /** The value as it reads back from a file (JSON round trip). */
-function plain(/** @type {unknown} */ value) { return fromFile(toFile(value)); }
+function plain(/** @type {unknown} */ value) {
+  return fromFile(toFile(value));
+}
 
 function compare(/** @type {string} */ file, /** @type {unknown} */ value, /** @type {string} */ name) {
   // GOLDEN_ACTUAL_DIR=<dir>: also writes what was compared there, to diff it with the golden.

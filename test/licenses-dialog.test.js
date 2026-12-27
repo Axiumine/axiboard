@@ -16,13 +16,22 @@ const DOCS = [
   { id: 'chromium', title: 'Chromium and FFmpeg', kind: 'page', available: true },
 ];
 
-async function setup({ read = async id => ({ text: `text of ${id}` }), open = async () => ({ ok: true }) } = {}) {
+async function setup({ read = async (id) => ({ text: `text of ${id}` }), open = async () => ({ ok: true }) } = {}) {
   const shown = {};
   const env = golden.createEnv({
-    api: { api: {
-      getAppVersion: async () => '1.2.3',
-      licenseDocuments: { list: async () => DOCS, read, open, onShow: (callback) => { shown.callback = callback; } },
-    } },
+    api: {
+      api: {
+        getAppVersion: async () => '1.2.3',
+        licenseDocuments: {
+          list: async () => DOCS,
+          read,
+          open,
+          onShow: (callback) => {
+            shown.callback = callback;
+          },
+        },
+      },
+    },
     html: '<!doctype html><html><body><div id="settings-viewer-body"></div><button id="opener">Settings</button></body></html>',
   });
   const React = require('react');
@@ -31,20 +40,27 @@ async function setup({ read = async id => ({ text: `text of ${id}` }), open = as
   const document = view.document;
   const opener = document.getElementById('opener');
   opener.focus();
-  const one = name => document.querySelector(`.${name}`);
+  const one = (name) => document.querySelector(`.${name}`);
   return {
-    view, document, opener, shown, one,
-    window: { openLicensesDialog: () => view.run(win => win.openLicensesDialog()) },
+    view,
+    document,
+    opener,
+    shown,
+    one,
+    window: { openLicensesDialog: () => view.run((win) => win.openLicensesDialog()) },
     items: () => [...document.querySelectorAll('.licenses-item')],
     overlays: () => document.querySelectorAll('.new-session-overlay').length,
-    press: key => view.keydown('body', key),
+    press: (key) => view.keydown('body', key),
   };
 }
 
-test('it lists the documents, with the app\'s version, and shows the first one as text', { skip }, async () => {
+test("it lists the documents, with the app's version, and shows the first one as text", { skip }, async () => {
   const { window, one, items, view } = await setup();
   await window.openLicensesDialog();
-  assert.deepEqual(items().map(i => i.textContent), ['Axiboard', 'Third-party software', 'Chromium and FFmpeg ↗']);
+  assert.deepEqual(
+    items().map((i) => i.textContent),
+    ['Axiboard', 'Third-party software', 'Chromium and FFmpeg ↗'],
+  );
   assert.match(one('licenses-version').textContent, /1\.2\.3/);
   assert.equal(one('licenses-text').textContent, 'text of product');
   assert.equal(items()[0].getAttribute('aria-current'), 'true');
@@ -52,7 +68,7 @@ test('it lists the documents, with the app\'s version, and shows the first one a
 });
 
 test('a document that cannot be read says why', { skip }, async () => {
-  const { window, one, items, view } = await setup({ read: async id => (id === 'third-party' ? { error: 'Not here' } : { text: 'x' }) });
+  const { window, one, items, view } = await setup({ read: async (id) => (id === 'third-party' ? { error: 'Not here' } : { text: 'x' }) });
   await window.openLicensesDialog();
   await view.click(items()[1]);
   assert.equal(one('licenses-text').textContent, 'Not here');
@@ -63,7 +79,12 @@ test('a document that cannot be read says why', { skip }, async () => {
 
 test('a slow document does not replace the one picked after it', { skip }, async () => {
   const waiting = {};
-  const { window, one, items, view } = await setup({ read: id => new Promise((resolve) => { waiting[id] = resolve; }) });
+  const { window, one, items, view } = await setup({
+    read: (id) =>
+      new Promise((resolve) => {
+        waiting[id] = resolve;
+      }),
+  });
   await window.openLicensesDialog();
   await view.click(items()[1]);
   await view.run(() => waiting['third-party']({ text: 'Notices' }));
@@ -75,7 +96,12 @@ test('a slow document does not replace the one picked after it', { skip }, async
 test('a page opens outside the app, and the text stays unless that fails', { skip }, async () => {
   const opened = [];
   let answer = { ok: true };
-  const { window, one, items, view } = await setup({ open: async (id) => { opened.push(id); return answer; } });
+  const { window, one, items, view } = await setup({
+    open: async (id) => {
+      opened.push(id);
+      return answer;
+    },
+  });
   await window.openLicensesDialog();
   await view.click(items()[2]);
   assert.deepEqual(opened, ['chromium']);

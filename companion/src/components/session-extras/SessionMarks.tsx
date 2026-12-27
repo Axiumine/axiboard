@@ -13,7 +13,12 @@ import { quietShort, quietText } from '@axiboard/shared/session-quiet-text';
 import { snoozeWakeDescription } from '@axiboard/shared/snooze';
 
 const TONES: Record<PullRequestTone, string> = {
-  open: colors.running, draft: colors.textDim, trouble: colors.danger, merged: colors.accent, closed: colors.textFaint, unknown: colors.textFaint,
+  open: colors.running,
+  draft: colors.textDim,
+  trouble: colors.danger,
+  merged: colors.accent,
+  closed: colors.textFaint,
+  unknown: colors.textFaint,
 };
 
 export function SessionMarks({ sessionId }: { sessionId: string }) {
@@ -24,8 +29,16 @@ export function SessionMarks({ sessionId }: { sessionId: string }) {
   const pr = pulls ? mainPullRequest(pulls) : undefined;
   return (
     <>
-      {quiet ? <Text style={[styles.mark, styles.quiet]} numberOfLines={1} accessibilityLabel={quietText(quiet, now)}>{quietShort(quiet, now)}</Text> : null}
-      {pr ? <Text style={[styles.mark, { color: TONES[toneOf(pr)] }]} numberOfLines={1} accessibilityLabel={pullRequestText(pr, now)}>{pullRequestShort(pulls ?? [])}</Text> : null}
+      {quiet ? (
+        <Text style={[styles.mark, styles.quiet]} numberOfLines={1} accessibilityLabel={quietText(quiet, now)}>
+          {quietShort(quiet, now)}
+        </Text>
+      ) : null}
+      {pr ? (
+        <Text style={[styles.mark, { color: TONES[toneOf(pr)] }]} numberOfLines={1} accessibilityLabel={pullRequestText(pr, now)}>
+          {pullRequestShort(pulls ?? [])}
+        </Text>
+      ) : null}
       {later ? <Text style={styles.mark} numberOfLines={1} accessibilityLabel={`Set aside until ${snoozeWakeDescription(later.until)}`}>{`⏰ ${snoozeWakeDescription(later.until)}`}</Text> : null}
     </>
   );

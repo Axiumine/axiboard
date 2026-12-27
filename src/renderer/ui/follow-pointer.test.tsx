@@ -49,7 +49,9 @@ test.each([
 
 test('a pointer that cannot be captured is followed all the same', () => {
   handle.dispatchEvent(pointer('pointerup'));
-  handle.setPointerCapture = () => { throw new DOMException('gone', 'NotFoundError'); };
+  handle.setPointerCapture = () => {
+    throw new DOMException('gone', 'NotFoundError');
+  };
   followPointer(handle, pointer('pointerdown', { clientX: 0, clientY: 0, buttons: 1 }), { onMove, onEnd });
   document.body.dispatchEvent(pointer('pointermove', { clientX: 5, clientY: 6, buttons: 1 }));
   expect(onMove).toHaveBeenCalledWith(5, 6);

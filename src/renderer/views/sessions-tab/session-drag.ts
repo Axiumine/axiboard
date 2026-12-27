@@ -16,7 +16,11 @@ import type { Rect, SessionsTabState, TabSession, TerminalEntry } from './sessio
 
 export const SESSION_DRAG_TYPE = 'application/x-axiboard-session';
 
-export interface SessionDrop { targetId: string; side: string; rect: Rect }
+export interface SessionDrop {
+  targetId: string;
+  side: string;
+  rect: Rect;
+}
 
 /** The drag's functions, as the calls between them go. */
 interface DragCalls {
@@ -103,9 +107,8 @@ function dropAt({ state, own, targetAt }: DragHost, e: DragEvent): SessionDrop |
 
 /** A session's drag over the terminals: theirs to place, never a file for the terminal under it to paste. */
 function isOverTerminals({ state }: DragHost, e: DragEvent): boolean {
-  const types = e.dataTransfer?.types as ArrayLike<string> & { includes?: (type: string) => boolean } | undefined;
-  return !!state.dragId && !!types?.includes?.(SESSION_DRAG_TYPE)
-    && !!elementOf(e.target)?.closest('#terminals');
+  const types = e.dataTransfer?.types as (ArrayLike<string> & { includes?: (type: string) => boolean }) | undefined;
+  return !!state.dragId && !!types?.includes?.(SESSION_DRAG_TYPE) && !!elementOf(e.target)?.closest('#terminals');
 }
 
 function dragOver({ own }: DragHost, state: SessionsTabState, e: DragEvent): void {
@@ -115,12 +118,18 @@ function dragOver({ own }: DragHost, state: SessionsTabState, e: DragEvent): voi
   }
   e.stopPropagation();
   const drop = own().sessionDropAt(e);
-  if (!drop) { own().hideSessionDropHint(); return; }
+  if (!drop) {
+    own().hideSessionDropHint();
+    return;
+  }
   e.preventDefault();
   present(e.dataTransfer, 'dataTransfer').dropEffect = 'move';
   const hint = own().sessionDropHint();
   Object.assign(hint.style, {
-    left: `${drop.rect.x}px`, top: `${drop.rect.y}px`, width: `${drop.rect.width}px`, height: `${drop.rect.height}px`,
+    left: `${drop.rect.x}px`,
+    top: `${drop.rect.y}px`,
+    width: `${drop.rect.width}px`,
+    height: `${drop.rect.height}px`,
   });
   hint.hidden = false;
 }
@@ -186,7 +195,9 @@ export function sessionDropTargets(host: DragHost) {
     sessionDropAt: (e: DragEvent): SessionDrop | null => dropAt(host, e),
     isSessionDragOverTerminals: (e: DragEvent): boolean => isOverTerminals(host, e),
     /** dragenter and dragleave over the terminals stop here: a terminal would mark itself as a file drop. */
-    onSessionDragPass: (e: DragEvent): void => { if (own().isSessionDragOverTerminals(e)) e.stopPropagation(); },
+    onSessionDragPass: (e: DragEvent): void => {
+      if (own().isSessionDragOverTerminals(e)) e.stopPropagation();
+    },
     onSessionDragOver: (e: DragEvent): void => dragOver(host, state, e),
     onSessionDrop: (e: DragEvent): void => dropped(host, e),
     endSessionDrag: (): void => {
@@ -195,23 +206,21 @@ export function sessionDropTargets(host: DragHost) {
       own().disarmSessionRowDrag();
     },
     /** The pointer left the window during a drag: no half is lit. */
-    onSessionDragLeaveWindow: (e: DragEvent): void => { if (state.dragId && !e.relatedTarget) own().hideSessionDropHint(); },
+    onSessionDragLeaveWindow: (e: DragEvent): void => {
+      if (state.dragId && !e.relatedTarget) own().hideSessionDropHint();
+    },
   };
 }
 
 /** What the listeners call: the drag's functions by their page names. */
-type RowDragPage =
-  Record<'armSessionRowDrag' | 'disarmSessionRowDrag', (e: MouseEvent) => void>
-  & Record<'onSessionRowDragStart' | 'onSessionDragPass' | 'onSessionDragLeaveWindow' | 'onSessionDragOver' | 'onSessionDrop', (e: DragEvent) => void>
-  & { endSessionDrag: () => void };
+type RowDragPage = Record<'armSessionRowDrag' | 'disarmSessionRowDrag', (e: MouseEvent) => void> & Record<'onSessionRowDragStart' | 'onSessionDragPass' | 'onSessionDragLeaveWindow' | 'onSessionDragOver' | 'onSessionDrop', (e: DragEvent) => void> & { endSessionDrag: () => void };
 
 // The row-drag listeners (on this document and the sidebar window's).
 let rowDragStops: Array<() => void> = [];
 
 /** Added once the page is ready, after the sidebar bridge: the rows of a detached sidebar are dragged too. */
 export function listenForSessionDrags(page: RowDragPage): void {
-  const drag = (type: string, handler: (event: DragEvent) => void, capture = false): (() => void) =>
-    listenOnBothWindows('document', type, handler, { capture });
+  const drag = (type: string, handler: (event: DragEvent) => void, capture = false): (() => void) => listenOnBothWindows('document', type, handler, { capture });
   for (const stop of rowDragStops) stop();
   rowDragStops = [
     drag('mousedown', page.armSessionRowDrag, true),

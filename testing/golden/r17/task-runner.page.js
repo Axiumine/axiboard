@@ -13,14 +13,13 @@
 const vm = require('node:vm');
 const golden = require('../index.js');
 
-
 const NOW = Date.UTC(2026, 0, 15, 10, 30, 0);
 
 /** @param {object} value @returns {value is Element} */
-const isNode = value => 'nodeType' in value && typeof value.nodeType === 'number';
+const isNode = (value) => 'nodeType' in value && typeof value.nodeType === 'number';
 
 /** @param {object} value @returns {value is unknown[]} */
-const isList = value => Array.isArray(value);
+const isList = (value) => Array.isArray(value);
 
 /** A short, stable description of a value for the effects log. @param {unknown} value @returns {unknown} */
 function describe(value, depth = 0) {
@@ -33,7 +32,7 @@ function describe(value, depth = 0) {
     return `<${value.tagName.toLowerCase()}${value.id ? '#' + value.id : ''}${cls ? '.' + cls.trim().split(/\s+/).join('.') : ''}>`;
   }
   if (depth > 3) return '[deep]';
-  if (isList(value)) return value.map(v => describe(v, depth + 1));
+  if (isList(value)) return value.map((v) => describe(v, depth + 1));
   /** @type {Record<string, unknown>} */
   const out = {};
   for (const key of Object.keys(value).sort()) out[key] = describe(Reflect.get(value, key), depth + 1);
@@ -79,7 +78,9 @@ async function loadTaskRunnerPage(opts = {}) {
   const html = golden.legacyPageHtml('index').replace('</body>', '<div id="golden-buttons"></div></body>');
   /** @type {unknown[]} */
   const effects = [];
-  const note = (/** @type {unknown[]} */ ...entry) => { effects.push(entry.map(v => describe(v))); };
+  const note = (/** @type {unknown[]} */ ...entry) => {
+    effects.push(entry.map((v) => describe(v)));
+  };
   /** @type {import('./types').RunnerState} */ const state = { webglThrows: !!opts.webglThrows };
 
   // xterm and its addons: fakes that log what is done to them.
@@ -91,15 +92,22 @@ async function loadTaskRunnerPage(opts = {}) {
       /** @type {string} */ this.__name = name;
     }
     activate() {}
-    dispose() { note(`${this.__name}.dispose`); }
+    dispose() {
+      note(`${this.__name}.dispose`);
+    }
   }
   class FitAddonImpl extends FakeAddon {
     constructor() {
       super('FitAddon');
       /** @type {import('./types').Dims} */ this.dims = { cols: 100, rows: 30 };
     }
-    proposeDimensions() { note('FitAddon.proposeDimensions'); return this.dims; }
-    fit() { note('FitAddon.fit'); }
+    proposeDimensions() {
+      note('FitAddon.proposeDimensions');
+      return this.dims;
+    }
+    fit() {
+      note('FitAddon.fit');
+    }
   }
   class WebLinksAddonImpl extends FakeAddon {
     constructor(/** @type {import('./types').Addon['handler']} */ handler) {
@@ -108,7 +116,9 @@ async function loadTaskRunnerPage(opts = {}) {
     }
   }
   class UnicodeAddonImpl extends FakeAddon {
-    constructor() { super('UnicodeGraphemesAddon'); }
+    constructor() {
+      super('UnicodeGraphemesAddon');
+    }
   }
   class WebglAddonImpl extends FakeAddon {
     constructor() {
@@ -117,14 +127,21 @@ async function loadTaskRunnerPage(opts = {}) {
       /** @type {(() => void)[]} */
       this.lossHandlers = [];
     }
-    onContextLoss(/** @type {() => void} */ fn) { this.lossHandlers.push(fn); return { dispose() {} }; }
+    onContextLoss(/** @type {() => void} */ fn) {
+      this.lossHandlers.push(fn);
+      return { dispose() {} };
+    }
   }
   class FakeTerminal {
     constructor(/** @type {unknown} */ options) {
       /** @type {number} */ this.id = ++terminalCount;
       /** @type {unknown} */ this.options = options;
       const id = this.id;
-      /** @type {object} */ this.unicode = { set activeVersion(/** @type {string} */ v) { note(`Terminal#${id}.unicode.activeVersion`, v); } };
+      /** @type {object} */ this.unicode = {
+        set activeVersion(/** @type {string} */ v) {
+          note(`Terminal#${id}.unicode.activeVersion`, v);
+        },
+      };
       /** @type {import('./types').Terminal['dataHandlers']} */ this.dataHandlers = [];
       /** @type {import('./types').Terminal['resizeHandlers']} */ this.resizeHandlers = [];
       /** @type {import('./types').Addon[]} */ this.addons = [];
@@ -136,27 +153,68 @@ async function loadTaskRunnerPage(opts = {}) {
       note(`Terminal#${this.id}.loadAddon`, addon.__name || '(addon)');
       if (typeof addon.activate === 'function') addon.activate(this);
     }
-    open(/** @type {Element} */ element) { this.element = element; note(`Terminal#${this.id}.open`, element); }
-    write(/** @type {string} */ data) { note(`Terminal#${this.id}.write`, data); }
-    reset() { note(`Terminal#${this.id}.reset`); }
-    focus() { note(`Terminal#${this.id}.focus`); }
-    resize(/** @type {number} */ cols, /** @type {number} */ rows) { note(`Terminal#${this.id}.resize`, cols, rows); }
-    scrollToBottom() { note(`Terminal#${this.id}.scrollToBottom`); }
-    dispose() { note(`Terminal#${this.id}.dispose`); }
-    onData(/** @type {import('./types').Terminal['dataHandlers'][number]} */ fn) { this.dataHandlers.push(fn); return { dispose() {} }; }
-    onResize(/** @type {import('./types').Terminal['resizeHandlers'][number]} */ fn) { this.resizeHandlers.push(fn); return { dispose() {} }; }
+    open(/** @type {Element} */ element) {
+      this.element = element;
+      note(`Terminal#${this.id}.open`, element);
+    }
+    write(/** @type {string} */ data) {
+      note(`Terminal#${this.id}.write`, data);
+    }
+    reset() {
+      note(`Terminal#${this.id}.reset`);
+    }
+    focus() {
+      note(`Terminal#${this.id}.focus`);
+    }
+    resize(/** @type {number} */ cols, /** @type {number} */ rows) {
+      note(`Terminal#${this.id}.resize`, cols, rows);
+    }
+    scrollToBottom() {
+      note(`Terminal#${this.id}.scrollToBottom`);
+    }
+    dispose() {
+      note(`Terminal#${this.id}.dispose`);
+    }
+    onData(/** @type {import('./types').Terminal['dataHandlers'][number]} */ fn) {
+      this.dataHandlers.push(fn);
+      return { dispose() {} };
+    }
+    onResize(/** @type {import('./types').Terminal['resizeHandlers'][number]} */ fn) {
+      this.resizeHandlers.push(fn);
+      return { dispose() {} };
+    }
   }
 
   const stubs = {
-    setActiveSession: (/** @type {string} */ id) => { note('setActiveSession', id); },
-    hideViewerPanels: () => { note('hideViewerPanels'); },
-    onTaskLogShown: () => { note('onTaskLogShown'); },
-    refreshSidebar: (/** @type {unknown[]} */ ...args) => { note('refreshSidebar', ...args); },
-    updateProjectTaskIndicators: (/** @type {string} */ path) => { note('updateProjectTaskIndicators', path); },
-    pathBasename: (/** @type {string} */ p) => String(p).replace(/[\\/]+$/, '').split(/[\\/]/).pop(),
+    setActiveSession: (/** @type {string} */ id) => {
+      note('setActiveSession', id);
+    },
+    hideViewerPanels: () => {
+      note('hideViewerPanels');
+    },
+    onTaskLogShown: () => {
+      note('onTaskLogShown');
+    },
+    refreshSidebar: (/** @type {unknown[]} */ ...args) => {
+      note('refreshSidebar', ...args);
+    },
+    updateProjectTaskIndicators: (/** @type {string} */ path) => {
+      note('updateProjectTaskIndicators', path);
+    },
+    pathBasename: (/** @type {string} */ p) =>
+      String(p)
+        .replace(/[\\/]+$/, '')
+        .split(/[\\/]/)
+        .pop(),
     shortProjectPath: (/** @type {string} */ p) => String(p).replace('/home/demo', '~'),
-    findTreeProject: (/** @type {string} */ id) => { note('findTreeProject', id); return (state.tree || {})[id] || null; },
-    taskPseudoProject: (/** @type {import('./types').TreeNode} */ node) => { note('taskPseudoProject', node.id); return node.pseudo; },
+    findTreeProject: (/** @type {string} */ id) => {
+      note('findTreeProject', id);
+      return (state.tree || {})[id] || null;
+    },
+    taskPseudoProject: (/** @type {import('./types').TreeNode} */ node) => {
+      note('taskPseudoProject', node.id);
+      return node.pseudo;
+    },
     Terminal: FakeTerminal,
     FitAddon: { FitAddon: FitAddonImpl },
     WebLinksAddon: { WebLinksAddon: WebLinksAddonImpl },
@@ -165,8 +223,11 @@ async function loadTaskRunnerPage(opts = {}) {
   };
 
   const env = golden.createEnv({
-    html, results: opts.results || {}, time: NOW,
-    sessionStorage: opts.sessionStorage, localStorage: opts.localStorage,
+    html,
+    results: opts.results || {},
+    time: NOW,
+    sessionStorage: opts.sessionStorage,
+    localStorage: opts.localStorage,
     globals: stubs,
   });
   const context = env.dom.getInternalVMContext();

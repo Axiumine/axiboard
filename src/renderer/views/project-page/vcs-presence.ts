@@ -32,7 +32,9 @@ const listeners = new Set<() => void>();
 
 export function subscribeVcs(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function vcsOf(projectId: string): ProjectVcs {
@@ -61,7 +63,7 @@ export function resetVcs(): void {
   known.clear();
 }
 
-const foldersOf = (project: VcsProject): string => JSON.stringify([project.root, ...(project.folders ?? []).map(folder => folder.path)]);
+const foldersOf = (project: VcsProject): string => JSON.stringify([project.root, ...(project.folders ?? []).map((folder) => folder.path)]);
 
 /** Whether what is known of the project is recent, and of the folders it has now. */
 const fresh = (last: Known | undefined, folders: string): boolean => last?.folders === folders && Date.now() - last.readAt < VCS_STALE_MS;

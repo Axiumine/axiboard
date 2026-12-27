@@ -22,7 +22,12 @@ const { Thinking } = require(srcPaths.file('src/main/voice/thinking'));
 /** @typedef {import('../src/common/shortcuts/app-commands').AppCommand} AppCommand */
 
 /** The projects of voice-sentences.txt; the user is in the first. */
-const GIRASOLE = [['girasole', 'Girasole'], ['acme', 'Acme API'], ['mobile', 'Axiboard Mobile'], ['borsa', 'Borsa']].map(([id = '', name = '']) => ({ id, name, root: `/work/${id}` }));
+const GIRASOLE = [
+  ['girasole', 'Girasole'],
+  ['acme', 'Acme API'],
+  ['mobile', 'Axiboard Mobile'],
+  ['borsa', 'Borsa'],
+].map(([id = '', name = '']) => ({ id, name, root: `/work/${id}` }));
 const FILES = ['README.md', 'package.json', 'src/index.ts', 'src/voiceControl.ts', 'test/index.test.ts'];
 
 function worldOf(/** @type {World['projects']} */ projects) {
@@ -30,13 +35,29 @@ function worldOf(/** @type {World['projects']} */ projects) {
   world.rows.clear();
   world.live.clear();
   Object.assign(world, {
-    projects, folders: {}, place: { view: 'project', projectId: 'girasole', tab: 'overview' },
-    plans: { girasole: {
-      phases: [{ id: 'h12', title: 'Phase 12: Pagamenti', done: false }, { id: 'h13', title: 'Phase 13: Statistiche', done: false }, { id: 'h1', title: 'Phase 1: Avvio', done: true }],
-      todos: [{ id: 't1', text: 'Aggiorna il manuale', done: false }, { id: 't2', text: 'Scegli il nome', done: true }],
-    } },
+    projects,
+    folders: {},
+    place: { view: 'project', projectId: 'girasole', tab: 'overview' },
+    plans: {
+      girasole: {
+        phases: [
+          { id: 'h12', title: 'Phase 12: Pagamenti', done: false },
+          { id: 'h13', title: 'Phase 13: Statistiche', done: false },
+          { id: 'h1', title: 'Phase 1: Avvio', done: true },
+        ],
+        todos: [
+          { id: 't1', text: 'Aggiorna il manuale', done: false },
+          { id: 't2', text: 'Scegli il nome', done: true },
+        ],
+      },
+    },
   });
-  for (const [id, project, title] of [['parser', 'girasole', 'Correggi il parser'], ['page', 'girasole', 'Login page'], ['login', 'acme', 'Login test'], ['notes', 'acme', 'Release notes']]) {
+  for (const [id, project, title] of [
+    ['parser', 'girasole', 'Correggi il parser'],
+    ['page', 'girasole', 'Login page'],
+    ['login', 'acme', 'Login test'],
+    ['notes', 'acme', 'Release notes'],
+  ]) {
     addSession(world, String(id), { project, title, live: null });
   }
   return world;
@@ -53,22 +74,69 @@ function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = ()
   const told = /** @type {import('../src/common/ipc/voice-api').VoiceTurn[][]} */ ([]);
   const errors = /** @type {unknown[][]} */ ([]);
   const shown = { times: 0 };
-  const noModel = () => { throw new Error('no model here'); };
-  const thinking = new Thinking({ model: { isChosen: () => false, note: () => '', step: noModel, warm: noModel }, control: voice.control, now: () => Date.now(), log: { error: (...args) => { errors.push(args); } } });
+  const noModel = () => {
+    throw new Error('no model here');
+  };
+  const thinking = new Thinking({
+    model: { isChosen: () => false, note: () => '', step: noModel, warm: noModel },
+    control: voice.control,
+    now: () => Date.now(),
+    log: {
+      error: (...args) => {
+        errors.push(args);
+      },
+    },
+  });
   const immediate = new Immediate({
-    spoken: voice.spoken, sessions: voice.sessions, confirmations: () => confirmations, atOnce: new AtOnce(), permissions: voice.permissions,
-    commands: { run: async (command) => { ran.push(command); return answer(command); } },
+    spoken: voice.spoken,
+    sessions: voice.sessions,
+    confirmations: () => confirmations,
+    atOnce: new AtOnce(),
+    permissions: voice.permissions,
+    commands: {
+      run: async (command) => {
+        ran.push(command);
+        return answer(command);
+      },
+    },
     finder: new Finder({
-      projects: host.projects, plans: host.plans, isRunning: id => world.live.has(id),
-      fileNames: async folders => folders.map(folder => ({ folder, files: folder === '/work/girasole' ? FILES : [] })),
+      projects: host.projects,
+      plans: host.plans,
+      isRunning: (id) => world.live.has(id),
+      fileNames: async (folders) => folders.map((folder) => ({ folder, files: folder === '/work/girasole' ? FILES : [] })),
     }),
-    thinking: { isReady: () => ask !== undefined, ask: async ({ text, by }, audience) => { await ask?.(text, by, audience); }, send: (...args) => thinking.send(...args) },
-    projectInFront: async () => { await lookedUp(); return world.place?.projectId ?? null; }, showWhatWaits: () => { shown.times++; },
-    changed: (turns) => { told.push(turns); }, byHand: what => `Press the microphone and say ${what}, or click`,
-    log: { error: (...args) => { errors.push(args); } },
+    thinking: {
+      isReady: () => ask !== undefined,
+      ask: async ({ text, by }, audience) => {
+        await ask?.(text, by, audience);
+      },
+      send: (...args) => thinking.send(...args),
+    },
+    projectInFront: async () => {
+      await lookedUp();
+      return world.place?.projectId ?? null;
+    },
+    showWhatWaits: () => {
+      shown.times++;
+    },
+    changed: (turns) => {
+      told.push(turns);
+    },
+    byHand: (what) => `Press the microphone and say ${what}, or click`,
+    log: {
+      error: (...args) => {
+        errors.push(args);
+      },
+    },
   });
   return {
-    ...app, world, immediate, ran, told, errors, shown,
+    ...app,
+    world,
+    immediate,
+    ran,
+    told,
+    errors,
+    shown,
     /** @type {(said: string, by?: 'hand' | 'name', at?: number) => Promise<void>} */
     say: (said, by = 'hand', at = Date.now()) => immediate.said(said, at, by),
     /** The list of the last turn is on the screen, for as long as it takes to read it: the clock is the test's. */

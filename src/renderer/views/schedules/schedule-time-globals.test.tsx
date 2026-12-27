@@ -11,7 +11,7 @@ import { fieldsOf, isList } from '../../../common/unknown-values';
 const module: { default?: unknown } = ScheduleTimeModule;
 const api = fieldsOf(module.default ?? module);
 
-test('the presets are the module\'s own list and the one-shot, and the weekdays are its own', () => {
+test("the presets are the module's own list and the one-shot, and the weekdays are its own", () => {
   expect(presets()).toEqual([...narrowed(api.PRESETS, isList, 'the presets of the module'), { every: 'once', label: 'Once' }]);
   expect(presets().length).toBeGreaterThan(1);
   expect(weekdays()).toBe(api.WEEKDAYS);
@@ -48,7 +48,10 @@ test('a module namespace without a default export is read as the API itself', as
     describeTiming: () => 'often',
   }));
   const fresh = await import('./schedule-time-globals');
-  expect(fresh.presets()).toEqual([{ every: '15m', label: 'Every 15 minutes' }, { every: 'once', label: 'Once' }]);
+  expect(fresh.presets()).toEqual([
+    { every: '15m', label: 'Every 15 minutes' },
+    { every: 'once', label: 'Once' },
+  ]);
   expect(fresh.weekdays()).toEqual(['Sun']);
   expect(fresh.nextDueAt({}, 0)).toBe(42);
   expect(fresh.describeNextRun(1, 0)).toBe('soon');

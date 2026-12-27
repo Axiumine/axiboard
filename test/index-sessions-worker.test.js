@@ -14,7 +14,11 @@ const { spawnSync } = require('child_process');
 test('the indexing worker reports progress once in a quarter of a second, refreshes titles, and answers a bad request with an error', () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-index-direct-'));
   try {
-    const result = spawnSync(require('electron'), ['-e', `
+    const result = spawnSync(
+      require('electron'),
+      [
+        '-e',
+        `
       const assert = require('node:assert/strict');
       const fs = require('fs');
       const path = require('path');
@@ -79,9 +83,10 @@ test('the indexing worker reports progress once in a quarter of a second, refres
         clearInterval(keepAlive);
         console.log('ALL ASSERTIONS RAN');
       })().catch(err => { console.error(err); process.exit(1); });
-    `], { cwd: path.join(__dirname, '..'),
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir },
-      encoding: 'utf8', timeout: 60000 });
+    `,
+      ],
+      { cwd: path.join(__dirname, '..'), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir }, encoding: 'utf8', timeout: 60000 },
+    );
     assert.equal(result.status, 0, result.stderr || result.error?.message);
     assert.match(result.stdout, /ALL ASSERTIONS RAN/);
   } finally {
@@ -92,7 +97,11 @@ test('the indexing worker reports progress once in a quarter of a second, refres
 test('the indexing worker says it is alive while it waits, so that the indexer can tell a hung one from a busy one', () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-index-alive-'));
   try {
-    const result = spawnSync(require('electron'), ['-e', `
+    const result = spawnSync(
+      require('electron'),
+      [
+        '-e',
+        `
       const assert = require('node:assert/strict');
       const path = require('path');
       const { Worker } = require('worker_threads');
@@ -115,9 +124,10 @@ test('the indexing worker says it is alive while it waits, so that the indexer c
           console.log('ALL ASSERTIONS RAN');
         }));
       });
-    `], { cwd: path.join(__dirname, '..'),
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir },
-      encoding: 'utf8', timeout: 60000 });
+    `,
+      ],
+      { cwd: path.join(__dirname, '..'), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir }, encoding: 'utf8', timeout: 60000 },
+    );
     assert.equal(result.status, 0, result.stderr || result.error?.message);
     assert.match(result.stdout, /ALL ASSERTIONS RAN/);
   } finally {

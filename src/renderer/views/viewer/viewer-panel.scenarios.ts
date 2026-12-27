@@ -10,15 +10,28 @@ import { ViewerPanel, viewerPanels } from './viewer-panel';
 import type { ViewerPanelOptions } from './viewer-panel';
 import { unchecked } from '../../../../testing/stand-in';
 
-interface Line { number: number; from: number; to: number; length: number }
+interface Line {
+  number: number;
+  from: number;
+  to: number;
+  length: number;
+}
 
 /** CodeMirror's document, over a string. */
 class FakeDoc {
   private readonly read: () => string;
-  constructor(read: () => string) { this.read = read; }
-  toString(): string { return this.read(); }
-  get length(): number { return this.read().length; }
-  get lines(): number { return this.read().split('\n').length; }
+  constructor(read: () => string) {
+    this.read = read;
+  }
+  toString(): string {
+    return this.read();
+  }
+  get length(): number {
+    return this.read().length;
+  }
+  get lines(): number {
+    return this.read().split('\n').length;
+  }
   line(number: number): Line {
     const lines = this.read().split('\n');
     const text = lines.at(number - 1);
@@ -54,7 +67,12 @@ export class FakeEditorView {
   options: Record<string, unknown>;
   wrapExtensions: unknown[] = [];
   doc = new FakeDoc(() => this.text);
-  _wrapCompartment = { reconfigure: (extension: unknown): unknown => { this.wrapExtensions.push(extension); return { wrap: extension }; } };
+  _wrapCompartment = {
+    reconfigure: (extension: unknown): unknown => {
+      this.wrapExtensions.push(extension);
+      return { wrap: extension };
+    },
+  };
 
   constructor(host: HTMLElement, text: string, options: Record<string, unknown> = {}) {
     this.text = text;
@@ -81,10 +99,18 @@ export class FakeEditorView {
   }
 
   /** What typing does: the text becomes `text`, and the editor says it changed. */
-  type(text: string): void { this.dispatch({ changes: { from: 0, to: this.text.length, insert: text } }); }
-  destroy(): void { this.destroyed = true; }
-  requestMeasure(): void { this.measured++; }
-  focus(): void { this.focused++; }
+  type(text: string): void {
+    this.dispatch({ changes: { from: 0, to: this.text.length, insert: text } });
+  }
+  destroy(): void {
+    this.destroyed = true;
+  }
+  requestMeasure(): void {
+    this.measured++;
+  }
+  focus(): void {
+    this.focused++;
+  }
 }
 
 /** The find bar of a preview. */
@@ -98,10 +124,18 @@ export class FakePreviewFind {
     this.view = view;
     this.options = options;
   }
-  open(): void { this.log.push('open'); }
-  findNext(direction: number): void { this.log.push(`next:${direction}`); }
-  close(options: { focus: boolean }): void { this.log.push(`close:${options.focus}`); }
-  refresh(): void { this.log.push('refresh'); }
+  open(): void {
+    this.log.push('open');
+  }
+  findNext(direction: number): void {
+    this.log.push(`next:${direction}`);
+  }
+  close(options: { focus: boolean }): void {
+    this.log.push(`close:${options.focus}`);
+  }
+  refresh(): void {
+    this.log.push('refresh');
+  }
 }
 
 /** The members of window.api the panel calls. */
@@ -139,13 +173,12 @@ export interface PanelWorld {
   without(...names: string[]): void;
 }
 
-const STUBS = [
-  'createCodeEditor', 'createEditableViewer', 'createPlanEditor', 'cmGetText', 'cmSetText', 'cmSetChangeBase', 'cmSyntaxCheck',
-  'cmOpenSearch', 'cmOpenGotoLine', 'cmCreatePreviewFind', 'cmRunEditorKeys', 'createUnifiedMergeViewer', 'CMEditorView',
-  'cmNormalizeEol', 'marked',
-];
+const STUBS = ['createCodeEditor', 'createEditableViewer', 'createPlanEditor', 'cmGetText', 'cmSetText', 'cmSetChangeBase', 'cmSyntaxCheck', 'cmOpenSearch', 'cmOpenGotoLine', 'cmCreatePreviewFind', 'cmRunEditorKeys', 'createUnifiedMergeViewer', 'CMEditorView', 'cmNormalizeEol', 'marked'];
 
-interface Handlers { fileChanged: ((path: string) => void)[]; draftChanged: ((change: object) => void)[] }
+interface Handlers {
+  fileChanged: ((path: string) => void)[];
+  draftChanged: ((change: object) => void)[];
+}
 
 type Parts = Pick<PanelWorld, 'editors' | 'finds' | 'merges' | 'baseCalls'>;
 
@@ -161,8 +194,12 @@ function editorStubs({ editors, baseCalls }: Parts): Record<string, unknown> {
     createEditableViewer: (host: HTMLElement, text: string, name: string, options: object) => make(host, text, { name, ...options }),
     createPlanEditor: (host: HTMLElement, options: object) => make(host, '', { ...options }),
     cmGetText: (view: FakeEditorView) => view.text,
-    cmSetText: (view: FakeEditorView, text: string) => { if (view.text !== text) view.dispatch({ changes: { from: 0, to: view.text.length, insert: text } }); },
-    cmSetChangeBase: (view: FakeEditorView, base: string | null) => { baseCalls.push([view, base]); },
+    cmSetText: (view: FakeEditorView, text: string) => {
+      if (view.text !== text) view.dispatch({ changes: { from: 0, to: view.text.length, insert: text } });
+    },
+    cmSetChangeBase: (view: FakeEditorView, base: string | null) => {
+      baseCalls.push([view, base]);
+    },
     cmSyntaxCheck: () => null,
     cmOpenSearch: () => true,
     cmOpenGotoLine: () => {},
@@ -182,7 +219,16 @@ function widgetStubs({ finds, merges }: Parts): Record<string, unknown> {
       return find;
     },
     createUnifiedMergeViewer: (host: HTMLElement, disk: string, text: string, { filename: filePath }: { filename: string }) => {
-      const merge = { host, disk, text, filePath, destroyed: false, destroy() { merge.destroyed = true; } };
+      const merge = {
+        host,
+        disk,
+        text,
+        filePath,
+        destroyed: false,
+        destroy() {
+          merge.destroyed = true;
+        },
+      };
       merges.push(merge);
       return merge;
     },
@@ -196,8 +242,12 @@ function makeApi(handlers: Handlers): PanelApi {
     readFileForPanel: vi.fn(),
     watchFile: vi.fn(),
     unwatchFile: vi.fn(),
-    onFileChanged: vi.fn((callback: (path: string) => void) => { handlers.fileChanged.push(callback); }),
-    onDraftChanged: vi.fn((callback: (change: object) => void) => { handlers.draftChanged.push(callback); }),
+    onFileChanged: vi.fn((callback: (path: string) => void) => {
+      handlers.fileChanged.push(callback);
+    }),
+    onDraftChanged: vi.fn((callback: (change: object) => void) => {
+      handlers.draftChanged.push(callback);
+    }),
     getDraft: vi.fn().mockReturnValue(null),
     setDraft: vi.fn().mockReturnValue({ ok: true }),
     removeDraft: vi.fn(),
@@ -223,13 +273,31 @@ export function installPanelWorld(): PanelWorld {
   // jsdom has no object URLs and no clipboard.
   const objectUrls: string[] = [];
   const revokedUrls: string[] = [];
-  Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => { const url = `blob:${objectUrls.length + 1}`; objectUrls.push(url); return url; } });
-  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: (url: string) => { revokedUrls.push(url); } });
+  Object.defineProperty(URL, 'createObjectURL', {
+    configurable: true,
+    value: () => {
+      const url = `blob:${objectUrls.length + 1}`;
+      objectUrls.push(url);
+      return url;
+    },
+  });
+  Object.defineProperty(URL, 'revokeObjectURL', {
+    configurable: true,
+    value: (url: string) => {
+      revokedUrls.push(url);
+    },
+  });
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
 
   return {
-    api, ...parts, objectUrls, revokedUrls, ...handlers,
-    without(...names) { for (const name of names) Reflect.deleteProperty(window, name); },
+    api,
+    ...parts,
+    objectUrls,
+    revokedUrls,
+    ...handlers,
+    without(...names) {
+      for (const name of names) Reflect.deleteProperty(window, name);
+    },
   };
 }
 

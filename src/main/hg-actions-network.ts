@@ -4,9 +4,7 @@
 
 import { revsetName } from './hg-exec';
 import { newNameArg, remoteList, safeArg } from './hg-actions-args';
-import {
-  activeBookmark, advanceTo, bookmarkNamed, hg, isAncestor, isNamedBranch, remoteNames, requireRemote, wdirNode, workingBranch,
-} from './hg-actions-repo';
+import { activeBookmark, advanceTo, bookmarkNamed, hg, isAncestor, isNamedBranch, remoteNames, requireRemote, wdirNode, workingBranch } from './hg-actions-repo';
 import type { Bookmark, HgAction, HgCtx } from './hg-actions-repo';
 import { dropMarker, network, pullKeepingCurrent, pullNode, remoteBookmarks, remoteNode } from './hg-actions-remote';
 
@@ -79,7 +77,9 @@ async function upstreamNode(ctx: HgCtx, name: string, bookmarked: boolean): Prom
   const none = `Nothing was pulled: '${name}' has no upstream branch.`;
   if (!(await remoteNames(ctx)).includes('default')) throw new Error(none);
   if (!bookmarked) {
-    return remoteNode(ctx, 'default', name).catch((err: unknown) => { throw new Error(none, { cause: err }); });
+    return remoteNode(ctx, 'default', name).catch((err: unknown) => {
+      throw new Error(none, { cause: err });
+    });
   }
   const node = (await remoteBookmarks(ctx, 'default')).get(name);
   if (!node) throw new Error(none);
@@ -105,5 +105,9 @@ const pullCurrentBranch: HgAction = async (ctx, params) => {
 };
 
 export const NETWORK_ACTIONS: Readonly<Record<string, HgAction>> = {
-  pushBranch, fetchRemote, fetchAllRemotes, fetchIntoLocalBranch, pullCurrentBranch,
+  pushBranch,
+  fetchRemote,
+  fetchAllRemotes,
+  fetchIntoLocalBranch,
+  pullCurrentBranch,
 };

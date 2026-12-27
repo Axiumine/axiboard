@@ -14,7 +14,11 @@ import { colors, spacing } from '@/theme';
 
 const SIZE = 1000;
 const HUES = ['#8088ff', '#4ec9b0', '#e2a33a', '#e06c9f', '#6cb6ff', '#9ccc65', '#c792ea', '#ff8a65'];
-const ZOOMS = [{ key: '0.4', label: 'Whole' }, { key: '0.8', label: 'Near' }, { key: '1.4', label: 'Close' }] as const;
+const ZOOMS = [
+  { key: '0.4', label: 'Whole' },
+  { key: '0.8', label: 'Near' },
+  { key: '1.4', label: 'Close' },
+] as const;
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || '';
 const folderOf = (file: string) => file.split('/').slice(0, -1).slice(0, 2).join('/');
@@ -66,7 +70,9 @@ export default function KnowledgeMapScreen() {
                 return (
                   <G key={n.qn} onPress={() => setPicked(i)} opacity={lit ? 1 : 0.35} accessibilityLabel={`${n.name}, ${n.calls} callers`}>
                     <Circle cx={n.x} cy={n.y} r={6 + Math.min(16, Math.sqrt(n.calls))} fill={hue(n.file)} stroke={i === picked ? colors.text : 'none'} strokeWidth={2} />
-                    <SvgText x={n.x} y={n.y + 34} fill={colors.text} fontSize={14} textAnchor="middle">{n.name.length > 22 ? `${n.name.slice(0, 21)}…` : n.name}</SvgText>
+                    <SvgText x={n.x} y={n.y + 34} fill={colors.text} fontSize={14} textAnchor="middle">
+                      {n.name.length > 22 ? `${n.name.slice(0, 21)}…` : n.name}
+                    </SvgText>
                   </G>
                 );
               })}

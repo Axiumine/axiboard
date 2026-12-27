@@ -24,7 +24,8 @@ const APP_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const META_DIR = path.join(APP_DIR, 'build', 'licenses', 'meta');
 const rel = (/** @type {string[]} */ ...parts) => path.join(...parts);
 
-const workers = fs.readdirSync(path.join(APP_DIR, 'src', 'workers'))
+const workers = fs
+  .readdirSync(path.join(APP_DIR, 'src', 'workers'))
   .filter((f) => /\.(ts|js)$/.test(f))
   .map((f) => f.replace(/\.(ts|js)$/, ''));
 const entry = (/** @type {string} */ dir, /** @type {string} */ name) => {

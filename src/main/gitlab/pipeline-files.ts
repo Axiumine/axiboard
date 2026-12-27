@@ -55,7 +55,10 @@ const MAX_FILE_BYTES = 1024 * 1024;
 const PLAIN_PATH = /^[\w./-]{1,255}$/;
 const REFS_SHOWN = 30;
 
-const textLines = (value: unknown): string[] => arr(value).map(item => (typeof item === 'string' ? item : str(rec(item).message))).filter(Boolean);
+const textLines = (value: unknown): string[] =>
+  arr(value)
+    .map((item) => (typeof item === 'string' ? item : str(rec(item).message)))
+    .filter(Boolean);
 
 type ProjectInfo = { defaultBranch: string; configPath: string };
 
@@ -84,7 +87,10 @@ const lintOf = (json: unknown): LintResult => {
     valid: flag(l.valid),
     errors: textLines(l.errors),
     warnings: textLines(l.warnings),
-    includes: arr(l.includes).map(rec).map(i => ({ type: str(i.type), location: str(i.location) })).filter(i => i.location),
+    includes: arr(l.includes)
+      .map(rec)
+      .map((i) => ({ type: str(i.type), location: str(i.location) }))
+      .filter((i) => i.location),
     mergedYaml: merged && merged.length <= MAX_FILE_BYTES ? merged : null,
   };
 };
@@ -115,7 +121,10 @@ export async function ciFile(dir: string, opts: unknown = {}): Promise<CiFile | 
   return { ok: true, path: info.configPath, ref: at, defaultBranch: info.defaultBranch, text: file.text ?? null, note: file.note ?? null, ...checked };
 }
 
-const names = (json: unknown): string[] => arr(json).map(item => str(rec(item).name)).filter(Boolean);
+const names = (json: unknown): string[] =>
+  arr(json)
+    .map((item) => str(rec(item).name))
+    .filter(Boolean);
 
 /** The names of `kind` (branches or tags) that match `query`; none when GitLab will not say. */
 async function refNames(target: Target, kind: 'branches' | 'tags', query: string): Promise<string[]> {
@@ -129,16 +138,22 @@ function variableOf(key: string, raw: unknown): RunVariable {
   const plain = scalar(raw);
   if (plain !== null) return { key, value: plain, description: '', options: [] };
   const v = rec(raw);
-  const options = arr(v.options).map(scalar).filter((option): option is string => option !== null);
+  const options = arr(v.options)
+    .map(scalar)
+    .filter((option): option is string => option !== null);
   return { key, value: scalar(v.value) ?? options.at(0) ?? '', description: str(v.description), options };
 }
 
 /** The variables a CI configuration declares at its top level, as the form offers them. */
 export function declaredVariables(text: string): RunVariable[] {
   let doc: unknown;
-  try { doc = yaml.load(text, { json: true }); } catch { return []; }
+  try {
+    doc = yaml.load(text, { json: true });
+  } catch {
+    return [];
+  }
   const block = rec(rec(doc).variables);
-  return Object.keys(block).map(key => variableOf(key, block[key]));
+  return Object.keys(block).map((key) => variableOf(key, block[key]));
 }
 
 /** The branches and tags to pick for a pipeline run, and the variables the file declares for the ref. */

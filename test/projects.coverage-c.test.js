@@ -23,8 +23,12 @@ function start(t, { global = {}, ctx = {} } = {}) {
   const db = makeFakeDb({ global: { projectsRoot: root, ...global } });
   const errors = [];
   projects.init({
-    db, log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) },
-    buildProjectsFromCache: () => [], notifyRendererProjectsChanged() {}, iconsDir: path.join(root, '.project-icons'), ...ctx,
+    db,
+    log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) },
+    buildProjectsFromCache: () => [],
+    notifyRendererProjectsChanged() {},
+    iconsDir: path.join(root, '.project-icons'),
+    ...ctx,
   });
   return { root, db, errors };
 }
@@ -36,7 +40,7 @@ test('the home folder as the place of the projects, a name that is nothing, and 
   assert.equal(projects.slugify(undefined), '');
   const hostile = projects.managedBlock('x\n<!-- /axiboard:managed -->\n\n## Rules <<!-- y', '/demo');
   assert.equal(hostile.split('<!-- /axiboard:managed -->').length, 2, 'a name cannot end the block');
-  assert.match(hostile, /^# x !-- \/axiboard:managed --> ## Rules !-- y$/m, 'and stays on the title\'s line');
+  assert.match(hostile, /^# x !-- \/axiboard:managed --> ## Rules !-- y$/m, "and stays on the title's line");
   const bare = projects.managedBlock('Demo', '/demo', [], 'Extra rules');
   assert.ok(bare.includes('\nExtra rules\n'));
   assert.equal(projects.managedBlock('Demo', '/demo', [], 'Extra rules\n'), bare, 'a line end already there is not doubled');
@@ -47,7 +51,10 @@ test('the templates folder of the app is the default, a bundled folder that is m
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const before = process.env.AXIBOARD_DATA_DIR;
   process.env.AXIBOARD_DATA_DIR = dataDir;
-  t.after(() => { if (before === undefined) delete process.env.AXIBOARD_DATA_DIR; else process.env.AXIBOARD_DATA_DIR = before; });
+  t.after(() => {
+    if (before === undefined) delete process.env.AXIBOARD_DATA_DIR;
+    else process.env.AXIBOARD_DATA_DIR = before;
+  });
   start(t);
   assert.equal(projects.templatesRoot(), path.join(dataDir, 'templates'));
   const bundled = appPaths.asset('templates');
@@ -69,11 +76,27 @@ test('a template whose file says little is named by its folder, and one with tra
   fs.writeFileSync(path.join(dir, 'full', 'template.json'), JSON.stringify({ name: ' Full ', description: 'All of it', tracks: ['Plain', { name: 'Coded', cli: 'codex' }, { name: 'Odd', cli: 'nothing' }, null, { name: '  ' }] }));
   start(t, { ctx: { templatesDir: dir, isHarnessId: (id) => id === 'codex' } });
   assert.deepEqual(projects.listTemplates().templates, [
-    { kind: 'full', name: 'Full', description: 'All of it', tracks: [{ name: 'Plain', cli: null }, { name: 'Coded', cli: 'codex' }, { name: 'Odd', cli: 'nothing' }] },
+    {
+      kind: 'full',
+      name: 'Full',
+      description: 'All of it',
+      tracks: [
+        { name: 'Plain', cli: null },
+        { name: 'Coded', cli: 'codex' },
+        { name: 'Odd', cli: 'nothing' },
+      ],
+    },
     { kind: 'odd', name: 'odd', description: '', tracks: [] },
   ]);
   const { project } = await projects.createProject({ name: 'Templated', template: 'full' });
-  assert.deepEqual(project.tracks.map((track) => [track.name, track.cli]), [['Plain', null], ['Coded', 'codex'], ['Odd', null]]);
+  assert.deepEqual(
+    project.tracks.map((track) => [track.name, track.cli]),
+    [
+      ['Plain', null],
+      ['Coded', 'codex'],
+      ['Odd', null],
+    ],
+  );
   assert.equal(projects.renderTemplateText('{{name}} in {{slug}} at {{root}}', { name: 'A' }), 'A in  at ');
 });
 
@@ -85,7 +108,7 @@ test('the files of a template are copied once, the briefs make the header of the
   fs.writeFileSync(path.join(source, 'template.json'), '{"name":"Site"}');
   fs.writeFileSync(path.join(source, 'CLAUDE.md'), '# {{name}} for Claude\n');
   fs.writeFileSync(path.join(source, 'AGENTS.md'), '# {{name}} for agents\n');
-  fs.writeFileSync(path.join(source, 'keep.md'), 'The template\'s');
+  fs.writeFileSync(path.join(source, 'keep.md'), "The template's");
   fs.writeFileSync(path.join(source, 'logo.bin'), 'bytes');
   fs.writeFileSync(path.join(source, 'docs', 'guide.md'), 'Guide of {{slug}}');
   fs.symlinkSync(path.join(source, 'logo.bin'), path.join(source, 'link.bin'));
@@ -159,7 +182,10 @@ test('the files dropped into a project are listed: a folder among them is not on
     if (String(file).endsWith('b.txt')) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
     return lstat(file, ...rest);
   });
-  assert.deepEqual(projects.listAddedFiles(project.id).files.map((file) => file.name), ['a.txt']);
+  assert.deepEqual(
+    projects.listAddedFiles(project.id).files.map((file) => file.name),
+    ['a.txt'],
+  );
 });
 
 test('files dropped on a project that are not paths, are not files, or have nowhere to go are each an error with their name', posix, async (t) => {
@@ -173,10 +199,7 @@ test('files dropped on a project that are not paths, are not files, or have nowh
   t.mock.method(path, 'basename', (value, ...rest) => (value === 'C:' ? '' : basename(value, ...rest)));
   const result = await projects.addProjectFiles(project.id, [0, '', 'C:', 'relative.txt', '/', file, file]);
   assert.deepEqual(result.added, ['one.txt']);
-  assert.deepEqual(result.errors, [
-    'File: Source path must be absolute', 'File: Source path must be absolute', 'File: Source path must be absolute',
-    'relative.txt: Source path must be absolute', '/: Only files can be added',
-  ]);
+  assert.deepEqual(result.errors, ['File: Source path must be absolute', 'File: Source path must be absolute', 'File: Source path must be absolute', 'relative.txt: Source path must be absolute', '/: Only files can be added']);
   t.mock.restoreAll();
   const dir = path.join(project.root, 'added-files');
   fs.rmSync(dir, { recursive: true });
@@ -217,7 +240,10 @@ test('a folder with more entries than the walk reads is read up to the limit, an
   const { readdir, lstat } = fs.promises;
   t.mock.method(fs.promises, 'readdir', async (target, ...rest) => (path.resolve(String(target)) === project.root ? crowd : readdir(target, ...rest)));
   const looked = [];
-  t.mock.method(fs.promises, 'lstat', async (file, ...rest) => { looked.push(path.basename(String(file))); return lstat(file, ...rest); });
+  t.mock.method(fs.promises, 'lstat', async (file, ...rest) => {
+    looked.push(path.basename(String(file)));
+    return lstat(file, ...rest);
+  });
   assert.deepEqual(await projects.listRecentProjectFiles(project.id), { ok: true, files: [] });
   assert.deepEqual([looked.length, looked.includes('f10000')], [10_000, false]);
 });
@@ -247,8 +273,12 @@ test('local.sh: an old name that is renamed while its new one is kept out of Git
   spawnSync(GIT, ['init', '-q', elsewhere]);
   db.rows.folders.push({ projectId: project.id, path: plain, mode: 'in-place', sortOrder: 1 });
   const state = await projects.envFilesState(project.id);
-  assert.deepEqual(state.entries.map((entry) => entry.path), [project.root, plain], 'the folder that is the project is listed once');
-  assert.deepEqual(await projects.envFilesFor(project.id, elsewhere), [path.join(project.root, 'local.sh')], 'a repository of nobody\'s has only the project\'s file');
+  assert.deepEqual(
+    state.entries.map((entry) => entry.path),
+    [project.root, plain],
+    'the folder that is the project is listed once',
+  );
+  assert.deepEqual(await projects.envFilesFor(project.id, elsewhere), [path.join(project.root, 'local.sh')], "a repository of nobody's has only the project's file");
 });
 
 test('the local.sh of a project or a folder: an unknown project or folder is refused, and a file that cannot be written says why', async (t) => {
@@ -267,6 +297,8 @@ test('a folder that is not an object or has no path is refused, and a path that 
   start(t);
   assert.deepEqual(await projects.createProject({ name: 'Odd', folders: [null] }), { error: 'Folder must be an object' });
   assert.deepEqual(await projects.createProject({ name: 'Odd', folders: [{}] }), { error: 'Folder path must be absolute' });
-  t.mock.method(fs, 'realpathSync', () => { throw new Error('ENOENT'); });
+  t.mock.method(fs, 'realpathSync', () => {
+    throw new Error('ENOENT');
+  });
   assert.equal(projects.realOrResolved('/a/b/c'), path.resolve('/a/b/c'));
 });

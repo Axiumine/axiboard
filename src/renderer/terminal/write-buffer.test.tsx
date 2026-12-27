@@ -11,7 +11,9 @@ function slowTerminal() {
   const pending: (() => void)[] = [];
   return {
     written,
-    parse: () => { for (const callback of pending.splice(0)) callback(); },
+    parse: () => {
+      for (const callback of pending.splice(0)) callback();
+    },
     write: (data: string | Uint8Array, callback?: () => void) => {
       written.push(String(data));
       if (callback) pending.push(callback);
@@ -26,8 +28,13 @@ describe('armFlush', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     frames.clear();
-    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.set(++next, fn); return next; });
-    vi.stubGlobal('cancelAnimationFrame', (id: number) => { frames.delete(id); });
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+      frames.set(++next, fn);
+      return next;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      frames.delete(id);
+    });
   });
 
   afterEach(() => {
@@ -44,7 +51,7 @@ describe('armFlush', () => {
     expect(frames.size).toBe(1);
     expect(buf.timerId).toBe(timer);
     expect(vi.getTimerCount()).toBe(1);
-    [...frames.values()].forEach(frame => frame(0));
+    [...frames.values()].forEach((frame) => frame(0));
     expect(flush).toHaveBeenCalledTimes(1);
   });
 
@@ -72,7 +79,7 @@ describe('writeWithinBudget', () => {
   test('a big write that the parser can take is written whole, even beyond what is held', () => {
     const terminal = slowTerminal();
     writeWithinBudget(terminal, 'x'.repeat(HOLD_LIMIT + 10), vi.fn());
-    expect(terminal.written.map(text => text.length)).toEqual([HOLD_LIMIT + 10]);
+    expect(terminal.written.map((text) => text.length)).toEqual([HOLD_LIMIT + 10]);
   });
 
   test('output that does not fit waits and is written after what came before it, when the parser has room: the newest is never dropped', () => {

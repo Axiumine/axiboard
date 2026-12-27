@@ -59,8 +59,17 @@ type SaidProps = {
 /** What a card says in words: a tap tells why, and where there is no more to tell it is only read. */
 function Said({ title, trouble, isLong, style, onAction, children }: SaidProps) {
   const { text, why } = trouble;
-  if (why) return <Pressable style={style} onPress={() => explain(trouble, onAction)} accessibilityRole="button" accessibilityLabel={`${text}. ${why}`}>{children}</Pressable>;
-  return <Whole title={title} text={text} isCut={isLong} style={style}>{children}</Whole>;
+  if (why)
+    return (
+      <Pressable style={style} onPress={() => explain(trouble, onAction)} accessibilityRole="button" accessibilityLabel={`${text}. ${why}`}>
+        {children}
+      </Pressable>
+    );
+  return (
+    <Whole title={title} text={text} isCut={isLong} style={style}>
+      {children}
+    </Whole>
+  );
 }
 
 const SAID_LINE = 20;
@@ -93,10 +102,20 @@ function Message(props: MessageProps) {
   return (
     <>
       <View style={styles.message}>
-        {isTrouble ? <View style={[styles.sign, { height: scale.line(SAID_LINE) }]}><Warning /></View> : null}
+        {isTrouble ? (
+          <View style={[styles.sign, { height: scale.line(SAID_LINE) }]}>
+            <Warning />
+          </View>
+        ) : null}
         <Said title={title} trouble={{ text, ...(why && { why }) }} isLong={isLong} style={[styles.said, button && !why && styles.beside]}>
-          <CardText style={[styles.saidText, isTrouble && styles.strong]} numberOfLines={low && why ? 1 : 2}>{text}</CardText>
-          {why ? <CardText style={styles.why} numberOfLines={whyLines}>{why}</CardText> : null}
+          <CardText style={[styles.saidText, isTrouble && styles.strong]} numberOfLines={low && why ? 1 : 2}>
+            {text}
+          </CardText>
+          {why ? (
+            <CardText style={styles.why} numberOfLines={whyLines}>
+              {why}
+            </CardText>
+          ) : null}
         </Said>
         {isUnder ? null : button}
       </View>
@@ -117,11 +136,17 @@ function TroubleLine({ title, trouble, saysWhy, width, onAction }: TroubleLinePr
       <View style={styles.troubleLine}>
         <Said title={title} trouble={trouble} isLong={widthOf(text, 13) > room} style={styles.troubleText} onAction={onAction}>
           <Warning />
-          <CardText style={styles.troubleSaid} numberOfLines={1}>{text}</CardText>
+          <CardText style={styles.troubleSaid} numberOfLines={1}>
+            {text}
+          </CardText>
         </Said>
         {act ? <ActionButton text={act.label} action={act.action} confirm={act.confirm} onAction={onAction} /> : null}
       </View>
-      {why && saysWhy ? <CardText style={[styles.why, styles.whyUnder]} numberOfLines={1} aria-hidden>{why}</CardText> : null}
+      {why && saysWhy ? (
+        <CardText style={[styles.why, styles.whyUnder]} numberOfLines={1} aria-hidden>
+          {why}
+        </CardText>
+      ) : null}
     </View>
   );
 }
@@ -132,12 +157,18 @@ function Content({ def, view, room, width, own, onAction }: ContentProps) {
   const { body, isLeast = false } = view;
   const common = { height: room, title: def.title, opens: opensOf(def, view), onAction };
   switch (body.kind) {
-    case 'rows': return <Rows body={body} total={view.total ?? body.rows.length} isLeast={isLeast} width={width} {...common} />;
-    case 'figures': return <Figures figures={body.figures} width={width} {...common} />;
-    case 'bars': return <Bars bars={body.bars} as={body.as} series={body.series} width={width} {...common} />;
-    case 'strip': return <Strip cells={body.cells} rowsPerColumn={body.rowsPerColumn} caption={body.caption} title={def.title} height={room} width={width} onAction={onAction} />;
-    case 'text': return <Lines lines={body.lines} title={def.title} height={room} width={width} />;
-    case 'own': return own?.(room, width);
+    case 'rows':
+      return <Rows body={body} total={view.total ?? body.rows.length} isLeast={isLeast} width={width} {...common} />;
+    case 'figures':
+      return <Figures figures={body.figures} width={width} {...common} />;
+    case 'bars':
+      return <Bars bars={body.bars} as={body.as} series={body.series} width={width} {...common} />;
+    case 'strip':
+      return <Strip cells={body.cells} rowsPerColumn={body.rowsPerColumn} caption={body.caption} title={def.title} height={room} width={width} onAction={onAction} />;
+    case 'text':
+      return <Lines lines={body.lines} title={def.title} height={room} width={width} />;
+    case 'own':
+      return own?.(room, width);
   }
 }
 
@@ -154,7 +185,9 @@ function CardBody({ def, view, room, width, low, grows, own, onAction }: BodyPro
       <Content def={def} view={ready} room={room - height} width={width} own={own} onAction={onAction} />
       {note ? (
         <Whole title={def.title} text={note} isCut={widthOf(note, 13) > width} style={{ height: fit.heights.line }}>
-          <CardText style={[styles.note, { height: fit.heights.line }]} numberOfLines={1}>{note}</CardText>
+          <CardText style={[styles.note, { height: fit.heights.line }]} numberOfLines={1}>
+            {note}
+          </CardText>
         </Whole>
       ) : null}
       {trouble ? <TroubleLine title={def.title} trouble={trouble} saysWhy={saysWhy} width={width} onAction={onAction} /> : null}
@@ -177,18 +210,8 @@ export function WidgetCard({ def, view, h, grows, width, style, now, own, onHeig
   const isLine = layout === 'line' && view.state === 'empty' && hasRoomBeside({ ...head, count: view.text, act: view.act, trouble: undefined }, scale);
   const isLow = layout === 'low';
   return (
-    <View
-      style={[styles.card, { width }, maxHeight !== undefined && { maxHeight }, style]}
-      onLayout={onHeight ? (event) => onHeight(event.nativeEvent.layout.height) : undefined}
-    >
-      <CardHead
-        {...head}
-        count={isLine ? view.text : readOf(view).ready?.count ?? ''}
-        isCountLast={isLine}
-        act={isLine || isLow ? actOf(view) : undefined}
-        trouble={isLine ? undefined : troubleInHead(fit, view, { room, grows })}
-        onAction={onAction}
-      />
+    <View style={[styles.card, { width }, maxHeight !== undefined && { maxHeight }, style]} onLayout={onHeight ? (event) => onHeight(event.nativeEvent.layout.height) : undefined}>
+      <CardHead {...head} count={isLine ? view.text : (readOf(view).ready?.count ?? '')} isCountLast={isLine} act={isLine || isLow ? actOf(view) : undefined} trouble={isLine ? undefined : troubleInHead(fit, view, { room, grows })} onAction={onAction} />
       {isLine ? null : (
         <View style={isLow ? styles.lowContent : styles.content}>
           <CardBody def={def} view={view} room={room} width={width - 2 * CARD_PADDING - 2} low={isLow} grows={grows} own={own} onAction={onAction} />

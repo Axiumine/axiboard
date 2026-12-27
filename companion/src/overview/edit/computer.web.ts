@@ -21,7 +21,12 @@ export const WIDGET_ROLE: object = { role: ROLE };
 
 export const isUnderDialog = (): boolean => document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
 
-const ARROWS = new Map<string, Direction>([['ArrowLeft', 'left'], ['ArrowRight', 'right'], ['ArrowUp', 'up'], ['ArrowDown', 'down']]);
+const ARROWS = new Map<string, Direction>([
+  ['ArrowLeft', 'left'],
+  ['ArrowRight', 'right'],
+  ['ArrowUp', 'up'],
+  ['ArrowDown', 'down'],
+]);
 
 const isField = (target: Element): boolean => target.matches('input, textarea, select, [contenteditable]');
 
@@ -77,7 +82,9 @@ function useKeptFocus(isOn: boolean, items: Items): void {
   const before = useRef(items);
   useEffect(() => {
     if (!isOn) return undefined;
-    const onFocus = ({ target }: FocusEvent) => { focused.current = target instanceof Element ? widgetOf(target) : null; };
+    const onFocus = ({ target }: FocusEvent) => {
+      focused.current = target instanceof Element ? widgetOf(target) : null;
+    };
     document.addEventListener('focusin', onFocus);
     return () => document.removeEventListener('focusin', onFocus);
   }, [isOn]);
@@ -92,11 +99,15 @@ function useKeptFocus(isOn: boolean, items: Items): void {
 
 export function useEditKeys(isOn: boolean, keys: EditKeys): void {
   const latest = useRef(keys);
-  useEffect(() => { latest.current = keys; });
+  useEffect(() => {
+    latest.current = keys;
+  });
   useKeptFocus(isOn, keys.items);
   useEffect(() => {
     if (!isOn) return undefined;
-    const listen = (event: KeyboardEvent) => { if (onKey(event, latest.current)) event.preventDefault(); };
+    const listen = (event: KeyboardEvent) => {
+      if (onKey(event, latest.current)) event.preventDefault();
+    };
     window.addEventListener('keydown', listen);
     return () => window.removeEventListener('keydown', listen);
   }, [isOn]);
@@ -105,11 +116,15 @@ export function useEditKeys(isOn: boolean, keys: EditKeys): void {
 export function useStillPage(isHeld: boolean): void {
   useEffect(() => {
     isPageHeld = isHeld;
-    return () => { isPageHeld = false; };
+    return () => {
+      isPageHeld = false;
+    };
   }, [isHeld]);
   // There from the start: a browser asks a listener that came after the finger did for nothing.
   useEffect(() => {
-    const onMove = (event: TouchEvent) => { if (isPageHeld && event.cancelable) event.preventDefault(); };
+    const onMove = (event: TouchEvent) => {
+      if (isPageHeld && event.cancelable) event.preventDefault();
+    };
     window.addEventListener('touchmove', onMove, { passive: false });
     return () => window.removeEventListener('touchmove', onMove);
   }, []);

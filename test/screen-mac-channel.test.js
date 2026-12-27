@@ -12,8 +12,14 @@ const { fakeMacProgram, frameOf } = require('../testing/fake-mac-program');
 const { FrameReader, frameFor, MOST_BODY, MOST_HEAD } = require(srcPaths.file('src/main/screen/mac-frames'));
 const { ANSWER_MS, END_MS, HELD, HELLO_MS, MacProgram, foundProgram, startProgram, whyOf } = require(srcPaths.file('src/main/screen/mac-program'));
 
-const why = expected => (err) => { assert.equal(whyOf(err), expected); return true; };
-const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+const why = (expected) => (err) => {
+  assert.equal(whyOf(err), expected);
+  return true;
+};
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 test('an answer is read whole, however it is cut on its way', () => {
   const body = Buffer.from([1, 2, 3, 4, 5]);
@@ -22,14 +28,24 @@ test('an answer is read whole, however it is cut on its way', () => {
     const reader = new FrameReader();
     const read = [];
     for (let at = 0; at < sent.length; at += size) read.push(...reader.read(sent.subarray(at, at + size)));
-    assert.deepEqual(read.map(({ head }) => JSON.parse(head.toString())), [{ id: 1 }, { id: 2 }, { id: 3 }], String(size));
-    assert.deepEqual(read.map(({ body: bytes }) => [...bytes]), [[], [...body], []]);
+    assert.deepEqual(
+      read.map(({ head }) => JSON.parse(head.toString())),
+      [{ id: 1 }, { id: 2 }, { id: 3 }],
+      String(size),
+    );
+    assert.deepEqual(
+      read.map(({ body: bytes }) => [...bytes]),
+      [[], [...body], []],
+    );
   }
 });
 
 test('a command goes as the program reads it, and an answer larger than any picture is not waited for', () => {
   assert.deepEqual(frameFor({ id: 1, do: 'windows' }), frameOf({ id: 1, do: 'windows' }));
-  for (const [head, body] of [[MOST_HEAD + 1, 0], [2, MOST_BODY + 1]]) {
+  for (const [head, body] of [
+    [MOST_HEAD + 1, 0],
+    [2, MOST_BODY + 1],
+  ]) {
     const lengths = Buffer.alloc(8);
     lengths.writeUInt32BE(head, 0);
     lengths.writeUInt32BE(body, 4);
@@ -44,7 +60,11 @@ test('the program starts at the first question, greets once, and stays', async (
   const { fields, body } = await program.ask({ do: 'look', window: '7' });
   assert.deepEqual([fields.width, body.toString()], [1, 'dots']);
   await program.ask({ do: 'windows' });
-  assert.deepEqual(mac.asked, [{ id: 1, do: 'hello', version: 1 }, { id: 2, do: 'look', window: '7' }, { id: 3, do: 'windows' }]);
+  assert.deepEqual(mac.asked, [
+    { id: 1, do: 'hello', version: 1 },
+    { id: 2, do: 'look', window: '7' },
+    { id: 3, do: 'windows' },
+  ]);
   assert.equal(mac.started.length, 1);
 });
 
@@ -67,12 +87,7 @@ test('one of another version is not used', async () => {
 test('one that ends, cannot start, or says what is no answer fails what was asked, and the next question starts another', async () => {
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'hello' ? {} : null));
   const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {}, isDebugged: () => false });
-  const ends = [
-    child => child.emit('exit', 4),
-    child => child.emit('error', new Error('ENOENT')),
-    child => child.stdout.emit('data', Buffer.alloc(8, 0xff)),
-    child => child.say(['not an answer']),
-  ];
+  const ends = [(child) => child.emit('exit', 4), (child) => child.emit('error', new Error('ENOENT')), (child) => child.stdout.emit('data', Buffer.alloc(8, 0xff)), (child) => child.say(['not an answer'])];
   for (const [i, end] of ends.entries()) {
     const asked = program.ask({ do: 'windows' });
     await settled();
@@ -91,7 +106,10 @@ test('one that does not answer in time is ended', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const mac = fakeMacProgram(() => null);
   const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {}, isDebugged: () => false });
-  for (const [answer, wait] of [[() => null, HELLO_MS], [({ do: asked }) => (asked === 'hello' ? {} : null), ANSWER_MS]]) {
+  for (const [answer, wait] of [
+    [() => null, HELLO_MS],
+    [({ do: asked }) => (asked === 'hello' ? {} : null), ANSWER_MS],
+  ]) {
     mac.answer = answer;
     const failed = assert.rejects(program.ask({ do: 'windows' }), why('failed'));
     await settled();
@@ -131,7 +149,10 @@ test('while the user unlocks it the others wait their turn, and their time start
   await settled();
   t.mock.timers.tick(2 * ANSWER_MS);
   assert.equal(mac.started[0].isKilled, false);
-  assert.deepEqual(mac.asked.map(command => command.do), ['hello', 'unlock']);
+  assert.deepEqual(
+    mac.asked.map((command) => command.do),
+    ['hello', 'unlock'],
+  );
   assert.equal(program.isUnlocked, false);
   // A stop does not wait.
   program.stop();
@@ -139,14 +160,20 @@ test('while the user unlocks it the others wait their turn, and their time start
   mac.answer = () => ({});
   mac.started[0].say({ id: 2, ok: true });
   await Promise.all([unlocked, other, again]);
-  assert.deepEqual(mac.asked.slice(3).map(command => command.do).sort(), ['unlock', 'windows']);
+  assert.deepEqual(
+    mac.asked
+      .slice(3)
+      .map((command) => command.do)
+      .sort(),
+    ['unlock', 'windows'],
+  );
   assert.equal(program.isUnlocked, true);
 });
 
 test('what waited for one that ends meanwhile fails with it', async () => {
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'unlock' ? null : {}));
   const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {}, isDebugged: () => false });
-  const waiting = [program.ask({ do: 'unlock', code: '417' }), program.ask({ do: 'windows' })].map(asked => assert.rejects(asked, why('failed')));
+  const waiting = [program.ask({ do: 'unlock', code: '417' }), program.ask({ do: 'windows' })].map((asked) => assert.rejects(asked, why('failed')));
   await settled();
   mac.started[0].emit('exit', 0);
   await Promise.all(waiting);
@@ -174,7 +201,14 @@ test('a no, a lock and an end all leave it locked', async () => {
 test('the user ending it, or the lock of the screen, is told to the app', async () => {
   let stopped = 0;
   const mac = fakeMacProgram();
-  const program = new MacProgram({ start: mac.start, stopped: () => { stopped += 1; }, touched: () => {}, isDebugged: () => false });
+  const program = new MacProgram({
+    start: mac.start,
+    stopped: () => {
+      stopped += 1;
+    },
+    touched: () => {},
+    isDebugged: () => false,
+  });
   await program.ask({ do: 'windows' });
   mac.started[0].say({ id: 0, ok: true, event: 'stopped' });
   mac.started[0].say({ id: 99, ok: true });
@@ -224,7 +258,14 @@ test('a question for the hands that nobody answers in its time is a no too', asy
 test('somebody at the mouse or the keyboard is told to the app', async () => {
   let touched = 0;
   const mac = fakeMacProgram();
-  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => { touched += 1; }, isDebugged: () => false });
+  const program = new MacProgram({
+    start: mac.start,
+    stopped: () => {},
+    touched: () => {
+      touched += 1;
+    },
+    isDebugged: () => false,
+  });
   await program.ask({ do: 'windows' });
   mac.started[0].say({ id: 0, ok: true, event: 'touched' });
   assert.equal(touched, 1);
@@ -238,7 +279,12 @@ test('of an app that is being debugged nothing is unlocked, and no hands begin, 
   await program.ask({ do: 'begin', apps: ['Numbers'], seconds: 60 });
   const { length } = mac.asked;
   isDebugged = true;
-  for (const command of [{ do: 'unlock', code: '417' }, { do: 'unlock-hands', code: '417' }, { do: 'begin', apps: ['Numbers'], seconds: 60 }]) await assert.rejects(program.ask(command), why('debugged'));
+  for (const command of [
+    { do: 'unlock', code: '417' },
+    { do: 'unlock-hands', code: '417' },
+    { do: 'begin', apps: ['Numbers'], seconds: 60 },
+  ])
+    await assert.rejects(program.ask(command), why('debugged'));
   assert.equal(mac.asked.length, length);
   await program.ask({ do: 'windows' });
 });
@@ -296,7 +342,10 @@ test('what one that is ended by force in the middle of an act had down is let go
     mac.started[0].emit('exit', code);
     await failed;
     await settled();
-    assert.deepEqual(mac.asked.slice(2), [{ id: 1, do: 'hello', version: 1 }, { id: 2, do: 'let-go' }]);
+    assert.deepEqual(mac.asked.slice(2), [
+      { id: 1, do: 'hello', version: 1 },
+      { id: 2, do: 'let-go' },
+    ]);
     assert.deepEqual([isLetGo, mac.started[1].kills], [true, [undefined]], 'it ends only once it did it');
     // Nobody asks that one for anything else.
     await program.ask({ do: 'windows' });
@@ -305,7 +354,7 @@ test('what one that is ended by force in the middle of an act had down is let go
 });
 
 test('whatever becomes of the one that lets go, there is no third', async () => {
-  for (const end of [child => child.emit('exit', null), child => child.emit('error', new Error('ENOENT'))]) {
+  for (const end of [(child) => child.emit('exit', null), (child) => child.emit('error', new Error('ENOENT'))]) {
     const mac = fakeMacProgram();
     const { failed } = await inAnAct(mac);
     mac.answer = () => null;
@@ -366,14 +415,28 @@ test('one that was left in the middle of an act, and had to be ended by force, i
   program.leave();
   t.mock.timers.tick(END_MS);
   await Promise.all([failed, settled()]);
-  assert.deepEqual(mac.asked.slice(-2).map(command => command.do), ['hello', 'let-go']);
+  assert.deepEqual(
+    mac.asked.slice(-2).map((command) => command.do),
+    ['hello', 'let-go'],
+  );
 });
 
 test('one that was unlocked and ends by itself has stopped all, as when the user ends it, but in an act that says so', async () => {
-  for (const [isUnlocked, isActing, expected] of [[true, false, 1], [false, false, 0], [true, true, 0]]) {
+  for (const [isUnlocked, isActing, expected] of [
+    [true, false, 1],
+    [false, false, 0],
+    [true, true, 0],
+  ]) {
     let stopped = 0;
     const mac = fakeMacProgram();
-    const program = new MacProgram({ start: mac.start, stopped: () => { stopped += 1; }, touched: () => {}, isDebugged: () => false });
+    const program = new MacProgram({
+      start: mac.start,
+      stopped: () => {
+        stopped += 1;
+      },
+      touched: () => {},
+      isDebugged: () => false,
+    });
     await program.ask(isUnlocked ? { do: 'unlock-hands', code: '417' } : { do: 'windows' });
     mac.answer = ({ do: asked }) => (asked === 'act' ? null : {});
     const acting = [];
@@ -388,7 +451,7 @@ test('one that was unlocked and ends by itself has stopped all, as when the user
 test('it is in the packed app, for a macOS that has what it uses', () => {
   const execPath = path.join('/Applications', 'Axiboard-Test.app', 'Contents', 'MacOS', 'Axiboard-Test');
   const wanted = path.join('/Applications', 'Axiboard-Test.app', 'Contents', 'Helpers', 'Axiboard-Test Screen.app', 'Contents', 'MacOS', 'axiboard-screen');
-  assert.equal(foundProgram({ execPath, release: '23.0.0', exists: file => file === wanted }).name, 'Axiboard-Test Screen');
+  assert.equal(foundProgram({ execPath, release: '23.0.0', exists: (file) => file === wanted }).name, 'Axiboard-Test Screen');
   assert.equal(foundProgram({ execPath, release: '22.6.0', exists: () => true }), null);
   assert.equal(foundProgram({ execPath, release: '25.0.0', exists: () => false }), null);
   assert.equal(foundProgram(), null, 'there is none beside Node');
@@ -399,11 +462,15 @@ test('one that cannot be started fails what is asked of it', async () => {
   await assert.rejects(new MacProgram({ start, stopped: () => {}, touched: () => {}, isDebugged: () => false }).ask({ do: 'windows' }), why('failed'));
 });
 
-test('it is started with a channel, and with nothing of the app\'s own environment but the user\'s', async () => {
+test("it is started with a channel, and with nothing of the app's own environment but the user's", async () => {
   const child = startProgram(process.execPath, { HOME: '/home/a', LANG: 'it_IT.UTF-8', ELECTRON_RUN_AS_NODE: '1', NODE_OPTIONS: '--no-warnings', SECRET: 'x' });
   const said = [];
-  child.stdout.on('data', (chunk) => { said.push(chunk); });
+  child.stdout.on('data', (chunk) => {
+    said.push(chunk);
+  });
   child.stdin.end('console.log(JSON.stringify([process.env.HOME, process.env.LANG, process.env.ELECTRON_RUN_AS_NODE, process.env.NODE_OPTIONS, process.env.SECRET]))');
-  await new Promise((resolve) => { child.on('close', resolve); });
+  await new Promise((resolve) => {
+    child.on('close', resolve);
+  });
   assert.deepEqual(JSON.parse(Buffer.concat(said).toString()), ['/home/a', 'it_IT.UTF-8', null, null, null]);
 });

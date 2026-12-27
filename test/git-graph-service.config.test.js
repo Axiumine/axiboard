@@ -14,8 +14,11 @@ function makeDb() {
   const writes = [];
   return {
     writes,
-    getSetting: key => (rows.has(key) ? JSON.parse(JSON.stringify(rows.get(key))) : null),
-    setSetting: (key, value) => { writes.push(key); rows.set(key, JSON.parse(JSON.stringify(value))); },
+    getSetting: (key) => (rows.has(key) ? JSON.parse(JSON.stringify(rows.get(key))) : null),
+    setSetting: (key, value) => {
+      writes.push(key);
+      rows.set(key, JSON.parse(JSON.stringify(value)));
+    },
   };
 }
 
@@ -50,7 +53,10 @@ test('a git that cannot tell the root commits does not overwrite the config that
   const changed = await service.setGitGraphRepoConfig('/r', { showStashes: false });
   assert.deepEqual([changed.config.showTags, changed.config.showStashes], [false, false], 'a setting changed meanwhile builds on the stored ones');
   assert.deepEqual(db.getSetting('gitGraph.repo:/r').rootCommitHashes, ['aaa']);
-  assert.ok(infos.some(info => info[0] === '[git-graph] root commits unreadable'), 'the failure is in the log');
+  assert.ok(
+    infos.some((info) => info[0] === '[git-graph] root commits unreadable'),
+    'the failure is in the log',
+  );
 });
 
 test('a git that cannot tell the root commits gives the defaults of a repository nobody stored, and stores nothing', async () => {

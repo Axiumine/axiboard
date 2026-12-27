@@ -1,18 +1,5 @@
 {
-  "out": [
-    true,
-    true,
-    true,
-    false,
-    true,
-    false,
-    true
-  ],
+  "out": [true, true, true, false, true, false, true],
   "cwd": "C:/win/path",
-  "log": [
-    [
-      "api.writeClipboard",
-      "hello"
-    ]
-  ]
+  "log": [["api.writeClipboard", "hello"]]
 }

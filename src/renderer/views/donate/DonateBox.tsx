@@ -6,7 +6,9 @@ import * as React from 'react';
 import * as Donate from '../../../../shared/src/donate';
 
 const HEART = (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.1 4.4 2.6.8-1.5 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" /></svg>
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.1 4.4 2.6.8-1.5 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" />
+  </svg>
 );
 
 /** What is inside the box. */
@@ -19,10 +21,31 @@ export function DonateBoxContent(): React.ReactElement {
         <span className="donate-sub">Support the work done so far with a donation.</span>
       </div>
       <div className="donate-row">
-        <select className="donate-amount session-filter-select" title="Donation amount" aria-label="Donation amount" value={amount} onChange={(event) => { setAmount(event.target.value); }}>
-          {Donate.DONATE_AMOUNTS.map(a => <option key={a} value={a}>{Donate.donateLabel(a)}</option>)}
+        <select
+          className="donate-amount session-filter-select"
+          title="Donation amount"
+          aria-label="Donation amount"
+          value={amount}
+          onChange={(event) => {
+            setAmount(event.target.value);
+          }}
+        >
+          {Donate.DONATE_AMOUNTS.map((a) => (
+            <option key={a} value={a}>
+              {Donate.donateLabel(a)}
+            </option>
+          ))}
         </select>
-        <button type="button" className="donate-btn" onClick={() => { void window.api.openExternal(Donate.donateUrl(amount)); }}>{HEART}<span>Donate</span></button>
+        <button
+          type="button"
+          className="donate-btn"
+          onClick={() => {
+            void window.api.openExternal(Donate.donateUrl(amount));
+          }}
+        >
+          {HEART}
+          <span>Donate</span>
+        </button>
       </div>
     </>
   );

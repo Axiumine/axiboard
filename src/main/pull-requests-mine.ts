@@ -31,14 +31,30 @@ export interface OpenPull {
 }
 
 /** One that was merged, whoever opened it. */
-export interface MergedPull { role: 'merged'; number: number; title: string; author: string; mergedAt: string | null; url?: string }
+export interface MergedPull {
+  role: 'merged';
+  number: number;
+  title: string;
+  author: string;
+  mergedAt: string | null;
+  url?: string;
+}
 
 export type MinePull = OpenPull | MergedPull;
 
-export interface MineIssue { number: number; title: string; labels: string[]; comments: number; createdAt: string | null }
+export interface MineIssue {
+  number: number;
+  title: string;
+  labels: string[];
+  comments: number;
+  createdAt: string | null;
+}
 
 /** What each repository has, by the name it was asked with; `isCut` when there are more than were read. */
-export interface MineAnswer<T> { ok: true; repos: Record<string, { items: T[]; isCut: boolean } | ErrorResult> }
+export interface MineAnswer<T> {
+  ok: true;
+  repos: Record<string, { items: T[]; isCut: boolean } | ErrorResult>;
+}
 
 const PULL = `... on PullRequest {
   number title isDraft reviewDecision additions deletions createdAt updatedAt
@@ -63,7 +79,11 @@ const MERGED = `merged: pullRequests(states: MERGED, first: ${MOST_MERGED}, orde
  * The searches of a question, each by the name it has in the answer, and what to read of what they find. The user's own go
  * last. `fields` are what is read of each repository beside them.
  */
-interface Searches { words: Record<string, string>; node: string; fields?: string }
+interface Searches {
+  words: Record<string, string>;
+  node: string;
+  fields?: string;
+}
 
 const PULLS: Searches = { words: { review: 'is:pr is:open review-requested:@me', own: 'is:pr is:open author:@me' }, node: PULL, fields: MERGED };
 const ISSUES: Searches = { words: { mine: 'is:issue is:open assignee:@me' }, node: ISSUE };
@@ -76,15 +96,18 @@ const isSame = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerC
 
 function askOnce({ host, slugs }: ManyRepos, { words, node, fields = '' }: Searches): ReturnType<typeof askMany> {
   const names = Object.keys(words);
-  const where = slugs.map(slug => `repo:${nameNow(host, slug)}`).join(' ');
-  return askMany({ host, slugs }, {
-    fields: `nameWithOwner ${fields}`,
-    once: {
-      body: names.map(name => `${name}: search(query: $${name}, type: ISSUE, first: ${MOST}) { issueCount nodes { ${node} } }`).join('\n'),
-      declares: names.map(name => `$${name}: String!`).join(', '),
-      variables: Object.fromEntries(Object.entries(words).map(([name, word]) => [name, `${word} ${where}`])),
+  const where = slugs.map((slug) => `repo:${nameNow(host, slug)}`).join(' ');
+  return askMany(
+    { host, slugs },
+    {
+      fields: `nameWithOwner ${fields}`,
+      once: {
+        body: names.map((name) => `${name}: search(query: $${name}, type: ISSUE, first: ${MOST}) { issueCount nodes { ${node} } }`).join('\n'),
+        declares: names.map((name) => `$${name}: String!`).join(', '),
+        variables: Object.fromEntries(Object.entries(words).map(([name, word]) => [name, `${word} ${where}`])),
+      },
     },
-  });
+  );
 }
 
 function learnNames(host: string, repos: ReadonlyMap<string, RepoAnswer>): void {
@@ -95,11 +118,14 @@ function learnNames(host: string, repos: ReadonlyMap<string, RepoAnswer>): void 
 }
 
 /** How an item is read of what a search found, and those that come with the repository. */
-interface Reads<T> { found: (name: string, node: Node) => T; within?: (repository: Node) => T[] }
+interface Reads<T> {
+  found: (name: string, node: Node) => T;
+  within?: (repository: Node) => T[];
+}
 
 async function search<T extends { number: number }>(repos: ManyRepos, searches: Searches, { found: read, within = () => [] }: Reads<T>): Promise<MineAnswer<T> | ErrorResult> {
   const { host } = repos;
-  const namesNow = (): string => repos.slugs.map(slug => nameNow(host, slug)).join(' ');
+  const namesNow = (): string => repos.slugs.map((slug) => nameNow(host, slug)).join(' ');
   const asked = namesNow();
   let answer = await askOnce(repos, searches);
   if (answer.ok) learnNames(host, answer.repos);
@@ -109,13 +135,19 @@ async function search<T extends { number: number }>(repos: ManyRepos, searches: 
   const { data } = answer;
   const found = Object.keys(searches.words).map((name) => {
     const all = nodes(data[name]);
-    return { all: all.map(node => ({ in: str(dig(node, 'repository', 'nameWithOwner')), item: read(name, node) })), isCut: num(dig(data, name, 'issueCount')) > all.length };
+    return { all: all.map((node) => ({ in: str(dig(node, 'repository', 'nameWithOwner')), item: read(name, node) })), isCut: num(dig(data, name, 'issueCount')) > all.length };
   });
-  const isCut = found.some(one => one.isCut);
+  const isCut = found.some((one) => one.isCut);
   const itemsIn = (slug: string, repository: Node): T[] => {
-    const items = [...found.flatMap(({ all }) => all).filter(each => isSame(each.in, nameNow(host, slug))).map(({ item }) => item), ...within(repository)];
+    const items = [
+      ...found
+        .flatMap(({ all }) => all)
+        .filter((each) => isSame(each.in, nameNow(host, slug)))
+        .map(({ item }) => item),
+      ...within(repository),
+    ];
     // One that two searches found is what the later of them says, and what the repository says comes before the searches.
-    return [...new Map(items.map(item => [item.number, item])).values()];
+    return [...new Map(items.map((item) => [item.number, item])).values()];
   };
   return { ok: true, repos: Object.fromEntries([...answer.repos].map(([slug, one]) => [slug, one.ok ? { items: itemsIn(slug, one.node), isCut } : one])) };
 }
@@ -139,15 +171,16 @@ const pullOf = (role: OpenPull['role'], node: Node): OpenPull => ({
 const mergedOf = (node: Node): MergedPull => ({ role: 'merged', number: num(node.number), title: str(node.title), author: authorOf(node), mergedAt: text(node.mergedAt), url: str(node.url) });
 
 /** Those that wait for the user's review, those the user opened, and the last merged ones. */
-export const pullsForMe = (repos: ManyRepos): Promise<MineAnswer<MinePull> | ErrorResult> => search<MinePull>(repos, PULLS, {
-  found: (name, node) => pullOf(name === 'own' ? 'own' : 'review', node),
-  within: repository => nodes(repository.merged).map(mergedOf),
-});
+export const pullsForMe = (repos: ManyRepos): Promise<MineAnswer<MinePull> | ErrorResult> =>
+  search<MinePull>(repos, PULLS, {
+    found: (name, node) => pullOf(name === 'own' ? 'own' : 'review', node),
+    within: (repository) => nodes(repository.merged).map(mergedOf),
+  });
 
 const issueOf = (node: Node): MineIssue => ({
   number: num(node.number),
   title: str(node.title),
-  labels: nodes(node.labels).map(label => str(label.name)),
+  labels: nodes(node.labels).map((label) => str(label.name)),
   comments: num(dig(node, 'comments', 'totalCount')),
   createdAt: text(node.createdAt),
 });

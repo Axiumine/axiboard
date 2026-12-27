@@ -100,7 +100,9 @@ describe('the default environment', () => {
 
     const accepted = actions.detach(project, repo, wt);
     fireEvent.click(pickOf(HTMLButtonElement, '.add-project-add-btn'));
-    await act(async () => { await accepted; });
+    await act(async () => {
+      await accepted;
+    });
     expect(calls).toEqual([[project.id, '/code/app']]);
   });
 });

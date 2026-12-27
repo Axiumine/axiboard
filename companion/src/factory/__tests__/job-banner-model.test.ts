@@ -8,11 +8,15 @@ import { makeJob, makeState } from '../testing/jobs';
 const made = (over = {}) => makeJob({ id: 'j1', stage: 'pr-ready', prNumber: 4, prUrl: 'https://github.com/o/r/pull/4', folder: '/work/app', hasWorktree: true, ...over });
 
 describe('the banner over a pull request', () => {
-  it('is for a pull request the factory made, in the same repository, with the desktop\'s words and buttons', () => {
+  it("is for a pull request the factory made, in the same repository, with the desktop's words and buttons", () => {
     const banner = bannerOf(makeState({ jobs: [made()] }), '/work/app', { number: 4 });
     expect(banner?.text).toBe('Made by the factory for Add the thing');
     expect(banner?.job.id).toBe('j1');
-    expect(banner?.buttons).toEqual([{ key: 'open', label: 'Open the job', mode: null }, { key: 'feedback', label: 'Send feedback', mode: 'feedback' }, { key: 'reject', label: 'Reject', mode: 'reject' }]);
+    expect(banner?.buttons).toEqual([
+      { key: 'open', label: 'Open the job', mode: null },
+      { key: 'feedback', label: 'Send feedback', mode: 'feedback' },
+      { key: 'reject', label: 'Reject', mode: 'reject' },
+    ]);
   });
 
   it('finds the job by the address of its pull request when the folder is not the one the phone has', () => {

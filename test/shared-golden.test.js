@@ -26,27 +26,62 @@ const paths = require('../testing/paths');
 // app-themes, session-config, app-themes, settings-choices and settings-work
 // before settings-model), with the desktop's copy of each.
 const MODULES = [
-  'app-theme-data', 'app-themes', 'session-config', 'settings-choices', 'settings-work', 'settings-voice', 'settings-model',
-  'remote-protocol', 'plan-parser', 'snooze', 'git-graph-layout', 'git-diff-model', 'text-search',
-  'file-icons', 'usage-chart', 'file-selection', 'git-change-actions', 'star-tints', 'donate',
-  'knowledge-model', 'actions-model', 'repo-colors', 'repo-selection', 'action-icons', 'pinned-order',
-  'command-catalog-model', 'env-files-model', 'prompt-improver-model', 'markdown-links', 'terminal-links',
-  'earlier-messages', 'session-view-model',
+  'app-theme-data',
+  'app-themes',
+  'session-config',
+  'settings-choices',
+  'settings-work',
+  'settings-voice',
+  'settings-model',
+  'remote-protocol',
+  'plan-parser',
+  'snooze',
+  'git-graph-layout',
+  'git-diff-model',
+  'text-search',
+  'file-icons',
+  'usage-chart',
+  'file-selection',
+  'git-change-actions',
+  'star-tints',
+  'donate',
+  'knowledge-model',
+  'actions-model',
+  'repo-colors',
+  'repo-selection',
+  'action-icons',
+  'pinned-order',
+  'command-catalog-model',
+  'env-files-model',
+  'prompt-improver-model',
+  'markdown-links',
+  'terminal-links',
+  'earlier-messages',
+  'session-view-model',
 ];
-const desktopCopy = (name) =>
-  name === 'remote-protocol' ? paths.file('shared/src/remote-protocol.ts') : paths.file(`public/${name}.js`);
+const desktopCopy = (name) => (name === 'remote-protocol' ? paths.file('shared/src/remote-protocol.ts') : paths.file(`public/${name}.js`));
 
 // A context with a fixed clock and a seeded Math.random, so outputs that
 // depend on them are the same on every run.
 const FIXED_NOW = Date.UTC(2026, 0, 15, 10, 30, 0);
 function makeContext(extra = {}) {
   const sandbox = {
-    console, TextEncoder, TextDecoder, URL, URLSearchParams, structuredClone,
-    setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask,
+    console,
+    TextEncoder,
+    TextDecoder,
+    URL,
+    URLSearchParams,
+    structuredClone,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    queueMicrotask,
     ...extra,
   };
   const context = vm.createContext(sandbox);
-  vm.runInContext(`
+  vm.runInContext(
+    `
     (() => {
       const RealDate = Date;
       const NOW = ${FIXED_NOW};
@@ -58,7 +93,9 @@ function makeContext(extra = {}) {
       let seed = 42;
       Math.random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
     })();
-  `, context);
+  `,
+    context,
+  );
   return context;
 }
 
@@ -120,10 +157,7 @@ function picture(value, seen = new Set()) {
 
 // Generic inputs every exported function is called with: the answers and the
 // errors are what the module does at its edges.
-const PROBES = [
-  [], [null], [''], ['a/b.ts'], ['# Title\n- [ ] one\n- [x] two'], [0], [1], [-1], [[]], [{}],
-  [['a', 'b']], [{ id: 'a', name: 'b' }], ['x', 'y'], [{}, {}], [[], {}], ['a', 1, true],
-];
+const PROBES = [[], [null], [''], ['a/b.ts'], ['# Title\n- [ ] one\n- [x] two'], [0], [1], [-1], [[]], [{}], [['a', 'b']], [{ id: 'a', name: 'b' }], ['x', 'y'], [{}, {}], [[], {}], ['a', 1, true]];
 
 async function describeModule(api) {
   const out = { keys: Object.keys(api), values: {}, probes: {} };
@@ -177,10 +211,12 @@ function describeClassic(codeOf) {
     const added = Object.getOwnPropertyNames(context).filter((k) => !before.has(k));
     out[name] = {
       error,
-      globals: Object.fromEntries(added.map((k) => {
-        const v = context[k];
-        return [k, typeof v === 'object' && v !== null ? Object.keys(v) : typeof v];
-      })),
+      globals: Object.fromEntries(
+        added.map((k) => {
+          const v = context[k];
+          return [k, typeof v === 'object' && v !== null ? Object.keys(v) : typeof v];
+        }),
+      ),
     };
   }
   return JSON.parse(JSON.stringify(out));
@@ -189,7 +225,12 @@ function describeClassic(codeOf) {
 // A TypeScript file as CommonJS, as esbuild builds the desktop.
 function tsToCjs(file) {
   return require('esbuild').buildSync({
-    entryPoints: [file], bundle: false, format: 'cjs', platform: 'neutral', write: false, logLevel: 'silent',
+    entryPoints: [file],
+    bundle: false,
+    format: 'cjs',
+    platform: 'neutral',
+    write: false,
+    logLevel: 'silent',
     // Not shared/tsconfig.json's strict mode: the desktop's copies are built without it.
     tsconfigRaw: '{}',
   }).outputFiles[0].text;

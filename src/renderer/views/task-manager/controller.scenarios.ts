@@ -60,24 +60,43 @@ export const legacyModule = {
 
 export const overlayModule = {
   confirmOnTarget: (message?: string) => page.confirmOnTarget(message),
-  alertOnTarget: (message?: unknown) => { page.alertOnTarget(message); },
+  alertOnTarget: (message?: unknown) => {
+    page.alertOnTarget(message);
+  },
 };
 
 export const proc = (pid: number, extra: Partial<Proc> = {}): Proc => ({ pid, depth: 0, name: `proc${pid}`, rssBytes: 10 * MB, ...extra });
 
 export const sessionOwner = (id: string, extra: Partial<Owner> = {}): Owner => ({
-  kind: 'session', id, rssBytes: 100 * MB, processCount: 2, processes: [proc(100, { label: 'node' }), proc(101)], ...extra,
+  kind: 'session',
+  id,
+  rssBytes: 100 * MB,
+  processCount: 2,
+  processes: [proc(100, { label: 'node' }), proc(101)],
+  ...extra,
 });
 
 export const taskOwner = (projectPath: string, label: string, extra: Partial<Owner> = {}): Owner => ({
-  kind: 'task', id: '', projectPath, label, rssBytes: 50 * MB, processCount: 1, processes: [proc(200)], ...extra,
+  kind: 'task',
+  id: '',
+  projectPath,
+  label,
+  rssBytes: 50 * MB,
+  processCount: 1,
+  processes: [proc(200)],
+  ...extra,
 });
 
 export function usage(owners: Owner[] = [sessionOwner('s1')], extra: Partial<ProcessUsage> = {}): ProcessUsage {
   return {
-    platform: 'linux', sampledAt: Date.UTC(2026, 0, 1, 12, 0, 0), totalMemBytes: 16 * GB, usedMemBytes: 8 * GB,
-    app: { rssBytes: 200 * MB }, owners,
-    disks: [{ name: 'Root', mount: '/', totalBytes: 500e9, freeBytes: 200e9, primary: true }], ...extra,
+    platform: 'linux',
+    sampledAt: Date.UTC(2026, 0, 1, 12, 0, 0),
+    totalMemBytes: 16 * GB,
+    usedMemBytes: 8 * GB,
+    app: { rssBytes: 200 * MB },
+    owners,
+    disks: [{ name: 'Root', mount: '/', totalBytes: 500e9, freeBytes: 200e9, primary: true }],
+    ...extra,
   };
 }
 

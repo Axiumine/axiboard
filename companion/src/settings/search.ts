@@ -4,19 +4,7 @@ import type { PromptImproverInfo } from '@/prompt-improver/model';
 import { isFieldShown, searchWhere } from '@axiboard/shared/settings-model';
 import { binaryText, knowledgeFields, type KnowledgeBinary, type KnowledgeConfig } from './knowledge';
 import { TEMPLATES_AFTER, computerHas, fieldsFor, terminalEngineNow, type CatalogTabKey } from './model';
-import {
-  COMPUTER,
-  IMPROVER,
-  IMPROVER_INTRO,
-  TEMPLATES,
-  VOICE_TRY,
-  addressesText,
-  desktopVersionText,
-  harnessHelp,
-  mobileVersionText,
-  pairedText,
-  templateOwner,
-} from './rows';
+import { COMPUTER, IMPROVER, IMPROVER_INTRO, TEMPLATES, VOICE_TRY, addressesText, desktopVersionText, harnessHelp, mobileVersionText, pairedText, templateOwner } from './rows';
 import type { PhoneSettingsTab } from './tabs';
 import type { GlobalSettingsInfo } from './types';
 
@@ -63,23 +51,26 @@ export interface SettingsSources {
 type Row = { id: string; title: string; description?: string; section?: string };
 
 export function settingsEntries(tabs: readonly { key: PhoneSettingsTab; label: string }[], sources: SettingsSources): SettingsEntry[] {
-  return tabs.flatMap(({ key, label }) => rowsOf(key, sources).map(({ id, title, description = '', section = '' }) => (
-    { tab: key, id, title, description, where: searchWhere(label, section) }
-  )));
+  return tabs.flatMap(({ key, label }) => rowsOf(key, sources).map(({ id, title, description = '', section = '' }) => ({ tab: key, id, title, description, where: searchWhere(label, section) })));
 }
 
 function rowsOf(tab: PhoneSettingsTab, sources: SettingsSources): Row[] {
   switch (tab) {
-    case 'computer': return sources.computer ? computerRows(sources.computer) : [];
+    case 'computer':
+      return sources.computer ? computerRows(sources.computer) : [];
     case 'application':
     case 'notifications':
     case 'features':
     case 'agents':
     case 'voice':
-    case 'editor': return sources.global ? [...catalogRows(tab, sources.global), ...(tab === 'voice' ? [VOICE_TRY] : [])] : [];
-    case 'knowledge': return sources.binary ? knowledgeRows(sources.binary, sources.config) : [];
-    case 'improver': return sources.improver ? improverRows(sources.improver) : [];
-    default: return [];
+    case 'editor':
+      return sources.global ? [...catalogRows(tab, sources.global), ...(tab === 'voice' ? [VOICE_TRY] : [])] : [];
+    case 'knowledge':
+      return sources.binary ? knowledgeRows(sources.binary, sources.config) : [];
+    case 'improver':
+      return sources.improver ? improverRows(sources.improver) : [];
+    default:
+      return [];
   }
 }
 
@@ -104,16 +95,20 @@ function computerRows({ desktop, computers, routes, hello, offline, mobileVersio
 }
 
 function catalogRows(tab: CatalogTabKey, info: GlobalSettingsInfo): Row[] {
-  return fieldsFor(tab).flatMap(({ section, fields }) => fields.filter((f) => isFieldShown(f, info.values) && computerHas(f, info)).flatMap((field): Row[] => {
-    // A switch per CLI, each with its own row.
-    if (field.kind === 'harnesses') {
-      return info.options.harnesses.map((h) => ({ id: `harness:${h.id}`, title: h.label, description: harnessHelp(h.id), section }));
-    }
-    const help = field.key === 'terminalEngine' ? `${field.help} ${terminalEngineNow(info.options.terminalEngine)}` : field.help;
-    const row = { id: field.key, title: field.label, description: help, section };
-    if (field.key !== TEMPLATES_AFTER) return [row];
-    return [row, { id: 'templates', title: TEMPLATES.label, description: `${TEMPLATES.help} ${info.options.templatesDir || TEMPLATES.none}`, section }];
-  }));
+  return fieldsFor(tab).flatMap(({ section, fields }) =>
+    fields
+      .filter((f) => isFieldShown(f, info.values) && computerHas(f, info))
+      .flatMap((field): Row[] => {
+        // A switch per CLI, each with its own row.
+        if (field.kind === 'harnesses') {
+          return info.options.harnesses.map((h) => ({ id: `harness:${h.id}`, title: h.label, description: harnessHelp(h.id), section }));
+        }
+        const help = field.key === 'terminalEngine' ? `${field.help} ${terminalEngineNow(info.options.terminalEngine)}` : field.help;
+        const row = { id: field.key, title: field.label, description: help, section };
+        if (field.key !== TEMPLATES_AFTER) return [row];
+        return [row, { id: 'templates', title: TEMPLATES.label, description: `${TEMPLATES.help} ${info.options.templatesDir || TEMPLATES.none}`, section }];
+      }),
+  );
 }
 
 function knowledgeRows(binary: KnowledgeBinary, config: KnowledgeConfig | undefined): Row[] {

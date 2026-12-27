@@ -19,7 +19,17 @@ const CHANNELS = ['get-project-vcs', 'get-project-git-info', 'get-project-git-di
 
 function setup() {
   const calls = [];
-  const registry = new Map(CHANNELS.map((channel) => [channel, { fn: (_e, ...args) => { calls.push([channel, ...args]); return { ok: true }; } }]));
+  const registry = new Map(
+    CHANNELS.map((channel) => [
+      channel,
+      {
+        fn: (_e, ...args) => {
+          calls.push([channel, ...args]);
+          return { ok: true };
+        },
+      },
+    ]),
+  );
   return { api: createRemoteApi({ getHandler: (channel) => registry.get(channel) || null }), calls };
 }
 
@@ -41,7 +51,10 @@ test('the Git methods take a project id scoped to Mercurial and pass it on as it
     ['get-project-git-graph', [HG, '/code/app', {}]],
   ];
   for (const [method, params] of asked) assert.deepEqual(await api.call(method, params), { result: { ok: true } }, method);
-  assert.deepEqual(calls.map(([channel, id]) => [channel, id]), asked.map(([method]) => [method, HG]));
+  assert.deepEqual(
+    calls.map(([channel, id]) => [channel, id]),
+    asked.map(([method]) => [method, HG]),
+  );
 });
 
 /** A repository folder with one shelve, as hg keeps it: the patch's header names the shelved commit. */
@@ -59,7 +72,10 @@ test('on Mercurial a stash action names a shelve, which must still be the one th
   const ran = [];
   const ipc = { handle: () => {}, on: () => {} };
   require(srcPaths.file('ipc-registry')).install(ipc);
-  ipc.handle('run-git-graph-action', (_e, ...args) => { ran.push(args); return { ok: true }; });
+  ipc.handle('run-git-graph-action', (_e, ...args) => {
+    ran.push(args);
+    return { ok: true };
+  });
   const hash = 'a'.repeat(40);
   const root = shelved(t, 'default', hash);
   const pop = (stashRef, stashHash) => api.call('run-git-graph-action', [HG, root, 'stashPop', { stashRef, stashHash }]);

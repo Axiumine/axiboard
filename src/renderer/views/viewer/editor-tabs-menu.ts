@@ -38,9 +38,11 @@ export abstract class EditorTabsMenu<P extends EditorTabPanel = EditorTabPanel> 
   /** The tab's right-click menu, as showContextMenu takes it. */
   menuItems(tab: EditorTab<P>): EditorTabMenuItem[] {
     const reveal = revealLabel(window.api.platform);
-    const toClose = (action: string): EditorTab<P>[] => editorTabsToClose(this.tabs, action, tab, other => this.isDirty(other));
+    const toClose = (action: string): EditorTab<P>[] => editorTabsToClose(this.tabs, action, tab, (other) => this.isDirty(other));
     const closing = (label: string, action: string): EditorTabMenuItem => ({
-      label, disabled: !toClose(action).length, onClick: () => this.closeSeveral(toClose(action), { keep: tab }),
+      label,
+      disabled: !toClose(action).length,
+      onClick: () => this.closeSeveral(toClose(action), { keep: tab }),
     });
     const relative = editorRelativePath(this._rootFor(tab), tab.path);
     const inTree = this._treeReveal(tab);
@@ -68,7 +70,11 @@ export abstract class EditorTabsMenu<P extends EditorTabPanel = EditorTabPanel> 
 
   async _revealInSystem(tab: EditorTab<P>): Promise<void> {
     let result: { ok?: boolean; error?: string } | null | undefined;
-    try { result = await window.api.revealFile(tab.path); } catch (err) { result = { ok: false, error: messageOf(err) }; }
+    try {
+      result = await window.api.revealFile(tab.path);
+    } catch (err) {
+      result = { ok: false, error: messageOf(err) };
+    }
     if (result && result.ok === false) alertOnTarget(result.error || 'Could not show the file.');
   }
 
@@ -84,7 +90,12 @@ export abstract class EditorTabsMenu<P extends EditorTabPanel = EditorTabPanel> 
       return false;
     }
     let opened: unknown;
-    try { opened = await window.api.openFileWindow(tab.path); } catch (err) { alertOnTarget(messageOf(err) || 'Could not open the window.'); return false; }
+    try {
+      opened = await window.api.openFileWindow(tab.path);
+    } catch (err) {
+      alertOnTarget(messageOf(err) || 'Could not open the window.');
+      return false;
+    }
     if (!opened) alertOnTarget(`Could not open ${name} in a window: it is no longer there.`);
     return !!opened;
   }

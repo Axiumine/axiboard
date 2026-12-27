@@ -11,11 +11,14 @@ const { Consents, CONSENT_MINUTES, REST_MS } = require(srcPaths.file('src/main/s
 const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
 
-const saying = reason => err => err instanceof Refusal && reason.test(err.message);
+const saying = (reason) => (err) => err instanceof Refusal && reason.test(err.message);
 const FIREFOX = { kind: 'app', app: 'Firefox' };
 const CONSENT_MS = CONSENT_MINUTES * 60 * 1000;
 
-const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /** Sessions, what is known of them, and the questions they ask. */
 function world(meta = {}) {
@@ -23,14 +26,21 @@ function world(meta = {}) {
   const confirmations = new Confirmations({ changed: () => {} });
   const consents = new Consents({ changed: () => {}, now: () => state.now });
   const lookers = new SessionLookers({
-    consents, stopKeys: () => state.keys, minutes: () => Promise.resolve(state.minutes), app: { confirmations: () => confirmations }, settingsFor: () => ({ agentSessions: true }),
-    db: { getMeta: id => state.metas[id], getCachedSessionInfo: () => state.info },
+    consents,
+    stopKeys: () => state.keys,
+    minutes: () => Promise.resolve(state.minutes),
+    app: { confirmations: () => confirmations },
+    settingsFor: () => ({ agentSessions: true }),
+    db: { getMeta: (id) => state.metas[id], getCachedSessionInfo: () => state.info },
     liveState: () => (state.live ? { sessionId: 's1', type: 'cli', projectPath: '/work/app', runtime: 'codex' } : null),
   });
   /** The looker of a call of this session that goes on. */
   const lookerOf = (id) => {
     let made;
-    void lookers.during(id, (looker) => { made = looker; return new Promise(() => {}); });
+    void lookers.during(id, (looker) => {
+      made = looker;
+      return new Promise(() => {});
+    });
     return made;
   };
   /** Allows it with this answer of the user's; resolves the question they were asked, null for none. */
@@ -47,19 +57,31 @@ function world(meta = {}) {
 }
 
 test('a drawing is signed with the name the user gave, else the title of the conversation, else none', () => {
-  const nameOf = (meta, info) => { const { state, lookerOf } = world(meta); state.info = info; return lookerOf('s1').name; };
+  const nameOf = (meta, info) => {
+    const { state, lookerOf } = world(meta);
+    state.info = info;
+    return lookerOf('s1').name;
+  };
   assert.equal(nameOf({ name: 'Parser' }, { aiTitle: 'Fix the parser' }), 'Parser');
   assert.equal(nameOf({}, { aiTitle: 'Fix the parser', summary: 'It fails' }), 'Fix the parser');
   assert.equal(nameOf({}, { summary: 'It fails' }), 'It fails');
   assert.equal(nameOf(null, null), null);
 });
 
-test('a session of the user\'s asks them, on the computer alone and with a click', async () => {
+test("a session of the user's asks them, on the computer alone and with a click", async () => {
   const { allow, confirmations } = world();
   const { title, from, tool, where, answers, details, sessionId } = await allow(FIREFOX);
-  assert.deepEqual({ title, from, tool, where, answers, sessionId }, {
-    title: 'Look at "Firefox" on your screen for 10 minutes', from: '"Fix the parser"', tool: 'look_at_screen', where: 'computer', answers: undefined, sessionId: 's1',
-  });
+  assert.deepEqual(
+    { title, from, tool, where, answers, sessionId },
+    {
+      title: 'Look at "Firefox" on your screen for 10 minutes',
+      from: '"Fix the parser"',
+      tool: 'look_at_screen',
+      where: 'computer',
+      answers: undefined,
+      sessionId: 's1',
+    },
+  );
   const said = Object.fromEntries(details.map(({ label, value }) => [label, value]));
   assert.match(said['It sees'], /window of this program, each time it asks/);
   assert.match(said['It goes to'], /The model of Codex.*The session can tell the others of its squad what it saw\.$/);
@@ -84,7 +106,10 @@ test('the question of the whole screen, and of what the user picks, say what is 
   const picked = await world().allow({ kind: 'picked' });
   assert.equal(picked.title, 'Look at what you share from your screen for 10 minutes');
   assert.match(picked.details[0].value, /cannot tell which program it is, or whether a password manager is on it/);
-  assert.equal(picked.details.some(({ label }) => label === 'It may draw'), false);
+  assert.equal(
+    picked.details.some(({ label }) => label === 'It may draw'),
+    false,
+  );
 });
 
 test('no phone hears that a session waits for such a question, or answers it', async () => {
@@ -146,7 +171,12 @@ test('after a no the same session does not ask again for some minutes; another m
 
 test('a stop closes the question, and a yes given at that very moment is none', async () => {
   const { lookerOf, confirmations, consents } = world();
-  for (const answer of [() => {}, () => { confirmations.answer(confirmations.list()[0].id, true); }]) {
+  for (const answer of [
+    () => {},
+    () => {
+      confirmations.answer(confirmations.list()[0].id, true);
+    },
+  ]) {
     const ending = new AbortController();
     const allowed = lookerOf('s1').allow(FIREFOX, { signal: ending.signal, code: null });
     await settled();
@@ -164,7 +194,7 @@ test('a session that waits for the answer counts as one that may see the screen:
     assert.equal(consents.isOpenTo('s1'), true, 'from the moment it asks');
     await settled();
     assert.deepEqual([consents.isOpenTo('s1'), consents.isOpenTo('s2'), consents.hasSome('s1')], [true, false, false]);
-    return { allowed, answer: yes => confirmations.answer(confirmations.list()[0].id, yes) };
+    return { allowed, answer: (yes) => confirmations.answer(confirmations.list()[0].id, yes) };
   };
   const closed = new AbortController();
   const stopped = await ask(closed.signal);
@@ -178,7 +208,10 @@ test('a session that waits for the answer counts as one that may see the screen:
   assert.deepEqual([consents.isOpenTo('s1'), consents.isOpenTo('s2')], [false, true]);
   const seen = [];
   const { give } = Consents.prototype;
-  consents.give = (...args) => { seen.push(consents.isOpenTo('s2')); give.apply(consents, args); };
+  consents.give = (...args) => {
+    seen.push(consents.isOpenTo('s2'));
+    give.apply(consents, args);
+  };
   said.answer(true);
   await said.allowed;
   assert.deepEqual([...seen, consents.isOpenTo('s2')], [true, true]);
@@ -236,16 +269,25 @@ test('a session that changes its id while it looks is known by the new one: its 
 test('once a call is over its session is not followed any more', async () => {
   const { lookers, consents } = world();
   let looker;
-  assert.equal(await lookers.during('s1', (made) => { looker = made; return Promise.resolve('seen'); }), 'seen');
+  assert.equal(
+    await lookers.during('s1', (made) => {
+      looker = made;
+      return Promise.resolve('seen');
+    }),
+    'seen',
+  );
   consents.rekey('s1', 's2');
   assert.equal(looker.id, 's1');
 });
 
 test('only a session the user started may look: from the window, the phone or by voice', async () => {
-  const may = meta => world(meta).lookers.mayLook('s1');
+  const may = (meta) => world(meta).lookers.mayLook('s1');
   for (const meta of [undefined, null, {}, { launchedBy: null }, { launchedBy: 'user:phone' }, { launchedBy: 'user:voice' }, { squadId: 'q', squadName: 'lead' }]) assert.equal(may(meta), true, JSON.stringify(meta));
   for (const meta of [{ launchedBy: 's0' }, { launchedBy: 'client:c1' }, { launchedBy: 'someone' }, { squadId: 'q', squadName: 'fixer-1' }, { scheduleId: 'n1' }]) {
     assert.equal(may(meta), false, JSON.stringify(meta));
-    await assert.rejects(world(meta).lookers.during('s1', () => Promise.resolve()), saying(/Only a session the user started/));
+    await assert.rejects(
+      world(meta).lookers.during('s1', () => Promise.resolve()),
+      saying(/Only a session the user started/),
+    );
   }
 });

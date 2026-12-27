@@ -18,8 +18,14 @@ function setup(harnesses, over = {}) {
       if (over.watchThrows) throw new Error('watch failed');
       const listener = rest.at(-1);
       const watcher = {
-        target, options: rest.length > 1 ? rest[0] : null, listener, closed: 0, errorHandlers: [],
-        on(event, fn) { this.errorHandlers.push(fn); },
+        target,
+        options: rest.length > 1 ? rest[0] : null,
+        listener,
+        closed: 0,
+        errorHandlers: [],
+        on(event, fn) {
+          this.errorHandlers.push(fn);
+        },
         close() {
           this.closed++;
           if (over.closeThrows) throw new Error('close failed');
@@ -30,12 +36,15 @@ function setup(harnesses, over = {}) {
     },
   };
   const watchers = createHarnessWatchers(() => ({
-    fs, path,
+    fs,
+    path,
     availableHarnesses: () => harnesses,
     harnessEnabled: (id) => !(over.disabled || []).includes(id),
     getHarnessForFolder: (folder) => over.harnessForFolder || harnesses.find((h) => h.folderPrefix && folder.startsWith(h.folderPrefix)),
     hasPendingLaunches: () => {
-      if (over.pendingThrows) { throw new Error('pending broke'); }
+      if (over.pendingThrows) {
+        throw new Error('pending broke');
+      }
       return !!over.pending;
     },
     resolvePendingLaunches: (...args) => calls.resolve.push(args),
@@ -52,25 +61,46 @@ function setup(harnesses, over = {}) {
     },
     refreshHarnessTitles: () => {
       calls.titles.push(1);
-      if (over.titlesThrow) { throw new Error('titles broke'); }
+      if (over.titlesThrow) {
+        throw new Error('titles broke');
+      }
       return !!over.titlesChanged;
     },
     notifyRendererProjectsChanged: (scope) => calls.notify.push(scope),
-    opencodeTools: { checkMoves: () => { calls.checkMoves++; } },
+    opencodeTools: {
+      checkMoves: () => {
+        calls.checkMoves++;
+      },
+    },
     log: { info: (...a) => log.info.push(a.join(' ')), error: (...a) => log.error.push(a.join(' ')) },
-    setTimeout: (fn, ms) => { const timer = { fn, ms, cleared: false }; timers.push(timer); return timer; },
-    clearTimeout: (timer) => { timer.cleared = true; },
+    setTimeout: (fn, ms) => {
+      const timer = { fn, ms, cleared: false };
+      timers.push(timer);
+      return timer;
+    },
+    clearTimeout: (timer) => {
+      timer.cleared = true;
+    },
   }));
   return { watchers, watched, timers, calls, log };
 }
 
 const codex = (extra = {}) => ({
-  id: 'codex', folderPrefix: 'codex:', sessionsRoot: () => '/codex/sessions', folderPath: (rest) => `/codex/sessions/${rest}`,
-  listTranscripts: (dir) => [`${dir}/a.jsonl`], ...extra,
+  id: 'codex',
+  folderPrefix: 'codex:',
+  sessionsRoot: () => '/codex/sessions',
+  folderPath: (rest) => `/codex/sessions/${rest}`,
+  listTranscripts: (dir) => [`${dir}/a.jsonl`],
+  ...extra,
 });
 const opencode = (extra = {}) => ({
-  id: 'opencode', folderPrefix: 'oc:', sessionsRoot: () => '/oc', folderPath: (rest) => rest, listTranscripts: () => [],
-  watchPaths: () => ['/oc/data/db.sqlite', '/oc/data/db.sqlite-wal'], ...extra,
+  id: 'opencode',
+  folderPrefix: 'oc:',
+  sessionsRoot: () => '/oc',
+  folderPath: (rest) => rest,
+  listTranscripts: () => [],
+  watchPaths: () => ['/oc/data/db.sqlite', '/oc/data/db.sqlite-wal'],
+  ...extra,
 });
 
 test('a CLI with no folder prefix, or a disabled one, or one with no sessions folder, is not watched', () => {
@@ -139,7 +169,16 @@ test('a folder of a CLI that has no prefix is looked up whole', () => {
 });
 
 test('a transcript folder that cannot be listed is left out of the claim', () => {
-  const s = setup([codex({ listTranscripts: () => { throw new Error('gone'); } })], { pending: true });
+  const s = setup(
+    [
+      codex({
+        listTranscripts: () => {
+          throw new Error('gone');
+        },
+      }),
+    ],
+    { pending: true },
+  );
   s.watchers.startHarnessWatchers();
   s.watched[0].listener('change', '2026/09/09/a.jsonl');
   s.timers[0].fn();
@@ -177,11 +216,7 @@ test('watch errors are logged, and a watcher that cannot start does not stop the
 
   const broken = setup([codex({ titleIndexPath: () => '/codex/titles.jsonl', readSessionTitles: () => ({}) }), opencode()], { watchThrows: true });
   broken.watchers.startHarnessWatchers();
-  assert.deepEqual(broken.log.error, [
-    '[harness-watch] failed to watch codex: watch failed',
-    '[harness-title-watch] failed to watch codex: watch failed',
-    '[harness-watch] failed to watch opencode: watch failed',
-  ]);
+  assert.deepEqual(broken.log.error, ['[harness-watch] failed to watch codex: watch failed', '[harness-title-watch] failed to watch codex: watch failed', '[harness-watch] failed to watch opencode: watch failed']);
 });
 
 test('an OpenCode database is watched through its folder, and a pass checks the folders that moved', () => {
@@ -239,9 +274,16 @@ test('stopping closes every watcher, a pending database pass first, and ignores 
   s.watched[0].listener('change', 'db.sqlite');
   s.watchers.stopHarnessWatchers();
   assert.equal(s.timers[0].cleared, true);
-  assert.deepEqual(s.watched.map((w) => w.closed), [1, 1]);
+  assert.deepEqual(
+    s.watched.map((w) => w.closed),
+    [1, 1],
+  );
   s.watchers.stopHarnessWatchers();
-  assert.deepEqual(s.watched.map((w) => w.closed), [1, 1], 'the list is empty after a stop');
+  assert.deepEqual(
+    s.watched.map((w) => w.closed),
+    [1, 1],
+    'the list is empty after a stop',
+  );
 
   const idle = setup([opencode()]);
   idle.watchers.startHarnessWatchers();

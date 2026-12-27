@@ -29,7 +29,10 @@ export interface JsonlBlock {
 // ---- What the viewer draws ----
 
 /** A line of an Edit's diff. */
-export interface DiffLine { sign: '-' | '+'; text: string }
+export interface DiffLine {
+  sign: '-' | '+';
+  text: string;
+}
 
 export interface CollapsibleView {
   kind: 'collapsible';
@@ -40,12 +43,7 @@ export interface CollapsibleView {
 }
 
 /** What goes in a tool block's content area. */
-export type ContentView =
-  | CollapsibleView
-  | { kind: 'cmd'; text: string }
-  | { kind: 'diff'; lines: DiffLine[] }
-  | { kind: 'inline'; className: string; body: string }
-  | { kind: 'screenshot'; src: string; alt?: string };
+export type ContentView = CollapsibleView | { kind: 'cmd'; text: string } | { kind: 'diff'; lines: DiffLine[] } | { kind: 'inline'; className: string; body: string } | { kind: 'screenshot'; src: string; alt?: string };
 
 export interface ToolBlockView {
   color: string;
@@ -57,22 +55,11 @@ export interface ToolBlockView {
   isFound?: true; // the call the viewer was opened for
 }
 
-export type ItemView =
-  | CollapsibleView
-  | { kind: 'text'; html: string }
-  | { kind: 'image'; src: string }
-  | { kind: 'tool'; block: ToolBlockView };
+export type ItemView = CollapsibleView | { kind: 'text'; html: string } | { kind: 'image'; src: string } | { kind: 'tool'; block: ToolBlockView };
 
-export type MetaView =
-  | { kind: 'title'; title: string }
-  | { kind: 'duration'; ms: number; time: string }
-  | { kind: 'command'; cmd: string; time: string }
-  | { kind: 'bash'; elapsed: string; output: string | null };
+export type MetaView = { kind: 'title'; title: string } | { kind: 'duration'; ms: number; time: string } | { kind: 'command'; cmd: string; time: string } | { kind: 'bash'; elapsed: string; output: string | null };
 
-export type EntryView =
-  | { kind: 'tool'; block: ToolBlockView }
-  | { kind: 'meta'; meta: MetaView }
-  | { kind: 'message'; visual: 'user' | 'assistant'; items: ItemView[] };
+export type EntryView = { kind: 'tool'; block: ToolBlockView } | { kind: 'meta'; meta: MetaView } | { kind: 'message'; visual: 'user' | 'assistant'; items: ItemView[] };
 
 /** tool_use_id -> the result's content; a result is taken out of it when its call claims it. */
 export type ToolResultMap = Map<string, unknown>;
@@ -84,7 +71,10 @@ export function getEntryText(entry: JsonlEntry | null | undefined): string | nul
   const content = entry.message?.content || entry.content;
   if (typeof content === 'string') return content;
   if (Array.isArray(content)) {
-    return (content as JsonlBlock[]).filter(b => b.type === 'text').map(b => b.text).join('\n');
+    return (content as JsonlBlock[])
+      .filter((b) => b.type === 'text')
+      .map((b) => b.text)
+      .join('\n');
   }
   return null;
 }
@@ -144,7 +134,7 @@ export function mergeLocalCommandEntries(entries: JsonlEntry[]): JsonlEntry[] {
 /** Merge local command blocks within a single entry's text blocks. */
 export function mergeLocalCommandBlocks(blocks: JsonlBlock[]): JsonlBlock[] {
   // Check if any text block contains <bash-input>
-  const hasLocalCmd = blocks.some(b => b.type === 'text' && b.text && /<bash-input>/.test(b.text));
+  const hasLocalCmd = blocks.some((b) => b.type === 'text' && b.text && /<bash-input>/.test(b.text));
   if (!hasLocalCmd) return blocks;
 
   // Concatenate all text blocks to find the full command structure
@@ -214,7 +204,7 @@ export function extractResultText(data: unknown): string | null {
     return cleaned || null;
   }
   if (Array.isArray(data)) {
-    const texts = (data as JsonlBlock[]).filter(b => b.type === 'text' || b.text).map(b => b.text || JSON.stringify(b));
+    const texts = (data as JsonlBlock[]).filter((b) => b.type === 'text' || b.text).map((b) => b.text || JSON.stringify(b));
     return texts.length ? texts.join('\n') : null;
   }
   return JSON.stringify(data, null, 2);
@@ -308,9 +298,9 @@ function messageView(entry: JsonlEntry, toolResultMap?: ToolResultMap | null, wa
   // Detect local command execution across multiple text blocks and merge
   const blocks = mergeLocalCommandBlocks(message.blocks);
   // User messages that are purely tool results get assistant styling
-  const isToolResultOnly = message.role === 'user' && blocks.every(b => b.type === 'tool_result');
+  const isToolResultOnly = message.role === 'user' && blocks.every((b) => b.type === 'tool_result');
   const visual = isToolResultOnly ? 'assistant' : message.role;
-  const items = blocks.map(block => itemOf(block, toolResultMap, wanted)).filter((item): item is ItemView => item !== null);
+  const items = blocks.map((block) => itemOf(block, toolResultMap, wanted)).filter((item): item is ItemView => item !== null);
   if (!items.length) return null; // no visible content
   return { kind: 'message', visual, items };
 }

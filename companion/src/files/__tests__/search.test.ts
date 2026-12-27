@@ -2,10 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  countMatches, dismissFile, dismissMatch, EMPTY_SEARCH, matchParts, NO_DISMISSED, replaceOpts, replaceReport, replacementText, replaceTargets,
-  resultRows, searchOpts, splitPath, summaryText, visibleFiles, type SearchFile, type SearchForm, type SearchMatch,
-} from '../search';
+import { countMatches, dismissFile, dismissMatch, EMPTY_SEARCH, matchParts, NO_DISMISSED, replaceOpts, replaceReport, replacementText, replaceTargets, resultRows, searchOpts, splitPath, summaryText, visibleFiles, type SearchFile, type SearchForm, type SearchMatch } from '../search';
 
 const match = (line: number, column: number, text: string, before = '', after = ''): SearchMatch => ({ line, column, length: text.length, text, before, after });
 const files: SearchFile[] = [
@@ -21,10 +18,22 @@ describe('search options', () => {
 
   it('sends the toggles, the globs that are filled in, and the phone limit', () => {
     expect(searchOpts(form({ query: 'color', matchCase: true, include: ' src, *.ts ' }))).toEqual({
-      query: 'color', isRegex: false, matchCase: true, wholeWord: false, preserveCase: false, include: 'src, *.ts', maxResults: 2000,
+      query: 'color',
+      isRegex: false,
+      matchCase: true,
+      wholeWord: false,
+      preserveCase: false,
+      include: 'src, *.ts',
+      maxResults: 2000,
     });
     expect(searchOpts(form({ query: 'a.c', isRegex: true, wholeWord: true, exclude: 'dist' }))).toEqual({
-      query: 'a.c', isRegex: true, matchCase: false, wholeWord: true, preserveCase: false, exclude: 'dist', maxResults: 2000,
+      query: 'a.c',
+      isRegex: true,
+      matchCase: false,
+      wholeWord: true,
+      preserveCase: false,
+      exclude: 'dist',
+      maxResults: 2000,
     });
   });
 
@@ -117,16 +126,20 @@ describe('what a match is replaced with', () => {
 describe('replacing', () => {
   it('targets every match shown, with only what the desktop checks', () => {
     expect(replaceTargets(files)).toEqual([
-      { path: 'src/widget.ts', matches: [{ line: 3, column: 6, length: 5, text: 'color' }, { line: 9, column: 10, length: 5, text: 'color' }] },
+      {
+        path: 'src/widget.ts',
+        matches: [
+          { line: 3, column: 6, length: 5, text: 'color' },
+          { line: 9, column: 10, length: 5, text: 'color' },
+        ],
+      },
       { path: 'README.md', matches: [{ line: 1, column: 2, length: 5, text: 'Color' }] },
     ]);
   });
 
   it('targets one file or one match', () => {
     expect(replaceTargets(files, { path: 'README.md' }).map((t) => t.path)).toEqual(['README.md']);
-    expect(replaceTargets(files, { path: 'src/widget.ts', match: files[0].matches[1] })).toEqual([
-      { path: 'src/widget.ts', matches: [{ line: 9, column: 10, length: 5, text: 'color' }] },
-    ]);
+    expect(replaceTargets(files, { path: 'src/widget.ts', match: files[0].matches[1] })).toEqual([{ path: 'src/widget.ts', matches: [{ line: 9, column: 10, length: 5, text: 'color' }] }]);
   });
 
   it('leaves out what was dismissed', () => {
@@ -137,7 +150,12 @@ describe('replacing', () => {
   it('builds the request', () => {
     const f = form({ query: 'color', matchCase: true, replace: 'colour', include: 'src' });
     expect(replaceOpts(f, replaceTargets(files, { path: 'README.md' }))).toEqual({
-      query: 'color', isRegex: false, matchCase: true, wholeWord: false, preserveCase: false, replace: 'colour',
+      query: 'color',
+      isRegex: false,
+      matchCase: true,
+      wholeWord: false,
+      preserveCase: false,
+      replace: 'colour',
       files: [{ path: 'README.md', matches: [{ line: 1, column: 2, length: 5, text: 'Color' }] }],
     });
   });
@@ -146,7 +164,8 @@ describe('replacing', () => {
     expect(replaceReport({ ok: true, replaced: 3, files: 2, skipped: [] })).toEqual({ title: 'Replaced 3 matches in 2 files', message: '' });
     expect(replaceReport({ ok: true, replaced: 1, files: 1 }).title).toBe('Replaced 1 match in 1 file');
     expect(replaceReport({ ok: true, replaced: 0, files: 0, skipped: [{ path: 'a.ts', reason: 'changed since the search' }] })).toEqual({
-      title: 'Nothing was replaced', message: 'Left alone:\na.ts: changed since the search',
+      title: 'Nothing was replaced',
+      message: 'Left alone:\na.ts: changed since the search',
     });
     const many = Array.from({ length: 7 }, (_, i) => ({ path: `f${i}.ts`, reason: 'busy' }));
     expect(replaceReport({ ok: true, replaced: 2, files: 2, skipped: many }).message.split('\n').slice(-1)[0]).toBe('and 2 more');

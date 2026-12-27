@@ -108,8 +108,7 @@ export function sizeOf(content: unknown): number | undefined {
 }
 
 /** The same events with no size of an answer: of a project that does not keep them. */
-export const withoutSizes = (events: readonly ActivityEvent[]): ActivityEvent[] => events.map(event => (
-  event.kind === 'result' || event.kind === 'output' ? { ...event, outputChars: null } : event));
+export const withoutSizes = (events: readonly ActivityEvent[]): ActivityEvent[] => events.map((event) => (event.kind === 'result' || event.kind === 'output' ? { ...event, outputChars: null } : event));
 
 /** The JSON value of a line, or null for a line that is not a JSON object. */
 export function parseLine(line: string): Record<string, unknown> | null {

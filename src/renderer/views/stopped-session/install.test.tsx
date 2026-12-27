@@ -8,7 +8,9 @@ vi.mock('./stopped-session', () => ({ resetStoppedSession: reset }));
 
 import { installStoppedSession } from './install';
 
-beforeEach(() => { reset.mockClear(); });
+beforeEach(() => {
+  reset.mockClear();
+});
 
 test('installing the panel resets its state once', () => {
   installStoppedSession();

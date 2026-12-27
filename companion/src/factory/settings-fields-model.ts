@@ -9,8 +9,7 @@ import { CONCURRENCY_WARNING, type Draft } from '@axiboard/shared/factory-settin
 // @axiboard/shared/factory-field-text, one copy. A box holds text; the engine fits the number to its limits when it is saved.
 
 /** The fields of the form that are typed as a number. */
-export type NumberKey =
-  | 'concurrency' | 'maxConcurrency' | 'maxLoadPerCpu' | 'minFreeMemoryMb' | 'maxRounds' | 'dailyJobs' | 'quotaPausePercent' | 'hoursFrom' | 'hoursTo' | 'judgeUsd' | 'buildUsd';
+export type NumberKey = 'concurrency' | 'maxConcurrency' | 'maxLoadPerCpu' | 'minFreeMemoryMb' | 'maxRounds' | 'dailyJobs' | 'quotaPausePercent' | 'hoursFrom' | 'hoursTo' | 'judgeUsd' | 'buildUsd';
 
 export type NumberBoxView<K extends string = NumberKey> = {
   key: K;
@@ -28,7 +27,12 @@ type Limit = { min: number; max: number; step: number };
 
 function box(draft: Draft, key: NumberKey, label: string, limit: Limit, more: { placeholder?: string; title?: string } = {}): NumberBoxView {
   return {
-    key, label, placeholder: more.placeholder ?? '', title: more.title ?? limitsText(limit.min, limit.max, limit.step), decimal: !Number.isInteger(limit.step) || more.title !== undefined, value: draft[key],
+    key,
+    label,
+    placeholder: more.placeholder ?? '',
+    title: more.title ?? limitsText(limit.min, limit.max, limit.step),
+    decimal: !Number.isInteger(limit.step) || more.title !== undefined,
+    value: draft[key],
   };
 }
 
@@ -58,7 +62,10 @@ export type RuleSection = { key: NumberRule; label: string; hint: string; box: N
 /** The rules of how far the factory goes by itself that are a number, in the order of the shared table. */
 export function ruleSections(draft: Draft): RuleSection[] {
   return RULE_NUMBERS.map(({ key, label, hint, min, max, step }) => ({
-    key, label, hint, box: { key, label, placeholder: '', title: limitsText(min, max, step), decimal: !Number.isInteger(step), value: draft.rules[key] },
+    key,
+    label,
+    hint,
+    box: { key, label, placeholder: '', title: limitsText(min, max, step), decimal: !Number.isInteger(step), value: draft.rules[key] },
   }));
 }
 
@@ -104,9 +111,6 @@ export function budgetSection(draft: Draft): BudgetSectionView {
     label: FIELD_TEXT.budgets.label,
     hint: FIELD_TEXT.budgets.hint,
     names: [FORM_TEXT.judge.name, FORM_TEXT.build.name],
-    boxes: [
-      box(draft, 'judgeUsd', FORM_TEXT.judge.label, judgeUsd, { title: FORM_TEXT.judge.title }),
-      box(draft, 'buildUsd', FORM_TEXT.build.label, buildUsd, { title: FORM_TEXT.build.title }),
-    ],
+    boxes: [box(draft, 'judgeUsd', FORM_TEXT.judge.label, judgeUsd, { title: FORM_TEXT.judge.title }), box(draft, 'buildUsd', FORM_TEXT.build.label, buildUsd, { title: FORM_TEXT.build.title })],
   };
 }

@@ -4,12 +4,13 @@ import { describe, expect, it } from '@jest/globals';
 
 import { defaultFactorySettings } from '@axiboard/shared/factory-settings';
 import type { FactorySettings, ProviderStatus } from '@axiboard/shared/factory-types';
-import {
-  consentButton, keyAction, keyView, offerChange, providerConsentAction, providersView, revokeQuestion,
-} from '../provider-model';
+import { consentButton, keyAction, keyView, offerChange, providerConsentAction, providersView, revokeQuestion } from '../provider-model';
 
 const status = (over: Partial<ProviderStatus> = {}): ProviderStatus => ({
-  codex: { available: true, version: '0.9.1', auth: 'chatgpt', supported: true }, opencode: { available: true, version: '1.2.3' }, openrouterKey: false, ...over,
+  codex: { available: true, version: '0.9.1', auth: 'chatgpt', supported: true },
+  opencode: { available: true, version: '1.2.3' },
+  openrouterKey: false,
+  ...over,
 });
 const settings = (over: Partial<FactorySettings> = {}): FactorySettings => ({ ...defaultFactorySettings(), ...over });
 const at = '2026-12-18T10:00:00.000Z';
@@ -87,7 +88,11 @@ describe('offerChange', () => {
 describe('the OpenRouter key', () => {
   it('has a placeholder for a new key, and one for a key that is saved', () => {
     expect(keyView({ saved: false, unreadable: false, done: null, saving: false })).toEqual({
-      has: false, placeholder: 'sk-or-...', saveLabel: 'Save key', status: null, waiting: null,
+      has: false,
+      placeholder: 'sk-or-...',
+      saveLabel: 'Save key',
+      status: null,
+      waiting: null,
     });
     expect(keyView({ saved: true, unreadable: false, done: null, saving: false }).placeholder).toBe('Replace the saved key');
   });

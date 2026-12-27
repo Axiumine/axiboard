@@ -21,19 +21,30 @@ export type { Answer };
 
 /** The sidebar's Management entries (their data-act) and the page each opens. */
 export const MANAGE_NAV: ReadonlyMap<string | undefined, Page> = new Map<string | undefined, Page>([
-  ['nav-pending', { kind: 'pending' }], ['nav-caches', { kind: 'caches' }], ['nav-runners', { kind: 'runners' }], ['nav-deployments', { kind: 'deployments' }],
+  ['nav-pending', { kind: 'pending' }],
+  ['nav-caches', { kind: 'caches' }],
+  ['nav-runners', { kind: 'runners' }],
+  ['nav-deployments', { kind: 'deployments' }],
 ]);
 
 const ACT_AFTER_CHANGE_MS = [2500, 8000];
 
 export function actRepoData(remote: string | null = null): RepoData {
   return {
-    remote, remotes: [], repo: null,
+    remote,
+    remotes: [],
+    repo: null,
     workflows: actEntry(),
     page: { kind: 'runs', workflowId: null },
-    stack: [], query: '', pageNo: 1,
-    runs: new Map(), dispatch: new Map(), files: new Map(), extra: new Map(),
-    rate: null, sideAll: false,
+    stack: [],
+    query: '',
+    pageNo: 1,
+    runs: new Map(),
+    dispatch: new Map(),
+    files: new Map(),
+    extra: new Map(),
+    rate: null,
+    sideAll: false,
   };
 }
 
@@ -92,7 +103,9 @@ export class ActionsTabController {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
   getVersion = (): number => this.version;
   bump(): void {
@@ -115,7 +128,7 @@ export class ActionsTabController {
 
   selectedRepo(): Repository | null {
     const repos = this.state.repositories || [];
-    return repos.find(r => r.path === this.state.selectedRepo) || repos[0] || null;
+    return repos.find((r) => r.path === this.state.selectedRepo) || repos[0] || null;
   }
 
   repoData(path: string): RepoData {
@@ -152,7 +165,12 @@ export class ActionsTabController {
       state.selectedRepo = pulls || history || changes || null;
     }
     const paths = pageDeps.prRepoPaths(this.project);
-    const stale = !!state.repositories && !pageDeps.prSameSet(state.repositories.map(r => r.path), paths);
+    const stale =
+      !!state.repositories &&
+      !pageDeps.prSameSet(
+        state.repositories.map((r) => r.path),
+        paths,
+      );
     if (state.repositories && !stale) {
       this.ready = true;
       this.paint();
@@ -175,7 +193,9 @@ export class ActionsTabController {
   /** The effect's cleanup: stops unless a start follows at once (StrictMode's second run). */
   release(): void {
     this.releasing = true;
-    queueMicrotask(() => { if (this.releasing) this.stop(); });
+    queueMicrotask(() => {
+      if (this.releasing) this.stop();
+    });
   }
 
   stop(): void {
@@ -241,7 +261,7 @@ export class ActionsTabController {
     if (!current) return;
     const { data } = current;
     this.dropOldNotice();
-    const previous = data.stack.pop() || { kind: 'runs', workflowId: null } as Page;
+    const previous = data.stack.pop() || ({ kind: 'runs', workflowId: null } as Page);
     data.page = previous;
     if (previous.kind === 'runs') data.pageNo = previous.pageNo || 1;
     this.repaint();
@@ -317,7 +337,10 @@ export class ActionsTabController {
    * state. Read twice; with ETags, the second costs nothing when nothing changed.
    */
   refreshSoon(): void {
-    for (const ms of ACT_AFTER_CHANGE_MS) setTimeout(() => { if (this.mounted && this.isActive()) this.loadPage({ quiet: true }); }, ms);
+    for (const ms of ACT_AFTER_CHANGE_MS)
+      setTimeout(() => {
+        if (this.mounted && this.isActive()) this.loadPage({ quiet: true });
+      }, ms);
   }
 
   // --- Reading again by itself ---

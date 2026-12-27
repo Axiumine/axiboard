@@ -43,7 +43,7 @@ function barOver(doc = DOC, options: Parameters<typeof openEditor>[1] = {}) {
 const selected = (view: EditorView) => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
 
 describe('opening and closing', () => {
-  test('the bar is in the editor\'s element, hidden until opened, as a flex row with its fields', () => {
+  test("the bar is in the editor's element, hidden until opened, as a flex row with its fields", () => {
     const { el, view } = barOver();
     expect(el.parentElement).toBe(view.dom.parentElement);
     expect(el.style.display).toBe('none');
@@ -349,7 +349,10 @@ describe('the history of what was searched', () => {
   test('Enter keeps it; Up and Down browse it, and the field follows', () => {
     const { bar, el, input } = barOver('one two three');
     bar.open({ seed: false });
-    for (const word of ['one', 'two', 'three']) { type(input, word); press(input, { key: 'Enter' }); }
+    for (const word of ['one', 'two', 'three']) {
+      type(input, word);
+      press(input, { key: 'Enter' });
+    }
     expect(readHistory('find')).toEqual(['one', 'two', 'three']);
     const up = press(input, { key: 'ArrowUp' });
     expect(up.defaultPrevented).toBe(true);
@@ -367,7 +370,7 @@ describe('the history of what was searched', () => {
     expect(input.value).toBe('');
   });
 
-  test('with no history the arrows are the field\'s own; in a field of several lines only at its first or last line', () => {
+  test("with no history the arrows are the field's own; in a field of several lines only at its first or last line", () => {
     const { bar, input } = barOver('x');
     bar.open({ seed: false });
     expect(press(input, { key: 'ArrowUp' }).defaultPrevented).toBe(false);

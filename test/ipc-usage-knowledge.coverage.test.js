@@ -15,7 +15,12 @@ test('one measurement serves the requests that arrive while it runs and for 1.5 
     let measured = 0;
     let finish;
     processUsage.register(ipc.ipcMain, () => ({
-      measureProcessUsage: () => { measured += 1; return new Promise(resolve => { finish = () => resolve(`usage ${measured}`); }); },
+      measureProcessUsage: () => {
+        measured += 1;
+        return new Promise((resolve) => {
+          finish = () => resolve(`usage ${measured}`);
+        });
+      },
       diskUsage: {},
     }));
     const first = ipc.invoke('get-process-usage');
@@ -41,8 +46,14 @@ test('the disk numbers are forced only by a literal true, and a folder opens to 
   processUsage.register(ipc.ipcMain, () => ({
     measureProcessUsage: () => Promise.resolve(null),
     diskUsage: {
-      get: options => { calls.push(['get', options]); return 'got'; },
-      children: (dir, options) => { calls.push(['children', dir, options]); return Promise.resolve('children'); },
+      get: (options) => {
+        calls.push(['get', options]);
+        return 'got';
+      },
+      children: (dir, options) => {
+        calls.push(['children', dir, options]);
+        return Promise.resolve('children');
+      },
     },
   }));
   assert.equal(ipc.invoke('get-project-disk-usage', true), 'got');
@@ -51,16 +62,39 @@ test('the disk numbers are forced only by a literal true, and a folder opens to 
   ipc.invoke('get-disk-folder-children', '/d');
   ipc.invoke('get-disk-folder-children', '/d', false, 110);
   assert.deepEqual(calls, [
-    ['get', { force: true }], ['get', { force: false }],
-    ['children', '/d', { force: true, limit: undefined }], ['children', '/d', { force: false, limit: undefined }],
+    ['get', { force: true }],
+    ['get', { force: false }],
+    ['children', '/d', { force: true, limit: undefined }],
+    ['children', '/d', { force: false, limit: undefined }],
     ['children', '/d', { force: false, limit: 110 }],
   ]);
 });
 
 const KNOWLEDGE_METHODS = [
-  'adr', 'binary', 'compare', 'deleteIndex', 'deleteInnerGraph', 'downloadBinary', 'getConfig', 'getSettings', 'globalSettings',
-  'index', 'indexAll', 'ingestTraces', 'ingestTracesFile', 'installAgents', 'lens', 'linkCrossRepo', 'modules', 'prompt', 'query',
-  'restart', 'setConfig', 'setGlobalSettings', 'setSettings', 'status',
+  'adr',
+  'binary',
+  'compare',
+  'deleteIndex',
+  'deleteInnerGraph',
+  'downloadBinary',
+  'getConfig',
+  'getSettings',
+  'globalSettings',
+  'index',
+  'indexAll',
+  'ingestTraces',
+  'ingestTracesFile',
+  'installAgents',
+  'lens',
+  'linkCrossRepo',
+  'modules',
+  'prompt',
+  'query',
+  'restart',
+  'setConfig',
+  'setGlobalSettings',
+  'setSettings',
+  'status',
 ];
 
 function knowledgeWorld({ picked = { canceled: false, filePaths: ['/picked/file'] }, failWith } = {}) {
@@ -68,11 +102,19 @@ function knowledgeWorld({ picked = { canceled: false, filePaths: ['/picked/file'
   const errors = [];
   const ipc = fakeIpc();
   const methods = recorder(KNOWLEDGE_METHODS, calls);
-  if (failWith) methods.status = () => { throw failWith; };
+  if (failWith)
+    methods.status = () => {
+      throw failWith;
+    };
   const dialogs = [];
   knowledge.register(ipc.ipcMain, () => ({
     knowledge: methods,
-    dialog: { showOpenDialog: (win, options) => { dialogs.push([win, options]); return Promise.resolve(picked); } },
+    dialog: {
+      showOpenDialog: (win, options) => {
+        dialogs.push([win, options]);
+        return Promise.resolve(picked);
+      },
+    },
     mainWindow: 'main-window',
     log: { error: (...args) => errors.push(args) },
   }));
@@ -141,14 +183,20 @@ test('traces are imported from the file the dialog returns, with the label if th
   const { ipc, calls, dialogs } = knowledgeWorld();
   assert.deepEqual(await ipc.invoke('knowledge-import-traces-file', 'p1', '/f', 'run 1'), { from: 'ingestTracesFile' });
   assert.deepEqual(await ipc.invoke('knowledge-import-traces-file', 'p1', '/f'), { from: 'ingestTracesFile' });
-  assert.deepEqual(calls, [['ingestTracesFile', ['p1', '/f', '/picked/file', 'run 1']], ['ingestTracesFile', ['p1', '/f', '/picked/file', null]]]);
+  assert.deepEqual(calls, [
+    ['ingestTracesFile', ['p1', '/f', '/picked/file', 'run 1']],
+    ['ingestTracesFile', ['p1', '/f', '/picked/file', null]],
+  ]);
   assert.equal(dialogs[0][0], 'main-window');
   assert.equal(dialogs[0][1].title, 'Import runtime traces');
   assert.deepEqual(dialogs[0][1].filters, [{ name: 'JSON', extensions: ['json'] }]);
 });
 
 test('a cancelled or empty dialog imports nothing and picks no binary', async () => {
-  for (const picked of [{ canceled: true, filePaths: ['/x'] }, { canceled: false, filePaths: [] }]) {
+  for (const picked of [
+    { canceled: true, filePaths: ['/x'] },
+    { canceled: false, filePaths: [] },
+  ]) {
     const { ipc, calls } = knowledgeWorld({ picked });
     assert.deepEqual(await ipc.invoke('knowledge-import-traces-file', 'p1', '/f', null), { ok: false, canceled: true });
     assert.deepEqual(await ipc.invoke('knowledge-pick-binary'), { ok: false, canceled: true });
@@ -168,7 +216,13 @@ test('who can do with an older measurement says how old, and the computer does n
   try {
     const ipc = fakeIpc();
     let measured = 0;
-    processUsage.register(ipc.ipcMain, () => ({ measureProcessUsage: async () => { measured += 1; return measured; }, diskUsage: {} }));
+    processUsage.register(ipc.ipcMain, () => ({
+      measureProcessUsage: async () => {
+        measured += 1;
+        return measured;
+      },
+      diskUsage: {},
+    }));
     await ipc.invoke('get-process-usage', 20_000);
     mock.timers.setTime(29_999);
     assert.equal(await ipc.invoke('get-process-usage', 20_000), 1);

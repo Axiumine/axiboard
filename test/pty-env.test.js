@@ -41,14 +41,24 @@ test('a Claude Code session Axiboard was started from is not passed on', () => {
   // Restarting the app from inside a session leaves these in its environment;
   // a CLI that inherits them takes itself for a child and writes no transcript.
   const env = buildPtyEnv({
-    PATH: '/usr/bin', LANG: 'en_US.UTF-8',
-    CLAUDECODE: '1', CLAUDE_PID: '42', CLAUDE_EFFORT: 'high',
-    CLAUDE_CODE_ENTRYPOINT: 'cli', CLAUDE_CODE_EXECPATH: '/x/claude',
-    CLAUDE_CODE_SESSION_ID: 'parent', CLAUDE_CODE_CHILD_SESSION: '1', CLAUDE_CODE_SESSION_ATTENDED: '1',
-    CLAUDE_CODE_BRIDGE_SESSION_ID: 'b', CLAUDE_CODE_MESSAGING_TOKEN: 't', CLAUDE_CODE_MESSAGING_SOCKET: '/tmp/s',
+    PATH: '/usr/bin',
+    LANG: 'en_US.UTF-8',
+    CLAUDECODE: '1',
+    CLAUDE_PID: '42',
+    CLAUDE_EFFORT: 'high',
+    CLAUDE_CODE_ENTRYPOINT: 'cli',
+    CLAUDE_CODE_EXECPATH: '/x/claude',
+    CLAUDE_CODE_SESSION_ID: 'parent',
+    CLAUDE_CODE_CHILD_SESSION: '1',
+    CLAUDE_CODE_SESSION_ATTENDED: '1',
+    CLAUDE_CODE_BRIDGE_SESSION_ID: 'b',
+    CLAUDE_CODE_MESSAGING_TOKEN: 't',
+    CLAUDE_CODE_MESSAGING_SOCKET: '/tmp/s',
     CLAUDE_CODE_SSE_PORT: '1234',
     // What the user configured stays.
-    CLAUDE_CODE_MAX_OUTPUT_TOKENS: '64000', CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '1', CLAUDE_CONFIG_DIR: '/cfg',
+    CLAUDE_CODE_MAX_OUTPUT_TOKENS: '64000',
+    CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '1',
+    CLAUDE_CONFIG_DIR: '/cfg',
   });
   assert.deepEqual(Object.keys(env).sort(), ['CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS', 'CLAUDE_CODE_MAX_OUTPUT_TOKENS', 'CLAUDE_CONFIG_DIR', 'LANG', 'PATH']);
 });
@@ -59,7 +69,7 @@ test("a session's token for Axiboard's tools is not passed on", () => {
   assert.deepEqual(env, { LANG: 'en_US.UTF-8', AXIBOARD_DATA_DIR: '/data' });
   // Each launch has its token in a variable with a name of its own.
   const random = `AXIBOARD_MCP_TOKEN_${'0f'.repeat(16)}`;
-  const others = { LANG: 'en_US.UTF-8', MY_AXIBOARD_MCP_TOKEN: 'the user\'s', AXIBOARD_MCP: 'kept' };
+  const others = { LANG: 'en_US.UTF-8', MY_AXIBOARD_MCP_TOKEN: "the user's", AXIBOARD_MCP: 'kept' };
   assert.deepEqual(buildPtyEnv({ ...others, [random]: 'a', [random.toLowerCase()]: 'b', AXIBOARD_MCP_TOKEN_: 'c', axiboard_mcp_tokenX: 'd' }), others);
 });
 

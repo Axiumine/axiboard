@@ -54,9 +54,7 @@ export function save(input: { sessionId: string; projectId: string | null; title
 
 function isRecord(value: unknown, id: string): value is GenUiRecord {
   const record = fieldsOf(value);
-  return record.id === id
-    && typeof record.sessionId === 'string' && (record.projectId === null || typeof record.projectId === 'string')
-    && typeof record.title === 'string' && typeof record.source === 'string' && typeof record.createdAt === 'number';
+  return record.id === id && typeof record.sessionId === 'string' && (record.projectId === null || typeof record.projectId === 'string') && typeof record.title === 'string' && typeof record.source === 'string' && typeof record.createdAt === 'number';
 }
 
 /** The record with that id, or null: an id that is not 10 letters and digits never reaches the disk. */
@@ -84,7 +82,9 @@ export function prune(now: number = Date.now()): number {
     if (!name.endsWith('.json') || !isGenUiId(name.slice(0, -5))) continue;
     try {
       files.push({ file: path.join(dir, name), time: fs.statSync(path.join(dir, name)).mtimeMs });
-    } catch { /* gone already */ }
+    } catch {
+      /* gone already */
+    }
   }
   files.sort((a, b) => b.time - a.time);
   let removed = 0;
@@ -93,7 +93,9 @@ export function prune(now: number = Date.now()): number {
     try {
       fs.unlinkSync(file);
       removed += 1;
-    } catch { /* it stays until the next start */ }
+    } catch {
+      /* it stays until the next start */
+    }
   });
   return removed;
 }

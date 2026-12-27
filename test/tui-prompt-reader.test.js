@@ -14,36 +14,24 @@ const rule = (label = '') => R(`${label ? `─── ${label} ` : ''}${'─'.rep
 const faintAfter = (t, from) => R(t, (i) => ({ dim: i >= from }));
 
 function claudeScreen(inputRows, { top = rule(), bottom = rule() } = {}) {
-  return [
-    plain('  Some answer from the assistant'),
-    plain(''),
-    top,
-    ...inputRows,
-    bottom,
-    plain('  Model: Opus | ⎇ main'),
-    plain('  ⏵⏵ auto mode on (shift+tab to cycle)'),
-  ];
+  return [plain('  Some answer from the assistant'), plain(''), top, ...inputRows, bottom, plain('  Model: Opus | ⎇ main'), plain('  ⏵⏵ auto mode on (shift+tab to cycle)')];
 }
 
 test('Claude: one line, several lines, the placeholder and a ghost completion left out', () => {
-  assert.deepEqual(T.readTuiPrompt(claudeScreen([plain('❯ fix the login bug pls')]), 'claude', { cols: 100 }),
-    { text: 'fix the login bug pls', confident: true, reason: null });
-  assert.deepEqual(T.readTuiPrompt(claudeScreen([
-    plain('❯ line one of the prompt'), plain('  line two'), plain(''), plain('  line four after blank'),
-  ]), 'claude', { cols: 100 }).text, 'line one of the prompt\nline two\n\nline four after blank');
-  assert.deepEqual(T.readTuiPrompt(claudeScreen([faintAfter('❯ Try "refactor <filepath>"', 2)]), 'claude', { cols: 100 }),
-    { text: '', confident: true, reason: null });
+  assert.deepEqual(T.readTuiPrompt(claudeScreen([plain('❯ fix the login bug pls')]), 'claude', { cols: 100 }), { text: 'fix the login bug pls', confident: true, reason: null });
+  assert.deepEqual(T.readTuiPrompt(claudeScreen([plain('❯ line one of the prompt'), plain('  line two'), plain(''), plain('  line four after blank')]), 'claude', { cols: 100 }).text, 'line one of the prompt\nline two\n\nline four after blank');
+  assert.deepEqual(T.readTuiPrompt(claudeScreen([faintAfter('❯ Try "refactor <filepath>"', 2)]), 'claude', { cols: 100 }), { text: '', confident: true, reason: null });
   assert.equal(T.readTuiPrompt(claudeScreen([faintAfter('❯ add tests for the parser', 20)]), 'claude', { cols: 100 }).text, 'add tests for the');
 });
 
 test('Claude: the cursor it draws on the first letter of a grey text does not make that letter a prompt', () => {
   // As 2.1.358 draws them where the terminal has the focus: the letter under the cursor is inverse and not faint, nor are the spaces it steps over.
   const underCursor = (t, at) => R(t, (i, ch) => ({ inverse: i === at, dim: i > at && ch !== ' ' }));
-  const read = row => T.readTuiPrompt(claudeScreen([row]), 'claude', { cols: 100 });
+  const read = (row) => T.readTuiPrompt(claudeScreen([row]), 'claude', { cols: 100 });
   for (const grey of ['❯ Try "refactor list.ts"', '❯ run the tests', '❯ A new page, then its tests']) assert.deepEqual(read(underCursor(grey, 2)), { text: '', confident: true, reason: null }, grey);
   assert.equal(read(underCursor('❯ hi /compact', 10)).text, 'hi /comp', 'nor when the grey text completes what was typed');
-  assert.equal(read(R('❯ h', i => ({ inverse: i === 2 }))).text, 'h', 'the cursor on a letter that was typed');
-  assert.equal(read(R('❯ hello there', i => ({ inverse: i === 2 }))).text, 'hello there');
+  assert.equal(read(R('❯ h', (i) => ({ inverse: i === 2 }))).text, 'h', 'the cursor on a letter that was typed');
+  assert.equal(read(R('❯ hello there', (i) => ({ inverse: i === 2 }))).text, 'hello there');
 });
 
 test('Claude: a session just started draws at the top, empty rows under it', () => {
@@ -73,41 +61,25 @@ test('Claude: no box on screen (a menu, the trust question) is not a reading', (
 
 const bold = (t, n = 1) => R(t, (i) => ({ bold: i < n }));
 function codexScreen(composer) {
-  return [
-    plain('• Earlier answer'),
-    plain(''),
-    ...composer,
-    plain(''),
-    plain('  gpt-5 default · ~/work/demo'),
-    plain('  ← for agents · ? for shortcuts'),
-    plain(''),
-  ];
+  return [plain('• Earlier answer'), plain(''), ...composer, plain(''), plain('  gpt-5 default · ~/work/demo'), plain('  ← for agents · ? for shortcuts'), plain('')];
 }
 
 test('Codex: the composer after the bold ›, up to the footer; the placeholder left out', () => {
-  assert.deepEqual(T.readTuiPrompt(codexScreen([bold('› fix the login bug pls')]), 'codex', { cols: 100 }),
-    { text: 'fix the login bug pls', confident: true, reason: null });
-  assert.equal(T.readTuiPrompt(codexScreen([
-    bold('› line one of the prompt'), plain('  line two'), plain(''), plain('  line four after blank'),
-  ]), 'codex', { cols: 100 }).text, 'line one of the prompt\nline two\n\nline four after blank');
+  assert.deepEqual(T.readTuiPrompt(codexScreen([bold('› fix the login bug pls')]), 'codex', { cols: 100 }), { text: 'fix the login bug pls', confident: true, reason: null });
+  assert.equal(T.readTuiPrompt(codexScreen([bold('› line one of the prompt'), plain('  line two'), plain(''), plain('  line four after blank')]), 'codex', { cols: 100 }).text, 'line one of the prompt\nline two\n\nline four after blank');
   const placeholder = R('› Ask Codex to do anything', (i) => ({ bold: i === 0, dim: i >= 2 }));
   assert.deepEqual(T.readTuiPrompt(codexScreen([placeholder]), 'codex', { cols: 100 }), { text: '', confident: true, reason: null });
 });
 
 test('Codex: in a window of a few rows the footer still has an empty row above it', () => {
   // 0.180.0, seven rows of 60 columns.
-  const screen = first => [plain('    /work/demo'), plain(''), plain(''), first, plain(''), plain('  none default · /work/demo'), plain('  ← for agents · ? for shortcuts   ⚠ 1 warning · f2 to view')];
-  assert.deepEqual(T.readTuiPrompt(screen(R('› Ask Codex to do anything', i => ({ bold: i === 0, dim: i >= 2 }))), 'codex'), { text: '', confident: true, reason: null });
+  const screen = (first) => [plain('    /work/demo'), plain(''), plain(''), first, plain(''), plain('  none default · /work/demo'), plain('  ← for agents · ? for shortcuts   ⚠ 1 warning · f2 to view')];
+  assert.deepEqual(T.readTuiPrompt(screen(R('› Ask Codex to do anything', (i) => ({ bold: i === 0, dim: i >= 2 }))), 'codex'), { text: '', confident: true, reason: null });
   assert.equal(T.readTuiPrompt(screen(bold('› hello there')), 'codex').text, 'hello there');
 });
 
-test('Codex: a menu\'s selected item (bold and inverse ›) is not the composer', () => {
-  const menu = [
-    plain('  Release notes: https://example.com'),
-    R('› 1. Update now (runs `brew upgrade --cask codex`)', (i) => ({ bold: true, inverse: i < 2 })),
-    plain('  2. Skip'),
-    plain('  3. Skip until next version'),
-  ];
+test("Codex: a menu's selected item (bold and inverse ›) is not the composer", () => {
+  const menu = [plain('  Release notes: https://example.com'), R('› 1. Update now (runs `brew upgrade --cask codex`)', (i) => ({ bold: true, inverse: i < 2 })), plain('  2. Skip'), plain('  3. Skip until next version')];
   const res = T.readTuiPrompt(menu, 'codex', { cols: 100 });
   assert.equal(res.confident, false);
   assert.match(res.reason, /menu/);
@@ -138,24 +110,12 @@ const WHITE = 0xffffff;
 const barRow = (t, style) => R(`  ┃${t}`, (i, ch) => (style ? style(i, ch) : { fg: i === 2 ? BLUE : WHITE }));
 const statusRow = barRow('  Build · Big Pickle OpenCode Zen', (i, ch) => ({ fg: ch === '·' ? GREY : i === 2 ? BLUE : WHITE }));
 function opencodeScreen(textRows) {
-  return [
-    barRow(''), barRow('  say hi in one word'), barRow(''),
-    plain('     Hi'),
-    plain(''),
-    barRow(''),
-    ...textRows,
-    barRow(''),
-    statusRow,
-    plain(`  ╹${'▀'.repeat(90)}`),
-    plain('  ~/work/demo  6.4K (3%)'),
-  ];
+  return [barRow(''), barRow('  say hi in one word'), barRow(''), plain('     Hi'), plain(''), barRow(''), ...textRows, barRow(''), statusRow, plain(`  ╹${'▀'.repeat(90)}`), plain('  ~/work/demo  6.4K (3%)')];
 }
 
 test('OpenCode: the last box of ┃ rows, without its padding and status row; the grey placeholder left out', () => {
-  assert.deepEqual(T.readTuiPrompt(opencodeScreen([barRow('  second prompt typed')]), 'opencode', { cols: 100 }),
-    { text: 'second prompt typed', confident: true, reason: null });
-  assert.equal(T.readTuiPrompt(opencodeScreen([barRow('  line one'), barRow('  line two'), barRow(''), barRow('  line four')]), 'opencode', { cols: 100 }).text,
-    'line one\nline two\n\nline four');
+  assert.deepEqual(T.readTuiPrompt(opencodeScreen([barRow('  second prompt typed')]), 'opencode', { cols: 100 }), { text: 'second prompt typed', confident: true, reason: null });
+  assert.equal(T.readTuiPrompt(opencodeScreen([barRow('  line one'), barRow('  line two'), barRow(''), barRow('  line four')]), 'opencode', { cols: 100 }).text, 'line one\nline two\n\nline four');
   const placeholder = barRow('  Ask anything… "What is the tech stack?"', (i) => ({ fg: i === 2 ? BLUE : i >= 5 ? GREY : WHITE }));
   assert.deepEqual(T.readTuiPrompt(opencodeScreen([placeholder]), 'opencode', { cols: 100 }), { text: '', confident: true, reason: null });
 });
@@ -174,12 +134,25 @@ test('keys: clear with Ctrl+E and enough Backspaces; type lines with Shift+Enter
 });
 
 test('rows from an xterm buffer: one entry per character, wide characters once, trailing spaces trimmed', () => {
-  const cells = [['❯', 1], [' ', 1], ['界', 2], ['', 0], ['a', 1], [' ', 1], [' ', 1]];
+  const cells = [
+    ['❯', 1],
+    [' ', 1],
+    ['界', 2],
+    ['', 0],
+    ['a', 1],
+    [' ', 1],
+    [' ', 1],
+  ];
   const line = {
     length: cells.length,
     getCell: (x) => ({
-      getChars: () => cells[x][0], getWidth: () => cells[x][1], isDim: () => x === 4, isBold: () => x === 0,
-      isInverse: () => false, isFgDefault: () => x !== 4, getFgColor: () => GREY,
+      getChars: () => cells[x][0],
+      getWidth: () => cells[x][1],
+      isDim: () => x === 4,
+      isBold: () => x === 0,
+      isInverse: () => false,
+      isFgDefault: () => x !== 4,
+      getFgColor: () => GREY,
     }),
   };
   const terminal = { rows: 1, buffer: { active: { baseY: 0, getLine: () => line } } };

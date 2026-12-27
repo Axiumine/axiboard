@@ -7,11 +7,14 @@ const srcPaths = require('../testing/paths');
 
 const { lockState, screenLock } = require(srcPaths.file('src/main/screen/lock'));
 
-const both = deps => ({ isLocked: screenLock(deps), state: lockState(deps) });
+const both = (deps) => ({ isLocked: screenLock(deps), state: lockState(deps) });
 
 function lock({ platform = 'linux', state = 'active', hint = 'no', env = {} } = {}) {
   const asked = [];
-  const run = (program, args) => { asked.push([program, ...args]); return hint === null ? Promise.reject(new Error('no loginctl')) : Promise.resolve({ stdout: `${hint}\n` }); };
+  const run = (program, args) => {
+    asked.push([program, ...args]);
+    return hint === null ? Promise.reject(new Error('no loginctl')) : Promise.resolve({ stdout: `${hint}\n` });
+  };
   return { asked, ...both({ platform, env, powerMonitor: { getSystemIdleState: () => state }, run }) };
 }
 
@@ -43,7 +46,14 @@ test('without a login service there is only what the system said', async () => {
 
 test('whether a lock would be known is known too', async () => {
   for (const [options, wanted] of [
-    [{ hint: 'no' }, 'open'], [{ hint: 'yes' }, 'locked'], [{ hint: null }, 'unknown'], [{ hint: '' }, 'unknown'], [{ hint: null, state: 'locked' }, 'locked'],
-    [{ platform: 'darwin', hint: null }, 'open'], [{ platform: 'win32', hint: null }, 'open'], [{ platform: 'win32', hint: null, state: 'locked' }, 'locked'],
-  ]) assert.equal(await lock(options).state(), wanted, JSON.stringify(options));
+    [{ hint: 'no' }, 'open'],
+    [{ hint: 'yes' }, 'locked'],
+    [{ hint: null }, 'unknown'],
+    [{ hint: '' }, 'unknown'],
+    [{ hint: null, state: 'locked' }, 'locked'],
+    [{ platform: 'darwin', hint: null }, 'open'],
+    [{ platform: 'win32', hint: null }, 'open'],
+    [{ platform: 'win32', hint: null, state: 'locked' }, 'locked'],
+  ])
+    assert.equal(await lock(options).state(), wanted, JSON.stringify(options));
 });

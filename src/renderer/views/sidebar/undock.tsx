@@ -56,17 +56,23 @@ export class SidebarUndock {
     this.handle = handle;
   }
 
-  get current(): UndockState { return this.state; }
+  get current(): UndockState {
+    return this.state;
+  }
 
   subscribe = (watcher: () => void): (() => void) => {
     this.watchers.add(watcher);
-    return () => { this.watchers.delete(watcher); };
+    return () => {
+      this.watchers.delete(watcher);
+    };
   };
 
   private set(change: Partial<UndockState>): void {
     this.state = { ...this.state, ...change };
     // The buttons change at once, as the legacy ones did.
-    flushSync(() => { for (const watcher of [...this.watchers]) watcher(); });
+    flushSync(() => {
+      for (const watcher of [...this.watchers]) watcher();
+    });
   }
 
   /** Menus open over the sidebar would stay behind in the window it leaves. */
@@ -87,7 +93,9 @@ export class SidebarUndock {
     this.set({ detached });
   }
 
-  showPin = (onTop: unknown): void => { this.set({ onTop: !!onTop }); };
+  showPin = (onTop: unknown): void => {
+    this.set({ onTop: !!onTop });
+  };
 
   private stopCopying(): void {
     this.page?.stop();
@@ -99,7 +107,10 @@ export class SidebarUndock {
   }
 
   async detach(): Promise<void> {
-    if (this.bridge.window()) { void window.api.focusSidebarWindow(); return; }
+    if (this.bridge.window()) {
+      void window.api.focusSidebarWindow();
+      return;
+    }
     if (this.opening) return;
     this.opening = true;
     try {
@@ -107,7 +118,10 @@ export class SidebarUndock {
       if (!other) return;
       this.page = buildSidebarPage(other.document);
       await this.page.ready;
-      if (other.closed) { this.stopCopying(); return; }
+      if (other.closed) {
+        this.stopCopying();
+        return;
+      }
       this.closeMenus();
       this.sidebar.classList.remove('collapsed');
       keepScroll(this.sidebar, () => other.document.getElementById('app-container')?.appendChild(this.sidebar));
@@ -115,8 +129,15 @@ export class SidebarUndock {
       // Closed behind the page's back: the sidebar comes home before its window goes.
       other.addEventListener('pagehide', () => this.attach({ remember: false }));
       this.showState(true);
-      try { localStorage.setItem(DETACHED_KEY, '1'); } catch { /* storage off */ }
-      window.api.getSidebarWindowOnTop().then(this.showPin).catch(() => {});
+      try {
+        localStorage.setItem(DETACHED_KEY, '1');
+      } catch {
+        /* storage off */
+      }
+      window.api
+        .getSidebarWindowOnTop()
+        .then(this.showPin)
+        .catch(() => {});
       this.refit();
     } finally {
       this.opening = false;
@@ -131,7 +152,13 @@ export class SidebarUndock {
     this.bridge.detach();
     keepScroll(this.sidebar, () => this.handle.before(this.sidebar));
     this.showState(false);
-    if (remember) { try { localStorage.removeItem(DETACHED_KEY); } catch { /* storage off */ } }
+    if (remember) {
+      try {
+        localStorage.removeItem(DETACHED_KEY);
+      } catch {
+        /* storage off */
+      }
+    }
     void window.api.closeSidebarWindow();
     this.refit();
   }
@@ -153,24 +180,9 @@ export class SidebarUndock {
   };
 }
 
-function WindowButton({ id, icon, label, on, pressed, onClick }: {
-  id: string;
-  icon: string;
-  label: string;
-  on?: boolean;
-  pressed?: boolean | null;
-  onClick(): void;
-}) {
+function WindowButton({ id, icon, label, on, pressed, onClick }: { id: string; icon: string; label: string; on?: boolean; pressed?: boolean | null; onClick(): void }) {
   return (
-    <button
-      type="button"
-      id={id}
-      className={on ? 'sidebar-window-btn on' : 'sidebar-window-btn'}
-      title={label}
-      aria-label={label}
-      aria-pressed={pressed === null || pressed === undefined ? undefined : pressed}
-      onClick={onClick}
-    >
+    <button type="button" id={id} className={on ? 'sidebar-window-btn on' : 'sidebar-window-btn'} title={label} aria-label={label} aria-pressed={pressed === null || pressed === undefined ? undefined : pressed} onClick={onClick}>
       {svgElements(icon)}
     </button>
   );
@@ -187,32 +199,38 @@ export function SidebarUndockControls({ undock, strip, railHost }: { undock: Sid
   const pinned = !!state.onTop;
   return (
     <>
-      {strip && createPortal(
-        <>
-          <WindowButton
-            id="sidebar-pin-btn"
-            icon={ICONS.pin(15)}
-            label={pinned ? PINNED_LABEL : PIN_LABEL}
-            on={pinned}
-            pressed={state.onTop === null ? null : pinned}
-            onClick={() => { void undock.togglePin(); }}
-          />
-          <WindowButton
-            id="sidebar-detach-btn"
-            icon={state.detached ? ICONS.popIn(15) : ICONS.popOut(15)}
-            label={state.detached ? ATTACH_LABEL : DETACH_LABEL}
-            onClick={() => undock.toggle()}
-          />
-        </>,
-        strip,
-      )}
-      {railHost && createPortal(
-        <div id="sidebar-dock-rail" ref={rail}>
-          <WindowButton id="sidebar-attach-btn" icon={ICONS.popIn(18)} label="Attach the sidebar to this window" onClick={() => undock.attach()} />
-          <WindowButton id="sidebar-show-btn" icon={ICONS.popOut(16)} label="Show the sidebar window" onClick={() => { void window.api.focusSidebarWindow(); }} />
-        </div>,
-        railHost,
-      )}
+      {strip &&
+        createPortal(
+          <>
+            <WindowButton
+              id="sidebar-pin-btn"
+              icon={ICONS.pin(15)}
+              label={pinned ? PINNED_LABEL : PIN_LABEL}
+              on={pinned}
+              pressed={state.onTop === null ? null : pinned}
+              onClick={() => {
+                void undock.togglePin();
+              }}
+            />
+            <WindowButton id="sidebar-detach-btn" icon={state.detached ? ICONS.popIn(15) : ICONS.popOut(15)} label={state.detached ? ATTACH_LABEL : DETACH_LABEL} onClick={() => undock.toggle()} />
+          </>,
+          strip,
+        )}
+      {railHost &&
+        createPortal(
+          <div id="sidebar-dock-rail" ref={rail}>
+            <WindowButton id="sidebar-attach-btn" icon={ICONS.popIn(18)} label="Attach the sidebar to this window" onClick={() => undock.attach()} />
+            <WindowButton
+              id="sidebar-show-btn"
+              icon={ICONS.popOut(16)}
+              label="Show the sidebar window"
+              onClick={() => {
+                void window.api.focusSidebarWindow();
+              }}
+            />
+          </div>,
+          railHost,
+        )}
     </>
   );
 }
@@ -240,7 +258,11 @@ export function startSidebarUndock(bridge: SidebarBridge | null): SidebarUndock 
   // Heard for the page's life, as the legacy script did (not tied to a render).
   window.api.onSidebarWindowCloseRequested(undock.closeRequested);
   let wasDetached = false;
-  try { wasDetached = localStorage.getItem(DETACHED_KEY) === '1'; } catch { /* storage off */ }
+  try {
+    wasDetached = localStorage.getItem(DETACHED_KEY) === '1';
+  } catch {
+    /* storage off */
+  }
   if (wasDetached) void undock.detach();
   return undock;
 }

@@ -36,16 +36,14 @@ interface Need {
 }
 
 function sessionNeeds(input: WidgetInput): Need[] {
-  return askersOf(softSource(input, 'waiting')?.items ?? [])
-    .map(item => ({ place: rankOf(item), at: item.askedAt ?? null, from: isOfApp(item) ? 'Apps' : 'Sessions', row: waitingRow(item, input.now) }));
+  return askersOf(softSource(input, 'waiting')?.items ?? []).map((item) => ({ place: rankOf(item), at: item.askedAt ?? null, from: isOfApp(item) ? 'Apps' : 'Sessions', row: waitingRow(item, input.now) }));
 }
 
-const factoryNeeds = (jobs: readonly OpenJob[], now: number): Need[] =>
-  jobsThatWait(jobs).map(job => ({ place: 3, at: job.since, from: 'Factory', row: needRow(job, now) }));
+const factoryNeeds = (jobs: readonly OpenJob[], now: number): Need[] => jobsThatWait(jobs).map((job) => ({ place: 3, at: job.since, from: 'Factory', row: needRow(job, now) }));
 
 function queueNeeds(input: WidgetInput): Need[] {
   const items = softSource(input, 'queue')?.items ?? [];
-  return items.filter(isLeft).map(item => ({ place: 4, at: item.since, from: 'Queue', row: rejectedRow(item, input.now) }));
+  return items.filter(isLeft).map((item) => ({ place: 4, at: item.since, from: 'Queue', row: rejectedRow(item, input.now) }));
 }
 
 /** Null for one that waits for others: for its checks, or for a review of theirs. */
@@ -61,16 +59,15 @@ function pullNeeds(input: WidgetInput, jobs: readonly OpenJob[]): Need[] {
   const { parts } = softSource(input, 'mine') ?? { parts: [] };
   const drawing = { told: toldOf(parts), now: input.now, icon: 'pull' as const };
   const needOf = (pull: MineItem, part: RepoPart<MineItem>): Need | [] => {
-    const place = isOpenMine(pull) && !jobs.some(job => isPullOf(job, part, pull.number)) ? placeOf(pull) : null;
+    const place = isOpenMine(pull) && !jobs.some((job) => isPullOf(job, part, pull.number)) ? placeOf(pull) : null;
     if (!place || !isOpenMine(pull)) return [];
     const row = place === 6 ? reviewRow(pull, part, drawing) : underneath(pullRow(pull, part, drawing));
     return { place, at: timeIn(pull.createdAt) || null, from: 'Git', row };
   };
-  return parts.flatMap(part => part.items.flatMap(pull => needOf(pull, part)));
+  return parts.flatMap((part) => part.items.flatMap((pull) => needOf(pull, part)));
 }
 
-const setupNeeds = (input: WidgetInput): Need[] =>
-  (softSource(input, 'setup')?.folders ?? []).map(folder => ({ place: 8, at: null, from: 'Settings', row: setupRow(folder) }));
+const setupNeeds = (input: WidgetInput): Need[] => (softSource(input, 'setup')?.folders ?? []).map((folder) => ({ place: 8, at: null, from: 'Settings', row: setupRow(folder) }));
 
 const inOrder = (a: Need, b: Need): number => a.place - b.place || (a.at ?? Infinity) - (b.at ?? Infinity) || 0;
 
@@ -86,7 +83,7 @@ const AT_ONCE = ['waiting', 'factory', 'queue', 'setup'] as const satisfies read
 
 /** What waits for the user and what is missing from it, or null while it is not known yet; `isLeast` when there may be more. */
 function readNeeds(input: WidgetInput): { needs: Need[]; gaps: Gaps; isLeast: boolean } | null {
-  if (AT_ONCE.some(name => !input.sources[name])) return null;
+  if (AT_ONCE.some((name) => !input.sources[name])) return null;
   const gaps = gapsIn(input, NEEDS_SOURCES);
   const isLeast = gaps.reading.length > 0 || !!gaps.trouble || !!softSource(input, 'mine')?.parts.some(({ isCut }) => isCut);
   return { needs: needsOf(input), gaps, isLeast };

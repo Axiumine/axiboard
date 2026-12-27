@@ -16,7 +16,10 @@ function rig(over = {}) {
   const clock = { t: 1_000_000 };
   const asked = [];
   const cache = createUsageCache({
-    fetchRaw: async (dir) => { asked.push(dir ?? null); return { dir: dir ?? null, n: asked.length }; },
+    fetchRaw: async (dir) => {
+      asked.push(dir ?? null);
+      return { dir: dir ?? null, n: asked.length };
+    },
     transform: (raw) => ({ shown: raw.n }),
     now: () => clock.t,
     ...over,
@@ -37,7 +40,7 @@ test('an account is asked once a minute, whoever asks and whatever they read', a
   assert.equal(asked.length, 2);
 });
 
-test('each account has its own answer, and the app\'s own account is null or no folder at all', async () => {
+test("each account has its own answer, and the app's own account is null or no folder at all", async () => {
   const { cache, asked } = rig();
   await cache.raw('/a');
   await cache.raw('/b');
@@ -64,7 +67,11 @@ test('two askers at once share one question', async () => {
 });
 
 test('a failed question rejects for the quota gate, which reads it as no answer, and is an error answer for the status bar', async () => {
-  const { cache, asked } = rig({ fetchRaw: async () => { throw new Error('offline'); } });
+  const { cache, asked } = rig({
+    fetchRaw: async () => {
+      throw new Error('offline');
+    },
+  });
   await assert.rejects(cache.raw('/a'), /offline/);
   assert.deepEqual(await cache.transformed('/a'), { _error: true, message: 'offline' });
   assert.equal(asked.length, 0);
@@ -86,7 +93,7 @@ function endpoint(t, answers) {
     if (offline) throw new Error('offline');
     return new Response(JSON.stringify(body), { status, headers: retryAfter ? { 'retry-after': String(retryAfter) } : {} });
   });
-  world.pass = seconds => t.mock.timers.tick(seconds * 1000);
+  world.pass = (seconds) => t.mock.timers.tick(seconds * 1000);
   return world;
 }
 
@@ -133,7 +140,7 @@ test('the plan of a Claude account without a login is asked of nobody', async (t
   const world = endpoint(t, []);
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'usage-cache-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-  const first = await recentClaudeUsage(folder).catch(error => error);
-  const again = await recentClaudeUsage(folder).catch(error => error);
+  const first = await recentClaudeUsage(folder).catch((error) => error);
+  const again = await recentClaudeUsage(folder).catch((error) => error);
   assert.deepEqual([again, world.asked], [first, 0]);
 });

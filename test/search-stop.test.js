@@ -23,22 +23,54 @@ function setup({ tab = 'sessions', shown = [], running = [], busy = [], confirm 
     searchExcluded: { query: null, sessions: new Set(), projects: new Set() },
     sidebarSearchShown: tab === 'sessions' ? shown : [],
     projectsUi: { searchShown: tab === 'projects' ? shown : [] },
-    isSessionRunning: id => running.includes(id),
-    sessionBusyState: new Map(busy.map(id => [id, true])),
+    isSessionRunning: (id) => running.includes(id),
+    sessionBusyState: new Map(busy.map((id) => [id, true])),
     searchInput: { value: ` ${query} ` },
-    confirmStopWork: async (project, work, opts) => { calls.confirmed.push({ project, ids: work.sessions.map(s => s.sessionId), busy: work.busy.length, where: opts.where }); return confirm; },
-    stopRunningWork: async work => { calls.stopped.push(...work.sessions.map(s => s.sessionId)); },
-    cachedAllProjects: [], cachedProjects: [], showArchived: false, searchMatchProjectPaths: null,
-    renderProjects: () => { calls.refreshed++; },
+    confirmStopWork: async (project, work, opts) => {
+      calls.confirmed.push({ project, ids: work.sessions.map((s) => s.sessionId), busy: work.busy.length, where: opts.where });
+      return confirm;
+    },
+    stopRunningWork: async (work) => {
+      calls.stopped.push(...work.sessions.map((s) => s.sessionId));
+    },
+    cachedAllProjects: [],
+    cachedProjects: [],
+    showArchived: false,
+    searchMatchProjectPaths: null,
+    renderProjects: () => {
+      calls.refreshed++;
+    },
   });
   vm.runInContext(helpers + '\n' + flow, context);
   // R23b: the bar is React (SearchActions.tsx) drawing searchActionsView; the test reads what the view says each element shows.
   const view = () => context.searchActionsView.get();
-  const bar = { get hidden() { return view().barHidden; } };
+  const bar = {
+    get hidden() {
+      return view().barHidden;
+    },
+  };
   const parts = {
-    '#search-actions-count': { get textContent() { return view().details.count; } },
-    '#search-restore-btn': { get hidden() { return view().details.restoreHidden; }, get textContent() { return view().details.restoreText; } },
-    '#search-stop-btn': { get disabled() { return view().details.stopDisabled; }, get textContent() { return view().details.stopText; } },
+    '#search-actions-count': {
+      get textContent() {
+        return view().details.count;
+      },
+    },
+    '#search-restore-btn': {
+      get hidden() {
+        return view().details.restoreHidden;
+      },
+      get textContent() {
+        return view().details.restoreText;
+      },
+    },
+    '#search-stop-btn': {
+      get disabled() {
+        return view().details.stopDisabled;
+      },
+      get textContent() {
+        return view().details.stopText;
+      },
+    },
   };
   return { context, bar, parts, calls };
 }

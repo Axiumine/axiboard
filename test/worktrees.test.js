@@ -27,7 +27,10 @@ test('findNestedRepos finds clones and worktrees but skips dependencies, hidden 
     mark('node_modules/pkg');
     mark('.cache/four');
     mark('a/b/c/too-deep');
-    const found = worktrees.findNestedRepos(base).map(dir => path.relative(base, dir)).sort();
+    const found = worktrees
+      .findNestedRepos(base)
+      .map((dir) => path.relative(base, dir))
+      .sort();
     assert.deepEqual(found, [path.join('.claude', 'worktrees', 'three'), path.join('group', 'two'), 'one']);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
@@ -59,7 +62,7 @@ test('the tab lists every repository of a workspace folder with its worktrees an
     assert.equal(app.mainPath, t.app);
     assert.equal(app.nested, true, 'found inside the attached folder');
     assert.deepEqual(app.attachedFolders, [t.workspace]);
-    const kinds = Object.fromEntries(app.worktrees.map(item => [item.path, item.kind]));
+    const kinds = Object.fromEntries(app.worktrees.map((item) => [item.path, item.kind]));
     assert.deepEqual(kinds, {
       [t.app]: 'main',
       [created.worktree.path]: 'classic',
@@ -67,16 +70,16 @@ test('the tab lists every repository of a workspace folder with its worktrees an
       [codex]: 'codex',
       [other]: 'other',
     });
-    const otherRow = app.worktrees.find(item => item.path === other);
+    const otherRow = app.worktrees.find((item) => item.path === other);
     assert.equal(otherRow.dirty, true);
     assert.equal(otherRow.branch, 'other');
     assert.equal(otherRow.lastCommit.subject, 'init');
     assert.ok(otherRow.created > 0);
     assert.equal(Math.round(otherRow.modified / 1000), Math.round(later.getTime() / 1000), 'the changed file is the latest change');
     // A clean worktree: its last commit, or its creation when that is later.
-    const loginRow = app.worktrees.find(item => item.path === created.worktree.path);
+    const loginRow = app.worktrees.find((item) => item.path === created.worktree.path);
     assert.equal(loginRow.modified, Math.max(loginRow.lastCommit.time, loginRow.created));
-    assert.equal(app.worktrees.find(item => item.path === codex).detached, true);
+    assert.equal(app.worktrees.find((item) => item.path === codex).detached, true);
     assert.equal(repos.get('lib').worktrees.length, 1);
     assert.equal(result.settings.pathTemplate, worktrees.DEFAULT_PATH_TEMPLATE);
   } finally {
@@ -129,11 +132,15 @@ test('create checks out new, existing, remote and detached heads, numbers busy f
 
     gitIn(t.app, 'branch', 'later');
     const existing = await worktrees.createWorktree(t.projectId, {
-      repoPath: t.app, mode: 'existing', branch: 'later', path: path.join(t.base, 'custom', 'later'), attach: true,
+      repoPath: t.app,
+      mode: 'existing',
+      branch: 'later',
+      path: path.join(t.base, 'custom', 'later'),
+      attach: true,
     });
     assert.equal(existing.ok, true, existing.error);
     assert.equal(existing.attached, true);
-    const folder = t.db.listProjectFolders(t.projectId).find(f => f.path === existing.worktree.path);
+    const folder = t.db.listProjectFolders(t.projectId).find((f) => f.path === existing.worktree.path);
     assert.deepEqual({ mode: folder.mode, sourcePath: folder.sourcePath, branch: folder.branch }, { mode: 'worktree', sourcePath: t.app, branch: 'later' });
 
     const head = gitIn(t.app, 'rev-parse', 'HEAD');
@@ -147,7 +154,7 @@ test('create checks out new, existing, remote and detached heads, numbers busy f
     gitIn(t.lib, 'branch', 'shared');
     gitIn(t.workspace, 'clone', '-q', t.lib, clone);
     const branches = await worktrees.listRepoBranches(t.projectId, clone);
-    assert.ok(branches.remote.some(item => item.name === 'origin/shared'));
+    assert.ok(branches.remote.some((item) => item.name === 'origin/shared'));
     assert.equal(branches.checkedOut.main, clone);
     const remote = await worktrees.createWorktree(t.projectId, { repoPath: clone, mode: 'remote', remoteBranch: 'origin/shared' });
     assert.equal(remote.ok, true, remote.error);
@@ -184,7 +191,11 @@ test('remove asks first for local changes, runs the pre-remove command, and can 
     assert.equal(removed.ok, true, removed.error);
     assert.equal(fs.readFileSync(marker, 'utf8').trim(), 'wip');
     assert.ok(!fs.existsSync(wt));
-    assert.equal(t.db.listProjectFolders(t.projectId).some(f => f.path === wt), false, 'detached from the project');
+    assert.equal(
+      t.db.listProjectFolders(t.projectId).some((f) => f.path === wt),
+      false,
+      'detached from the project',
+    );
     assert.equal(removed.branchDeleted, false);
     assert.equal(removed.unmerged, true, 'the branch has a commit main does not');
 
@@ -206,7 +217,9 @@ test('lock, unlock, move and repair', { skip }, async () => {
     t.db.updateProject(t.projectId, { defaultCwd: wt });
 
     assert.equal((await worktrees.lockWorktree(t.projectId, wt, 'demo')).ok, true);
-    const listed = byName(await worktrees.listProjectWorktrees(t.projectId)).get('app').worktrees.find(item => item.path === wt);
+    const listed = byName(await worktrees.listProjectWorktrees(t.projectId))
+      .get('app')
+      .worktrees.find((item) => item.path === wt);
     assert.equal(listed.lockReason, 'demo');
     assert.equal((await worktrees.removeWorktree(t.projectId, wt)).locked, true);
     assert.equal((await worktrees.moveWorktree(t.projectId, wt, path.join(t.base, 'moved'))).locked, true);
@@ -217,8 +230,11 @@ test('lock, unlock, move and repair', { skip }, async () => {
     assert.equal(moved.ok, true, moved.error);
     assert.ok(fs.existsSync(path.join(target, 'README.md')));
     const folders = t.db.listProjectFolders(t.projectId);
-    assert.ok(folders.some(f => f.path === target && f.mode === 'worktree' && f.branch === 'mover'), 'row follows');
-    assert.ok(!folders.some(f => f.path === wt));
+    assert.ok(
+      folders.some((f) => f.path === target && f.mode === 'worktree' && f.branch === 'mover'),
+      'row follows',
+    );
+    assert.ok(!folders.some((f) => f.path === wt));
     assert.equal(t.db.getProject(t.projectId).defaultCwd, target);
     assert.equal(t.db.getTrack('track-1').cwd, path.join(target, 'src'));
 
@@ -229,7 +245,7 @@ test('lock, unlock, move and repair', { skip }, async () => {
     const repaired = await worktrees.repairWorktrees(t.projectId, t.app, [byHand]);
     assert.equal(repaired.ok, true);
     const after = byName(await worktrees.listProjectWorktrees(t.projectId)).get('app').worktrees;
-    assert.ok(after.some(item => item.path === byHand && item.branch === 'mover' && !item.prunable));
+    assert.ok(after.some((item) => item.path === byHand && item.branch === 'mover' && !item.prunable));
   } finally {
     t.cleanup();
   }
@@ -241,8 +257,14 @@ test('prune previews missing worktrees and detaches the project rows left behind
     const made = await worktrees.createWorktree(t.projectId, { repoPath: t.app, mode: 'new', branch: 'gone', attach: true });
     fs.rmSync(made.worktree.path, { recursive: true, force: true });
     const preview = await worktrees.prunePreview(t.projectId, t.app);
-    assert.deepEqual(preview.worktrees.map(item => item.branch), ['gone']);
-    assert.deepEqual(preview.staleFolders.map(item => item.path), [made.worktree.path]);
+    assert.deepEqual(
+      preview.worktrees.map((item) => item.branch),
+      ['gone'],
+    );
+    assert.deepEqual(
+      preview.staleFolders.map((item) => item.path),
+      [made.worktree.path],
+    );
     const pruned = await worktrees.pruneWorktrees(t.projectId, t.app, { detachStale: true });
     assert.deepEqual({ pruned: pruned.pruned, detached: pruned.detached }, { pruned: 1, detached: 1 });
     assert.equal((await worktrees.prunePreview(t.projectId, t.app)).worktrees.length, 0);
@@ -262,7 +284,7 @@ test('merged worktrees: only clean, unlocked ones whose branch is in the base ca
     commitIn(ahead, 'new.txt', 'new\n');
     const result = await worktrees.mergedWorktrees(t.projectId, t.app);
     assert.equal(result.base, 'main');
-    const rows = Object.fromEntries(result.worktrees.map(item => [item.branch, item]));
+    const rows = Object.fromEntries(result.worktrees.map((item) => [item.branch, item]));
     assert.deepEqual(Object.keys(rows).sort(), ['dirty', 'done']);
     assert.equal(rows.done.eligible, true);
     assert.equal(rows.done.path, done);

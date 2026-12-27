@@ -38,7 +38,7 @@ function setup(by = {}) {
   return createSignals(database);
 }
 
-const kinds = signals => signals.map(({ kind, subject }) => `${kind}:${subject}`);
+const kinds = (signals) => signals.map(({ kind, subject }) => `${kind}:${subject}`);
 const all = ['s1', 's2', 's3', 's4'];
 
 test('a command that comes back in three sessions is a signal; one that only looks, or only runs a script, is not', () => {
@@ -72,22 +72,32 @@ test('scripts written in the command and thrown away are told by their runner', 
 test('a script is known with the options and the arguments round it, and a file that is run is not one', () => {
   const scripts = ["python3 -I - <<'E'\nprint(1)\nE", 'python3 - "$D" <<EOF\nprint(2)\nEOF', 'python3 -I -c "print(3)"', 'python -I - "$D" <<EOF\nEOF'];
   const files = ['python3 tools/plan.py -c plan.json', 'python3 -I tools/plan.py', 'node testing/run.mjs -e x'];
-  const signals = setup(Object.fromEntries(['s1', 's2', 's3'].map(id => [id, [...scripts, ...files].flatMap(command => calls(1, 'Bash', command))])))({ sessionIds: all });
-  assert.deepEqual(signals.filter(({ kind }) => kind === 'throwaway-script').map(({ subject, count }) => [subject, count]), [['python', 12]]);
-  assert.deepEqual(signals.filter(({ kind }) => kind === 'repeated-command').map(({ subject }) => subject).sort(), [...files].sort());
+  const signals = setup(Object.fromEntries(['s1', 's2', 's3'].map((id) => [id, [...scripts, ...files].flatMap((command) => calls(1, 'Bash', command))])))({ sessionIds: all });
+  assert.deepEqual(
+    signals.filter(({ kind }) => kind === 'throwaway-script').map(({ subject, count }) => [subject, count]),
+    [['python', 12]],
+  );
+  assert.deepEqual(
+    signals
+      .filter(({ kind }) => kind === 'repeated-command')
+      .map(({ subject }) => subject)
+      .sort(),
+    [...files].sort(),
+  );
 });
 
 test('a tool that fails one time in ten, in ten calls or more', () => {
   const signals = setup({
-    s1: [
-      ...calls(10, 'WebFetch', 'https://example.com', { states: ['error', 'error', 'ok'] }),
-      ...calls(10, 'Grep', 'x', { states: ['error', 'ok'] }),
-      ...calls(10, 'Read', '/Users/demo/a.ts', { states: ['ok'], day: 2 }),
-      ...calls(9, 'Glob', '*.ts', { states: ['error'] }),
-    ],
+    s1: [...calls(10, 'WebFetch', 'https://example.com', { states: ['error', 'error', 'ok'] }), ...calls(10, 'Grep', 'x', { states: ['error', 'ok'] }), ...calls(10, 'Read', '/Users/demo/a.ts', { states: ['ok'], day: 2 }), ...calls(9, 'Glob', '*.ts', { states: ['error'] })],
   })({ sessionIds: all });
   const failing = signals.filter(({ kind }) => kind === 'failing-tool');
-  assert.deepEqual(failing.map(({ subject, count, errors }) => [subject, count, errors]).sort(), [['Grep', 10, 1], ['WebFetch', 10, 2]].sort());
+  assert.deepEqual(
+    failing.map(({ subject, count, errors }) => [subject, count, errors]).sort(),
+    [
+      ['Grep', 10, 1],
+      ['WebFetch', 10, 2],
+    ].sort(),
+  );
 });
 
 test('a failure tried again within ten minutes, three times, is a signal told by what was run', () => {
@@ -101,7 +111,7 @@ test('a failure tried again within ten minutes, three times, is a signal told by
 
 test('a retry by another agent or of another thing is not one; a tool with no target is told by its name', () => {
   assert.deepEqual(setup({ s1: retries('npm run build', { agent: 'sub' }) })({ sessionIds: all }), []);
-  const other = retries('npm run build').map(event => (event.kind === 'call' && event.id.startsWith('g') ? { ...event, targets: ['npm run lint'] } : event));
+  const other = retries('npm run build').map((event) => (event.kind === 'call' && event.id.startsWith('g') ? { ...event, targets: ['npm run lint'] } : event));
   assert.deepEqual(setup({ s1: other })({ sessionIds: all }), []);
   const named = [];
   for (let i = 0; i < 3; i++) {
@@ -118,7 +128,7 @@ test('a file read ten times is a signal', () => {
 });
 
 test('a tool that gave back a large answer three times is a signal, from the size on', () => {
-  const answering = chars => calls(3, 'Bash', 'make log').map(event => (event.kind === 'result' ? { ...event, outputChars: chars } : event));
+  const answering = (chars) => calls(3, 'Bash', 'make log').map((event) => (event.kind === 'result' ? { ...event, outputChars: chars } : event));
   assert.deepEqual(kinds(setup({ s1: answering(LARGE_OUTPUT) })({ sessionIds: all })), ['large-output:make log']);
   assert.deepEqual(setup({ s1: answering(LARGE_OUTPUT - 1) })({ sessionIds: all }), []);
 });
@@ -128,24 +138,39 @@ test('each signal says which actions it was seen in, the newest first and at mos
   const [signal] = setupSignals({ sessionIds: all });
   assert.equal(signal.count, 12);
   assert.equal(signal.actions.length, 5);
-  assert.deepEqual([...signal.actions].sort((a, b) => b - a), signal.actions);
+  assert.deepEqual(
+    [...signal.actions].sort((a, b) => b - a),
+    signal.actions,
+  );
 });
 
 test('each kind tells three at most, the ones seen in more sessions first', () => {
-  const events = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].flatMap(name => calls(10, 'Read', `/Users/demo/${name}.ts`));
+  const events = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].flatMap((name) => calls(10, 'Read', `/Users/demo/${name}.ts`));
   const popular = calls(10, 'Read', '/Users/demo/z.ts');
   const signals = setup({ s1: [...events, ...popular], s2: calls(1, 'Read', '/Users/demo/z.ts') })({ sessionIds: all });
   assert.equal(signals.length, 3);
   assert.equal(signals[0].subject, '/Users/demo/z.ts');
-  assert.deepEqual(signals.slice(1).map(({ subject }) => subject), ['/Users/demo/a.ts', '/Users/demo/b.ts']);
+  assert.deepEqual(
+    signals.slice(1).map(({ subject }) => subject),
+    ['/Users/demo/a.ts', '/Users/demo/b.ts'],
+  );
 });
 
 test('only the sessions and the days asked for count', () => {
   const find = setup({ s1: calls(10, 'Read', '/Users/demo/a.ts'), s2: calls(10, 'Read', '/Users/demo/a.ts', { day: 20 }) });
   assert.equal(find({ sessionIds: ['s1', 's2'] })[0].count, 20);
-  assert.deepEqual(plain(find({ sessionIds: ['s1'] })).map(({ count }) => count), [10]);
-  assert.deepEqual(find({ sessionIds: ['s1', 's2'], since: at(10) }).map(({ count }) => count), [10]);
-  assert.deepEqual(find({ sessionIds: ['s1', 's2'], until: at(10) }).map(({ count }) => count), [10]);
+  assert.deepEqual(
+    plain(find({ sessionIds: ['s1'] })).map(({ count }) => count),
+    [10],
+  );
+  assert.deepEqual(
+    find({ sessionIds: ['s1', 's2'], since: at(10) }).map(({ count }) => count),
+    [10],
+  );
+  assert.deepEqual(
+    find({ sessionIds: ['s1', 's2'], until: at(10) }).map(({ count }) => count),
+    [10],
+  );
   assert.deepEqual(find({ sessionIds: [] }), []);
 });
 
@@ -164,19 +189,27 @@ test('a search by a signal finds the actions it was counted from, and no other t
   const deploy = ['make deploy', 'cd /x && make deploy 2>&1 | tail -3', 'make deploy --all'];
   for (const sessionId of ['s1', 's2', 's3']) {
     commit(store, { sessionId }, [
-      ...deploy.flatMap(command => calls(1, 'Bash', command)),
-      ...calls(4, 'Bash', 'node -e "1"'), ...calls(1, 'Bash', 'echo node'),
-      ...calls(4, 'Read', '/Users/demo/a.ts'), ...calls(1, 'Read', '/Users/demo/a.tsx'), ...calls(1, 'Grep', '/Users/demo/a.ts'),
+      ...deploy.flatMap((command) => calls(1, 'Bash', command)),
+      ...calls(4, 'Bash', 'node -e "1"'),
+      ...calls(1, 'Bash', 'echo node'),
+      ...calls(4, 'Read', '/Users/demo/a.ts'),
+      ...calls(1, 'Read', '/Users/demo/a.tsx'),
+      ...calls(1, 'Grep', '/Users/demo/a.ts'),
       ...calls(4, 'WebFetch', 'https://example.com', { states: ['error', 'ok'] }),
     ]);
   }
   commit(store, { sessionId: 's4' }, retries('make test'));
-  const found = Object.fromEntries(createSignals(database)({ sessionIds: all }).map(signal => [`${signal.kind}:${signal.subject}`, signal]));
+  const found = Object.fromEntries(createSignals(database)({ sessionIds: all }).map((signal) => [`${signal.kind}:${signal.subject}`, signal]));
   const search = (kind, subject, more = {}) => queries.search(all, { signal: { kind, subject }, limit: 100, ...more }).actions;
   for (const [name, { kind, subject, count, errors, actions }] of Object.entries(found)) {
     const shown = search(kind, subject);
     assert.equal(shown.length, kind === 'failing-tool' ? errors : count, name);
-    if (kind !== 'failing-tool') assert.deepEqual(actions.filter(id => !shown.some(action => action.id === id)), [], name);
+    if (kind !== 'failing-tool')
+      assert.deepEqual(
+        actions.filter((id) => !shown.some((action) => action.id === id)),
+        [],
+        name,
+      );
   }
   assert.ok(found['repeated-command:make deploy'] && found['throwaway-script:node'] && found['reread-file:/Users/demo/a.ts'] && found['failing-tool:WebFetch'] && found['retried:make test']);
   assert.ok(search('failing-tool', 'WebFetch').every(({ state }) => state === 'error'));

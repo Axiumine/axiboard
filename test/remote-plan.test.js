@@ -7,10 +7,19 @@ const assert = require('node:assert/strict');
 const { planLineText } = require(srcPaths.file('remote-plan'));
 
 const data = {
-  plan: { phases: [
-    { title: 'Phase 1: Setup', line: 2, items: [{ line: 3, text: 'Repo' }, { line: 4, text: 'CI' }] },
-    { title: 'Ship it', line: 7, items: [], single: true },
-  ] },
+  plan: {
+    phases: [
+      {
+        title: 'Phase 1: Setup',
+        line: 2,
+        items: [
+          { line: 3, text: 'Repo' },
+          { line: 4, text: 'CI' },
+        ],
+      },
+      { title: 'Ship it', line: 7, items: [], single: true },
+    ],
+  },
   todos: [{ line: 2, text: 'Write docs' }],
 };
 
@@ -31,10 +40,22 @@ test("withPlanFiles answers for a plan file of a folder the phone may reach, and
   const root = path.join(os.homedir(), 'Axiboard', 'demo');
   const seen = [];
   const files = {
-    'read-project-file': (_c, p, r) => { seen.push(['read', p, r]); return { ok: true, content: 'disk' }; },
-    'read-project-file-chunk': (_c, p, r, o) => { seen.push(['chunk', p, r, o]); return { ok: true }; },
-    'save-project-file': (_c, p, r) => { seen.push(['save', p, r]); return { ok: true }; },
-    'locate-file': (_c, f, cwd) => { seen.push(['locate', f, cwd]); return { ok: false, error: 'not found' }; },
+    'read-project-file': (_c, p, r) => {
+      seen.push(['read', p, r]);
+      return { ok: true, content: 'disk' };
+    },
+    'read-project-file-chunk': (_c, p, r, o) => {
+      seen.push(['chunk', p, r, o]);
+      return { ok: true };
+    },
+    'save-project-file': (_c, p, r) => {
+      seen.push(['save', p, r]);
+      return { ok: true };
+    },
+    'locate-file': (_c, f, cwd) => {
+      seen.push(['locate', f, cwd]);
+      return { ok: false, error: 'not found' };
+    },
   };
   const projects = {
     planFileAt: (filePath) => (path.dirname(filePath) === root && ['plan.md', 'plan-tracker.md', 'todos.md'].includes(path.basename(filePath)) ? { projectId: 'p1', name: path.basename(filePath) } : null),
@@ -59,5 +80,8 @@ test("withPlanFiles answers for a plan file of a folder the phone may reach, and
   methods['read-project-file'](null, root, 'plan.md');
   methods['save-project-file'](null, root, 'plan.md', 'x');
   methods['locate-file'](null, path.join(root, 'plan.md'));
-  assert.deepEqual(seen.map(s => s[0]), ['read', 'locate', 'read', 'save', 'locate']);
+  assert.deepEqual(
+    seen.map((s) => s[0]),
+    ['read', 'locate', 'read', 'save', 'locate'],
+  );
 });

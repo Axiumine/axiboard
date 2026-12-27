@@ -13,12 +13,7 @@ export const ImageViewerContext = createContext<OpenImages | null>(null);
 function Tile({ images, index, more }: { images: ChatImage[]; index: number; more?: number }) {
   const open = useContext(ImageViewerContext);
   return (
-    <button
-      type="button"
-      className="chat-tile"
-      onClick={() => open?.(images, index)}
-      aria-label={more ? `${more} more images` : `Image ${index + 1} of ${images.length}, opens full screen`}
-    >
+    <button type="button" className="chat-tile" onClick={() => open?.(images, index)} aria-label={more ? `${more} more images` : `Image ${index + 1} of ${images.length}, opens full screen`}>
       <img src={images[index].uri} alt="" />
       {more ? <span className="chat-tile-more">+{more}</span> : null}
     </button>
@@ -52,7 +47,9 @@ export function ResultImage({ images, index }: { images: ChatImage[]; index: num
 /** The pictures full size over the conversation; arrows go through them, Escape or a click closes. */
 export function ImageViewer({ images, index, onIndex, onClose }: { images: ChatImage[]; index: number; onIndex: (index: number) => void; onClose: () => void }): ReactNode {
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => { root.current?.focus(); }, []);
+  useEffect(() => {
+    root.current?.focus();
+  }, []);
   const image = images[index];
   if (!image) return null;
   const step = (by: number) => onIndex((index + by + images.length) % images.length);
@@ -65,13 +62,19 @@ export function ImageViewer({ images, index, onIndex, onClose }: { images: ChatI
       tabIndex={-1}
       onClick={onClose}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') { event.stopPropagation(); onClose(); }
-        else if (event.key === 'ArrowRight' && images.length > 1) step(1);
+        if (event.key === 'Escape') {
+          event.stopPropagation();
+          onClose();
+        } else if (event.key === 'ArrowRight' && images.length > 1) step(1);
         else if (event.key === 'ArrowLeft' && images.length > 1) step(-1);
       }}
     >
       <img src={image.uri} alt="" onClick={(event) => event.stopPropagation()} />
-      {images.length > 1 ? <div className="chat-viewer-count">{index + 1} / {images.length}</div> : null}
+      {images.length > 1 ? (
+        <div className="chat-viewer-count">
+          {index + 1} / {images.length}
+        </div>
+      ) : null}
     </div>
   );
 }

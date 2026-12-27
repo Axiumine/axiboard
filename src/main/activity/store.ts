@@ -154,12 +154,12 @@ export interface Handoff {
 }
 
 const USES: readonly ActivityUse[] = ['index', 'cost', 'output', 'view', 'review', 'memory'];
-export const isActivityUse = (value: unknown): value is ActivityUse => USES.some(use => use === value);
+export const isActivityUse = (value: unknown): value is ActivityUse => USES.some((use) => use === value);
 
 /** The day of an ISO time where the user is, YYYY-MM-DD. */
 export function dayOf(at: string): string {
   const date = new Date(at);
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
 }
 
 function prepareAgents(db: Database.Database) {
@@ -225,8 +225,7 @@ function prepareAll(db: Database.Database) {
     call: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_actions (fileId, sessionId, agent, callId, at, tool, target, gist)
       VALUES (@fileId, @sessionId, @agent, @callId, @at, @tool, @target, @gist)`),
-    isCopy: db.prepare<[Record<string, unknown>], { id: number }>(
-      'SELECT id FROM activity_actions WHERE sessionId = @sessionId AND at = @at AND callId = @callId AND fileId <> @fileId LIMIT 1'),
+    isCopy: db.prepare<[Record<string, unknown>], { id: number }>('SELECT id FROM activity_actions WHERE sessionId = @sessionId AND at = @at AND callId = @callId AND fileId <> @fileId LIMIT 1'),
     result: db.prepare<[Record<string, unknown>]>(`
       UPDATE activity_actions SET state = @state,
         durationMs = COALESCE(@durationMs, MAX(0, CAST(ROUND((julianday(@at) - julianday(at)) * 86400000) AS INTEGER)))
@@ -245,8 +244,7 @@ function prepareAll(db: Database.Database) {
     reviewed: db.prepare<[string], { scope: string }>('SELECT scope FROM activity_reviews WHERE sessionId = ?'),
     dropReviews: db.prepare<[string]>('DELETE FROM activity_reviews WHERE projectId = ?'),
     rekeyReview: db.prepare<[string, string]>('UPDATE activity_reviews SET sessionId = ? WHERE sessionId = ?'),
-    reviews: db.prepare<[string], Record<'id' | 'projectId' | 'sessionId' | 'at' | 'scope', string>>(
-      'SELECT * FROM activity_reviews WHERE projectId = ? ORDER BY at DESC'),
+    reviews: db.prepare<[string], Record<'id' | 'projectId' | 'sessionId' | 'at' | 'scope', string>>('SELECT * FROM activity_reviews WHERE projectId = ? ORDER BY at DESC'),
   };
 }
 
@@ -265,7 +263,9 @@ export class ActivityStore {
       this.#write(file, facts, events);
       if (subagent) this.#stmts.agent.run({ sessionId: file.sessionId, agent: file.agent, ...subagent });
     });
-    this.#forget = db.transaction((sessionIds: readonly string[]) => { for (const id of sessionIds) this.#forgetSession(id); });
+    this.#forget = db.transaction((sessionIds: readonly string[]) => {
+      for (const id of sessionIds) this.#forgetSession(id);
+    });
   }
 
   // --- What was read ---
@@ -328,8 +328,9 @@ export class ActivityStore {
     for (const event of events) {
       if (event.kind === 'result') this.#writeResult(file.id, event);
       else if (event.kind === 'output') this.#writeSize(file.id, event);
-      else if (event.kind === 'usage') { if (!answers.has(event.answer)) this.#writeUsage(where, event); }
-      else if (!calls.has(event)) this.#writeCall(where, event);
+      else if (event.kind === 'usage') {
+        if (!answers.has(event.answer)) this.#writeUsage(where, event);
+      } else if (!calls.has(event)) this.#writeCall(where, event);
     }
     const times = events.map(({ at }) => at).sort((a, b) => (a < b ? -1 : 1));
     if (times.length) this.#stmts.session.run({ ...facts, from: times[0], to: times.at(-1) });
@@ -365,8 +366,15 @@ export class ActivityStore {
     const isFast = fast === true;
     const cost = before ? costOfMore(model, tokens, { before, isFast }) : costOf(model, tokens, isFast);
     this.#stmts.usage.run({
-      ...where, model, day: dayOf(at), input: tokens.input, output: tokens.output, cacheRead: tokens.cacheRead,
-      cacheWrite: tokens.cacheWrite + tokens.cacheWriteLong, responses, costUsd: costUsd ?? cost,
+      ...where,
+      model,
+      day: dayOf(at),
+      input: tokens.input,
+      output: tokens.output,
+      cacheRead: tokens.cacheRead,
+      cacheWrite: tokens.cacheWrite + tokens.cacheWriteLong,
+      responses,
+      costUsd: costUsd ?? cost,
     });
   }
 
@@ -449,6 +457,6 @@ export class ActivityStore {
 
   /** The reviews of a project, the newest first. */
   reviews(projectId: string): SavedReview[] {
-    return this.#stmts.reviews.all(projectId).map(row => ({ ...row, scope: JSON.parse(row.scope) as SavedReview['scope'] }));
+    return this.#stmts.reviews.all(projectId).map((row) => ({ ...row, scope: JSON.parse(row.scope) as SavedReview['scope'] }));
   }
 }

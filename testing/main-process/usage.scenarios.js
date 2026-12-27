@@ -61,9 +61,16 @@ test('a Claude account added or forgotten refreshes the lists, the hooks, the wa
   const events = ctx.fakes.remote.events;
   events.length = 0;
   accountsChanged();
-  assert.deepEqual(events.filter(([channel]) => channel === 'claude-accounts-changed'), [['claude-accounts-changed', null]]);
+  assert.deepEqual(
+    events.filter(([channel]) => channel === 'claude-accounts-changed'),
+    [['claude-accounts-changed', null]],
+  );
   assert.ok(ctx.windows.some((w) => w.webContents.sent.some(([channel]) => channel === 'projects-changed')));
-  const failing = await fresh({ 'session-cache.reconcileCacheFromFilesystem': () => { throw new Error('no disk'); } });
+  const failing = await fresh({
+    'session-cache.reconcileCacheFromFilesystem': () => {
+      throw new Error('no disk');
+    },
+  });
   failing.first('register', 'ipc/claude-accounts').args[1]().accountsChanged();
   assert.equal(h.need(failing.logCalls.find(([, tag]) => tag === '[claude-account]'))[2], 'no disk');
 });
@@ -91,7 +98,10 @@ test('the Task Manager lists a process owner for each live session and each runn
   /** @type {{ owners: MeasuredOwner[], options: { hostNames: string[] } }[]} */
   const seen = [];
   Object.assign(monitor, {
-    usage: async (/** @type {MeasuredOwner[]} */ owners, /** @type {{ hostNames: string[] }} */ options) => { seen.push({ owners, options }); return { measure: 'rss', app: { pid: 1 }, total: { bytes: 5 }, owners: [{ id: 'o' }] }; },
+    usage: async (/** @type {MeasuredOwner[]} */ owners, /** @type {{ hostNames: string[] }} */ options) => {
+      seen.push({ owners, options });
+      return { measure: 'rss', app: { pid: 1 }, total: { bytes: 5 }, owners: [{ id: 'o' }] };
+    },
     systemMemory: async () => ({ totalBytes: 100, usedBytes: 40 }),
     disks: async () => [{ name: 'root', mount: '/', totalBytes: 10, freeBytes: 5, primary: true }],
   });
@@ -108,12 +118,15 @@ test('the Task Manager lists a process owner for each live session and each runn
   const answer = h.record(await measureProcessUsage());
   const [{ owners, options }] = seen;
   assert.deepEqual(options.hostNames, ['herdr-core', 'herdr-core.exe']);
-  assert.deepEqual(owners.map((owner) => [owner.kind, owner.id, owner.pid, owner.type, owner.runtime]), [
-    ['session', 'real-a', 301, 'cli', 'codex'],
-    ['session', 'term', null, 'terminal', null],
-    ['session', 'cli-b', 304, 'cli', null],
-    ['task', '/p\0dev', 77, 'task', undefined],
-  ]);
+  assert.deepEqual(
+    owners.map((owner) => [owner.kind, owner.id, owner.pid, owner.type, owner.runtime]),
+    [
+      ['session', 'real-a', 301, 'cli', 'codex'],
+      ['session', 'term', null, 'terminal', null],
+      ['session', 'cli-b', 304, 'cli', null],
+      ['task', '/p\0dev', 77, 'task', undefined],
+    ],
+  );
   assert.deepEqual([owners[0].startedAt, owners[0].busy, owners[0].stopRequested, owners[1].busy, owners[1].projectPath], [11, true, true, false, null]);
   assert.deepEqual([answer.platform, answer.totalMemBytes, answer.usedMemBytes, answer.memoryMeasure, answer.axiboard, answer.owners], [process.platform, 100, 40, 'rss', { bytes: 5 }, [{ id: 'o' }]]);
   assert.equal(h.record(h.list(answer.disks)[0]).mount, '/');
@@ -127,7 +140,13 @@ test('the root process of an owner is the live session pid or the running task p
   const { ownerRootPid } = ctx.first('register', 'ipc/task-manager').args[1]();
   sessionsOf(ctx).set('s1', { exited: false, pty: { pid: 555 } });
   sessionsOf(ctx).set('s2', { exited: false, pty: {} });
-  Object.assign(ctx.first('createTaskManager').result, { listProcesses: () => [{ projectPath: '/p', label: 'a', pid: 1 }, { projectPath: '/p', label: 'b', pid: 2 }, { projectPath: '/q', label: 'b', pid: 3 }] });
+  Object.assign(ctx.first('createTaskManager').result, {
+    listProcesses: () => [
+      { projectPath: '/p', label: 'a', pid: 1 },
+      { projectPath: '/p', label: 'b', pid: 2 },
+      { projectPath: '/q', label: 'b', pid: 3 },
+    ],
+  });
   assert.equal(ownerRootPid({ kind: 'session', id: 's1' }), 555);
   assert.equal(ownerRootPid({ kind: 'session', id: 's2' }), null);
   assert.equal(ownerRootPid({ kind: 'session', id: 'none' }), null);
@@ -144,7 +163,10 @@ test('the disks are measured at most every fifteen seconds, and a failure is an 
   /** @type {unknown[]} */
   const asked = [];
   const disksAre = (/** @type {(query: unknown) => Promise<unknown>} */ disks) => Object.assign(monitor, { disks });
-  disksAre(async (query) => { asked.push(query); return [{ mount: '/a' }, { mount: '/b' }]; });
+  disksAre(async (query) => {
+    asked.push(query);
+    return [{ mount: '/a' }, { mount: '/b' }];
+  });
   Object.assign(monitor, { usage: async () => ({ owners: [] }), systemMemory: async () => ({ totalBytes: 1, usedBytes: 1 }) });
   db().setSetting('global', { projectsRoot: '/work' });
   const { diskUsage, measureProcessUsage } = ctx.first('register', 'ipc/process-usage').args[1]();
@@ -158,18 +180,36 @@ test('the disks are measured at most every fifteen seconds, and a failure is an 
     assert.equal(asked.length, 1);
     assert.deepEqual(asked[0], { paths: ['/work', ctx.electron.app.getAppPath()] });
     now += 2_000;
-    disksAre(async () => { throw new Error('no df'); });
+    disksAre(async () => {
+      throw new Error('no df');
+    });
     assert.deepEqual(h.record(await measureProcessUsage()).disks, []);
     db().setSetting('global', {});
     now += 20_000;
-    disksAre(async (query) => { asked.push(query); return []; });
+    disksAre(async (query) => {
+      asked.push(query);
+      return [];
+    });
     await measureProcessUsage();
     assert.deepEqual(asked.at(-1), { paths: [ctx.electron.app.getAppPath()] });
     const listed = h.having(ctx.first('createDiskUsage').args[0], 'listMounts');
     disksAre(async () => [{ mount: '/a' }, { mount: '/b' }]);
     now += 20_000;
     assert.deepEqual(await listed.listMounts(), ['/a', '/b']);
-    assert.deepEqual(listed.listProjects(), db().listProjects().map((p) => ({ id: p.id, name: p.name, root: p.root, status: p.status, folders: db().listProjectFolders(p.id).map((f) => f.path) })));
+    assert.deepEqual(
+      listed.listProjects(),
+      db()
+        .listProjects()
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          root: p.root,
+          status: p.status,
+          folders: db()
+            .listProjectFolders(p.id)
+            .map((f) => f.path),
+        })),
+    );
     assert.equal(diskUsage, ctx.first('createDiskUsage').result);
   } finally {
     Date.now = realNow;

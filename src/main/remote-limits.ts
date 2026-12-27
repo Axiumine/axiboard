@@ -86,13 +86,7 @@ interface Waiting {
  * is forgotten when it closes. `sharedAddress` says which addresses many phones
  * come from at once (the tunnels'), and they are held to the total only.
  */
-export function createPreAuthGate({ log, sharedAddress, maxTotal = MAX_BEFORE_HANDSHAKE, maxPerAddress = MAX_BEFORE_HANDSHAKE_PER_ADDRESS, maxBytes = MAX_BYTES_BEFORE_HANDSHAKE }: {
-  log: Logger;
-  sharedAddress: (address: string) => boolean;
-  maxTotal?: number;
-  maxPerAddress?: number;
-  maxBytes?: number;
-}) {
+export function createPreAuthGate({ log, sharedAddress, maxTotal = MAX_BEFORE_HANDSHAKE, maxPerAddress = MAX_BEFORE_HANDSHAKE_PER_ADDRESS, maxBytes = MAX_BYTES_BEFORE_HANDSHAKE }: { log: Logger; sharedAddress: (address: string) => boolean; maxTotal?: number; maxPerAddress?: number; maxBytes?: number }) {
   const waiting = new Map<Duplex, Waiting>();
   const perAddress = new Map<string, number>();
 

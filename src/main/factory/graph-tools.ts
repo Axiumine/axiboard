@@ -33,10 +33,7 @@ const PAGING = ['limit', 'offset', 'max_output_tokens'];
 
 const RULES: Record<string, ToolRule | undefined> = {
   search_graph: {
-    args: [
-      'query', 'label', 'name_pattern', 'qn_pattern', 'file_pattern', 'relationship', 'min_degree', 'max_degree', 'exclude_entry_points',
-      'include_connected', 'semantic_query', 'semantic_limit', 'semantic_offset', 'fields', 'detail', ...PAGING,
-    ],
+    args: ['query', 'label', 'name_pattern', 'qn_pattern', 'file_pattern', 'relationship', 'min_degree', 'max_degree', 'exclude_entry_points', 'include_connected', 'semantic_query', 'semantic_limit', 'semantic_offset', 'fields', 'detail', ...PAGING],
     paths: ['file_pattern'],
   },
   trace_path: {
@@ -51,10 +48,7 @@ const RULES: Record<string, ToolRule | undefined> = {
     args: ['qualified_name', 'include_neighbors', 'source_mode', 'member_limit', 'member_offset', 'start_line', 'max_lines', 'max_output_tokens'],
   },
   search_code: {
-    args: [
-      'pattern', 'file_pattern', 'path_filter', 'mode', 'context', 'regex', 'limit', 'result_limit', 'result_offset', 'raw_limit', 'raw_offset',
-      'directory_limit', 'directory_offset', 'match_limit', 'source_max_lines', 'max_output_tokens',
-    ],
+    args: ['pattern', 'file_pattern', 'path_filter', 'mode', 'context', 'regex', 'limit', 'result_limit', 'result_offset', 'raw_limit', 'raw_offset', 'directory_limit', 'directory_offset', 'match_limit', 'source_max_lines', 'max_output_tokens'],
     paths: ['file_pattern'],
   },
   query_graph: { args: ['query', 'graph', 'max_rows', 'offset', 'max_output_tokens'], noCross: ['query'] },

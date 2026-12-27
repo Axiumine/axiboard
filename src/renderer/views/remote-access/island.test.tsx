@@ -6,7 +6,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 const setup = vi.hoisted(() => ({ controller: null as { label: string; open?: () => void } | null, calls: 0 }));
 
 vi.mock('./RemoteAccess', () => ({
-  setupRemoteAccess: () => { setup.calls++; return setup.controller; },
+  setupRemoteAccess: () => {
+    setup.calls++;
+    return setup.controller;
+  },
   RemoteAccessDialog: ({ controller }: { controller: { label: string } }) => <p id="remote-dialog">{controller.label}</p>,
 }));
 
@@ -51,7 +54,9 @@ test('with a controller the dialog is mounted in a hidden host at the end of the
 test('another view opens the dialog, once it is there', async () => {
   vi.resetModules();
   const fresh = await import('./island');
-  expect(() => { fresh.openRemoteAccess(); }).not.toThrow();
+  expect(() => {
+    fresh.openRemoteAccess();
+  }).not.toThrow();
   Object.assign(window, { api: {} });
   const open = vi.fn();
   setup.controller = { label: 'paired', open };

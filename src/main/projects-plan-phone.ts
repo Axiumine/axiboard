@@ -43,7 +43,7 @@ export function planFileAt(filePath: unknown): { projectId: string; name: PlanFi
   const name = path.basename(filePath);
   if (!isPlanFile(name)) return null;
   const dir = path.resolve(path.dirname(filePath));
-  const project = state.db.listProjects().find(row => row.planStore === 'db' && path.resolve(row.root) === dir);
+  const project = state.db.listProjects().find((row) => row.planStore === 'db' && path.resolve(row.root) === dir);
   return project ? { projectId: project.id, name } : null;
 }
 
@@ -66,7 +66,7 @@ export function savePlanFile(projectId: string, name: unknown) {
   const parts = planInDb(projectId);
   if ('error' in parts) return { ok: false as const, error: parts.error };
   if (name === PLAN_FILE) {
-    return { ok: false as const, error: 'Axiboard keeps no plan text any more: the plan is its phases and todos. Put this text in the project\'s note.' };
+    return { ok: false as const, error: "Axiboard keeps no plan text any more: the plan is its phases and todos. Put this text in the project's note." };
   }
   return { ok: false as const, error: `${shown(name)} is written out from the plan in Axiboard and cannot be saved as text: change its entries in the plan instead.` };
 }

@@ -13,12 +13,16 @@ async function adopt(answer, { session = {}, replaced = false } = {}) {
   const warned = [];
   const adopted = [];
   const activeSessions = new Map([['s', replaced ? {} : session]]);
-  adoptOpencode({
-    activeSessions,
-    opencodeTools: { adopted: (...args) => adopted.push(args), state: () => answer() },
-    emit: (...args) => told.push(args),
-    log: { warn: (...args) => warned.push(args) },
-  }, { sessionId: 's', session, labels: { sid: 's' } }, 'graph');
+  adoptOpencode(
+    {
+      activeSessions,
+      opencodeTools: { adopted: (...args) => adopted.push(args), state: () => answer() },
+      emit: (...args) => told.push(args),
+      log: { warn: (...args) => warned.push(args) },
+    },
+    { sessionId: 's', session, labels: { sid: 's' } },
+    'graph',
+  );
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(adopted, [['s', session, { sid: 's' }, { graph: 'graph' }]]);
   return { told, warned, session };
@@ -46,6 +50,8 @@ test('idle, unknown or no answer says nothing, and neither does an answer a reco
 });
 
 test('a service that fails is logged, not thrown', async () => {
-  const { told, warned } = await adopt(async () => { throw new Error('gone'); });
+  const { told, warned } = await adopt(async () => {
+    throw new Error('gone');
+  });
   assert.deepEqual([told, warned.length], [[], 1]);
 });

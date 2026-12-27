@@ -32,15 +32,7 @@ const answer = (input, written_, read, more = {}) => ({
 });
 
 test('Claude: what was sent for the last answer of the main conversation, with no window', async (t) => {
-  const lines = [
-    answer(1, 2, 3),
-    answer(10, 200, 3000),
-    answer(5, 5, 5, { isSidechain: true }),
-    { type: 'assistant', message: { model: '<synthetic>', usage: { input_tokens: 0 } } },
-    answer(0, 0, 0),
-    { type: 'user', message: { content: 'next' } },
-    null,
-  ];
+  const lines = [answer(1, 2, 3), answer(10, 200, 3000), answer(5, 5, 5, { isSidechain: true }), { type: 'assistant', message: { model: '<synthetic>', usage: { input_tokens: 0 } } }, answer(0, 0, 0), { type: 'user', message: { content: 'next' } }, null];
   // The line the CLI is still writing waits for its end.
   assert.deepEqual(await readOf(t, 'claude', lines, JSON.stringify(answer(7, 7, 7))), { tokens: 3210, window: null });
   assert.deepEqual(await readOf(t, undefined, [answer(1, 2, 3)]), { tokens: 6, window: null });
@@ -90,7 +82,10 @@ test('Codex: after a compaction only a newer count holds', async (t) => {
 test('a CLI with no reader, or a session with no transcript, has no value', async (t) => {
   assert.equal(await readContextUsage(harnessOf('/nowhere'), { runtime: 'other' }), null);
   assert.equal(await readContextUsage({ transcriptPath: () => null }, { runtime: 'codex' }), null);
-  await assert.rejects(readOf(t, 'claude', []).then(() => readContextUsage(harnessOf('/nowhere/at/all'), {})), /ENOENT/);
+  await assert.rejects(
+    readOf(t, 'claude', []).then(() => readContextUsage(harnessOf('/nowhere/at/all'), {})),
+    /ENOENT/,
+  );
 });
 
 test('OpenCode: the prompt of its last answer that counted, read from its database', async (t) => {

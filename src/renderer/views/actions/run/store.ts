@@ -22,8 +22,19 @@ export interface Store {
 }
 
 export const newStore = (): Store => ({
-  runs: new Map(), jobs: new Map(), stepLogs: new Map(), openSteps: new Map(), folded: new Map(),
-  timestamps: false, logSearch: '', logHit: 0, current: null, graphOpen: new Set(), zoom: 1, seq: 0, now: new Date(),
+  runs: new Map(),
+  jobs: new Map(),
+  stepLogs: new Map(),
+  openSteps: new Map(),
+  folded: new Map(),
+  timestamps: false,
+  logSearch: '',
+  logHit: 0,
+  current: null,
+  graphOpen: new Set(),
+  zoom: 1,
+  seq: 0,
+  now: new Date(),
 });
 
 export const entry = <T>(): Entry<T> => ({ data: null, error: null, errorCode: null, loading: false, request: 0 });
@@ -51,4 +62,7 @@ export function dropOldest(map: Map<string, unknown>, limit: number, keep?: Map<
 }
 
 /** The answer a run page keeps its store under: the scope it was made for, and the store. */
-export interface KeptStore { id: string; store: Store }
+export interface KeptStore {
+  id: string;
+  store: Store;
+}

@@ -55,9 +55,13 @@ export function typingKey(e: KeyboardEvent, terminal: Terminal, getSessionId: ()
 export function guardNewlineKeys(container: HTMLElement): void {
   const textarea = container.querySelector<HTMLTextAreaElement>('.xterm-helper-textarea');
   if (!textarea) return;
-  textarea.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.shiftKey || (!isMac() && e.ctrlKey)) && !e.altKey && !e.metaKey) {
-      e.preventDefault();
-    }
-  }, { capture: true });
+  textarea.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Enter' && (e.shiftKey || (!isMac() && e.ctrlKey)) && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+      }
+    },
+    { capture: true },
+  );
 }

@@ -21,7 +21,7 @@ function stepHelpers({ golden, env, log, fmt, observers, projects, lastMenu }) {
   const doc = env.document;
 
   /** The html of `selector`, each svg reduced to a hash of itself (the icons are many and long, and a change of one still shows). @param {string} selector */
-  const htmlOf = selector => {
+  const htmlOf = (selector) => {
     const node = doc.querySelector(selector);
     if (!node) return '';
     const copy = doc.importNode(node, true);
@@ -41,7 +41,11 @@ function stepHelpers({ golden, env, log, fmt, observers, projects, lastMenu }) {
     for (const key of new Set([...Object.keys(now), ...Object.keys(lastStorage)])) {
       if (now[key] === lastStorage[key]) continue;
       let value = now[key] ?? null;
-      try { if (value !== null) value = JSON.parse(value); } catch { /* text */ }
+      try {
+        if (value !== null) value = JSON.parse(value);
+      } catch {
+        /* text */
+      }
       changed[key] = value;
     }
     lastStorage = now;
@@ -54,13 +58,25 @@ function stepHelpers({ golden, env, log, fmt, observers, projects, lastMenu }) {
     const ui = w.projectsUi;
     const sel = ui.selectedProjectId;
     const nav = sel && ui.navigationByProject.get(sel);
-    return JSON.parse(JSON.stringify({
-      selected: sel, working: ui.working, tab: nav ? nav.tab : null, tabSession: nav ? nav.sessionId : null,
-      track: sel ? ui.trackByProject[sel] ?? null : null, activeTab: w.activeTab, activeSessionId: w.activeSessionId,
-      doneCardsOpen: Object.keys(ui.doneCardsOpen).sort(), archivedOpen: Object.keys(ui.archivedOpen).sort(),
-      expandedProjects: Object.keys(ui.expandedProjects).sort(), otherOpen: ui.otherOpen, otherFolders: Object.keys(ui.otherFolders).sort(), expandedLists: Object.keys(ui.expandedLists).sort(),
-      groupMode: ui.groupMode, title: doc.title,
-    }));
+    return JSON.parse(
+      JSON.stringify({
+        selected: sel,
+        working: ui.working,
+        tab: nav ? nav.tab : null,
+        tabSession: nav ? nav.sessionId : null,
+        track: sel ? (ui.trackByProject[sel] ?? null) : null,
+        activeTab: w.activeTab,
+        activeSessionId: w.activeSessionId,
+        doneCardsOpen: Object.keys(ui.doneCardsOpen).sort(),
+        archivedOpen: Object.keys(ui.archivedOpen).sort(),
+        expandedProjects: Object.keys(ui.expandedProjects).sort(),
+        otherOpen: ui.otherOpen,
+        otherFolders: Object.keys(ui.otherFolders).sort(),
+        expandedLists: Object.keys(ui.expandedLists).sort(),
+        groupMode: ui.groupMode,
+        title: doc.title,
+      }),
+    );
   };
   /**
    * A step: the html of #main (and more selectors by key), the window.api calls, the stand-ins' log, the dialogs,
@@ -101,8 +117,8 @@ function stepHelpers({ golden, env, log, fmt, observers, projects, lastMenu }) {
     /** @type {import('./types').MenuItem | undefined} */
     let item;
     for (const label of labels) {
-      item = (items || []).find(i => i.label === label);
-      if (!item) throw new Error(`project page: no menu item "${label}" in ${JSON.stringify((items || []).map(i => i.label || i.head || '-'))}`);
+      item = (items || []).find((i) => i.label === label);
+      if (!item) throw new Error(`project page: no menu item "${label}" in ${JSON.stringify((items || []).map((i) => i.label || i.head || '-'))}`);
       items = item.submenu || null;
     }
     if (!item?.onClick) throw new Error(`project page: menu item "${labels.join(' > ')}" has no onClick`);
@@ -111,15 +127,15 @@ function stepHelpers({ golden, env, log, fmt, observers, projects, lastMenu }) {
     return out;
   };
   /** Runs the callbacks of the ResizeObservers that watch an element (all of them, or those watching `selector`). @param {string} [selector] */
-  const resize = async selector => {
+  const resize = async (selector) => {
     for (const observer of observers.slice()) {
-      if (selector && !observer.targets.some(t => t.matches && t.matches(selector))) continue;
+      if (selector && !observer.targets.some((t) => t.matches && t.matches(selector))) continue;
       observer.callback([], observer);
     }
     await env.settle();
   };
   /** The html of a detached node (a card a function returned), as a step shows it. @param {Node} node */
-  const nodeHtml = node => {
+  const nodeHtml = (node) => {
     const holder = doc.createElement('div');
     holder.appendChild(node.cloneNode(true));
     for (const svg of [...holder.querySelectorAll('svg')]) {
@@ -131,14 +147,18 @@ function stepHelpers({ golden, env, log, fmt, observers, projects, lastMenu }) {
   };
   /** Selects a project and shows its page (showProjectOverview) on a tab, as the sidebar's click does. */
   const open = async (/** @type {string} */ id = 'p1', /** @type {string} */ tab) => {
-    await env.run(win => {
+    await env.run((win) => {
       win.projectsUi.selectedProjectId = id;
       if (tab) win.setProjectTab(id, tab);
       win.showProjectOverview();
     });
   };
   /** The step's project, by id. @param {string} id */
-  const project = (/** @type {string} */ id) => must(projects.find(p => p.id === id), id);
+  const project = (/** @type {string} */ id) =>
+    must(
+      projects.find((p) => p.id === id),
+      id,
+    );
 
   return { snap, menu, menuClick, resize, nodeHtml, open, project };
 }

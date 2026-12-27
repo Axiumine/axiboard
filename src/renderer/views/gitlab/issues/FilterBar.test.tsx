@@ -4,7 +4,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-vi.mock('./filters', async importOriginal => ({ ...await importOriginal<typeof import('./filters')>(), openFilter: vi.fn() }));
+vi.mock('./filters', async (importOriginal) => ({ ...(await importOriginal<typeof import('./filters')>()), openFilter: vi.fn() }));
 
 import { defaultFilter } from '../../../../common/gitlab-issue-filter';
 import { makeCtl, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
@@ -20,7 +20,10 @@ beforeEach(() => {
   vi.spyOn(ctl, 'setFilter').mockImplementation(() => {});
   vi.spyOn(ctl, 'setState').mockImplementation(() => {});
 });
-afterEach(() => { tearDownWorld(); vi.clearAllMocks(); });
+afterEach(() => {
+  tearDownWorld();
+  vi.clearAllMocks();
+});
 
 const draw = () => {
   const view = render(<FilterBar ctl={ctl} />);
@@ -49,7 +52,7 @@ test('counts that GitLab did not give are left out of the tabs', () => {
 test('each filter button opens its menu, and the ones that narrow are marked', () => {
   ctl.data.filter = { ...defaultFilter(), author: 'ann' };
   const { pick, container } = draw();
-  expect([...container.querySelectorAll('.pr-filter-btn')].map(button => button.textContent)).toEqual(['Author', 'Labels', 'Milestones', 'Assignees', 'Confidential', 'Sort']);
+  expect([...container.querySelectorAll('.pr-filter-btn')].map((button) => button.textContent)).toEqual(['Author', 'Labels', 'Milestones', 'Assignees', 'Confidential', 'Sort']);
   expect(pick('#iss-filter-author').className).toContain('is-on');
   expect(pick('#iss-filter-sort').className).not.toContain('is-on');
   fireEvent.click(pick('#iss-filter-label'));

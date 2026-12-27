@@ -69,19 +69,19 @@ function Window({ spec }: { spec: WindowSpec }) {
   const title = windowTitle(shown, spec.kind === 'session' ? sessionName : project?.name);
   return (
     <WindowFrame title={title}>
-      <WindowNavigation
-        title={title}
-        bare={spec.kind === 'session'}
-        tabs={spec.kind === 'project' ? <WindowTabs projectId={spec.projectId} active={tab} onChange={showTab} /> : undefined}
-        action={spec.kind === 'notifications' ? <SendHeaderButton /> : undefined}
-      >
+      <WindowNavigation title={title} bare={spec.kind === 'session'} tabs={spec.kind === 'project' ? <WindowTabs projectId={spec.projectId} active={tab} onChange={showTab} /> : undefined} action={spec.kind === 'notifications' ? <SendHeaderButton /> : undefined}>
         <View style={styles.fill}>
           {spec.kind === 'project' ? <ProjectWindow projectId={spec.projectId} tab={tab} onTab={showTab} /> : null}
           {spec.kind === 'note' ? <NoteEditor projectId={spec.projectId} /> : null}
           {spec.kind === 'stats' ? <StatsScreen /> : null}
           {spec.kind === 'processes' ? <ProcessesScreen /> : null}
           {/* On a computer this page is apart and has its own dialogs; elsewhere the app's one draws them. */}
-          {spec.kind === 'notifications' ? <><NotificationsScreen />{ON_COMPUTER ? <NotificationDialogs /> : null}</> : null}
+          {spec.kind === 'notifications' ? (
+            <>
+              <NotificationsScreen />
+              {ON_COMPUTER ? <NotificationDialogs /> : null}
+            </>
+          ) : null}
           {spec.kind === 'web' ? <PullRequestWebPage url={spec.url} /> : null}
           {spec.kind === 'git-changes' ? <GitChanges projectId={spec.projectId} folder={spec.folder} /> : null}
           {spec.kind === 'session' ? <SessionWindow sessionId={spec.sessionId} /> : null}

@@ -27,7 +27,7 @@ type Props = {
 const served = new Map<string, Promise<string>>();
 function addressOf(html: string): Promise<string> {
   let address = served.get(html);
-  if (!address) served.set(html, address = needShell().servePage(html));
+  if (!address) served.set(html, (address = needShell().servePage(html)));
   return address;
 }
 
@@ -42,11 +42,20 @@ function OwnPage({ html, ref, style, onMessage, accessibilityLabel }: Props & { 
   const frame = useRef<HTMLIFrameElement>(null);
   const [address, setAddress] = useState<string | null>(null);
   const heard = useRef(onMessage);
-  useEffect(() => { heard.current = onMessage; }, [onMessage]);
+  useEffect(() => {
+    heard.current = onMessage;
+  }, [onMessage]);
   useEffect(() => {
     let current = true;
-    addressOf(html).then((url) => { if (current) setAddress(url); }, () => {});
-    return () => { current = false; };
+    addressOf(html).then(
+      (url) => {
+        if (current) setAddress(url);
+      },
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
   }, [html]);
   useEffect(() => {
     const listen = (event: MessageEvent) => {
@@ -57,22 +66,31 @@ function OwnPage({ html, ref, style, onMessage, accessibilityLabel }: Props & { 
     window.addEventListener('message', listen);
     return () => window.removeEventListener('message', listen);
   }, []);
-  useImperativeHandle(ref, () => ({
-    // The page's origin is its own and unknown ("null"): the frame is the address.
-    injectJavaScript: (script) => frame.current?.contentWindow?.postMessage({ axiboardRun: script }, '*'),
-    goBack() {}, goForward() {}, reload() {}, stopLoading() {},
-  }), []);
-  return (
-    <View style={[styles.fill, style]}>
-      {address ? <iframe ref={frame} src={address} sandbox="allow-scripts" title={accessibilityLabel || 'Page'} style={FILL} /> : null}
-    </View>
+  useImperativeHandle(
+    ref,
+    () => ({
+      // The page's origin is its own and unknown ("null"): the frame is the address.
+      injectJavaScript: (script) => frame.current?.contentWindow?.postMessage({ axiboardRun: script }, '*'),
+      goBack() {},
+      goForward() {},
+      reload() {},
+      stopLoading() {},
+    }),
+    [],
   );
+  return <View style={[styles.fill, style]}>{address ? <iframe ref={frame} src={address} sandbox="allow-scripts" title={accessibilityLabel || 'Page'} style={FILL} /> : null}</View>;
 }
 
 /** What is used of Electron's <webview> element. */
 type WebviewElement = HTMLElement & {
-  getURL(): string; canGoBack(): boolean; canGoForward(): boolean; isLoading(): boolean;
-  goBack(): void; goForward(): void; reload(): void; stop(): void;
+  getURL(): string;
+  canGoBack(): boolean;
+  canGoForward(): boolean;
+  isLoading(): boolean;
+  goBack(): void;
+  goForward(): void;
+  reload(): void;
+  stop(): void;
 };
 
 function WebPage({ uri, ref, style, onNavigationStateChange, onLoadProgress, renderError }: Props & { uri: string }) {
@@ -80,14 +98,15 @@ function WebPage({ uri, ref, style, onNavigationStateChange, onLoadProgress, ren
   const [failure, setFailure] = useState<{ code: number; description: string } | null>(null);
   const navigated = useRef(onNavigationStateChange);
   const progressed = useRef(onLoadProgress);
-  useEffect(() => { navigated.current = onNavigationStateChange; progressed.current = onLoadProgress; }, [onNavigationStateChange, onLoadProgress]);
+  useEffect(() => {
+    navigated.current = onNavigationStateChange;
+    progressed.current = onLoadProgress;
+  }, [onNavigationStateChange, onLoadProgress]);
   useEffect(() => {
     if (!page) return;
     // The element answers nothing about its page before the first one is there.
     let ready = false;
-    const tell = () => navigated.current?.(ready
-      ? { url: page.getURL(), canGoBack: page.canGoBack(), canGoForward: page.canGoForward(), loading: page.isLoading() }
-      : { url: uri, canGoBack: false, canGoForward: false, loading: true });
+    const tell = () => navigated.current?.(ready ? { url: page.getURL(), canGoBack: page.canGoBack(), canGoForward: page.canGoForward(), loading: page.isLoading() } : { url: uri, canGoBack: false, canGoForward: false, loading: true });
     const progress = (value: number) => progressed.current?.({ nativeEvent: { progress: value } });
     const failed = (event: Event) => {
       const { errorCode, errorDescription, isMainFrame } = event as Event & { errorCode: number; errorDescription: string; isMainFrame: boolean };
@@ -95,23 +114,48 @@ function WebPage({ uri, ref, style, onNavigationStateChange, onLoadProgress, ren
       if (isMainFrame && errorCode !== -3) setFailure({ code: errorCode, description: errorDescription });
     };
     const events: [string, (event: Event) => void][] = [
-      ['did-start-loading', () => { setFailure(null); progress(0.1); tell(); }],
-      ['dom-ready', () => { ready = true; progress(0.8); }],
-      ['did-stop-loading', () => { progress(1); tell(); }],
+      [
+        'did-start-loading',
+        () => {
+          setFailure(null);
+          progress(0.1);
+          tell();
+        },
+      ],
+      [
+        'dom-ready',
+        () => {
+          ready = true;
+          progress(0.8);
+        },
+      ],
+      [
+        'did-stop-loading',
+        () => {
+          progress(1);
+          tell();
+        },
+      ],
       ['did-navigate', tell],
       ['did-navigate-in-page', tell],
       ['did-fail-load', failed],
     ];
     for (const [name, listener] of events) page.addEventListener(name, listener);
-    return () => { for (const [name, listener] of events) page.removeEventListener(name, listener); };
+    return () => {
+      for (const [name, listener] of events) page.removeEventListener(name, listener);
+    };
   }, [page, uri]);
-  useImperativeHandle(ref, () => ({
-    injectJavaScript() {},
-    goBack: () => page?.goBack(),
-    goForward: () => page?.goForward(),
-    reload: () => page?.reload(),
-    stopLoading: () => page?.stop(),
-  }), [page]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      injectJavaScript() {},
+      goBack: () => page?.goBack(),
+      goForward: () => page?.goForward(),
+      reload: () => page?.reload(),
+      stopLoading: () => page?.stop(),
+    }),
+    [page],
+  );
   return (
     <View style={[styles.fill, style]}>
       {/* The main process checks the address and the session, whatever is written here (desktop/src/web-pages.ts). */}

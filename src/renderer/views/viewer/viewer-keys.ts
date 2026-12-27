@@ -6,9 +6,7 @@ import { fieldsIn } from '../../../common/unknown-values';
 export const IS_MAC_VIEWER = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 function isReplaceKey(e: KeyboardEvent, key: string): boolean {
-  return IS_MAC_VIEWER
-    ? e.metaKey && e.altKey && !e.ctrlKey && e.code === 'KeyF'
-    : e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && key === 'h';
+  return IS_MAC_VIEWER ? e.metaKey && e.altKey && !e.ctrlKey && e.code === 'KeyF' : e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && key === 'h';
 }
 
 /** F3, or Cmd+G on a Mac: the next or previous match. */

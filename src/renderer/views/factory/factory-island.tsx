@@ -9,5 +9,5 @@ import { FactoryTab } from './FactoryTab';
 const draw = tabDrawer();
 
 export function renderFactoryTab(project: PProject, body: HTMLElement): void {
-  draw(project.id, body, key => <FactoryTab key={key} project={project} body={body} />);
+  draw(project.id, body, (key) => <FactoryTab key={key} project={project} body={body} />);
 }

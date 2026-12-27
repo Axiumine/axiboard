@@ -99,10 +99,10 @@ function cacheMetaStatements(db: Database.Database) {
 function searchStatements(db: Database.Database) {
   return {
     // FTS search statements
-    searchDeleteBySession: db.prepare<[string]>('DELETE FROM search_fts WHERE rowid IN (SELECT rowid FROM search_map WHERE type = \'session\' AND id = ?)'),
-    searchMapDeleteBySession: db.prepare<[string]>('DELETE FROM search_map WHERE type = \'session\' AND id = ?'),
-    searchDeleteByFolder: db.prepare<[string]>('DELETE FROM search_fts WHERE rowid IN (SELECT rowid FROM search_map WHERE type = \'session\' AND folder = ?)'),
-    searchMapDeleteByFolder: db.prepare<[string]>('DELETE FROM search_map WHERE type = \'session\' AND folder = ?'),
+    searchDeleteBySession: db.prepare<[string]>("DELETE FROM search_fts WHERE rowid IN (SELECT rowid FROM search_map WHERE type = 'session' AND id = ?)"),
+    searchMapDeleteBySession: db.prepare<[string]>("DELETE FROM search_map WHERE type = 'session' AND id = ?"),
+    searchDeleteByFolder: db.prepare<[string]>("DELETE FROM search_fts WHERE rowid IN (SELECT rowid FROM search_map WHERE type = 'session' AND folder = ?)"),
+    searchMapDeleteByFolder: db.prepare<[string]>("DELETE FROM search_map WHERE type = 'session' AND folder = ?"),
     searchDeleteByType: db.prepare<[string]>('DELETE FROM search_fts WHERE rowid IN (SELECT rowid FROM search_map WHERE type = ?)'),
     searchMapDeleteByType: db.prepare<[string]>('DELETE FROM search_map WHERE type = ?'),
     searchInsertFts: db.prepare<[number | bigint, string, string]>('INSERT OR REPLACE INTO search_fts(rowid, title, body) VALUES (?, ?, ?)'),

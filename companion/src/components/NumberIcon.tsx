@@ -27,14 +27,7 @@ function Strip({ size, left, width, height, children }: { size: number; left: nu
  * until this one is `lit`.
  * A screen reader hears the button's name alone.
  */
-export function NumberIcon({ name, size, color, lit, litColor, text }: {
-  name: ComponentProps<typeof Ionicons>['name'];
-  size: number;
-  color: string;
-  lit: boolean;
-  litColor: string;
-  text?: string;
-}) {
+export function NumberIcon({ name, size, color, lit, litColor, text }: { name: ComponentProps<typeof Ionicons>['name']; size: number; color: string; lit: boolean; litColor: string; text?: string }) {
   const icon = <Ionicons name={name} size={size} color={color} />;
   if (!text) return icon;
   const { width, side } = figureShape(text);
@@ -44,9 +37,19 @@ export function NumberIcon({ name, size, color, lit, litColor, text }: {
     <View>
       {/* Not seen: it keeps the room the icon has beside the others, whose line is taller than its size. */}
       <View style={styles.room}>{icon}</View>
-      <Strip size={size} left={edge} width={size - 2 * edge} height={`${(FIGURE.top / FIGURE.box) * 100}%`}>{icon}</Strip>
-      {edge > 0 && <Strip size={size} left={0} width={edge} height="100%">{icon}</Strip>}
-      {edge > 0 && <Strip size={size} left={size - edge} width={edge} height="100%">{icon}</Strip>}
+      <Strip size={size} left={edge} width={size - 2 * edge} height={`${(FIGURE.top / FIGURE.box) * 100}%`}>
+        {icon}
+      </Strip>
+      {edge > 0 && (
+        <Strip size={size} left={0} width={edge} height="100%">
+          {icon}
+        </Strip>
+      )}
+      {edge > 0 && (
+        <Strip size={size} left={size - edge} width={edge} height="100%">
+          {icon}
+        </Strip>
+      )}
       <View style={[styles.number, { left: (size * (1 - wide)) / 2, width: size * wide }, !lit && styles.faint]} aria-hidden>
         <Svg width={size * wide} height={size} viewBox={`0 0 ${FIGURE.box * wide} ${FIGURE.box}`}>
           <SvgText x={(FIGURE.box * wide) / 2} y={FIGURE.baseline} fill={lit ? color : litColor} fontFamily="System" fontSize={FIGURE.fontSize} fontWeight="700" textAnchor="middle">

@@ -54,9 +54,16 @@ interface Running {
 /** Ends the connections that did not answer the last ping, and pings the others. */
 function beat(sockets: Iterable<Socket, unknown, unknown>): void {
   for (const ws of sockets) {
-    if (!ws.isAlive) { ws.terminate(); continue; }
+    if (!ws.isAlive) {
+      ws.terminate();
+      continue;
+    }
     ws.isAlive = false;
-    try { ws.ping(); } catch { /* a socket that cannot be pinged is dropped at the next beat */ }
+    try {
+      ws.ping();
+    } catch {
+      /* a socket that cannot be pinged is dropped at the next beat */
+    }
   }
 }
 
@@ -67,7 +74,9 @@ function notFound(_req: http.IncomingMessage, res: http.ServerResponse): void {
 
 /** The HTTP side: what `web` answers, and nothing else. */
 function webServer(web: WebHandler): http.Server {
-  const onRequest = (req: http.IncomingMessage, res: http.ServerResponse): void => { if (!web(req, res)) notFound(req, res); };
+  const onRequest = (req: http.IncomingMessage, res: http.ServerResponse): void => {
+    if (!web(req, res)) notFound(req, res);
+  };
   const server = http.createServer(onRequest);
   // By default, Node drops the headers after the first 1000 or so, and an Origin among them would not be seen.
   server.maxHeadersCount = 0;
@@ -116,7 +125,13 @@ function open(port: number, { log, maxPayload, admit, onConnection, web = () => 
 async function close({ server, wss, live, started }: Running): Promise<boolean> {
   const result = await started;
   clearInterval(live.heartbeat);
-  for (const ws of wss.clients) { try { ws.terminate(); } catch { /* it is closing already */ } }
+  for (const ws of wss.clients) {
+    try {
+      ws.terminate();
+    } catch {
+      /* it is closing already */
+    }
+  }
   if ('error' in result) return false;
   await new Promise<void>((resolve) => {
     server.close(() => resolve());
@@ -131,7 +146,9 @@ export function createListener(options: ListenerOptions) {
     /** Listen, or answer what the server that is listening already (or is starting) answers. */
     start(port: number): Promise<Started> {
       if (!current) {
-        const run: Running = open(port, options, () => { if (current === run) current = null; });
+        const run: Running = open(port, options, () => {
+          if (current === run) current = null;
+        });
         current = run;
       }
       return current.started;

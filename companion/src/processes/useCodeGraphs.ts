@@ -38,8 +38,7 @@ export function useCodeGraphs(shown: boolean) {
 
   const runDelete = async (names: string[], state: GraphState) => {
     setDeleting((old) => new Set([...old, ...names]));
-    const answer: GraphsDeleted = await request('delete-graphs', [state, names], { timeoutMs: DELETE_TIMEOUT_MS })
-      .catch((err: Error) => ({ ok: false as const, error: err.message }));
+    const answer: GraphsDeleted = await request('delete-graphs', [state, names], { timeoutMs: DELETE_TIMEOUT_MS }).catch((err: Error) => ({ ok: false as const, error: err.message }));
     await usage.refetch();
     setDeleting((old) => without(old, names));
     const left = notDeleted(answer, names.length);
@@ -51,7 +50,16 @@ export function useCodeGraphs(shown: boolean) {
     const { title, text } = deleteQuestion(graphs, state, format);
     Alert.alert(title, text, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => { void runDelete(graphs.map((graph) => graph.name), state); } },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          void runDelete(
+            graphs.map((graph) => graph.name),
+            state,
+          );
+        },
+      },
     ]);
   };
 
@@ -71,8 +79,17 @@ export function useCodeGraphs(shown: boolean) {
   };
 
   return {
-    supported, usage: usage.data ?? null, error: usage.error, deleting, indexing, remove, reindex, measure, refetch: usage.refetch,
-    open, toggle: (group: string) => setOpen((old) => toggled(old, group)),
+    supported,
+    usage: usage.data ?? null,
+    error: usage.error,
+    deleting,
+    indexing,
+    remove,
+    reindex,
+    measure,
+    refetch: usage.refetch,
+    open,
+    toggle: (group: string) => setOpen((old) => toggled(old, group)),
   };
 }
 

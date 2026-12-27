@@ -9,9 +9,7 @@ async function addOpenedFiles(ctx: AppDeps, paths: unknown): Promise<object> {
   const { openedFiles } = ctx;
   const { files, rejected, linked } = await openedFiles.checkDroppedPaths(paths);
   // The lists are read now, after the look: a change made meanwhile is kept.
-  const described = files.length
-    ? await ctx.saveOpenedFilesState(openedFiles.addOpened(ctx.readOpenedFilesState(), files, undefined, linked), { reindex: true })
-    : await ctx.describeOpenedFilesState();
+  const described = files.length ? await ctx.saveOpenedFilesState(openedFiles.addOpened(ctx.readOpenedFilesState(), files, undefined, linked), { reindex: true }) : await ctx.describeOpenedFilesState();
   return { ...described, added: files, rejected };
 }
 
@@ -47,9 +45,7 @@ export function registerOpenedFiles(ipcMain: IpcMainLike, ctx: AppDeps): void {
 
   registerFileChanges(ipcMain, ctx);
 
-  ipcMain.handle('set-files-project-pinned', (_event: unknown, key: string, pinned: unknown) =>
-    ctx.saveOpenedFilesState(ctx.openedFiles.setProjectPinned(ctx.readOpenedFilesState(), key, !!pinned)));
+  ipcMain.handle('set-files-project-pinned', (_event: unknown, key: string, pinned: unknown) => ctx.saveOpenedFilesState(ctx.openedFiles.setProjectPinned(ctx.readOpenedFilesState(), key, !!pinned)));
 
-  ipcMain.handle('move-pinned-files-project', (_event: unknown, key: string, toIndex: number) =>
-    ctx.saveOpenedFilesState(ctx.openedFiles.movePinnedProject(ctx.readOpenedFilesState(), key, toIndex)));
+  ipcMain.handle('move-pinned-files-project', (_event: unknown, key: string, toIndex: number) => ctx.saveOpenedFilesState(ctx.openedFiles.movePinnedProject(ctx.readOpenedFilesState(), key, toIndex)));
 }

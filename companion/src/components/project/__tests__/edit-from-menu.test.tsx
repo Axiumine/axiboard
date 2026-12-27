@@ -19,9 +19,12 @@ import { ProjectActions } from '../ProjectActions';
 jest.mock('@/overview/edit/open-edits', () => ({ ...jest.requireActual<typeof import('@/overview/edit/open-edits')>('@/overview/edit/open-edits'), askEdit: jest.fn() }));
 
 let screen: ReturnType<typeof newScreen>;
-const draw = (onOverview?: () => void) => screen.draw(
-  <QueryClientProvider client={queryClient}><ProjectActions project={projectOf()} now={NOW} onClose={() => {}} {...(onOverview && { onOverview })} /></QueryClientProvider>,
-);
+const draw = (onOverview?: () => void) =>
+  screen.draw(
+    <QueryClientProvider client={queryClient}>
+      <ProjectActions project={projectOf()} now={NOW} onClose={() => {}} {...(onOverview && { onOverview })} />
+    </QueryClientProvider>,
+  );
 const choose = async () => {
   await screen.tap('Edit overview');
   await screen.pass(1000);
@@ -36,14 +39,18 @@ beforeEach(() => {
 
 afterEach(async () => {
   await screen.clear();
-  await act(async () => { queryClient.clear(); });
+  await act(async () => {
+    queryClient.clear();
+  });
   jest.useRealTimers();
 });
 
 it('is there with a computer that saves an Overview, and shows it to be edited', async () => {
   await draw();
   expect(screen.has('Edit overview')).toBe(false);
-  await act(async () => { computer.offers('save-overview-layout'); });
+  await act(async () => {
+    computer.offers('save-overview-layout');
+  });
 
   const onOverview = jest.fn();
   await draw(onOverview);

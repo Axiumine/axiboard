@@ -19,13 +19,19 @@ export type Channels = Readonly<Record<ForgeService, string>>;
 const onOf = ({ on }: OverviewRepo): NonNullable<OverviewRepo['on']> => present(on, 'name on the service');
 
 /** What a server says of the repositories it was asked about, by what they are named there: `F` of each that could be read. */
-interface PerServer<F> { repos: Partial<Record<string, F>> }
+interface PerServer<F> {
+  repos: Partial<Record<string, F>>;
+}
 
 /** Asks each server once in a read, and gives what it said of a repository. */
 export function askPerServer<F extends object>(projectId: string, { ask, repos }: Pick<ReadTools, 'ask' | 'repos'>, channels: Channels): (service: ForgeService, repo: OverviewRepo) => Promise<F> {
   const answers = new Map<string, Promise<PerServer<F>>>();
   const askOf = async (service: ForgeService, path: string, host: string): Promise<PerServer<F>> => {
-    const slugs = (await repos(service)).filter(({ unread }) => !unread).map(onOf).filter(on => on.host === host).map(({ slug }) => slug);
+    const slugs = (await repos(service))
+      .filter(({ unread }) => !unread)
+      .map(onOf)
+      .filter((on) => on.host === host)
+      .map(({ slug }) => slug);
     return ask<PerServer<F>>(channels[service], projectId, path, { host, slugs });
   };
   return async (service, repo) => {
@@ -40,7 +46,10 @@ export function askPerServer<F extends object>(projectId: string, { ask, repos }
 }
 
 /** What is asked, and how an item of the source is made of what the servers say. */
-interface Asked<R, T> { channels: Channels; made: (one: R, service: ForgeService, repoPath: string) => T }
+interface Asked<R, T> {
+  channels: Channels;
+  made: (one: R, service: ForgeService, repoPath: string) => T;
+}
 
 function plansOf<R, T>(projectId: string, tools: ReadTools, { channels, made }: Asked<R, T>): (service: ForgeService, signIn: string) => ServicePlan<T> {
   const askFor = askPerServer<{ items?: R[]; isCut?: boolean }>(projectId, tools, channels);
@@ -48,7 +57,7 @@ function plansOf<R, T>(projectId: string, tools: ReadTools, { channels, made }: 
     signIn,
     read: async (repo, _ask, within): Promise<PartRead<T>> => {
       const { items, isCut } = await within(() => askFor(service, repo));
-      const all = (isList(items) ? items : []).map(one => made(one, service, repo.path));
+      const all = (isList(items) ? items : []).map((one) => made(one, service, repo.path));
       return { items: all, total: all.length, isCut: isCut === true };
     },
   });
@@ -57,8 +66,7 @@ function plansOf<R, T>(projectId: string, tools: ReadTools, { channels, made }: 
 /** As a server lists it: what it says of the reviews is one of the words that the apps know. */
 type MineRow = MergedPull | (OpenPull & Pick<PullItem, 'review'>);
 
-const pullItem = (pull: MineRow, service: ForgeService, repoPath: string): MineItem =>
-  ({ ...pull, service, repoPath, title: oneLine(pull.title), author: oneLine(pull.author) });
+const pullItem = (pull: MineRow, service: ForgeService, repoPath: string): MineItem => ({ ...pull, service, repoPath, title: oneLine(pull.title), author: oneLine(pull.author) });
 
 export const mineReader: SourceReader<MineSource, 'network'> = {
   kind: 'network',
@@ -69,13 +77,13 @@ export const mineReader: SourceReader<MineSource, 'network'> = {
       made: pullItem,
     });
     return readParts<MineItem>(tools, {
-      none: NO_FORGE, services: { github: plan('github', 'Sign in to GitHub to see your reviews'), gitlab: plan('gitlab', 'Sign in to GitLab to see your reviews') },
+      none: NO_FORGE,
+      services: { github: plan('github', 'Sign in to GitHub to see your reviews'), gitlab: plan('gitlab', 'Sign in to GitLab to see your reviews') },
     });
   },
 };
 
-export const issueItem = ({ number, title, labels, comments, createdAt }: MineIssue, service: ForgeService, repoPath: string): IssueItem =>
-  ({ service, repoPath, number, title: oneLine(title), labels: labels.map(oneLine), comments, createdAt });
+export const issueItem = ({ number, title, labels, comments, createdAt }: MineIssue, service: ForgeService, repoPath: string): IssueItem => ({ service, repoPath, number, title: oneLine(title), labels: labels.map(oneLine), comments, createdAt });
 
 export const myIssuesReader: SourceReader<IssuesSource, 'network'> = {
   kind: 'network',
@@ -86,7 +94,8 @@ export const myIssuesReader: SourceReader<IssuesSource, 'network'> = {
       made: issueItem,
     });
     return readParts<IssueItem>(tools, {
-      none: NO_FORGE, services: { github: plan('github', 'Sign in to GitHub to see your issues'), gitlab: plan('gitlab', 'Sign in to GitLab to see your issues') },
+      none: NO_FORGE,
+      services: { github: plan('github', 'Sign in to GitHub to see your issues'), gitlab: plan('gitlab', 'Sign in to GitLab to see your issues') },
     });
   },
 };

@@ -13,7 +13,7 @@ const presetsModule: { default?: unknown } = SquadPresetsModule;
 
 const isId = isString(200);
 /** A CLI chosen for a member, by the member's name; which CLIs a squad takes is checked as it is planned. */
-const isClis: Check = v => isPlainObject(v) && Object.keys(v).length <= 20 && Object.values(v).every(isString(50));
+const isClis: Check = (v) => isPlainObject(v) && Object.keys(v).length <= 20 && Object.values(v).every(isString(50));
 const isRequest = fields({ projectId: isId, trackId: optional(isId), presetId: isString(50), goal: isString(20_000), clis: isClis }, ['projectId', 'presetId', 'goal', 'clis']);
 
 allow('get-squad-presets', [], {

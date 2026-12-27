@@ -32,7 +32,7 @@ describe('headScriptValue', () => {
 });
 
 describe('the identity painter', () => {
-  test('is the one of the app\'s own look, and of a page without the theme runtime', () => {
+  test("is the one of the app's own look, and of a page without the theme runtime", () => {
     const identity = painterFor(null);
     delete win.AppThemes;
     expect(painterFor(theme)).toBe(identity);
@@ -44,7 +44,7 @@ describe('the identity painter', () => {
   });
 });
 
-describe('the theme\'s painter', () => {
+describe("the theme's painter", () => {
   test('is made once for a theme, and gives its colours', () => {
     const painter = painterFor(theme);
     expect(painterFor(theme)).not.toBe(painterFor(null));

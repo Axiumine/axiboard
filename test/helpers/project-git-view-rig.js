@@ -7,7 +7,6 @@ const golden = require('../../testing/golden');
 const { installGitWorkspace } = require('../../testing/git-workspace-vm');
 const { bindPageDeps } = require('../../testing/page-deps');
 
-
 const skip = golden.missingDeps() || false;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 
@@ -34,8 +33,19 @@ const porcelain = (p, code) => ({ path: p, code, indexStatus: code[0], worktreeS
 // --- The tab, rendered in jsdom ---
 
 const repoOf = (changes, extra = {}) => ({
-  path: '/repo', git: true, branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0, head: 'abc1234', detached: false, operation: null,
-  commits: [], stats: { insertions: 0, deletions: 0 }, changes, ...extra,
+  path: '/repo',
+  git: true,
+  branch: 'main',
+  upstream: 'origin/main',
+  ahead: 0,
+  behind: 0,
+  head: 'abc1234',
+  detached: false,
+  operation: null,
+  commits: [],
+  stats: { insertions: 0, deletions: 0 },
+  changes,
+  ...extra,
 });
 
 let projectSeq = 0;
@@ -52,7 +62,9 @@ async function openTab({ changes = [], repos = null, results = {}, setup = null,
       getProjectGitInfo: () => Promise.resolve({ ok: true, repositories }),
       getProjectGitDiff: () => Promise.resolve({ ok: true, diff, diffId }),
       // Sync answers, as the preload gives them.
-      getDraft: () => null, setDraft: () => ({ ok: true }), removeDraft: () => undefined,
+      getDraft: () => null,
+      setDraft: () => ({ ok: true }),
+      removeDraft: () => undefined,
       ...results,
     },
     time: NOW,
@@ -86,13 +98,19 @@ function onlyApi(win, members) {
 }
 
 const rowsOf = (body) => [...body.querySelectorAll('.git-file-row')];
-const rowByKey = (body, key) => rowsOf(body).find(el => el.dataset.key === key);
+const rowByKey = (body, key) => rowsOf(body).find((el) => el.dataset.key === key);
 
 async function click(tab, element) {
-  await tab.env.run((win) => { element.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })); });
+  await tab.env.run((win) => {
+    element.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+  });
   await tab.env.settle();
 }
 
-const apiCalls = (tab, ...methods) => tab.env.fake.take().filter(call => methods.includes(call.method)).map(call => [call.method, ...call.args]);
+const apiCalls = (tab, ...methods) =>
+  tab.env.fake
+    .take()
+    .filter((call) => methods.includes(call.method))
+    .map((call) => [call.method, ...call.args]);
 
 module.exports = { skip, loadContext, change, plain, porcelain, repoOf, openTab, onlyApi, rowsOf, rowByKey, click, apiCalls };

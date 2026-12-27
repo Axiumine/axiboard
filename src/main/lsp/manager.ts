@@ -90,14 +90,14 @@ async function restart(ctx: LspContext, ownerId: number, sessionId: string): Pro
 
 /** A window closed: stop its servers. */
 function closeOwner(ctx: LspContext, ownerId: number): Promise<unknown[]> {
-  return Promise.all([...ctx.sessions.values()].filter(s => s.ownerId === ownerId).map(s => Promise.resolve(stopSession(ctx, s, 'Window closed'))));
+  return Promise.all([...ctx.sessions.values()].filter((s) => s.ownerId === ownerId).map((s) => Promise.resolve(stopSession(ctx, s, 'Window closed'))));
 }
 
 /** The app quits: stop every server, waiting at most `timeoutMs`. */
 function stopAll(ctx: LspContext, timeoutMs = STOP_GRACE_MS * 2 + 500): Promise<unknown> {
   const { setTimer } = ctx;
-  const all = Promise.all([...ctx.sessions.values()].map(s => Promise.resolve(stopSession(ctx, s, 'Quit'))));
-  return Promise.race([all, new Promise<void>(r => setTimer(r, timeoutMs))]);
+  const all = Promise.all([...ctx.sessions.values()].map((s) => Promise.resolve(stopSession(ctx, s, 'Quit'))));
+  return Promise.race([all, new Promise<void>((r) => setTimer(r, timeoutMs))]);
 }
 
 /** The app is going: kill what is left at once (stopAll's timers may not run any more). */
@@ -111,16 +111,23 @@ function killAll(ctx: LspContext): void {
 }
 
 function list(ctx: LspContext): LspSessionSummary[] {
-  return [...ctx.sessions.values()].map(s => ({ sessionId: s.id, ownerId: s.ownerId, serverId: s.server.id, folder: s.folder, state: s.state, openDocs: s.openDocs.size }));
+  return [...ctx.sessions.values()].map((s) => ({ sessionId: s.id, ownerId: s.ownerId, serverId: s.server.id, folder: s.folder, state: s.state, openDocs: s.openDocs.size }));
 }
 
-function contextOf({
-  projectServers, locate, send, log = console, dataDir, isOn = () => true,
-  spawn = childProcess.spawn, env = () => Promise.resolve(process.env), platform = process.platform,
-  now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout,
-}: LspManagerOptions): LspContext {
+function contextOf({ projectServers, locate, send, log = console, dataDir, isOn = () => true, spawn = childProcess.spawn, env = () => Promise.resolve(process.env), platform = process.platform, now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout }: LspManagerOptions): LspContext {
   return {
-    projectServers, locate, send, log, dataDir, isOn, spawn, env, platform, now, setTimer, clearTimer,
+    projectServers,
+    locate,
+    send,
+    log,
+    dataDir,
+    isOn,
+    spawn,
+    env,
+    platform,
+    now,
+    setTimer,
+    clearTimer,
     sessions: new Map(),
     opening: new Map(),
     nextId: 1,

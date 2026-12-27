@@ -13,7 +13,10 @@ after(kit.tearDown);
 function setup() {
   const handlers = new Map();
   const checked = [];
-  const guarded = (fn) => async (_event, ...args) => fn(...args);
+  const guarded =
+    (fn) =>
+    async (_event, ...args) =>
+      fn(...args);
   const requireGitFolder = (id, folderPath) => {
     checked.push([id, folderPath]);
     if (id === 'other') throw new Error('Not a folder of this project');
@@ -25,9 +28,15 @@ function setup() {
 
 test('the Issues view has its five channels, each behind the folder check', async () => {
   const calls = kit.setUp([
-    ['GET /issues?iids', kit.answer([kit.issue()])], ['GET /issues?', kit.answer([kit.issue()])], ['GET /issues_statistics', kit.answer({ statistics: { counts: { opened: 1, closed: 0 } } })],
-    ['GET /issues/8/', kit.answer([])], ['GET /labels', kit.answer([{ id: 1, name: 'a' }])], ['GET /repository/tree', kit.answer([])], ['PUT /issues/8', kit.answer({ iid: 8 })],
-    ['GET user', kit.answer({ id: 10, username: 'ann' })], ['GET /$', kit.answer({ id: 1 })],
+    ['GET /issues?iids', kit.answer([kit.issue()])],
+    ['GET /issues?', kit.answer([kit.issue()])],
+    ['GET /issues_statistics', kit.answer({ statistics: { counts: { opened: 1, closed: 0 } } })],
+    ['GET /issues/8/', kit.answer([])],
+    ['GET /labels', kit.answer([{ id: 1, name: 'a' }])],
+    ['GET /repository/tree', kit.answer([])],
+    ['PUT /issues/8', kit.answer({ iid: 8 })],
+    ['GET user', kit.answer({ id: 10, username: 'ann' })],
+    ['GET /$', kit.answer({ id: 1 })],
   ]);
   const { handlers, checked } = setup();
   for (const channel of ['get-gitlab-issues', 'get-gitlab-issue', 'get-gitlab-issue-candidates', 'get-gitlab-issue-templates', 'edit-gitlab-issue']) assert.ok(handlers.has(channel), channel);

@@ -31,7 +31,11 @@ async function underElectron(script) {
     /** @type {unknown} */
     const electron = require('electron'); // outside Electron, the path of its program
     if (typeof electron !== 'string') throw new TypeError('this runs outside Electron');
-    const child = spawn(electron, ['-e', `
+    const child = spawn(
+      electron,
+      [
+        '-e',
+        `
       const assert = require('node:assert/strict');
       const fs = require('node:fs');
       const path = require('node:path');
@@ -44,11 +48,19 @@ async function underElectron(script) {
         clearInterval(alive);
         console.log('ALL ASSERTIONS RAN');
       })().catch(err => { console.error(err); process.exit(1); });
-    `], { cwd: path.join(__dirname, '..'), env });
+    `,
+      ],
+      { cwd: path.join(__dirname, '..'), env },
+    );
     let out = '';
-    for (const stream of [child.stdout, child.stderr]) stream.on('data', (/** @type {Buffer} */ chunk) => { out += chunk; });
+    for (const stream of [child.stdout, child.stderr])
+      stream.on('data', (/** @type {Buffer} */ chunk) => {
+        out += chunk;
+      });
     /** @type {number | null} */
-    const status = await new Promise((resolve) => { child.on('close', resolve); });
+    const status = await new Promise((resolve) => {
+      child.on('close', resolve);
+    });
     assert.equal(status, 0, out);
     assert.match(out, /ALL ASSERTIONS RAN/);
   } finally {

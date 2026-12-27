@@ -12,7 +12,12 @@ import { CHANNEL } from '../channels';
 const nothing = () => {};
 
 const preventable = () => {
-  const event = { defaultPrevented: false, preventDefault: () => { event.defaultPrevented = true; } };
+  const event = {
+    defaultPrevented: false,
+    preventDefault: () => {
+      event.defaultPrevented = true;
+    },
+  };
   return event;
 };
 
@@ -28,9 +33,17 @@ export class FakeWindow extends EventEmitter {
   constructor() {
     super();
     const page = Object.assign(new EventEmitter(), {
-      id: FakeWindow.all.length + 1, mainFrame: { url: APP_URL }, sent: [] as unknown[][], isHeld: false,
-      send: (...message: unknown[]) => { page.sent.push(message); },
-      setZoomFactor: nothing, isCrashed: () => false, reload: nothing, getURL: () => APP_URL,
+      id: FakeWindow.all.length + 1,
+      mainFrame: { url: APP_URL },
+      sent: [] as unknown[][],
+      isHeld: false,
+      send: (...message: unknown[]) => {
+        page.sent.push(message);
+      },
+      setZoomFactor: nothing,
+      isCrashed: () => false,
+      reload: nothing,
+      getURL: () => APP_URL,
     });
     this.webContents = page;
     FakeWindow.all.push(this);
@@ -54,18 +67,42 @@ export class FakeWindow extends EventEmitter {
     this.isShown = false;
     this.emit('closed');
   }
-  show(): void { this.isShown = true; }
-  hide(): void { this.isShown = false; }
-  focus(): void { /* the system gives it */ }
-  isFocused(): boolean { return this.hasFocus; }
-  isDestroyed(): boolean { return this.isGone; }
-  isMinimized(): boolean { return false; }
-  isMaximized(): boolean { return false; }
-  isFullScreen(): boolean { return false; }
-  getBounds() { return { x: 0, y: 0, width: 800, height: 600 }; }
-  getNormalBounds() { return this.getBounds(); }
-  setTitle(): void { /* seen by nobody */ }
-  async loadURL(): Promise<void> { /* its page is this test */ }
+  show(): void {
+    this.isShown = true;
+  }
+  hide(): void {
+    this.isShown = false;
+  }
+  focus(): void {
+    /* the system gives it */
+  }
+  isFocused(): boolean {
+    return this.hasFocus;
+  }
+  isDestroyed(): boolean {
+    return this.isGone;
+  }
+  isMinimized(): boolean {
+    return false;
+  }
+  isMaximized(): boolean {
+    return false;
+  }
+  isFullScreen(): boolean {
+    return false;
+  }
+  getBounds() {
+    return { x: 0, y: 0, width: 800, height: 600 };
+  }
+  getNormalBounds() {
+    return this.getBounds();
+  }
+  setTitle(): void {
+    /* seen by nobody */
+  }
+  async loadURL(): Promise<void> {
+    /* its page is this test */
+  }
 }
 
 type PermissionAsked = (page: Page | null, permission: string, answer: (isAllowed: boolean) => void, details: { isMainFrame: boolean; mediaTypes?: string[] }) => void;
@@ -76,7 +113,12 @@ export function fakeElectron() {
   const power = new EventEmitter();
   const asked = new Map<string, (event: object, ...args: unknown[]) => unknown>();
   const computer = {
-    ipc, power, asked, dir: '', hasQuit: false, app: fakeApp(),
+    ipc,
+    power,
+    asked,
+    dir: '',
+    hasQuit: false,
+    app: fakeApp(),
     /** What its user says to the system, asked for the microphone. */
     allowsMicrophone: async (): Promise<boolean> => true,
     asksPermission: null as PermissionAsked | null,
@@ -97,17 +139,37 @@ export function fakeElectron() {
     /** What the page of a window was told on a channel. */
     told: ({ webContents: { sent } }: FakeWindow, channel: string = CHANNEL.command): unknown[] => sent.filter(([name]) => name === channel).map(([, value]) => value),
     electron: () => ({
-      app: computer.app, BrowserWindow: FakeWindow,
-      ipcMain: Object.assign(ipc, { handle: (channel: string, run: (event: object, ...args: unknown[]) => unknown) => { asked.set(channel, run); } }),
-      dialog: {}, shell: {}, safeStorage: {}, net: {}, powerMonitor: power, nativeImage: { createFromPath: nothing },
+      app: computer.app,
+      BrowserWindow: FakeWindow,
+      ipcMain: Object.assign(ipc, {
+        handle: (channel: string, run: (event: object, ...args: unknown[]) => unknown) => {
+          asked.set(channel, run);
+        },
+      }),
+      dialog: {},
+      shell: {},
+      safeStorage: {},
+      net: {},
+      powerMonitor: power,
+      nativeImage: { createFromPath: nothing },
       systemPreferences: { askForMediaAccess: () => computer.allowsMicrophone() },
       Menu: { buildFromTemplate: () => ({}), setApplicationMenu: nothing },
       Notification: { isSupported: () => false },
-      Tray: class { setContextMenu() {} on() {} setToolTip() {} destroy() {} },
+      Tray: class {
+        setContextMenu() {}
+        on() {}
+        setToolTip() {}
+        destroy() {}
+      },
       protocol: { registerSchemesAsPrivileged: nothing, handle: nothing },
       screen: { getAllDisplays: () => [], getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 1600, height: 900 } }) },
       session: {
-        defaultSession: { setPermissionRequestHandler: (handler: PermissionAsked) => { computer.asksPermission = handler; }, setPermissionCheckHandler: nothing },
+        defaultSession: {
+          setPermissionRequestHandler: (handler: PermissionAsked) => {
+            computer.asksPermission = handler;
+          },
+          setPermissionCheckHandler: nothing,
+        },
         fromPartition: () => ({ setPermissionRequestHandler: nothing, setPermissionCheckHandler: nothing, webRequest: { onBeforeRequest: nothing } }),
       },
     }),
@@ -116,8 +178,15 @@ export function fakeElectron() {
   function fakeApp() {
     const found = Object.assign(new EventEmitter(), {
       isPackaged: true,
-      getPath: () => computer.dir, setPath: nothing, getAppPath: () => computer.dir, getVersion: () => '1.0.0', setAppUserModelId: nothing, setAsDefaultProtocolClient: nothing,
-      requestSingleInstanceLock: () => true, isReady: () => true, whenReady: async () => {},
+      getPath: () => computer.dir,
+      setPath: nothing,
+      getAppPath: () => computer.dir,
+      getVersion: () => '1.0.0',
+      setAppUserModelId: nothing,
+      setAsDefaultProtocolClient: nothing,
+      requestSingleInstanceLock: () => true,
+      isReady: () => true,
+      whenReady: async () => {},
       /** Each window is closed, and one that stays calls it off. */
       quit: () => {
         const event = preventable();

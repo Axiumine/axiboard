@@ -83,8 +83,10 @@ function usageOf(stdout: string): Usage {
   const result = resultFields(stdout);
   const usage = fieldsOf(result.usage);
   return {
-    input: numberIn(usage.input_tokens), cacheWrite: numberIn(usage.cache_creation_input_tokens),
-    cacheRead: numberIn(usage.cache_read_input_tokens), output: numberIn(usage.output_tokens),
+    input: numberIn(usage.input_tokens),
+    cacheWrite: numberIn(usage.cache_creation_input_tokens),
+    cacheRead: numberIn(usage.cache_read_input_tokens),
+    output: numberIn(usage.output_tokens),
     models: Object.keys(fieldsOf(result.modelUsage)),
   };
 }
@@ -163,7 +165,11 @@ function stageDeps(job: FactoryJob, files: JobFiles, model: ModelAlias, options:
   };
   const env = Object.fromEntries(Object.entries(buildPtyEnv(process.env)).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]])));
   return {
-    files, runAgent, sleep: async () => {}, gitOps: createGitOps(runGit), graph: { forJob: () => Promise.resolve(null) },
+    files,
+    runAgent,
+    sleep: async () => {},
+    gitOps: createGitOps(runGit),
+    graph: { forJob: () => Promise.resolve(null) },
     settings: () => settings,
     launchFor: () => Promise.resolve({ launch: { shell: options.shell }, env }),
     baseRef: () => Promise.resolve('main'),
@@ -197,7 +203,12 @@ async function runCase(one: EvalCase, options: EvalOptions): Promise<CaseResult>
   try {
     const model = modelOf(one, defaultFactorySettings().models.approve, options.model);
     const { job, files } = buildWorld(one, root, model);
-    const deps = stageDeps(job, files, model, { ...options, seen: (stdout) => { usage = usageOf(stdout); } });
+    const deps = stageDeps(job, files, model, {
+      ...options,
+      seen: (stdout) => {
+        usage = usageOf(stdout);
+      },
+    });
     const stage = one.stage === 'review' ? review : approve;
     const judged = await stage(one, deps, job).catch((error: unknown) => ({ problems: [messageOf(error)], said: '', costUsd: numberIn(fieldsOf(error).costUsd) }));
     return { name: one.name, stage: one.stage, model, usage, ...judged };

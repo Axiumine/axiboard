@@ -113,10 +113,7 @@ var __highlights = () => Object.fromEntries([...window.CSS.highlights].map(([nam
 `;
 
 /** The page's lexical globals the TypeScript twin reads by bare name (renderReact's `lexical`). */
-export const PAGE_LEXICAL = [
-  'sessionMap', 'openSessions', 'activeSessionId', 'activePtyIds',
-  'jsonlViewer', 'jsonlViewerTitle', 'jsonlViewerSessionId', 'jsonlViewerBody', 'placeholder', 'terminalArea',
-];
+export const PAGE_LEXICAL = ['sessionMap', 'openSessions', 'activeSessionId', 'activePtyIds', 'jsonlViewer', 'jsonlViewerTitle', 'jsonlViewerSessionId', 'jsonlViewerBody', 'placeholder', 'terminalArea'];
 
 /** The page's scripts the legacy side loads, in tag order. */
 export const LEGACY_SCRIPTS = ['earlier-messages.js', 'message-search.js', 'jsonl-viewer.js', 'stopped-session.js'];
@@ -128,18 +125,17 @@ export const NOW = Date.UTC(2026, 0, 1, 12, 0, 0);
 export const deferred = () => {
   let resolve!: (value: unknown) => void;
   let reject!: (reason: unknown) => void;
-  const promise = new Promise<unknown>((res, rej) => { resolve = res; reject = rej; });
+  const promise = new Promise<unknown>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
   return { promise, resolve, reject };
 };
 
 const MARKED = `window.marked = { parse: text => '<p>' + text.replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>') + '</p>' };`;
 
 /** Plays a scenario on an env whose page has the stubs and the functions installed; returns what the goldens keep. */
-export async function playScenario(
-  env: Env,
-  scenario: Scenario,
-  normalize: (element: unknown) => string,
-): Promise<unknown[]> {
+export async function playScenario(env: Env, scenario: Scenario, normalize: (element: unknown) => string): Promise<unknown[]> {
   const steps: unknown[] = [];
   const win = env.window;
   const log = () => list(win.__log).splice(0);
@@ -164,14 +160,20 @@ export async function playScenario(
         highlights: callPage(win, '__highlights'),
         viewer: element(env.document.getElementById('jsonl-viewer')).style.display,
         scrollTop: body().scrollTop,
-        focus: active && active !== env.document.body ? (active.id || active.className) : null,
+        focus: active && active !== env.document.body ? active.id || active.className : null,
         console: env.console.splice(0),
         extra: extra ?? null,
       });
     },
-    record(label, value) { steps.push({ label, value: copyOf(value) }); },
-    global(name) { return inPage(env, `typeof ${name} === 'undefined' ? undefined : ${name}`); },
-    answer(method, result) { env.fake.setResult(method, result); },
+    record(label, value) {
+      steps.push({ label, value: copyOf(value) });
+    },
+    global(name) {
+      return inPage(env, `typeof ${name} === 'undefined' ? undefined : ${name}`);
+    },
+    answer(method, result) {
+      env.fake.setResult(method, result);
+    },
   };
   inPage(env, MARKED);
   await scenario.run(h);

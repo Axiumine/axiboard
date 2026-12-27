@@ -13,8 +13,11 @@ type Pan = { isOn: boolean; end: (event: object, isDone: boolean) => void };
 let mockPan: Pan;
 
 jest.mock('react-native-reanimated', () => ({
-  __esModule: true, default: { View: ({ children }: { children: ReactNode }) => children },
-  useReducedMotion: () => true, useSharedValue: () => ({ get: () => 0, set: () => {} }), useAnimatedStyle: () => ({}),
+  __esModule: true,
+  default: { View: ({ children }: { children: ReactNode }) => children },
+  useReducedMotion: () => true,
+  useSharedValue: () => ({ get: () => 0, set: () => {} }),
+  useAnimatedStyle: () => ({}),
 }));
 jest.mock('react-native-gesture-handler', () => {
   const Through = ({ children }: { children: ReactNode }) => children;
@@ -22,14 +25,24 @@ jest.mock('react-native-gesture-handler', () => {
     const made: Pan = { isOn: true, end: () => {} };
     const same = () => gesture;
     const gesture = {
-      made, runOnJS: same, activeOffsetX: same, failOffsetY: same,
-      enabled: (isOn: boolean) => { made.isOn = isOn; return gesture; },
-      onEnd: (end: Pan['end']) => { made.end = end; return gesture; },
+      made,
+      runOnJS: same,
+      activeOffsetX: same,
+      failOffsetY: same,
+      enabled: (isOn: boolean) => {
+        made.isOn = isOn;
+        return gesture;
+      },
+      onEnd: (end: Pan['end']) => {
+        made.end = end;
+        return gesture;
+      },
     };
     return gesture;
   };
   return {
-    Gesture: { Pan: pan }, GestureHandlerRootView: Through,
+    Gesture: { Pan: pan },
+    GestureHandlerRootView: Through,
     GestureDetector: ({ gesture, children }: { gesture: { made: Pan }; children: ReactNode }) => {
       mockPan = gesture.made;
       return children;
@@ -43,9 +56,14 @@ function Grid({ isDragged }: { isDragged: boolean }) {
   return null;
 }
 const root = createRoot();
-const draw = (isDragged: boolean, hasGrid = true) => act(() => {
-  root.render(<SwipeTabs tabs={[{ key: 'overview' }, { key: 'plan' }]} active="overview" onChange={onChange}>{hasGrid ? <Grid isDragged={isDragged} /> : null}</SwipeTabs>);
-});
+const draw = (isDragged: boolean, hasGrid = true) =>
+  act(() => {
+    root.render(
+      <SwipeTabs tabs={[{ key: 'overview' }, { key: 'plan' }]} active="overview" onChange={onChange}>
+        {hasGrid ? <Grid isDragged={isDragged} /> : null}
+      </SwipeTabs>,
+    );
+  });
 const swipe = () => act(() => mockPan.end({ translationX: -200, translationY: 0, velocityX: -1000 }, true));
 
 it('changes tab with a swipe, but not while something inside is dragged', () => {

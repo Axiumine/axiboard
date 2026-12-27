@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { addSession, createManageApp, createWorld } = require('../testing/manage-app');
 
 const WHERE = ' The user decides what sessions can read in Settings › Agents.';
-const ids = rows => rows.map(row => row.sessionId);
+const ids = (rows) => rows.map((row) => row.sessionId);
 
 test('list_sessions marks the caller, what the user has not looked at, the track, a star and the archived', async () => {
   const world = createWorld();
@@ -37,10 +37,10 @@ test('list_sessions has the archived ones only when asked', async () => {
   const app = createManageApp(world);
   assert.equal(ids(await app.use('list_sessions', { scope: 'project' })).includes('put-away'), false);
   const all = await app.use('list_sessions', { scope: 'project', archived: true });
-  assert.equal(all.find(row => row.sessionId === 'put-away').archived, true);
+  assert.equal(all.find((row) => row.sessionId === 'put-away').archived, true);
 });
 
-test('list_sessions of another project needs the user\'s word; of your own, by its name, it does not', async () => {
+test("list_sessions of another project needs the user's word; of your own, by its name, it does not", async () => {
   const app = createManageApp();
   assert.deepEqual(ids(await app.use('list_sessions', { project: 'app' })).sort(), ['child', 'lead', 'neighbour']);
   const refusal = `Sessions can look at their own project only.${WHERE}`;
@@ -86,7 +86,7 @@ test('read_session goes further back with skip', async () => {
   const world = createWorld();
   world.messages.child = Array.from({ length: 8 }, (_, i) => ({ role: 'user', text: `m${i}` }));
   const app = createManageApp(world);
-  const read = async args => (await app.use('read_session', { sessionId: 'child', ...args })).map(message => message.text);
+  const read = async (args) => (await app.use('read_session', { sessionId: 'child', ...args })).map((message) => message.text);
   assert.deepEqual(await read({ last: 3 }), ['m5', 'm6', 'm7']);
   assert.deepEqual(await read({ last: 3, skip: 3 }), ['m2', 'm3', 'm4']);
   assert.deepEqual(await read({ last: 3, skip: 6 }), ['m0', 'm1']);
@@ -97,10 +97,29 @@ test('list_projects has the archived ones when asked, and says which projects an
   const world = createWorld();
   world.tracks.app.push({ id: 't2', name: 'Lexer', status: 'done' });
   const app = createManageApp(world);
-  assert.deepEqual((await app.use('list_projects')).map(({ name, done }) => [name, done]), [['App', undefined], ['Shop', undefined]]);
+  assert.deepEqual(
+    (await app.use('list_projects')).map(({ name, done }) => [name, done]),
+    [
+      ['App', undefined],
+      ['Shop', undefined],
+    ],
+  );
   const all = await app.use('list_projects', { archived: true });
-  assert.deepEqual(all.map(({ name, done }) => [name, done]), [['App', undefined], ['Shop', undefined], ['Old', true]]);
-  assert.deepEqual(all[0].tracks.map(({ name, done }) => [name, done]), [['Parser', undefined], ['Lexer', true]]);
+  assert.deepEqual(
+    all.map(({ name, done }) => [name, done]),
+    [
+      ['App', undefined],
+      ['Shop', undefined],
+      ['Old', true],
+    ],
+  );
+  assert.deepEqual(
+    all[0].tracks.map(({ name, done }) => [name, done]),
+    [
+      ['Parser', undefined],
+      ['Lexer', true],
+    ],
+  );
 });
 
 test('read_plan has the index of every project at once, without the empty plans', async () => {
@@ -108,12 +127,18 @@ test('read_plan has the index of every project at once, without the empty plans'
   const phase = (id, items) => ({ id, title: `Phase ${id}`, done: false, items: items.map((done, i) => ({ id: `${id}-${i}`, text: 'x', done })) });
   world.plans = {
     app: { phases: [phase('a', [true, false]), { ...phase('b', []), archivedAt: '2026-01-01' }], todos: [{ id: 't', text: 'Later', done: false }] },
-    shop: { phases: [], todos: [] }, old: { phases: [phase('o', [false])], todos: [] },
+    shop: { phases: [], todos: [] },
+    old: { phases: [phase('o', [false])], todos: [] },
   };
   const app = createManageApp(world);
-  assert.deepEqual(await app.use('read_plan', { everyProject: true }), [{
-    project: { id: 'app', name: 'App' }, phases: [{ id: 'a', title: 'Phase a', openItems: 1, totalItems: 2 }], openTodos: 1, archived: { phases: 1, todos: 0 },
-  }]);
+  assert.deepEqual(await app.use('read_plan', { everyProject: true }), [
+    {
+      project: { id: 'app', name: 'App' },
+      phases: [{ id: 'a', title: 'Phase a', openItems: 1, totalItems: 2 }],
+      openTodos: 1,
+      archived: { phases: 1, todos: 0 },
+    },
+  ]);
   assert.equal(await app.refused('read_plan', { everyProject: true, todos: true }), 'With "everyProject", read_plan gives only the index. Ask for the rest one project at a time.');
   world.plans.app = { error: 'The plan cannot be read.' };
   assert.deepEqual(await app.use('read_plan', { everyProject: true }), [], 'one that cannot be read is left out');

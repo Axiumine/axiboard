@@ -17,13 +17,21 @@ function setUp() {
   const children = [];
   const failedToStart = [];
   const engine = new EngineProcess({
-    fork: () => { const child = new FakeChild(); children.push(child); return child; },
+    fork: () => {
+      const child = new FakeChild();
+      children.push(child);
+      return child;
+    },
     idleMs: IDLE,
-    onUnusable: (files) => { failedToStart.push(files); },
+    onUnusable: (files) => {
+      failedToStart.push(files);
+    },
   });
   const open = (files = FILES, options = DICTATION) => {
     const events = [];
-    const stream = engine.open(files, options, (event) => { events.push(event); });
+    const stream = engine.open(files, options, (event) => {
+      events.push(event);
+    });
     return { stream, events };
   };
   return { engine, children, failedToStart, open };
@@ -57,7 +65,10 @@ test('each dictation hears its own events, and none after its end', () => {
   child.answer({ type: 'text', stream: first.stream, text: 'dopo', from: 0 });
   child.answer({ type: 'voice', stream: second.stream, speaking: true });
   child.answer({ odd: true });
-  assert.deepEqual(first.events, [{ type: 'text', stream: 1, text: 'uno', from: 0 }, { type: 'closed', stream: 1, text: 'uno' }]);
+  assert.deepEqual(first.events, [
+    { type: 'text', stream: 1, text: 'uno', from: 0 },
+    { type: 'closed', stream: 1, text: 'uno' },
+  ]);
   assert.deepEqual(second.events, [{ type: 'voice', stream: 2, speaking: true }]);
 });
 

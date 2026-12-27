@@ -60,7 +60,7 @@ describe('the views of the Git tab', () => {
   const GITLAB = { github: false, gitlab: true };
   const labels = (...args: Parameters<typeof gitViews>) => gitViews(...args).map((view) => view.label);
 
-  it('are the desktop\'s, by the service the repository is on', () => {
+  it("are the desktop's, by the service the repository is on", () => {
     expect(labels(GITHUB, 'history', true)).toEqual(['History', 'Worktrees', 'GH Pull Requests', 'GH Issues', 'GH Actions']);
     expect(labels(GITLAB, 'history', true)).toEqual(['History', 'Worktrees', 'GLab Merge Requests', 'GLab Issues', 'GLab Pipelines']);
     expect(labels({ github: false, gitlab: false }, 'history', true)).toEqual(['History', 'Worktrees']);

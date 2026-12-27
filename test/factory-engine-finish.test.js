@@ -54,7 +54,11 @@ test('the engine merges: it syncs with the base, gates again, pushes and merges 
   assert.deepEqual(h.names('removeWorktree'), [['removeWorktree', '/repo', '/wt/job', { deleteBranch: 'job/001-job' }]]);
   assert.deepEqual(h.names('planOps'), [['planOps', 'p1', [{ op: 'set_done', id: 't1', done: true }]]]);
   assert.deepEqual(h.notices(), ['merged-alone|Merged by itself into main: Item t1. Pull request #7. Nobody read it before it was merged. No test changed with it. To undo it, run git revert -m 1 on the merge commit of the pull request.']);
-  assert.deepEqual(h.names('notify').map((call) => call[1]), ['p1'], 'one notice for the merge');
+  assert.deepEqual(
+    h.names('notify').map((call) => call[1]),
+    ['p1'],
+    'one notice for the merge',
+  );
   h.cleanup();
 });
 
@@ -75,7 +79,10 @@ test('a merge that cannot go through waits for a person with the reason', async 
   const cases = [
     {
       name: 'conflict',
-      setup: (h) => { views(h, view('OPEN')); h.deps.gitOps.merge = async () => ({ ok: false, conflict: 'CONFLICT in a.ts' }); },
+      setup: (h) => {
+        views(h, view('OPEN'));
+        h.deps.gitOps.merge = async () => ({ ok: false, conflict: 'CONFLICT in a.ts' });
+      },
       question: 'Merging main into the branch has conflicts. The details are in merge-conflict.log.',
     },
     {
@@ -90,12 +97,16 @@ test('a merge that cannot go through waits for a person with the reason', async 
     },
     {
       name: 'head differs',
-      setup: (h) => { views(h, view('OPEN'), view('OPEN', { headRefOid: 'b'.repeat(40) })); },
+      setup: (h) => {
+        views(h, view('OPEN'), view('OPEN', { headRefOid: 'b'.repeat(40) }));
+      },
       question: 'GitHub does not show the commit that was pushed as the head of the pull request.',
     },
     {
       name: 'not merged',
-      setup: (h) => { views(h, view('OPEN')); },
+      setup: (h) => {
+        views(h, view('OPEN'));
+      },
       question: 'GitHub did not merge the pull request.',
     },
   ];
@@ -144,7 +155,10 @@ test('a merge step with no pull request, or without GitHub, is an error to retry
 test('the plan entry of a merged job is ticked, and a refusal of the plan is logged', async () => {
   const h = rigWithMerge();
   views(h, view('MERGED'));
-  h.deps.planOps = (projectId, ops) => { h.calls.push(['planOps', projectId, ops]); return { error: 'No such entry.' }; };
+  h.deps.planOps = (projectId, ops) => {
+    h.calls.push(['planOps', projectId, ops]);
+    return { error: 'No such entry.' };
+  };
   h.job({ ...MERGING, item: h.item('plan:ph1', { planKind: 'phase' }) });
   await h.settle();
   assert.equal(h.stage('001-job'), 'merged');
@@ -164,7 +178,9 @@ test('a worktree that cannot be removed after the merge is logged, and a branch 
 
   const failing = rigWithMerge();
   views(failing, view('MERGED'));
-  failing.deps.gitOps.removeWorktree = async () => { throw new Error('busy'); };
+  failing.deps.gitOps.removeWorktree = async () => {
+    throw new Error('busy');
+  };
   failing.job(MERGING);
   await failing.settle();
   assert.equal(failing.stage('001-job'), 'merged');
@@ -201,15 +217,22 @@ test('the check for merged pull requests skips jobs without one, finished ones a
   h.job({ seq: 2, stage: 'rejected', pr: PR });
   h.job({ seq: 3, stage: 'needs-human', humanReason: 'blocked', question: 'q' });
   const gate = h.gate();
-  h.deps.stages.impl.build = async () => { await gate.promise; throw new Error('cut'); };
+  h.deps.stages.impl.build = async () => {
+    await gate.promise;
+    throw new Error('cut');
+  };
   h.job({ seq: 4, stage: 'build', round: 1, worktree: '/wt/d', branch: 'job/004-job', pr: PR });
   await h.engine.tick();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(h.names('prView').map(c => c[2]), [7], 'only the job with a pull request that is open');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    h.names('prView').map((c) => c[2]),
+    [7],
+    'only the job with a pull request that is open',
+  );
   h.clock.t += 6 * 60 * 1000;
   views(h, view('MERGED'));
   await h.engine.tick();
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(h.names('prView').length, 1, 'its step runs: it is not looked at');
   assert.equal(h.stage('004-job'), 'build');
   gate.release();
@@ -228,7 +251,9 @@ test('the check for merged pull requests skips jobs without one, finished ones a
 
   const failing = createRig();
   failing.enable();
-  failing.deps.github.prView = async () => { throw new Error('rate limited'); };
+  failing.deps.github.prView = async () => {
+    throw new Error('rate limited');
+  };
   failing.job({ stage: 'pr-ready', pr: PR });
   await failing.settle();
   assert.deepEqual(failing.logs(), ['factory: pull request of 001-job: rate limited']);
@@ -268,7 +293,10 @@ test('a job that merges alone and was left at its pull request because of its pa
   h.job({ seq: 1, ...MERGING });
   h.job({ seq: 2, stage: 'pr-ready', level: 'merge', worktree: '/wt/child', branch: 'job/002-job', pr: { number: 8, url: 'u' }, parentJobId: '001-job', baseBranch: 'main', question: 'Stacked.' });
   await h.settle();
-  const events = h.store.events(h.P, '002-job', 200).filter(({ kind }) => kind === 'rebase').map(({ data }) => [data.from, data.to]);
+  const events = h.store
+    .events(h.P, '002-job', 200)
+    .filter(({ kind }) => kind === 'rebase')
+    .map(({ data }) => [data.from, data.to]);
   assert.deepEqual(events, [['pr-ready', 'merging']]);
   assert.notEqual(h.get('002-job').question, 'Stacked.');
   h.cleanup();
@@ -283,7 +311,10 @@ test('a stacked job with work that was not checked moves onto the base branch wi
   await h.settle();
   assert.equal(h.get('002-job').parentJobId, undefined);
   assert.deepEqual(h.names('merge').filter(([, dir]) => dir === '/wt/child').length, 1);
-  assert.deepEqual(h.names('push').filter(([, dir]) => dir === '/wt/child'), []);
+  assert.deepEqual(
+    h.names('push').filter(([, dir]) => dir === '/wt/child'),
+    [],
+  );
   h.cleanup();
 });
 
@@ -308,15 +339,18 @@ test('a stacked job that conflicts with the base goes to a person, and one that 
   busy.enable({ concurrency: 3, level: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z' });
   views(busy, view('OPEN'));
   const gate = busy.gate();
-  busy.deps.stages.impl.review = async () => { await gate.promise; return { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 }; };
+  busy.deps.stages.impl.review = async () => {
+    await gate.promise;
+    return { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 };
+  };
   busy.job({ seq: 1, stage: 'pr-ready', pr: PR });
   busy.job({ seq: 2, stage: 'review', round: 1, worktree: '/wt/child', branch: 'job/002-job', pr: { number: 8, url: 'u' }, parentJobId: '001-job' });
   await busy.engine.tick();
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   busy.clock.t += 6 * 60 * 1000;
   seven(busy);
   await busy.engine.tick();
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(busy.stage('001-job'), 'merged');
   assert.equal(busy.get('002-job').parentJobId, '001-job', 'its review runs in the worktree: it is moved later');
   assert.deepEqual(busy.names('merge'), []);

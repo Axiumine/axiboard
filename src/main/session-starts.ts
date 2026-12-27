@@ -91,8 +91,12 @@ interface Asked {
 const DEFAULT_CLI: Cli = 'claude';
 export const CLI_NAMES = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
 
-const refuseIf = (why: string | null | undefined): void => { if (why) refuse(why); };
-const refuseIfCancelled = (signal?: AbortSignal): void => { if (signal?.aborted) refuse(CANCELLED); };
+const refuseIf = (why: string | null | undefined): void => {
+  if (why) refuse(why);
+};
+const refuseIfCancelled = (signal?: AbortSignal): void => {
+  if (signal?.aborted) refuse(CANCELLED);
+};
 
 // --- What an agent may choose ---
 
@@ -156,7 +160,14 @@ export class SessionStarts {
     const prompt = checkedPrompt(args.prompt);
     const asking = this.askingOf(caller.id);
     if ((args.resume ?? args.forkFrom) !== undefined) {
-      return resumed.start(caller, args, { prompt, callerFolder: asking.session.projectPath, callerSettings: asking.settings, stillWanted: () => { refuseIfCancelled(signal); } });
+      return resumed.start(caller, args, {
+        prompt,
+        callerFolder: asking.session.projectPath,
+        callerSettings: asking.settings,
+        stillWanted: () => {
+          refuseIfCancelled(signal);
+        },
+      });
     }
     refuseIf(limits.refusalFor(caller.id, asking.settings));
     const plan = this.planOf(caller.id, asking.session, args);
@@ -219,16 +230,32 @@ export class SessionStarts {
     // (claude-trust.js): the new session gets its caller's, and does not ask again.
     if (cli === 'claude') await carryAnswers(deps.carryClaudeAnswers, callerFolder, place.path, deps.log);
     const projectId = project?.id ?? null;
-    const launched = await this.open({
-      mode: 'new', projectPath: place.path, projectId, trackId, runtime: cli, initialPrompt: startingPrompt(prompt, place.setup), options,
-    }, { launch: link, ...(place.setup && { setup: place.setup }) }, plan.fallback);
+    const launched = await this.open(
+      {
+        mode: 'new',
+        projectPath: place.path,
+        projectId,
+        trackId,
+        runtime: cli,
+        initialPrompt: startingPrompt(prompt, place.setup),
+        options,
+      },
+      { launch: link, ...(place.setup && { setup: place.setup }) },
+      plan.fallback,
+    );
 
     // Either id may have changed during the launch.
     const sessionId = deps.live.noteStarted(launched.sessionId);
     deps.squadLinks.join(caller.id, { sessionId, link, callerWas: link.launchedBy, hadSquad });
     return {
-      sessionId, name: link.squadName, projectId, projectName: project?.name ?? null, folder: place.path, cli,
-      ...(worktree !== undefined && { worktreePath: place.path }), ...(place.note && { postCreate: place.note }),
+      sessionId,
+      name: link.squadName,
+      projectId,
+      projectName: project?.name ?? null,
+      folder: place.path,
+      cli,
+      ...(worktree !== undefined && { worktreePath: place.path }),
+      ...(place.note && { postCreate: place.note }),
       ...(launched.note !== undefined && { note: launched.note }),
     };
   }

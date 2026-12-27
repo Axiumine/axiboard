@@ -28,14 +28,17 @@ export async function addClaudeFolder(folder: string): Promise<string> {
 export function ClaudeFolderField({ value, onChange }: { value: string; onChange: (folder: string) => void }): ReactElement {
   return (
     <div className="folder-input-row claude-folder-row">
-      <input
-        type="text" className="claude-folder-input" aria-label="Claude folder" placeholder="~/.claude-work"
-        autoComplete="off" spellCheck={false} value={value} onChange={e => onChange(e.currentTarget.value)}
-      />
-      <button type="button" className="add-project-browse-btn" onClick={async () => {
-        const folder = await window.api.chooseClaudeFolder();
-        if (folder) onChange(folder);
-      }}>Browse…</button>
+      <input type="text" className="claude-folder-input" aria-label="Claude folder" placeholder="~/.claude-work" autoComplete="off" spellCheck={false} value={value} onChange={(e) => onChange(e.currentTarget.value)} />
+      <button
+        type="button"
+        className="add-project-browse-btn"
+        onClick={async () => {
+          const folder = await window.api.chooseClaudeFolder();
+          if (folder) onChange(folder);
+        }}
+      >
+        Browse…
+      </button>
     </div>
   );
 }
@@ -65,15 +68,27 @@ export function ClaudeDirPicker({ title, current, automatic, onSave, onClose }: 
     </label>
   );
   return (
-    <FormDialog title={title} primaryLabel="Save" focusSelector="input:checked" onCancel={onClose} onSubmit={async () => {
-      await onSave(chosen === NEW ? await addClaudeFolder(folder) : chosen || null);
-      onClose();
-    }}>
+    <FormDialog
+      title={title}
+      primaryLabel="Save"
+      focusSelector="input:checked"
+      onCancel={onClose}
+      onSubmit={async () => {
+        await onSave(chosen === NEW ? await addClaudeFolder(folder) : chosen || null);
+        onClose();
+      }}
+    >
       <div className="claude-account-list" role="radiogroup" aria-label="Claude account">
         {option('', 'Automatic', automatic ? `local.sh or the shell: last time ${automatic}` : 'local.sh or the shell')}
-        {accounts.map(account => option(account.id, account.label, account.signedIn ? null : 'not signed in'))}
+        {accounts.map((account) => option(account.id, account.label, account.signedIn ? null : 'not signed in'))}
         {option(NEW, 'New folder')}
-        <ClaudeFolderField value={folder} onChange={(value) => { setFolder(value); setChosen(NEW); }} />
+        <ClaudeFolderField
+          value={folder}
+          onChange={(value) => {
+            setFolder(value);
+            setChosen(NEW);
+          }}
+        />
       </div>
       <div className="add-project-hint">Used by the new sessions and terminals of this project. A conversation already there stays in its own account. In a new folder, Claude Code asks you to sign in.</div>
     </FormDialog>
@@ -84,11 +99,17 @@ export function ClaudeDirPicker({ title, current, automatic, onSave, onClose }: 
 function NewAccountDialog({ onStart, onClose }: { onStart: (id: string) => void; onClose: () => void }): ReactElement {
   const [folder, setFolder] = useState('');
   return (
-    <FormDialog title="New Claude account" primaryLabel="Start session" focusSelector=".claude-folder-input" onCancel={onClose} onSubmit={async () => {
-      const id = await addClaudeFolder(folder);
-      onClose();
-      onStart(id);
-    }}>
+    <FormDialog
+      title="New Claude account"
+      primaryLabel="Start session"
+      focusSelector=".claude-folder-input"
+      onCancel={onClose}
+      onSubmit={async () => {
+        const id = await addClaudeFolder(folder);
+        onClose();
+        onStart(id);
+      }}
+    >
       <ClaudeFolderField value={folder} onChange={setFolder} />
       <div className="add-project-hint">The folder of the account: Claude Code asks you to sign in there. It stays in the list for the next sessions.</div>
     </FormDialog>
@@ -98,17 +119,26 @@ function NewAccountDialog({ onStart, onClose }: { onStart: (id: string) => void;
 /** Shows a dialog that is portalled where the user is; `render` gets what closes it. */
 function open(render: (close: () => void) => ReactElement): void {
   const root = document.createElement('div');
-  mountIsland(root, render(() => { unmountIsland(root, { sync: true }); }), { sync: true });
+  mountIsland(
+    root,
+    render(() => {
+      unmountIsland(root, { sync: true });
+    }),
+    { sync: true },
+  );
 }
 
 /** "Claude account…" of a project. */
 export async function openProjectAccountPicker(project: { id: string; name: string; root: string; claudeConfigDir?: string | null }): Promise<void> {
   const answer = await window.api.getClaudeAccounts(null, project.root).catch(() => null);
   if (answer) claudeAccounts.set(answer.accounts);
-  const last = answer?.accounts.find(account => account.id === answer.lastUsed);
-  open(close => (
+  const last = answer?.accounts.find((account) => account.id === answer.lastUsed);
+  open((close) => (
     <ClaudeDirPicker
-      title={`Claude account — ${project.name}`} current={project.claudeConfigDir || ''} automatic={last?.label || null} onClose={close}
+      title={`Claude account — ${project.name}`}
+      current={project.claudeConfigDir || ''}
+      automatic={last?.label || null}
+      onClose={close}
       onSave={async (claudeConfigDir) => {
         const result = await window.api.updateProject(project.id, { claudeConfigDir });
         if (result?.error) throw new Error(result.error);
@@ -121,5 +151,5 @@ export async function openProjectAccountPicker(project: { id: string; name: stri
 
 /** "Claude, new account…": adds a folder and starts a session with it. */
 export function openNewAccountDialog(onStart: (id: string) => void): void {
-  open(close => <NewAccountDialog onStart={onStart} onClose={close} />);
+  open((close) => <NewAccountDialog onStart={onStart} onClose={close} />);
 }

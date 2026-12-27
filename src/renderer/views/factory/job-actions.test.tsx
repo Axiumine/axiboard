@@ -22,7 +22,7 @@ describe('the buttons of the inbox', () => {
   ])('%j offers %j', (one, expected) => expect(rowActions(one)).toEqual(expected));
 });
 
-describe('the buttons of a job\'s panel', () => {
+describe("the buttons of a job's panel", () => {
   test.each([
     [job({ stage: 'build' }), ['stop', 'feedback', 'reject']],
     [job({ stage: 'build', bare: true, hasWorktree: true }), ['stop', 'feedback', 'reject']],
@@ -117,14 +117,18 @@ describe('the facts of a job', () => {
 
   test('are listed with what the job has', () => {
     expect(factsOf({ ...base, folder: '/work/app', branch: 'job/1', pr: { number: 4, url: 'https://x/4' } })).toEqual([
-      { label: 'Stage', value: 'Build' }, { label: 'Level', value: 'To the pull request' }, { label: 'Folder', value: '/work/app', path: true },
-      { label: 'Branch', value: 'job/1', path: true }, { label: 'Pull request', value: 'PR #4', url: 'https://x/4' }, { label: 'Cost', value: '$0.50' },
+      { label: 'Stage', value: 'Build' },
+      { label: 'Level', value: 'To the pull request' },
+      { label: 'Folder', value: '/work/app', path: true },
+      { label: 'Branch', value: 'job/1', path: true },
+      { label: 'Pull request', value: 'PR #4', url: 'https://x/4' },
+      { label: 'Cost', value: '$0.50' },
     ]);
   });
 
   test('leave out what the job has not, and read the pull request of the phone', () => {
-    expect(factsOf(base).map(fact => fact.label)).toEqual(['Stage', 'Level', 'Cost']);
-    expect(factsOf({ ...base, prNumber: 7, prUrl: 'https://x/7' }).find(fact => fact.label === 'Pull request')).toEqual({ label: 'Pull request', value: 'PR #7', url: 'https://x/7' });
-    expect(factsOf({ ...base, prNumber: 7 }).find(fact => fact.label === 'Pull request')).toEqual({ label: 'Pull request', value: 'PR #7' });
+    expect(factsOf(base).map((fact) => fact.label)).toEqual(['Stage', 'Level', 'Cost']);
+    expect(factsOf({ ...base, prNumber: 7, prUrl: 'https://x/7' }).find((fact) => fact.label === 'Pull request')).toEqual({ label: 'Pull request', value: 'PR #7', url: 'https://x/7' });
+    expect(factsOf({ ...base, prNumber: 7 }).find((fact) => fact.label === 'Pull request')).toEqual({ label: 'Pull request', value: 'PR #7' });
   });
 });

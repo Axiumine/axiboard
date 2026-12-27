@@ -13,7 +13,11 @@ const NO_INDEX = 'Mercurial has no index, so a shelve cannot reinstate one: unti
 
 const stashPush: HgAction = async (ctx, params) => {
   // A file deleted by hand is shelved too, as git stashes it.
-  await onFiles(ctx, ['forget'], (await statusOf(ctx, ['--deleted'])).map((entry) => entry.path));
+  await onFiles(
+    ctx,
+    ['forget'],
+    (await statusOf(ctx, ['--deleted'])).map((entry) => entry.path),
+  );
   const args = ['shelve', SHELVE];
   if (params.includeUntracked === true) args.push('--unknown');
   const message = textOf(params.message);
@@ -63,5 +67,9 @@ const stashCreateBranch: HgAction = async (ctx, params) => {
 };
 
 export const SHELVE_ACTIONS: Readonly<Record<string, HgAction>> = {
-  stashPush, stashApply: restore(true), stashPop: restore(false), stashDrop, stashCreateBranch,
+  stashPush,
+  stashApply: restore(true),
+  stashPop: restore(false),
+  stashDrop,
+  stashCreateBranch,
 };

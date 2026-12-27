@@ -13,7 +13,7 @@ const HOSTILE = 'a" autofocus onfocus="alert(1)\' x=\'y';
 function attributes(html: string): { el: HTMLElement; names: string[] }[] {
   const box = document.createElement('div');
   box.innerHTML = html;
-  return [...box.querySelectorAll<HTMLElement>('*')].map(el => ({ el, names: el.getAttributeNames() }));
+  return [...box.querySelectorAll<HTMLElement>('*')].map((el) => ({ el, names: el.getAttributeNames() }));
 }
 
 describe('a quote in a value stays in its attribute', () => {
@@ -26,7 +26,7 @@ describe('a quote in a value stays in its attribute', () => {
     expect(input.getAttribute('placeholder')).toBe(HOSTILE);
     expect(input.getAttribute('min')).toBe(HOSTILE);
     expect(input.getAttributeNames().sort()).toEqual(['autocomplete', 'id', 'min', 'placeholder', 'spellcheck', 'type', 'value']);
-    for (const { names } of attributes(html)) expect(names.some(n => n.startsWith('on') || n === 'autofocus')).toBe(false);
+    for (const { names } of attributes(html)) expect(names.some((n) => n.startsWith('on') || n === 'autofocus')).toBe(false);
   });
 
   test('the prompt dialog of a plain value is the markup it was', () => {
@@ -34,7 +34,14 @@ describe('a quote in a value stays in its attribute', () => {
     box.innerHTML = promptDialogHtml({ title: 'Rename', value: 'notes & <draft>.md', placeholder: 'Name' });
     const input = first(box, '#ws-prompt-input');
     const expected = document.createElement('input');
-    for (const [name, value] of [['type', 'text'], ['id', 'ws-prompt-input'], ['autocomplete', 'off'], ['spellcheck', 'false'], ['placeholder', 'Name'], ['value', 'notes & <draft>.md']]) {
+    for (const [name, value] of [
+      ['type', 'text'],
+      ['id', 'ws-prompt-input'],
+      ['autocomplete', 'off'],
+      ['spellcheck', 'false'],
+      ['placeholder', 'Name'],
+      ['value', 'notes & <draft>.md'],
+    ]) {
       expected.setAttribute(name, value);
     }
     expect(input.outerHTML).toBe(expected.outerHTML);
@@ -46,6 +53,6 @@ describe('a quote in a value stays in its attribute', () => {
     const row = attributes(html).find(({ el }) => el.classList.contains('np-preview-row'));
     expect(row?.el.getAttribute('title')).toBe(folder);
     expect(row?.names.sort()).toEqual(['class', 'title']);
-    for (const { names } of attributes(html)) expect(names.some(n => n.startsWith('on') || n === 'autofocus')).toBe(false);
+    for (const { names } of attributes(html)) expect(names.some((n) => n.startsWith('on') || n === 'autofocus')).toBe(false);
   });
 });

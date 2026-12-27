@@ -7,7 +7,10 @@ import { PairingLinkError, parsePairingLink, pastedLink } from '../pairing';
 
 /** A link built the way remote-server.js pairingLink() builds it. */
 function link(payload: object, scheme = 'axiboard') {
-  const data = toBase64(encodeUtf8(JSON.stringify(payload))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const data = toBase64(encodeUtf8(JSON.stringify(payload)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
   return `${scheme}://pair?d=${data}`;
 }
 

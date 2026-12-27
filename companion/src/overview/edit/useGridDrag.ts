@@ -30,8 +30,12 @@ export function useGridDrag({ store, pitch, scroll, frame, view }: GridParts): {
         const { edit, isSaving } = store.state();
         return isSaving ? null : { items: edit.items, pitch, view: view.current };
       },
-      measureTop: (done) => { frame.current?.measureInWindow((_x, y) => done(y)); },
-      scrollTo: (offset) => { scroll.current?.scrollTo({ y: offset, animated: false }); },
+      measureTop: (done) => {
+        frame.current?.measureInWindow((_x, y) => done(y));
+      },
+      scrollTo: (offset) => {
+        scroll.current?.scrollTo({ y: offset, animated: false });
+      },
       onHeld: setHeld,
       onDrop: (id, to) => store.drop(id, to),
     });
@@ -44,6 +48,11 @@ export function useGridDrag({ store, pitch, scroll, frame, view }: GridParts): {
     return () => subscription.remove();
   }, [drag, isHeld]);
   // The grid can go while something is held: the phone is folded.
-  useEffect(() => () => { drag.end(false); }, [drag]);
+  useEffect(
+    () => () => {
+      drag.end(false);
+    },
+    [drag],
+  );
   return { drag, held };
 }

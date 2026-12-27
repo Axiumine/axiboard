@@ -6,7 +6,10 @@ import { dig, isObject, rows, str, type Node } from './gql-read';
 import * as pr from './pull-requests';
 
 /** `slugs` are `owner/name`, as their remotes say. */
-export interface ManyRepos { host: string; slugs: readonly string[] }
+export interface ManyRepos {
+  host: string;
+  slugs: readonly string[];
+}
 
 export interface ManyQuestion {
   /** What to read of each repository. */
@@ -53,7 +56,7 @@ export async function askMany({ host, slugs }: ManyRepos, question: ManyQuestion
     return pr.thrownFailure(error);
   }
   const { data, errors } = jsonIn(result.stdout);
-  const said = rows(errors).map(error => ({ alias: str(dig(error, 'path', '0')), message: str(error.message) }));
+  const said = rows(errors).map((error) => ({ alias: str(dig(error, 'path', '0')), message: str(error.message) }));
   const failure = (message: string): pr.ErrorResult => pr.ghFailure({ code: 1, stderr: message }, { host });
   const aliases = new Set(slugs.map((_, at) => aliasOf(at)));
   // One inside a search, such as for a pull request whose checks GitHub could not tell, leaves the rest of the search there.

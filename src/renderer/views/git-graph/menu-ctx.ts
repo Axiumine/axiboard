@@ -10,10 +10,7 @@ import type { GgTargetData } from './helpers';
 import { gitGraphReadTargetData } from './helpers';
 import { gitGraphPlainHash, gitGraphRefName, gitGraphRepoKey, gitGraphSplitKey } from './render';
 import type { GgView } from './state';
-import {
-  gitGraphApi, gitGraphDetailsRepo, gitGraphIsMulti, gitGraphPrimaryRepo, gitGraphRepoTag, gitGraphRowRepo,
-  gitGraphRowView, gitGraphSaveUiPrefs, gitGraphViewByPath,
-} from './state';
+import { gitGraphApi, gitGraphDetailsRepo, gitGraphIsMulti, gitGraphPrimaryRepo, gitGraphRepoTag, gitGraphRowRepo, gitGraphRowView, gitGraphSaveUiPrefs, gitGraphViewByPath } from './state';
 import { pageDeps } from './page-deps';
 import { fieldsIn } from '../../../common/unknown-values';
 import { gitGraphLoadGraph, gitGraphReloadSlice } from './data';
@@ -25,7 +22,11 @@ import { gitGraphOpenFileDiff, gitGraphOpenUncommittedWindow, gitGraphViewFileAt
 export type GgMenuCtx = Record<string, unknown>;
 
 /** What a menu item's file carries (the open record's file). */
-interface GgMenuFile { path: string; absolutePath?: string; [key: string]: unknown }
+interface GgMenuFile {
+  path: string;
+  absolutePath?: string;
+  [key: string]: unknown;
+}
 
 type MenuBuilderName = Extract<keyof typeof pageDeps, `gitGraphBuild${string}Menu`>;
 
@@ -63,9 +64,9 @@ export function gitGraphDispatchContextMenu(el: Element, ctx: GgMenuCtx, positio
 
 /** Every branch the dropdown lists for a repository: `state` is the state, or a slice. */
 export function gitGraphAllBranchKeys(state: GgView): string[] {
-  const heads = ((state.refs && state.refs.heads) || []).map(h => h.name);
+  const heads = ((state.refs && state.refs.heads) || []).map((h) => h.name);
   const visibleRemotes = pageDeps.gitGraphVisibleRemotes((state.refs && state.refs.remotes) || [], state.repoConfig && state.repoConfig.perRemoteVisibility);
-  const remotes = visibleRemotes.map(r => `${r.remote}/${r.name}`);
+  const remotes = visibleRemotes.map((r) => `${r.remote}/${r.name}`);
   return [...heads, ...remotes];
 }
 
@@ -83,7 +84,8 @@ export function gitGraphToggleBranchKey({ project, state, body }: GgCtx, key: st
   const slice = path && gitGraphIsMulti(state) ? state.slices.get(path) : null;
   const view = slice || state;
   const current = view.branchSelection === 'all' ? new Set(gitGraphAllBranchKeys(view)) : new Set(view.branchSelection);
-  if (select) current.add(key); else current.delete(key);
+  if (select) current.add(key);
+  else current.delete(key);
   if (slice) {
     void gitGraphCommitSelections({ project, state, body }, 'branches', [{ path: String(path), next: [...current] }]);
     return;
@@ -115,7 +117,7 @@ export function gitGraphCommitSelections({ project, state, body }: GgCtx, tab: '
 
 export function gitGraphDefaultRemoteName(remotes: { name: string }[] | null | undefined): string | null {
   if (!remotes || !remotes.length) return null;
-  return (remotes.find(r => r.name === 'origin') || remotes[0]).name;
+  return (remotes.find((r) => r.name === 'origin') || remotes[0]).name;
 }
 
 export function gitGraphRemoteBranchesByLocalName(refs: { remotes?: { name: string }[] } | null | undefined): Record<string, { name: string }[]> {
@@ -130,7 +132,7 @@ export function gitGraphRemoteBranchesByLocalName(refs: { remotes?: { name: stri
 /** Builds the file-menu target object git-graph-menus.js's gitGraphBuildFileMenu expects. */
 export function gitGraphBuildFileCtx(state: GgState, filePath: string | null): GgMenuCtx {
   const data: Partial<GgDetailsData> = state.detailsData || {}; // the open record
-  const file = (data.files || []).find(f => f.path === filePath) || { path: filePath, status: 'modified' };
+  const file = (data.files || []).find((f) => f.path === filePath) || { path: filePath, status: 'modified' };
   const repo = gitGraphDetailsRepo(state);
   const isUncommittedSide = (data.mode === 'single' && data.kind === 'uncommitted') || (data.mode === 'compare' && gitGraphPlainHash(data.toHash) === '#uncommitted');
   const isSingleHistorical = data.mode === 'single' && data.kind !== 'uncommitted';
@@ -143,7 +145,7 @@ export function gitGraphBuildFileCtx(state: GgState, filePath: string | null): G
     isWorkingTreeSide: isUncommittedSide,
     isHistoricalSingleCommit: isSingleHistorical,
     revisionHash: isSingleHistorical ? gitGraphPlainHash(data.hash) : null,
-    revisionShortHash: isSingleHistorical ? (data.commit && data.commit.shortHash) : null,
+    revisionShortHash: isSingleHistorical ? data.commit && data.commit.shortHash : null,
   };
 }
 
@@ -157,9 +159,9 @@ export function gitGraphPopulateTargetField(ctx: GgMenuCtx, state: GgState, targ
   if (!target) return;
   const plain = gitGraphPlainHash<string>;
   if (target.kind === 'commit' || target.kind === 'uncommitted') {
-    const row = state.rows.find(r => r.hash === target.hash);
+    const row = state.rows.find((r) => r.hash === target.hash);
     if (row) {
-      const children = ((state.childrenByHash && state.childrenByHash.get(row.hash)) || []).map(c => ({ hash: plain(c.hash), parents: (c.parents || []).map(plain) }));
+      const children = ((state.childrenByHash && state.childrenByHash.get(row.hash)) || []).map((c) => ({ hash: plain(c.hash), parents: (c.parents || []).map(plain) }));
       ctx.commit = { hash: plain(row.hash), shortHash: row.shortHash, subject: row.subject, parents: (row.parents || []).map(plain), children };
     }
   } else if (target.kind === 'branch' && target.refType !== 'remote') {
@@ -167,10 +169,10 @@ export function gitGraphPopulateTargetField(ctx: GgMenuCtx, state: GgState, targ
   } else if (target.kind === 'remote-branch' || (target.kind === 'branch' && target.refType === 'remote')) {
     ctx.remoteBranch = { remote: target.remote, name: target.refName, hash: gitGraphPlainHash(target.hash) };
   } else if (target.kind === 'tag') {
-    const known = ((view.refs && view.refs.tags) || []).find(t => t.name === target.refName);
+    const known = ((view.refs && view.refs.tags) || []).find((t) => t.name === target.refName);
     ctx.tag = { name: target.refName, hash: gitGraphPlainHash(target.hash), annotated: !!(known && known.annotated) };
   } else if (target.kind === 'stash') {
-    const stash = (view.stashes || []).find(s => s.hash === gitGraphPlainHash(target.hash));
+    const stash = (view.stashes || []).find((s) => s.hash === gitGraphPlainHash(target.hash));
     ctx.stash = stash ? { hash: stash.hash, index: stash.index, branch: stash.branch, message: stash.message, ...(typeof stash.ref === 'string' && { ref: stash.ref }) } : { hash: gitGraphPlainHash(target.hash) };
   } else if (target.kind === 'file') {
     ctx.file = gitGraphBuildFileCtx(state, target.filePath);
@@ -196,17 +198,18 @@ function menuRepoOf(state: GgState, repo: GgRepo): GgMenuRepo {
   const view = gitGraphViewByPath(state, repo.path);
   const multi = view !== state;
   const tag = multi ? gitGraphRepoTag(state, repo.path) : null;
-  return { repo, view, multi, tag, keyOf: hash => (tag ? gitGraphRepoKey(tag, hash) : hash) };
+  return { repo, view, multi, tag, keyOf: (hash) => (tag ? gitGraphRepoKey(tag, hash) : hash) };
 }
 
 function menuRepoEntries({ project, state, body }: GgCtx, { repo, multi }: GgMenuRepo): GgMenuCtx {
   return {
     projectId: project.id,
     folderPath: repo.path,
-    refresh: multi
-      ? () => gitGraphReloadSlice({ project, state, body }, repo.path, { keepScroll: true })
-      : () => gitGraphLoadGraph(project, state, body, { reset: true }),
-    onActionError: (message: string) => { state.error = message; gitGraphPaint(project, state, body); },
+    refresh: multi ? () => gitGraphReloadSlice({ project, state, body }, repo.path, { keepScroll: true }) : () => gitGraphLoadGraph(project, state, body, { reset: true }),
+    onActionError: (message: string) => {
+      state.error = message;
+      gitGraphPaint(project, state, body);
+    },
   };
 }
 
@@ -214,7 +217,7 @@ function menuRefEntries(view: GgView): GgMenuCtx {
   return {
     head: { hash: view.headHash || null, branch: view.headBranchName || null },
     remotes: view.remotes || [],
-    localBranches: ((view.refs && view.refs.heads) || []).map(h => ({ name: h.name, hash: h.hash })),
+    localBranches: ((view.refs && view.refs.heads) || []).map((h) => ({ name: h.name, hash: h.hash })),
     selectedBranchKeys: view.branchSelection,
   };
 }
@@ -280,7 +283,7 @@ function menuStateEntries(state: GgState, { view, tag }: GgMenuRepo): GgMenuCtx 
   const compareBase = menuCompareBase(state, tag);
   const uncommitted = view.uncommitted;
   return {
-    hasUntrackedFiles: !!(uncommitted && (uncommitted.changes || []).some(f => f.status === 'untracked')),
+    hasUntrackedFiles: !!(uncommitted && (uncommitted.changes || []).some((f) => f.status === 'untracked')),
     codeReview: state.codeReview ? { key: state.codeReview.key, reviewedPaths: state.codeReview.reviewedPaths } : null,
     compareBase,
   };
@@ -308,7 +311,10 @@ function menuFileEntries({ project, state, body }: GgCtx, repo: GgRepo): GgMenuC
     // directory; opening a file with its OS-default application goes through
     // 'openFileExternally' instead, the same channel every other "open this
     // file externally" call in the app uses.
-    onOpenFile: (file: GgMenuFile) => { pageDeps.gitGraphMarkFileReviewedIfActive(project, state, body, file.path); return gitGraphApi('openFileExternally', file.absolutePath || file.path, repo.path); },
+    onOpenFile: (file: GgMenuFile) => {
+      pageDeps.gitGraphMarkFileReviewedIfActive(project, state, body, file.path);
+      return gitGraphApi('openFileExternally', file.absolutePath || file.path, repo.path);
+    },
   };
 }
 
@@ -367,16 +373,15 @@ export function gitGraphHandleDoubleClick({ project, state, body }: GgCtx, targe
   const multiRow = !!gitGraphSplitKey(data.hash).tag;
   const rowRepo = multiRow ? gitGraphRowRepo(state, String(data.hash)) : null;
   const repoPath = rowRepo ? rowRepo.path : ctx.repoPath;
-  const refresh = rowRepo
-    ? () => gitGraphReloadSlice({ project, state, body }, rowRepo.path, { keepScroll: true })
-    : () => gitGraphLoadGraph(project, state, body, { reset: true });
-  const onActionError = (message: string): void => { state.error = message; gitGraphPaint(project, state, body); };
+  const refresh = rowRepo ? () => gitGraphReloadSlice({ project, state, body }, rowRepo.path, { keepScroll: true }) : () => gitGraphLoadGraph(project, state, body, { reset: true });
+  const onActionError = (message: string): void => {
+    state.error = message;
+    gitGraphPaint(project, state, body);
+  };
   const plainHash = gitGraphPlainHash(data.hash);
-  const localBranchNames = rowRepo
-    ? new Set((((gitGraphRowView(state, String(data.hash)).refs) || {}).heads || []).map(h => h.name))
-    : ctx.localBranchNames;
+  const localBranchNames = rowRepo ? new Set(((gitGraphRowView(state, String(data.hash)).refs || {}).heads || []).map((h) => h.name)) : ctx.localBranchNames;
   if (data.kind === 'commit' && data.hash) {
-    const row = state.rows.find(r => r.hash === data.hash);
+    const row = state.rows.find((r) => r.hash === data.hash);
     void pageDeps.gitGraphShowCheckoutCommitDialog({ projectId: ctx.projectId, folderPath: repoPath, refresh, commitHash: plainHash, commitShortHash: row && row.shortHash });
     return 'checkoutCommit';
   }

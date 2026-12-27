@@ -33,7 +33,7 @@ function startWorld(t, order) {
     fs.mkdirSync(at(...folder.split('/')), { recursive: true });
   }
   const roots = { p1: at('p1'), inner: at('p1', 'inner'), p2: at('p2'), old: at('old') };
-  const projectRows = order.map(id => ({ id, name: `Project ${id}`, root: roots[id], status: id === 'old' ? 'done' : 'active' }));
+  const projectRows = order.map((id) => ({ id, name: `Project ${id}`, root: roots[id], status: id === 'old' ? 'done' : 'active' }));
   const folderRows = [{ projectId: 'p1', path: at('p1-attached'), mode: 'in-place' }];
   const trackRows = [{ id: 't1', projectId: 'p1', name: 'Track' }];
 
@@ -41,14 +41,22 @@ function startWorld(t, order) {
   const cached = [];
   const activeSessions = new Map();
   let minute = 0;
-  const time = () => Date.UTC(2026, 0, 1, 0, minute += 1);
+  const time = () => Date.UTC(2026, 0, 1, 0, (minute += 1));
   const world = {
-    at, meta,
+    at,
+    meta,
     /** What the user or a launch saved about a session. */
     row(id, values) {
       meta.set(id, {
-        sessionId: id, archived: 0, projectId: null, trackId: null, launchedBy: null, squadId: null, squadName: null,
-        ...meta.get(id), ...values,
+        sessionId: id,
+        archived: 0,
+        projectId: null,
+        trackId: null,
+        launchedBy: null,
+        squadId: null,
+        squadName: null,
+        ...meta.get(id),
+        ...values,
       });
     },
     /** A session with a transcript, in the cache. */
@@ -68,34 +76,59 @@ function startWorld(t, order) {
   };
 
   const db = {
-    getAllMeta: () => meta, getMeta: id => meta.get(id) || null,
-    getAllCached: () => cached, getCachedSessionInfo: id => cached.find(row => row.sessionId === id) || null,
-    getSetting: () => null, getAllFolderMeta: () => new Map(), setFolderMeta() {},
-    listProjects: () => projectRows, getProject: id => projectRows.find(row => row.id === id) || null,
-    listProjectFolders: id => folderRows.filter(row => row.projectId === id), listAllProjectFolders: () => folderRows,
-    listTracks: id => trackRows.filter(row => row.projectId === id), listAllTracks: () => trackRows,
-    listSchedules: () => [], setSessionLaunch() {}, countLaunchedBy: () => 0,
-    squadMembers: squadId => [...meta.values()].filter(row => row.squadId === squadId),
+    getAllMeta: () => meta,
+    getMeta: (id) => meta.get(id) || null,
+    getAllCached: () => cached,
+    getCachedSessionInfo: (id) => cached.find((row) => row.sessionId === id) || null,
+    getSetting: () => null,
+    getAllFolderMeta: () => new Map(),
+    setFolderMeta() {},
+    listProjects: () => projectRows,
+    getProject: (id) => projectRows.find((row) => row.id === id) || null,
+    listProjectFolders: (id) => folderRows.filter((row) => row.projectId === id),
+    listAllProjectFolders: () => folderRows,
+    listTracks: (id) => trackRows.filter((row) => row.projectId === id),
+    listAllTracks: () => trackRows,
+    listSchedules: () => [],
+    setSessionLaunch() {},
+    countLaunchedBy: () => 0,
+    squadMembers: (squadId) => [...meta.values()].filter((row) => row.squadId === squadId),
   };
-  const log = { error: (...args) => { throw new Error(args.map(String).join(' ')); }, info() {}, warn() {} };
+  const log = {
+    error: (...args) => {
+      throw new Error(args.map(String).join(' '));
+    },
+    info() {},
+    warn() {},
+  };
   sessionCache.init({ PROJECTS_DIR: at('claude'), activeSessions, log, db });
   projects.init({ db, log, buildProjectsFromCache: sessionCache.buildProjectsFromCache, iconsDir: at('icons') });
 
   /** The rows of a project, as the dependency table says. */
   function listProjectSessions(projectId) {
-    const node = projects.buildProjectTree(false).projects.find(project => project.id === projectId);
-    return node ? [...node.sessions, ...node.tracks.flatMap(track => track.sessions)] : [];
+    const node = projects.buildProjectTree(false).projects.find((project) => project.id === projectId);
+    return node ? [...node.sessions, ...node.tracks.flatMap((track) => track.sessions)] : [];
   }
   const liveStates = () => sessionStates(activeSessions);
   const control = createSessionControl({
-    launcher: {}, db, log,
+    launcher: {},
+    db,
+    log,
     projects: {
-      ...projects, listProjects: db.listProjects, listProjectFolders: db.listProjectFolders, listTracks: db.listTracks,
-      listProjectSessions, hasSessions: () => false,
+      ...projects,
+      listProjects: db.listProjects,
+      listProjectFolders: db.listProjectFolders,
+      listTracks: db.listTracks,
+      listProjectSessions,
+      hasSessions: () => false,
     },
-    liveStates, liveState: id => liveStates().find(state => state.sessionId === id) || null,
-    readTail: async () => ({ messages: [] }), stopSession: async () => ({ ok: true }),
-    settingsFor: () => ({}), isCliEnabled: () => true, newId: () => 'squad',
+    liveStates,
+    liveState: (id) => liveStates().find((state) => state.sessionId === id) || null,
+    readTail: async () => ({ messages: [] }),
+    stopSession: async () => ({ ok: true }),
+    settingsFor: () => ({}),
+    isCliEnabled: () => true,
+    newId: () => 'squad',
   });
 
   /** The caller is a running session filed in `projectId`, whose own folder is in no project. */
@@ -110,12 +143,16 @@ function startWorld(t, order) {
   };
   /** What the app shows in a project, in the order the tool has always used: running first, then the most recent. */
   world.shownInApp = (projectId) => {
-    const running = new Set(liveStates().filter(state => !state.exited).map(state => state.sessionId));
+    const running = new Set(
+      liveStates()
+        .filter((state) => !state.exited)
+        .map((state) => state.sessionId),
+    );
     return listProjectSessions(projectId)
-      .filter(row => !row.archived && row.type !== 'terminal')
+      .filter((row) => !row.archived && row.type !== 'terminal')
       .sort((a, b) => running.has(b.sessionId) - running.has(a.sessionId) || new Date(b.modified) - new Date(a.modified))
       .slice(0, 50)
-      .map(row => row.sessionId);
+      .map((row) => row.sessionId);
   };
   return world;
 }
@@ -124,61 +161,127 @@ function startWorld(t, order) {
 function addEveryKind(world, order) {
   const { at } = world;
   const shown = {};
-  const add = (id, project, make) => { shown[id] = project; make(id); };
+  const add = (id, project, make) => {
+    shown[id] = project;
+    make(id);
+  };
   const elsewhere = at('elsewhere');
   const attached = at('p1-attached');
   const src = at('p1', 'src');
 
   // Starting: no transcript yet. Until there is one, the live project comes before the saved one.
   for (const runtime of ['claude', 'codex', 'opencode']) {
-    add(`${runtime}-filed`, 'p1', (id) => { world.live(id, elsewhere, { runtime, projectId: 'p1' }); world.row(id, { projectId: 'p1' }); });
-    add(`${runtime}-by-folder`, 'p1', id => world.live(id, src, { runtime }));
-    add(`${runtime}-filed-by-hand`, 'p1', (id) => { world.live(id, elsewhere, { runtime }); world.row(id, { projectId: 'p1' }); });
-    add(`${runtime}-in-track`, 'p1', (id) => { world.live(id, elsewhere, { runtime, projectId: 'p1', trackId: 't1' }); world.row(id, { projectId: 'p1', trackId: 't1' }); });
-    add(`${runtime}-moved-to-p2`, 'p1', (id) => { world.live(id, attached, { runtime, projectId: 'p1' }); world.row(id, { projectId: 'p2' }); });
-    add(`${runtime}-taken-out`, 'p1', (id) => { world.live(id, attached, { runtime, projectId: 'p1' }); world.row(id, { projectId: null }); });
+    add(`${runtime}-filed`, 'p1', (id) => {
+      world.live(id, elsewhere, { runtime, projectId: 'p1' });
+      world.row(id, { projectId: 'p1' });
+    });
+    add(`${runtime}-by-folder`, 'p1', (id) => world.live(id, src, { runtime }));
+    add(`${runtime}-filed-by-hand`, 'p1', (id) => {
+      world.live(id, elsewhere, { runtime });
+      world.row(id, { projectId: 'p1' });
+    });
+    add(`${runtime}-in-track`, 'p1', (id) => {
+      world.live(id, elsewhere, { runtime, projectId: 'p1', trackId: 't1' });
+      world.row(id, { projectId: 'p1', trackId: 't1' });
+    });
+    add(`${runtime}-moved-to-p2`, 'p1', (id) => {
+      world.live(id, attached, { runtime, projectId: 'p1' });
+      world.row(id, { projectId: 'p2' });
+    });
+    add(`${runtime}-taken-out`, 'p1', (id) => {
+      world.live(id, attached, { runtime, projectId: 'p1' });
+      world.row(id, { projectId: null });
+    });
   }
   // A CLI that gets its id later: first under a temporary one, then under its own.
   for (const runtime of ['codex', 'opencode']) {
     const pendingLaunch = { tag: runtime === 'opencode' ? 'ses_demo' : 'axiboard_demo', spawnedAt: 1 };
-    add(`${runtime}-temporary-filed`, 'p1', (id) => { world.live(id, attached, { runtime, projectId: 'p1', pendingLaunch }); world.row(id, { projectId: 'p1' }); });
-    add(`${runtime}-temporary-by-folder`, 'p1', id => world.live(id, src, { runtime, pendingLaunch }));
-    add(`${runtime}-temporary-moved`, 'p1', (id) => { world.live(id, attached, { runtime, projectId: 'p1', pendingLaunch }); world.row(id, { projectId: 'p2' }); });
+    add(`${runtime}-temporary-filed`, 'p1', (id) => {
+      world.live(id, attached, { runtime, projectId: 'p1', pendingLaunch });
+      world.row(id, { projectId: 'p1' });
+    });
+    add(`${runtime}-temporary-by-folder`, 'p1', (id) => world.live(id, src, { runtime, pendingLaunch }));
+    add(`${runtime}-temporary-moved`, 'p1', (id) => {
+      world.live(id, attached, { runtime, projectId: 'p1', pendingLaunch });
+      world.row(id, { projectId: 'p2' });
+    });
     add(`${runtime}-real-filed`, 'p1', (id) => {
       world.live(id, attached, { key: `${id}-temporary`, realSessionId: id, runtime, projectId: 'p1' });
       world.row(id, { projectId: 'p1' });
     });
-    add(`${runtime}-real-by-folder`, 'p1', id => world.live(id, src, { key: `${id}-temporary`, realSessionId: id, runtime }));
+    add(`${runtime}-real-by-folder`, 'p1', (id) => world.live(id, src, { key: `${id}-temporary`, realSessionId: id, runtime }));
   }
 
   // Running, with a transcript: what is saved counts, not the live project.
-  add('running-moved-to-p2', 'p2', (id) => { world.transcript(id, elsewhere); world.live(id, elsewhere, { projectId: 'p1' }); world.row(id, { projectId: 'p2' }); });
-  add('running-taken-out', null, (id) => { world.transcript(id, elsewhere); world.live(id, elsewhere, { projectId: 'p1' }); world.row(id, {}); });
-  add('running-worktree', 'p1', (id) => { world.transcript(id, path.join(src, 'worktree')); world.live(id, elsewhere); });
+  add('running-moved-to-p2', 'p2', (id) => {
+    world.transcript(id, elsewhere);
+    world.live(id, elsewhere, { projectId: 'p1' });
+    world.row(id, { projectId: 'p2' });
+  });
+  add('running-taken-out', null, (id) => {
+    world.transcript(id, elsewhere);
+    world.live(id, elsewhere, { projectId: 'p1' });
+    world.row(id, {});
+  });
+  add('running-worktree', 'p1', (id) => {
+    world.transcript(id, path.join(src, 'worktree'));
+    world.live(id, elsewhere);
+  });
 
   // Ended: saved in a project, wherever the folder is.
-  add('filed-elsewhere', 'p1', (id) => { world.transcript(id, elsewhere); world.row(id, { projectId: 'p1' }); });
-  add('filed-in-another-root', 'p1', (id) => { world.transcript(id, at('p2', 'src')); world.row(id, { projectId: 'p1' }); });
-  add('filed-in-p2-folder-in-p1', 'p2', (id) => { world.transcript(id, src); world.row(id, { projectId: 'p2' }); });
-  add('in-track', 'p1', (id) => { world.transcript(id, elsewhere); world.row(id, { projectId: 'p1', trackId: 't1' }); });
-  add('archived-project', 'old', (id) => { world.transcript(id, elsewhere); world.row(id, { projectId: 'old' }); });
-  add('archived-project-folder-in-p1', 'old', (id) => { world.transcript(id, src); world.row(id, { projectId: 'old' }); });
+  add('filed-elsewhere', 'p1', (id) => {
+    world.transcript(id, elsewhere);
+    world.row(id, { projectId: 'p1' });
+  });
+  add('filed-in-another-root', 'p1', (id) => {
+    world.transcript(id, at('p2', 'src'));
+    world.row(id, { projectId: 'p1' });
+  });
+  add('filed-in-p2-folder-in-p1', 'p2', (id) => {
+    world.transcript(id, src);
+    world.row(id, { projectId: 'p2' });
+  });
+  add('in-track', 'p1', (id) => {
+    world.transcript(id, elsewhere);
+    world.row(id, { projectId: 'p1', trackId: 't1' });
+  });
+  add('archived-project', 'old', (id) => {
+    world.transcript(id, elsewhere);
+    world.row(id, { projectId: 'old' });
+  });
+  add('archived-project-folder-in-p1', 'old', (id) => {
+    world.transcript(id, src);
+    world.row(id, { projectId: 'old' });
+  });
 
   // Ended: in no project but by the folder, however it is written.
-  add('by-root', 'p1', id => world.transcript(id, at('p1')));
-  add('by-folder', 'p1', id => world.transcript(id, src));
-  add('by-folder-as-written', 'p1', id => world.transcript(id, `${at('p2')}/../p1/./src/`));
-  add('by-missing-folder', 'p1', id => world.transcript(id, at('p1', 'gone', 'deep')));
-  add('by-p2-folder', 'p2', id => world.transcript(id, at('p2', 'src')));
-  add('by-old-folder', 'old', id => world.transcript(id, at('old', 'src')));
-  add('by-inner-folder', order.find(id => id === 'p1' || id === 'inner'), id => world.transcript(id, at('p1', 'inner', 'src')));
-  add('attached-only', null, id => world.transcript(id, attached));
-  add('similar-name', null, id => world.transcript(id, at('p1-similar')));
-  add('nowhere', null, (id) => { world.transcript(id, elsewhere); world.row(id, { name: 'Named only' }); });
+  add('by-root', 'p1', (id) => world.transcript(id, at('p1')));
+  add('by-folder', 'p1', (id) => world.transcript(id, src));
+  add('by-folder-as-written', 'p1', (id) => world.transcript(id, `${at('p2')}/../p1/./src/`));
+  add('by-missing-folder', 'p1', (id) => world.transcript(id, at('p1', 'gone', 'deep')));
+  add('by-p2-folder', 'p2', (id) => world.transcript(id, at('p2', 'src')));
+  add('by-old-folder', 'old', (id) => world.transcript(id, at('old', 'src')));
+  add(
+    'by-inner-folder',
+    order.find((id) => id === 'p1' || id === 'inner'),
+    (id) => world.transcript(id, at('p1', 'inner', 'src')),
+  );
+  add('attached-only', null, (id) => world.transcript(id, attached));
+  add('similar-name', null, (id) => world.transcript(id, at('p1-similar')));
+  add('nowhere', null, (id) => {
+    world.transcript(id, elsewhere);
+    world.row(id, { name: 'Named only' });
+  });
 
   // A project that no longer exists: the folder counts.
-  add('deleted-inside', 'p1', (id) => { world.transcript(id, src); world.row(id, { projectId: 'deleted' }); });
-  add('deleted-outside', null, (id) => { world.transcript(id, elsewhere); world.row(id, { projectId: 'deleted' }); });
+  add('deleted-inside', 'p1', (id) => {
+    world.transcript(id, src);
+    world.row(id, { projectId: 'deleted' });
+  });
+  add('deleted-outside', null, (id) => {
+    world.transcript(id, elsewhere);
+    world.row(id, { projectId: 'deleted' });
+  });
 
   // The same time, so that only the order of the rows decides.
   const same = { at: Date.UTC(2025, 5, 1) };
@@ -191,18 +294,21 @@ function addEveryKind(world, order) {
   return shown;
 }
 
-for (const order of [['p1', 'inner', 'p2', 'old'], ['old', 'p2', 'inner', 'p1']]) {
+for (const order of [
+  ['p1', 'inner', 'p2', 'old'],
+  ['old', 'p2', 'inner', 'p1'],
+]) {
   test(`without links the list is what the app shows, for every kind of session (${order.join(', ')})`, async (t) => {
     const world = startWorld(t, order);
     const shown = addEveryKind(world, order);
     for (const projectId of order) {
       world.callFrom(projectId);
       const listed = await world.list();
-      const ids = listed.map(session => session.sessionId);
+      const ids = listed.map((session) => session.sessionId);
       assert.deepEqual(ids, world.shownInApp(projectId), `${projectId}: the app's sessions, in the order of before`);
-      const expected = ['caller', ...Object.keys(shown).filter(id => shown[id] === projectId)];
+      const expected = ['caller', ...Object.keys(shown).filter((id) => shown[id] === projectId)];
       assert.deepEqual([...ids].sort(), expected.sort(), `${projectId}: where each one is`);
-      assert.deepEqual([...new Set(listed.map(session => session.projectId))], [projectId]);
+      assert.deepEqual([...new Set(listed.map((session) => session.projectId))], [projectId]);
     }
   });
 }
@@ -220,10 +326,10 @@ function addSessions(world) {
 }
 
 const LINK_CASES = [
-  ["p1's root becomes a link to p2, with p1 first", ['p1', 'p2'], world => world.link(world.at('p2'), 'p1')],
-  ["p1's root becomes a link to the parent of all the folders, with p1 first", ['p1', 'p2'], world => world.link(world.at(), 'p1')],
-  ["p1's root becomes a link to the parent of all the folders, with p2 first", ['p2', 'p1'], world => world.link(world.at(), 'p1')],
-  ["the folder of a session in no project becomes a link to p1's root", ['p1', 'p2'], world => world.link(world.at('p1'), 'elsewhere')],
+  ["p1's root becomes a link to p2, with p1 first", ['p1', 'p2'], (world) => world.link(world.at('p2'), 'p1')],
+  ["p1's root becomes a link to the parent of all the folders, with p1 first", ['p1', 'p2'], (world) => world.link(world.at(), 'p1')],
+  ["p1's root becomes a link to the parent of all the folders, with p2 first", ['p2', 'p1'], (world) => world.link(world.at(), 'p1')],
+  ["the folder of a session in no project becomes a link to p1's root", ['p1', 'p2'], (world) => world.link(world.at('p1'), 'elsewhere')],
 ];
 
 for (const [change, order, makeLink] of LINK_CASES) {
@@ -231,10 +337,10 @@ for (const [change, order, makeLink] of LINK_CASES) {
     const world = startWorld(t, order);
     addSessions(world);
     const own = ['caller', 'p1-by-folder', 'p1-filed'];
-    assert.deepEqual((await world.list()).map(session => session.sessionId).sort(), own, 'before the link');
+    assert.deepEqual((await world.list()).map((session) => session.sessionId).sort(), own, 'before the link');
     makeLink(world);
     const listed = await world.list();
-    assert.deepEqual(listed.map(session => session.sessionId).sort(), own);
+    assert.deepEqual(listed.map((session) => session.sessionId).sort(), own);
     assert.doesNotMatch(JSON.stringify(listed), /SECRET/);
   });
 }
@@ -258,7 +364,7 @@ test('the sessions left out do not count towards the 50 listed', needsLinks, asy
   for (let n = 0; n < 60; n += 1) world.transcript(`p2-SECRET-${n}`, world.at('p2')); // more recent than all of p1's
   world.callFrom('p1');
   world.link(world.at('p2'), 'p1');
-  const listed = (await world.list()).map(session => session.sessionId);
+  const listed = (await world.list()).map((session) => session.sessionId);
   // The caller runs, so it comes first. Then the 49 most recent of p1.
   assert.deepEqual(listed, ['caller', ...Array.from({ length: 49 }, (_, n) => `own-${54 - n}`)]);
 });

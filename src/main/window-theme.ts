@@ -9,7 +9,9 @@
 import type { BrowserWindow, NativeTheme } from 'electron';
 
 /** The part of shared/src/app-themes.ts used here. */
-interface AppTheme { id?: string }
+interface AppTheme {
+  id?: string;
+}
 interface AppThemesApi {
   getAppTheme(themeId: unknown): AppTheme | null | undefined;
   regionColors(theme: AppTheme): { background: string };

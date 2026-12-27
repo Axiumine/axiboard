@@ -30,14 +30,24 @@ export function signalTree(child: Child, signal: NodeJS.Signals, { platform, spa
     if (platform === 'win32' && child.pid) {
       const taskkill = spawn('taskkill', ['/pid', String(child.pid), '/T', ...(signal === 'SIGKILL' ? ['/F'] : [])], { stdio: 'ignore', windowsHide: true });
       // No taskkill to run: the shell alone, which is what a plain kill reaches.
-      taskkill.on('error', () => { try { child.kill(signal); } catch { /* gone */ } });
+      taskkill.on('error', () => {
+        try {
+          child.kill(signal);
+        } catch {
+          /* gone */
+        }
+      });
     } else if (platform !== 'win32' && child.pid) {
       process.kill(-child.pid, signal);
     } else {
       child.kill(signal);
     }
   } catch {
-    try { child.kill(signal); } catch { /* gone */ }
+    try {
+      child.kill(signal);
+    } catch {
+      /* gone */
+    }
   }
 }
 

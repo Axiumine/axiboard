@@ -8,9 +8,7 @@
 const srcPaths = require('../testing/paths');
 // R23g: the editor, marked and DOMPurify are the names on the test's window: the registry the modules ask reads them there.
 require('../testing/page-names/app/page-vendors-window.ts');
-const {
-  skip, loadContext, change, plain, porcelain, repoOf, openTab, onlyApi, rowsOf, rowByKey, click, apiCalls,
-} = require('./helpers/project-git-view-rig');
+const { skip, loadContext, change, plain, porcelain, repoOf, openTab, onlyApi, rowsOf, rowByKey, click, apiCalls } = require('./helpers/project-git-view-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const MODEL = srcPaths.file('src/renderer/views/git-changes/changes-model.ts');
@@ -19,66 +17,54 @@ const DiffModel = require('../shared/src/git-diff-model.ts');
 
 test('buildGitChangeTree nests by folder, sorting folders before files, natural + case-insensitive', () => {
   const ctx = loadContext();
-  const changes = [
-    change('src/b.js'),
-    change('src/A.js'),
-    change('readme.md'),
-    change('src/file10.js'),
-    change('src/file2.js'),
-    change('assets/logo.png'),
-  ];
+  const changes = [change('src/b.js'), change('src/A.js'), change('readme.md'), change('src/file10.js'), change('src/file2.js'), change('assets/logo.png')];
   const tree = ctx.buildGitChangeTree(changes);
 
-  assert.deepEqual(plain(tree.map(n => [n.kind, n.name])), [
+  assert.deepEqual(plain(tree.map((n) => [n.kind, n.name])), [
     ['folder', 'assets'],
     ['folder', 'src'],
     ['file', 'readme.md'],
   ]);
 
-  const src = tree.find(n => n.name === 'src');
-  assert.deepEqual(plain(src.children.map(n => n.name)), ['A.js', 'b.js', 'file2.js', 'file10.js']);
+  const src = tree.find((n) => n.name === 'src');
+  assert.deepEqual(plain(src.children.map((n) => n.name)), ['A.js', 'b.js', 'file2.js', 'file10.js']);
 });
 
 test('root-level files with no folder appear as plain file nodes', () => {
   const ctx = loadContext();
   const tree = ctx.buildGitChangeTree([change('package.json'), change('README.md')]);
-  assert.deepEqual(plain(tree.map(n => n.kind)), ['file', 'file']);
+  assert.deepEqual(plain(tree.map((n) => n.kind)), ['file', 'file']);
   // Case-insensitive natural order: "package.json" vs "README.md" -> p < r.
-  assert.deepEqual(plain(tree.map(n => n.name)), ['package.json', 'README.md']);
+  assert.deepEqual(plain(tree.map((n) => n.name)), ['package.json', 'README.md']);
 });
 
 test('compacts a folder chain of single children into one row, but not a folder with files or several subfolders', () => {
   const ctx = loadContext();
-  const changes = [
-    change('backend/docs/ai-engine/notes.md'),
-    change('frontend/src/app.js'),
-    change('frontend/test/app.test.js'),
-    change('shared/util.js'),
-    change('shared/lib/helpers.js'),
-  ];
+  const changes = [change('backend/docs/ai-engine/notes.md'), change('frontend/src/app.js'), change('frontend/test/app.test.js'), change('shared/util.js'), change('shared/lib/helpers.js')];
   const tree = ctx.buildGitChangeTree(changes);
 
-  const backend = tree.find(n => n.name.startsWith('backend'));
+  const backend = tree.find((n) => n.name.startsWith('backend'));
   assert.equal(backend.name, 'backend/docs/ai-engine');
   assert.equal(backend.children.length, 1);
   assert.equal(backend.children[0].kind, 'file');
 
   // frontend has two subfolders (src, test) -> not compacted.
-  const frontend = tree.find(n => n.name === 'frontend');
+  const frontend = tree.find((n) => n.name === 'frontend');
   assert.equal(frontend.name, 'frontend');
-  assert.deepEqual(plain(frontend.children.map(c => c.name)), ['src', 'test']);
+  assert.deepEqual(plain(frontend.children.map((c) => c.name)), ['src', 'test']);
 
   // shared has a file (util.js) alongside a subfolder (lib/) -> not compacted.
-  const shared = tree.find(n => n.name === 'shared');
+  const shared = tree.find((n) => n.name === 'shared');
   assert.equal(shared.name, 'shared');
-  assert.deepEqual(plain(shared.children.map(c => [c.kind, c.name])), [['folder', 'lib'], ['file', 'util.js']]);
+  assert.deepEqual(plain(shared.children.map((c) => [c.kind, c.name])), [
+    ['folder', 'lib'],
+    ['file', 'util.js'],
+  ]);
 });
 
 test('renamed files are placed at their new path (change.path), not the old one', () => {
   const ctx = loadContext();
-  const tree = ctx.buildGitChangeTree([
-    change('new/location/file.js', { status: 'renamed', oldPath: 'old/spot/file.js' }),
-  ]);
+  const tree = ctx.buildGitChangeTree([change('new/location/file.js', { status: 'renamed', oldPath: 'old/spot/file.js' })]);
   assert.equal(tree.length, 1);
   assert.equal(tree[0].name, 'new/location');
   assert.equal(tree[0].children[0].change.path, 'new/location/file.js');
@@ -87,21 +73,17 @@ test('renamed files are placed at their new path (change.path), not the old one'
 
 test('gitTreeRows flattens with depth and group-seeded keys', () => {
   const ctx = loadContext();
-  const tree = ctx.buildGitChangeTree([
-    change('a/b/one.js'),
-    change('a/b/two.js'),
-    change('a/c.js'),
-  ]);
+  const tree = ctx.buildGitChangeTree([change('a/b/one.js'), change('a/b/two.js'), change('a/c.js')]);
   const rows = ctx.gitTreeRows(tree, new Set(), 'modified');
-  assert.deepEqual(plain(rows.map(r => [r.kind, r.name, r.depth])), [
+  assert.deepEqual(plain(rows.map((r) => [r.kind, r.name, r.depth])), [
     ['folder', 'a', 0],
     ['folder', 'b', 1],
     ['file', 'one.js', 2],
     ['file', 'two.js', 2],
     ['file', 'c.js', 1],
   ]);
-  const aRow = rows.find(r => r.name === 'a');
-  const bRow = rows.find(r => r.name === 'b');
+  const aRow = rows.find((r) => r.name === 'a');
+  const bRow = rows.find((r) => r.name === 'b');
   assert.equal(aRow.key, 'modified/a');
   assert.equal(bRow.key, 'modified/a/b');
   // a's count must recurse through subfolder b (2 files) plus its own c.js.
@@ -111,18 +93,14 @@ test('gitTreeRows flattens with depth and group-seeded keys', () => {
 
 test('a collapsed folder hides its descendants but keeps its own row', () => {
   const ctx = loadContext();
-  const tree = ctx.buildGitChangeTree([
-    change('a/b/one.js'),
-    change('a/b/two.js'),
-    change('a/c.js'),
-  ]);
+  const tree = ctx.buildGitChangeTree([change('a/b/one.js'), change('a/b/two.js'), change('a/c.js')]);
   const allRows = ctx.gitTreeRows(tree, new Set(), 'modified');
-  const bKey = allRows.find(r => r.name === 'b').key;
+  const bKey = allRows.find((r) => r.name === 'b').key;
 
   const collapsed = new Set([bKey]);
   const rows = ctx.gitTreeRows(tree, collapsed, 'modified');
-  assert.deepEqual(plain(rows.map(r => r.name)), ['a', 'b', 'c.js']);
-  const bRow = rows.find(r => r.name === 'b');
+  assert.deepEqual(plain(rows.map((r) => r.name)), ['a', 'b', 'c.js']);
+  const bRow = rows.find((r) => r.name === 'b');
   assert.equal(bRow.collapsed, true);
   assert.equal(bRow.count, 2);
 });
@@ -132,23 +110,79 @@ async function withStorage(impl, fn) {
   const tab = await openTab();
   const saved = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', { value: impl, configurable: true, writable: true, enumerable: true });
-  try { return await fn(tab.mods.store); } finally {
+  try {
+    return await fn(tab.mods.store);
+  } finally {
     Object.defineProperty(globalThis, 'localStorage', saved);
     await tab.env.unmount();
   }
 }
 
 test('gitChangesViewMode reads the stored mode and falls back to "tree" for missing, invalid, or throwing storage', { skip }, async () => {
-  assert.equal(await withStorage({ getItem() { return null; }, setItem() {} }, s => s.gitChangesViewMode()), 'tree');
-  assert.equal(await withStorage({ getItem() { return 'nonsense'; }, setItem() {} }, s => s.gitChangesViewMode()), 'tree');
-  assert.equal(await withStorage({ getItem() { throw new Error('blocked'); }, setItem() {} }, s => s.gitChangesViewMode()), 'tree');
-  assert.equal(await withStorage({ getItem() { return 'list'; }, setItem() {} }, s => s.gitChangesViewMode()), 'list');
+  assert.equal(
+    await withStorage(
+      {
+        getItem() {
+          return null;
+        },
+        setItem() {},
+      },
+      (s) => s.gitChangesViewMode(),
+    ),
+    'tree',
+  );
+  assert.equal(
+    await withStorage(
+      {
+        getItem() {
+          return 'nonsense';
+        },
+        setItem() {},
+      },
+      (s) => s.gitChangesViewMode(),
+    ),
+    'tree',
+  );
+  assert.equal(
+    await withStorage(
+      {
+        getItem() {
+          throw new Error('blocked');
+        },
+        setItem() {},
+      },
+      (s) => s.gitChangesViewMode(),
+    ),
+    'tree',
+  );
+  assert.equal(
+    await withStorage(
+      {
+        getItem() {
+          return 'list';
+        },
+        setItem() {},
+      },
+      (s) => s.gitChangesViewMode(),
+    ),
+    'list',
+  );
 });
 
 test('setGitChangesViewMode swallows a throwing localStorage', { skip }, async () => {
-  await withStorage({ getItem() { return null; }, setItem() { throw new Error('blocked'); } }, async (s) => {
-    assert.doesNotThrow(() => s.setGitChangesViewMode('tree'));
-  });
+  await withStorage(
+    {
+      getItem() {
+        return null;
+      },
+      setItem() {
+        throw new Error('blocked');
+      },
+    },
+    async (s) => {
+      assert.doesNotThrow(() => s.setGitChangesViewMode('tree'));
+    },
+  );
 });
 
 // --- The Changes list and diff: the tab's list/tree render and the folder-row click, not just the pure tree helpers above. ---
@@ -198,7 +232,10 @@ test("a folder row's onclick toggles its collapsed state and repaints only the l
   assert.equal(diffPane().innerHTML, paintedDiff);
   // The selected file (a/c.js) is now hidden, so its folder is highlighted instead.
   const list = tab.body.querySelector('#git-file-list');
-  assert.deepEqual([...list.children].map(c => c.className), ['git-file-group', 'git-folder-row selected']);
+  assert.deepEqual(
+    [...list.children].map((c) => c.className),
+    ['git-file-group', 'git-folder-row selected'],
+  );
   // The row for the same folder has keyboard focus.
   const focused = tab.env.document.activeElement;
   assert.equal(focused, list.children[1]);
@@ -212,10 +249,10 @@ test('tree rows show the tree node name (backslashes included) and keep the stag
     setup: (win) => win.localStorage.setItem('gitChangesView', 'tree'),
   });
   const rows = rowsOf(tab.body);
-  const backslash = rows.find(r => r.querySelector('.git-file-path').textContent.includes('a\\b.md'));
+  const backslash = rows.find((r) => r.querySelector('.git-file-path').textContent.includes('a\\b.md'));
   assert.ok(backslash, 'the full node name is shown, not what follows the backslash');
   assert.match(backslash.title, /\nStaged$/);
-  assert.ok(rows.some(r => /\nUnstaged$/.test(r.title)));
+  assert.ok(rows.some((r) => /\nUnstaged$/.test(r.title)));
   await tab.env.unmount();
 });
 
@@ -233,7 +270,7 @@ test('a collapsed folder that hides the selected file is highlighted in its plac
   await tab.env.unmount();
 });
 
-test('the Git tab switches between History, Worktrees and the views of GitHub and of GitLab; Changes are History\'s', () => {
+test("the Git tab switches between History, Worktrees and the views of GitHub and of GitLab; Changes are History's", () => {
   const ctx = loadContext();
   assert.equal(ctx.projectGitView('p1'), 'history', 'a project opens on History');
   ctx.setProjectGitView('p1', 'worktrees');
@@ -278,7 +315,9 @@ test('the chosen repository goes along from History to Pull Requests, Actions an
 test('several repositories shown go along between History, Pull Requests and Worktrees', () => {
   const states = {
     history: { selectedRepo: '/code/api', selectedRepos: ['/code/api', '/code/web'] },
-    pulls: { selectedRepo: null }, worktrees: { selectedRepo: null }, actions: { selectedRepo: null },
+    pulls: { selectedRepo: null },
+    worktrees: { selectedRepo: null },
+    actions: { selectedRepo: null },
   };
   const ctx = loadContext();
   ctx.RepoSelection = require(srcPaths.file('public/repo-selection'));
@@ -311,34 +350,48 @@ test('several repositories shown go along between History, Pull Requests and Wor
 // --- Staging: lists by side, stage / unstage buttons ---
 
 test('gitSideLists groups like VS Code: merge, staged, and changes (a file can be in both)', () => {
-  const lists = plain(model.gitSideLists([
-    change('both.js', { indexStatus: 'M', worktreeStatus: 'M' }),
-    change('staged.js', { indexStatus: 'A', worktreeStatus: ' ', status: 'added' }),
-    change('new.txt', { indexStatus: '?', worktreeStatus: '?', status: 'untracked' }),
-    change('clash.js', { indexStatus: 'U', worktreeStatus: 'U', status: 'conflicted' }),
-  ]));
-  assert.deepEqual(lists.merge.map(c => c.path), ['clash.js']);
-  assert.deepEqual(lists.staged.map(c => c.path), ['both.js', 'staged.js']);
-  assert.deepEqual(lists.unstaged.map(c => c.path), ['both.js', 'new.txt']);
+  const lists = plain(
+    model.gitSideLists([
+      change('both.js', { indexStatus: 'M', worktreeStatus: 'M' }),
+      change('staged.js', { indexStatus: 'A', worktreeStatus: ' ', status: 'added' }),
+      change('new.txt', { indexStatus: '?', worktreeStatus: '?', status: 'untracked' }),
+      change('clash.js', { indexStatus: 'U', worktreeStatus: 'U', status: 'conflicted' }),
+    ]),
+  );
+  assert.deepEqual(
+    lists.merge.map((c) => c.path),
+    ['clash.js'],
+  );
+  assert.deepEqual(
+    lists.staged.map((c) => c.path),
+    ['both.js', 'staged.js'],
+  );
+  assert.deepEqual(
+    lists.unstaged.map((c) => c.path),
+    ['both.js', 'new.txt'],
+  );
   assert.equal(model.gitSideCode(change('n', { status: 'untracked', indexStatus: '?', worktreeStatus: '?' }), 'unstaged'), 'U');
   assert.equal(model.gitSideCode(change('d', { indexStatus: 'D', worktreeStatus: ' ' }), 'staged'), 'D');
 });
 
 test('with staging, the list has a heading per side and a stage or unstage button per file', { skip }, async () => {
   const tab = await openTab({
-    changes: [
-      change('src/both.js', { indexStatus: 'M', worktreeStatus: 'M' }),
-      change('new.txt', { indexStatus: '?', worktreeStatus: '?', status: 'untracked' }),
-    ],
+    changes: [change('src/both.js', { indexStatus: 'M', worktreeStatus: 'M' }), change('new.txt', { indexStatus: '?', worktreeStatus: '?', status: 'untracked' })],
     setup: (win) => {
       win.localStorage.setItem('gitChangesView', 'list');
       win.fileIconHtml = (name) => `<img data-icon="${name}">`;
     },
   });
   const groups = [...tab.body.querySelectorAll('.git-file-group')];
-  assert.deepEqual(groups.map(g => g.querySelector('.git-file-group-label').textContent), ['Staged Changes', 'Changes']);
+  assert.deepEqual(
+    groups.map((g) => g.querySelector('.git-file-group-label').textContent),
+    ['Staged Changes', 'Changes'],
+  );
   const rows = rowsOf(tab.body);
-  assert.deepEqual(rows.map(r => r.dataset.key), ['staged\u0000src/both.js', 'unstaged\u0000src/both.js', 'unstaged\u0000new.txt']);
+  assert.deepEqual(
+    rows.map((r) => r.dataset.key),
+    ['staged\u0000src/both.js', 'unstaged\u0000src/both.js', 'unstaged\u0000new.txt'],
+  );
   assert.match(rows[0].innerHTML, /data-act="unstage"/);
   assert.match(rows[2].innerHTML, /data-act="stage"/);
   assert.match(rows[2].innerHTML, /git-file-code untracked">U</);
@@ -371,7 +424,9 @@ test('the hunks of a diff can be picked line by line, and a hunk staged as a who
   const diff = ['diff --git a/f b/f', '--- a/f', '+++ b/f', '@@ -1,3 +1,3 @@ fn', ' a', '-b', '+B', ' c', ''].join('\n');
   const pane = async (code, side) => {
     const tab = await openTab({
-      changes: [porcelain('f', code)], diff, diffId: 'd1',
+      changes: [porcelain('f', code)],
+      diff,
+      diffId: 'd1',
       setup: (win, state) => state.picked.set(`/repo\u0000${side}\u0000f`, { diffId: 'd1', lines: new Set([6]) }),
     });
     const html = tab.body.querySelector('#git-diff-pane').innerHTML;
@@ -389,7 +444,9 @@ test('the hunks of a diff can be picked line by line, and a hunk staged as a who
 test('Changes header: repository tabs first, the chosen path under them, no title above', { skip }, async () => {
   const tab = await openTab({
     repos: [repoOf([], { path: '/work/app' }), repoOf([], { path: '/work/api' })],
-    setup: (win, state) => { state.selectedRepo = '/work/api'; },
+    setup: (win, state) => {
+      state.selectedRepo = '/work/api';
+    },
   });
   const html = tab.body.innerHTML;
   assert.doesNotMatch(html, /git-tab-title/);
@@ -415,15 +472,14 @@ test('Changes header with one repository: only its path, with Read only when not
 
 test('paintGitRepository puts the summary (and any warning) after the path line', { skip }, async () => {
   const tab = await openTab({
-    repos: [
-      repoOf([], { path: '/work/app', branch: 'main' }),
-      repoOf([], { path: '/work/api', branch: 'dev' }),
-    ],
-    setup: (win, state) => { state.selectedRepo = '/work/api'; },
+    repos: [repoOf([], { path: '/work/app', branch: 'main' }), repoOf([], { path: '/work/api', branch: 'dev' })],
+    setup: (win, state) => {
+      state.selectedRepo = '/work/api';
+    },
   });
   const html = tab.body.innerHTML;
   assert.doesNotMatch(html, /git-tab-title/);
-  const order = ['git-repo-picker', 'git-tab-pathline', 'git-summary'].map(cls => html.indexOf(cls));
-  assert.ok(order.every(i => i >= 0) && order[0] < order[1] && order[1] < order[2], JSON.stringify(order));
+  const order = ['git-repo-picker', 'git-tab-pathline', 'git-summary'].map((cls) => html.indexOf(cls));
+  assert.ok(order.every((i) => i >= 0) && order[0] < order[1] && order[1] < order[2], JSON.stringify(order));
   await tab.env.unmount();
 });

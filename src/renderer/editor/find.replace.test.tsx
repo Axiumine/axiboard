@@ -20,7 +20,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-interface BarOptions { readOnly?: boolean; replaceInSource?: (() => void) | null; selection?: { anchor: number; head?: number }; mac?: boolean }
+interface BarOptions {
+  readOnly?: boolean;
+  replaceInSource?: (() => void) | null;
+  selection?: { anchor: number; head?: number };
+  mac?: boolean;
+}
 
 /** A find bar over a new editor, on a Mac's keyboard or another. */
 function barOver(doc: string, { readOnly = false, replaceInSource = null, selection, mac = false }: BarOptions = {}) {
@@ -181,12 +186,18 @@ describe('replacing', () => {
   });
 });
 
-describe('the bar\'s keys on a PC', () => {
+describe("the bar's keys on a PC", () => {
   test('Alt+C, Alt+W, Alt+R, Alt+L and Alt+P switch the options', () => {
     const { bar, el, find } = barOver('foo\nfoo', { selection: { anchor: 0, head: 3 } });
     bar.open({ replace: true });
     const pressed = (name: string) => part(el, `.cm-find-opt[data-opt="${name}"]`).getAttribute('aria-pressed');
-    for (const [code, name] of [['KeyC', 'matchCase'], ['KeyW', 'wholeWord'], ['KeyR', 'isRegex'], ['KeyL', 'inSelection'], ['KeyP', 'preserveCase']] as const) {
+    for (const [code, name] of [
+      ['KeyC', 'matchCase'],
+      ['KeyW', 'wholeWord'],
+      ['KeyR', 'isRegex'],
+      ['KeyL', 'inSelection'],
+      ['KeyP', 'preserveCase'],
+    ] as const) {
       const event = press(find, { code, altKey: true, key: 'x' });
       expect(event.defaultPrevented, name).toBe(true);
       expect(pressed(name), name).toBe('true');
@@ -234,7 +245,10 @@ describe('the bar\'s keys on a PC', () => {
     bar.open({ seed: false });
     type(find, 'foo');
     press(find, { key: 'Enter', altKey: true });
-    expect(view.state.selection.ranges.map(r => [r.from, r.to])).toEqual([[0, 3], [8, 11]]);
+    expect(view.state.selection.ranges.map((r) => [r.from, r.to])).toEqual([
+      [0, 3],
+      [8, 11],
+    ]);
     expect(readHistory('find')).toContain('foo');
   });
 
@@ -247,14 +261,14 @@ describe('the bar\'s keys on a PC', () => {
     expect(view.state.selection.ranges).toHaveLength(1);
   });
 
-  test('a key outside the fields is the bar\'s own: Enter is not taken', () => {
+  test("a key outside the fields is the bar's own: Enter is not taken", () => {
     const { bar, el } = barOver('foo');
     bar.open();
     expect(press(part(el, '.terminal-search-next'), { key: 'Enter' }).defaultPrevented).toBe(false);
   });
 });
 
-describe('the bar\'s keys on a Mac', () => {
+describe("the bar's keys on a Mac", () => {
   test('Cmd+G and Shift+Cmd+G go from match to match, Cmd+S saves, Cmd+F gets back to the field', () => {
     const { bar, el, find, view } = barOver('foo foo', { mac: true, selection: { anchor: 0 } });
     const saved = vi.fn();
@@ -281,7 +295,7 @@ describe('the bar\'s keys on a Mac', () => {
     expect(press(find, { key: 'c', code: 'KeyC', altKey: true, metaKey: true, ctrlKey: true }).defaultPrevented).toBe(false);
   });
 
-  test('the titles say the Mac\'s keys', () => {
+  test("the titles say the Mac's keys", () => {
     const mac = barOver('foo', { mac: true });
     expect(part(mac.el, '.cm-find-opt[data-opt="matchCase"]').title).toContain('⌥⌘C');
     closeEditors();

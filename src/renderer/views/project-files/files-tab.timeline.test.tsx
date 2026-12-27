@@ -5,13 +5,26 @@
 import { fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-interface MenuRow { label?: string; head?: string; disabled?: boolean; hint?: string; onClick?: () => unknown }
+interface MenuRow {
+  label?: string;
+  head?: string;
+  disabled?: boolean;
+  hint?: string;
+  onClick?: () => unknown;
+}
 const h = vi.hoisted((): { alerts: unknown[]; menus: Array<{ items: MenuRow[]; at: unknown }> } => ({ alerts: [], menus: [] }));
 
-vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<typeof import('../../ui/overlay-target')>()), alertOnTarget: (message: unknown) => { h.alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', async (original) => ({
+  ...(await original<typeof import('../../ui/overlay-target')>()),
+  alertOnTarget: (message: unknown) => {
+    h.alerts.push(message);
+  },
+}));
 vi.mock('../../ui/context-menu', async (original) => ({
   ...(await original<typeof import('../../ui/context-menu')>()),
-  showContextMenu: (items: MenuRow[], at: unknown) => { h.menus.push({ items, at }); },
+  showContextMenu: (items: MenuRow[], at: unknown) => {
+    h.menus.push({ items, at });
+  },
 }));
 
 import { must, pick, setHtml } from '../../../../testing/dom-query';
@@ -27,7 +40,9 @@ const withoutPath = (commit: typeof COMMIT): Omit<typeof COMMIT, 'path'> => {
   delete copy.path;
   return copy;
 };
-const flush = async () => { for (let i = 0; i < 12; i += 1) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 12; i += 1) await Promise.resolve();
+};
 const FILE = { name: 'a.md', relativePath: 'docs/a.md', type: 'file', viewable: true };
 const DIR = { name: 'docs', relativePath: 'docs', type: 'directory' };
 const COMMIT = { hash: 'abc1234def', shortHash: 'abc1234', subject: 'Fix the cart', authorName: 'Ada', authorEmail: 'ada@example.test', date: Date.UTC(2026, 0, 1), path: 'docs/a.md', oldPath: 'docs/old.md' };
@@ -41,7 +56,9 @@ beforeEach(async () => {
   world = await loadTab();
   setHtml(world.viewer, `<div id="ws-timeline" data-root="${ROOT}" hidden></div><div id="ws-editor"></div><div id="git-workspace-view"></div>`);
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const stateOf = () => world.tab.filesState(world.project, ROOT);
 const paneOf = (): HTMLElement => pick(world.viewer, '#ws-timeline');
@@ -54,7 +71,7 @@ describe('openTimeline', () => {
     await world.tab.openTimeline(world.project, ROOT, FILE);
     expect(api.getFileTimeline).toHaveBeenCalledWith(ROOT, 'docs/a.md');
     expect(stateOf().timeline).toMatchObject({ rel: 'docs/a.md', name: 'a.md', isDir: false, loading: false });
-    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toEqual([]);
+    expect(world.log.filter((entry) => entry[0] === 'renderOverview')).toEqual([]);
     await world.tab.openTimeline(world.project, APP, DIR);
     expect(world.tab.filesUi(world.project).root).toBe(APP);
     expect(world.log).toContainEqual(['renderOverview']);
@@ -71,7 +88,12 @@ describe('loadTimeline', () => {
 
   test('says it is reading, then lists the uncommitted changes and each commit with who and when', async () => {
     const gate: { finish(value: unknown): void } = { finish: () => undefined };
-    installApi({ getFileTimeline: () => new Promise(resolve => { gate.finish = resolve; }) });
+    installApi({
+      getFileTimeline: () =>
+        new Promise((resolve) => {
+          gate.finish = resolve;
+        }),
+    });
     const state = stateOf();
     state.timeline = { rel: 'docs/a.md', name: 'a.md', isDir: false, data: null, error: null, request: 0 };
     const pending = world.tab.loadTimeline(world.project, state);
@@ -79,8 +101,8 @@ describe('loadTimeline', () => {
     expect(paneOf().hidden).toBe(false);
     gate.finish(HISTORY);
     await pending;
-    expect(rowsOf().map(row => row.querySelector('.ws-timeline-subject')?.textContent)).toEqual(['Uncommitted changes', 'Fix the cart']);
-    expect(rowsOf().map(row => row.querySelector('.ws-timeline-meta')?.textContent)).toEqual(['Working tree', expect.stringMatching(/^Ada · /)]);
+    expect(rowsOf().map((row) => row.querySelector('.ws-timeline-subject')?.textContent)).toEqual(['Uncommitted changes', 'Fix the cart']);
+    expect(rowsOf().map((row) => row.querySelector('.ws-timeline-meta')?.textContent)).toEqual(['Working tree', expect.stringMatching(/^Ada · /)]);
     expect(must(rowsOf().at(0)).className).toContain('is-working');
     expect(must(rowsOf().at(0)).title).toBe('Changes not committed yet');
     expect(must(rowsOf().at(1)).title).toContain('abc1234 · Ada <ada@example.test>');
@@ -93,7 +115,9 @@ describe('loadTimeline', () => {
     api.getFileTimeline.mockResolvedValue({ ok: false });
     await world.tab.openTimeline(world.project, ROOT, FILE);
     expect(paneOf().textContent).toContain('Could not read the history.');
-    api.getFileTimeline.mockImplementation(() => { throw new Error('Offline'); });
+    api.getFileTimeline.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     await world.tab.openTimeline(world.project, ROOT, FILE);
     expect(paneOf().textContent).toContain('Offline');
     api.getFileTimeline.mockResolvedValue({ ok: true, repoRoot: null });
@@ -109,7 +133,12 @@ describe('loadTimeline', () => {
 
   test('an answer that arrives after the Timeline was closed or asked again is dropped', async () => {
     const gates: Array<(value: unknown) => void> = [];
-    installApi({ getFileTimeline: () => new Promise(resolve => { gates.push(resolve); }) });
+    installApi({
+      getFileTimeline: () =>
+        new Promise((resolve) => {
+          gates.push(resolve);
+        }),
+    });
     const state = stateOf();
     state.timeline = { rel: 'docs/a.md', name: 'a.md', isDir: false, data: null, error: null, request: 0 };
     const first = world.tab.loadTimeline(world.project, state);
@@ -199,7 +228,9 @@ describe('opening a change or a version', () => {
     await world.tab.openTimelineChange(world.project, timelineOf(), COMMIT);
     api.getFileTimelineDiff.mockResolvedValue({ ok: false });
     await world.tab.openTimelineChange(world.project, timelineOf(), COMMIT);
-    api.getFileTimelineDiff.mockImplementation(() => { throw new Error('Offline'); });
+    api.getFileTimelineDiff.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     await world.tab.openTimelineChange(world.project, timelineOf(), COMMIT);
     expect(h.alerts).toEqual(['bad object', 'Could not read this change.', 'Offline']);
   });
@@ -213,7 +244,7 @@ describe('opening a change or a version', () => {
     expect(world.viewer.querySelector('.viewer-stub[data-kind="file"]')).not.toBeNull();
   });
 
-  test('a diff area that is not this tab\'s own gets the viewer without it being kept', async () => {
+  test("a diff area that is not this tab's own gets the viewer without it being kept", async () => {
     installApi({ getFileAtCommit: { ok: true, content: 'text' } });
     setHtml(world.viewer, '<div class="ws-diff-view"><div class="ws-diff-body"></div></div>');
     await world.tab.openTimelineVersion(world.project, timelineOf(), COMMIT);
@@ -226,7 +257,9 @@ describe('opening a change or a version', () => {
     expect(api.getFileAtCommit).toHaveBeenCalledWith(ROOT, 'docs/a.md', 'abc1234def', undefined);
     api.getFileAtCommit.mockResolvedValue({ ok: false });
     await world.tab.openTimelineVersion(world.project, timelineOf(), COMMIT);
-    api.getFileAtCommit.mockImplementation(() => { throw new Error('Offline'); });
+    api.getFileAtCommit.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     await world.tab.openTimelineVersion(world.project, timelineOf(), COMMIT);
     expect(h.alerts).toEqual(['bad object', 'Could not read this version.', 'Offline']);
   });
@@ -261,7 +294,7 @@ describe('the Git graph', () => {
     expect(world.log).toContainEqual(['showProjectTab', world.project, 'git']);
     world.log.length = 0;
     world.tab.showCommitInGitGraph(world.project, APP, 'def');
-    expect(world.log.filter(entry => entry[0] === 'gitGraphSaveUiPrefs')).toEqual([]);
+    expect(world.log.filter((entry) => entry[0] === 'gitGraphSaveUiPrefs')).toEqual([]);
     expect(state.pendingFocusHash).toBe('def');
   });
 
@@ -283,7 +316,7 @@ describe('the Git graph', () => {
     const state: Record<string, unknown> = { selectedRepos: [`${APP}/`], selectedRepo: `${APP}/`, repositories: [{}], rows: [{}] };
     world.globals.gitGraphState = () => state;
     world.tab.showCommitInGitGraph(world.project, APP, 'abc');
-    expect(world.log.filter(entry => entry[0] === 'gitGraphFocusPending')).toHaveLength(1);
+    expect(world.log.filter((entry) => entry[0] === 'gitGraphFocusPending')).toHaveLength(1);
     state.rows = undefined;
     world.tab.showCommitInGitGraph(world.project, APP, 'abc');
     state.rows = [{}];
@@ -292,7 +325,7 @@ describe('the Git graph', () => {
     world.viewer.innerHTML = '';
     state.repositories = [{}];
     world.tab.showCommitInGitGraph(world.project, APP, 'abc');
-    expect(world.log.filter(entry => entry[0] === 'gitGraphFocusPending')).toHaveLength(1);
+    expect(world.log.filter((entry) => entry[0] === 'gitGraphFocusPending')).toHaveLength(1);
   });
 });
 
@@ -302,19 +335,19 @@ describe('the menu of a commit', () => {
     state.timeline = { rel: 'docs/a.md', name: 'a.md', isDir, data, error: null, request: 0 };
     return state;
   };
-  const labels = (rows: MenuRow[]) => rows.map(row => row.label ?? row.head);
+  const labels = (rows: MenuRow[]) => rows.map((row) => row.label ?? row.head);
 
   test('a commit of a file: open the change, the version, show it in the graph, copy the id and the message', () => {
     world.project.folders = [{ path: ROOT, mode: 'in-place' }];
     installApi({ writeClipboard: undefined });
     const rows = world.tab.timelineMenuItems(world.project, timeline(false, HISTORY), COMMIT);
     expect(labels(rows)).toEqual(['abc1234', 'Open Changes', 'Open File at This Version', 'Show in Git Graph', undefined, 'Copy Commit ID', 'Copy Commit Message']);
-    expect(must(rows.find(row => row.label === 'Show in Git Graph'))).toMatchObject({ disabled: false, hint: '' });
+    expect(must(rows.find((row) => row.label === 'Show in Git Graph'))).toMatchObject({ disabled: false, hint: '' });
   });
 
   test('a repository that is not attached cannot be shown in the graph; a folder has no change to open', () => {
     const rows = world.tab.timelineMenuItems(world.project, timeline(false, null), COMMIT);
-    expect(must(rows.find(row => row.label === 'Show in Git Graph'))).toMatchObject({ disabled: true, hint: 'attach the repository' });
+    expect(must(rows.find((row) => row.label === 'Show in Git Graph'))).toMatchObject({ disabled: true, hint: 'attach the repository' });
     const folderRows = world.tab.timelineMenuItems(world.project, timeline(true, HISTORY), COMMIT);
     expect(labels(folderRows)).toEqual(['abc1234', 'Show in Git Graph', undefined, 'Copy Commit ID', 'Copy Commit Message']);
   });
@@ -325,12 +358,12 @@ describe('the menu of a commit', () => {
     const state = timeline(false, HISTORY);
     expect(labels(world.tab.timelineMenuItems(world.project, state, { hash: null, subject: 'Uncommitted changes' }))).toEqual(['Working tree', 'Open Changes']);
     const rows = world.tab.timelineMenuItems(world.project, state, COMMIT);
-    await must(rows.find(row => row.label === 'Open Changes')).onClick?.();
-    await must(rows.find(row => row.label === 'Open File at This Version')).onClick?.();
+    await must(rows.find((row) => row.label === 'Open Changes')).onClick?.();
+    await must(rows.find((row) => row.label === 'Open File at This Version')).onClick?.();
     world.globals.gitGraphState = () => ({});
-    must(rows.find(row => row.label === 'Show in Git Graph')).onClick?.();
-    must(rows.find(row => row.label === 'Copy Commit ID')).onClick?.();
-    must(rows.find(row => row.label === 'Copy Commit Message')).onClick?.();
+    must(rows.find((row) => row.label === 'Show in Git Graph')).onClick?.();
+    must(rows.find((row) => row.label === 'Copy Commit ID')).onClick?.();
+    must(rows.find((row) => row.label === 'Copy Commit Message')).onClick?.();
     expect(api.writeClipboard).toHaveBeenCalledWith('abc1234def');
     expect(api.writeClipboard).toHaveBeenLastCalledWith('Fix the cart');
     expect(api.getFileTimelineDiff).toHaveBeenCalled();

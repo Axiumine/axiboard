@@ -34,19 +34,17 @@ function installNativeDependencies() {
  */
 function prepareNativeModules(root = path.join(__dirname, '..')) {
   // Ad-hoc codesign all .node files so macOS doesn't block them (findFiles never throws)
-  findFiles(path.join(root, 'node_modules'), '.node').forEach(file => {
+  findFiles(path.join(root, 'node_modules'), '.node').forEach((file) => {
     try {
       codesignFile(file);
     } catch {}
   });
 
   // Ensure node-pty spawn-helper is executable
-  const spawnHelperGlob = path.join(
-    root, 'node_modules', 'node-pty', 'prebuilds'
-  );
+  const spawnHelperGlob = path.join(root, 'node_modules', 'node-pty', 'prebuilds');
   if (fs.existsSync(spawnHelperGlob)) {
     try {
-      findFiles(spawnHelperGlob, 'spawn-helper').forEach(file => {
+      findFiles(spawnHelperGlob, 'spawn-helper').forEach((file) => {
         fs.chmodSync(file, 0o755);
       });
     } catch {}

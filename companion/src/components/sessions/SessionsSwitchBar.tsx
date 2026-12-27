@@ -21,7 +21,15 @@ const ROOM_FOR_LABELS = 600;
  * the desktop: Chat | Terminal | Cards first (no Chat for a plain terminal),
  * then what the view adds, and last Stop for what runs in the project.
  */
-export function SessionsSwitchBar({ projectId, value, plain, waiting = false, only, onChange, children }: {
+export function SessionsSwitchBar({
+  projectId,
+  value,
+  plain,
+  waiting = false,
+  only,
+  onChange,
+  children,
+}: {
   projectId: string;
   value: SessionsSegment;
   /** No session was opened here yet: Cards is all there is. */
@@ -38,24 +46,9 @@ export function SessionsSwitchBar({ projectId, value, plain, waiting = false, on
   const running = project ? projectSessions(project).filter((s) => isLive(live[s.sessionId])) : [];
   return (
     <View style={styles.bar}>
-      <SegmentedControl<SessionsSegment>
-        tab={value}
-        onChange={onChange}
-        waiting={waiting}
-        keys={only ? ['cards'] : plain ? ['terminal', 'cards'] : ['chat', 'terminal', 'cards']}
-        compact
-        iconsOnly={width < ROOM_FOR_LABELS}
-      />
+      <SegmentedControl<SessionsSegment> tab={value} onChange={onChange} waiting={waiting} keys={only ? ['cards'] : plain ? ['terminal', 'cards'] : ['chat', 'terminal', 'cards']} compact iconsOnly={width < ROOM_FOR_LABELS} />
       <View style={styles.rest}>{children}</View>
-      {running.length ? (
-        <Tool
-          icon="stop-circle-outline"
-          label={width < ROOM_FOR_LABELS ? String(running.length) : `Stop ${running.length} running`}
-          a11y={`Stop ${running.length} running`}
-          danger
-          onPress={() => askToStop(running, '', `in ${project?.name}`)}
-        />
-      ) : null}
+      {running.length ? <Tool icon="stop-circle-outline" label={width < ROOM_FOR_LABELS ? String(running.length) : `Stop ${running.length} running`} a11y={`Stop ${running.length} running`} danger onPress={() => askToStop(running, '', `in ${project?.name}`)} /> : null}
     </View>
   );
 }
@@ -63,7 +56,14 @@ export function SessionsSwitchBar({ projectId, value, plain, waiting = false, on
 const styles = StyleSheet.create({
   rest: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   bar: {
-    minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: 6,
-    backgroundColor: colors.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 6,
+    backgroundColor: colors.background,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
 });

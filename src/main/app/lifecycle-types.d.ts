@@ -17,11 +17,14 @@ export interface LifecycleHost {
   state: MainState;
   startTerminalEngine: () => Promise<unknown>;
   launchHelpers: { settleLaunches: (ids: string[] | null) => unknown };
-  log: ScheduleWiringDeps['log'] & OverviewWiringDeps['log'] & MergeQueueWiringDeps['log'] & FactoryWiringDeps['log'] & {
-    info: (...args: unknown[]) => void;
-    warn: (...args: unknown[]) => void;
-    error: (...args: unknown[]) => void;
-  };
+  log: ScheduleWiringDeps['log'] &
+    OverviewWiringDeps['log'] &
+    MergeQueueWiringDeps['log'] &
+    FactoryWiringDeps['log'] & {
+      info: (...args: unknown[]) => void;
+      warn: (...args: unknown[]) => void;
+      error: (...args: unknown[]) => void;
+    };
   projects: MergeQueueWiringDeps['projects'] & FactoryWiringDeps['projects'] & { importLegacySchedules: typeof import('../projects').importLegacySchedules };
   scanSchedules: ScheduleRunnerModule['scanSchedules'];
   knowledge: KnowledgeModule & FactoryWiringDeps['knowledge'];

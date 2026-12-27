@@ -31,6 +31,6 @@ export function remoteOf(run: Run, service: Service, repoPath: string): string |
 
 /** The same for a pull request on GitHub, which may be one of the factory's jobs. */
 export function remoteOfPull(run: Run, repoPath: string, number: number): string | undefined {
-  const jobs = run.sources.includes('factory') ? shownIn(run)('factory')?.jobs ?? [] : [];
+  const jobs = run.sources.includes('factory') ? (shownIn(run)('factory')?.jobs ?? []) : [];
   return jobs.some((job) => job.folder === repoPath && job.prNumber === number) ? FACTORY_REMOTE : remoteOf(run, 'github', repoPath);
 }

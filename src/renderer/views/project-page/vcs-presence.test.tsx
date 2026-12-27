@@ -11,7 +11,10 @@ function answers(answer: unknown): ReturnType<typeof vi.fn> {
   return getProjectVcs;
 }
 
-afterEach(() => { resetVcs(); vi.useRealTimers(); });
+afterEach(() => {
+  resetVcs();
+  vi.useRealTimers();
+});
 
 describe('which version controls a project has', () => {
   it('is Git until main answers, and nothing moves before', () => {

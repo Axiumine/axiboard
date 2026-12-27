@@ -57,15 +57,22 @@ interface CodeLanguage {
   support: LanguageFactory;
 }
 
-const legacy = (mode: StreamParser<unknown>): LanguageFactory => () => new LanguageSupport(StreamLanguage.define(mode));
+const legacy =
+  (mode: StreamParser<unknown>): LanguageFactory =>
+  () =>
+    new LanguageSupport(StreamLanguage.define(mode));
 // A language of an add-on: plain text until the add-on is loaded; the editor
 // loads it and colours the file then (lazyLanguage in core.mjs), a Markdown
 // code block waits for it. `addon` is 'languages' for the legacy modes
 // (editor/addons/languages.mjs), lang-<grammar> for a Lezer grammar of its own.
-const later = (name: string, addon = 'languages'): LanguageFactory => Object.assign((): Extension => {
-  const loaded = loadedAddon<{ support(name: string): Extension | null }>(addon);
-  return (loaded && loaded.support(name)) || [];
-}, { lazy: true, addon });
+const later = (name: string, addon = 'languages'): LanguageFactory =>
+  Object.assign(
+    (): Extension => {
+      const loaded = loadedAddon<{ support(name: string): Extension | null }>(addon);
+      return (loaded && loaded.support(name)) || [];
+    },
+    { lazy: true, addon },
+  );
 const grammar = (name: string, addon = name) => later(name, `lang-${addon}`);
 
 const CODE_LANGUAGES: CodeLanguage[] = [
@@ -130,12 +137,25 @@ const CODE_LANGUAGES: CodeLanguage[] = [
 
 /** What `support` makes, which colours once its add-on (if any) is loaded. */
 function madeBy(support: LanguageFactory): LanguageSupport {
-  return present([support()].find((made): made is LanguageSupport => made instanceof LanguageSupport), 'language support');
+  return present(
+    [support()].find((made): made is LanguageSupport => made instanceof LanguageSupport),
+    'language support',
+  );
 }
 
 /** The same languages for Markdown code blocks, each made when a block first needs it. */
 const CODE_BLOCK_LANGUAGES = CODE_LANGUAGES.map(({ name, alias, extensions, filename, support }) =>
-  LanguageDescription.of({ name, alias, extensions, filename, load: async () => { if (support.addon) await loadAddon(support.addon); return madeBy(support); } }));
+  LanguageDescription.of({
+    name,
+    alias,
+    extensions,
+    filename,
+    load: async () => {
+      if (support.addon) await loadAddon(support.addon);
+      return madeBy(support);
+    },
+  }),
+);
 
 function markdownSupport(): LanguageSupport {
   return markdown({ base: markdownLanguage, codeLanguages: CODE_BLOCK_LANGUAGES });
@@ -147,9 +167,7 @@ function markdownSupport(): LanguageSupport {
 function languageEntry(filename?: string | null): CodeLanguage | null {
   const base = (filename || '').replace(/^[^]*[\\/]/, '');
   const ext = base.includes('.') ? base.slice(base.lastIndexOf('.') + 1).toLowerCase() : '';
-  return CODE_LANGUAGES.find(l => l.filename && l.filename.test(base))
-    || CODE_LANGUAGES.find(l => l.extensions && l.extensions.includes(ext))
-    || null;
+  return CODE_LANGUAGES.find((l) => l.filename && l.filename.test(base)) || CODE_LANGUAGES.find((l) => l.extensions && l.extensions.includes(ext)) || null;
 }
 
 /** The language of a file by its name, then its extension; Markdown when it is none of them. */
@@ -188,7 +206,13 @@ function highlightCodeLines(code: unknown, filename?: string | null, waits?: (lo
   // A language of an add-on not loaded yet has no parser: plain this time, loaded for the next.
   const { addon } = entry.support;
   if (addon && !loadedAddon(addon)) {
-    const load = loadAddon(addon).then(() => true, (err: unknown) => { console.error(err); return false; });
+    const load = loadAddon(addon).then(
+      () => true,
+      (err: unknown) => {
+        console.error(err);
+        return false;
+      },
+    );
     waits?.(load);
     return null;
   }
@@ -199,26 +223,32 @@ function highlightCodeLines(code: unknown, filename?: string | null, waits?: (lo
     StyleModule.mount(document, draculaHighlightStyle.module);
     draculaStyleMounted = true;
   }
-  const first = text.split('\n').find(line => line.trim());
+  const first = text.split('\n').find((line) => line.trim());
   const inComment = BLOCK_COMMENT_LANGUAGES.has(entry.name) && !!first && /^\s*\*/.test(first);
   const source = inComment ? `/*\n${text}` : text;
   const lines = [''];
   // The editor's classes, and the ones an app theme colours (theme.mjs).
   const themed = tokenClassHighlighter();
   const styles = themed ? [draculaHighlightStyle, themed] : draculaHighlightStyle;
-  highlightCode(source, support.language.parser.parse(source), styles, (piece, classes) => {
-    lines[lines.length - 1] += classes ? `<span class="${classes}">${escapeCode(piece)}</span>` : escapeCode(piece);
-  }, () => lines.push(''));
+  highlightCode(
+    source,
+    support.language.parser.parse(source),
+    styles,
+    (piece, classes) => {
+      lines[lines.length - 1] += classes ? `<span class="${classes}">${escapeCode(piece)}</span>` : escapeCode(piece);
+    },
+    () => lines.push(''),
+  );
   if (inComment) lines.shift();
   return lines;
 }
 
 /** The names of the languages, for choosing one by hand (the status bar). */
-const LANGUAGE_NAMES = CODE_LANGUAGES.map(l => l.name);
+const LANGUAGE_NAMES = CODE_LANGUAGES.map((l) => l.name);
 
 /** The language called `name` (as in LANGUAGE_NAMES), Markdown when there is none. */
 function languageByName(name: string): Extension {
-  const lang = CODE_LANGUAGES.find(l => l.name === name);
+  const lang = CODE_LANGUAGES.find((l) => l.name === name);
   return lang ? lang.support() : markdownSupport();
 }
 
@@ -235,7 +265,9 @@ const languageCompartment = new Compartment();
 
 /** The name of the language the editor's text is in (as in LANGUAGE_NAMES): for the status bar and Go to Symbol. */
 const languageNameField = StateField.define<string>({
-  create() { return 'Markdown'; },
+  create() {
+    return 'Markdown';
+  },
   update(value, tr) {
     for (const e of effectsOf(tr)) if (e.is(setLanguageName)) return e.value;
     return value;
@@ -244,8 +276,4 @@ const languageNameField = StateField.define<string>({
 
 export type { CodeLanguage, LanguageFactory };
 
-export {
-  setLanguageName, languageNameField, languageCompartment,
-  CODE_LANGUAGES, CODE_BLOCK_LANGUAGES, LANGUAGE_NAMES, markdownSupport, languageEntry, getLanguageExt,
-  highlightCodeLines, languageByName, languageName,
-};
+export { setLanguageName, languageNameField, languageCompartment, CODE_LANGUAGES, CODE_BLOCK_LANGUAGES, LANGUAGE_NAMES, markdownSupport, languageEntry, getLanguageExt, highlightCodeLines, languageByName, languageName };

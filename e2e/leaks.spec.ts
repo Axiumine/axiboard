@@ -36,7 +36,9 @@ async function counts(cdp: CDPSession): Promise<Counts> {
 
 async function saveSnapshot(cdp: CDPSession, file: string): Promise<void> {
   const chunks: string[] = [];
-  const onChunk = ({ chunk }: { chunk: string }): void => { chunks.push(chunk); };
+  const onChunk = ({ chunk }: { chunk: string }): void => {
+    chunks.push(chunk);
+  };
   cdp.on('HeapProfiler.addHeapSnapshotChunk', onChunk);
   await cdp.send('HeapProfiler.collectGarbage');
   await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });

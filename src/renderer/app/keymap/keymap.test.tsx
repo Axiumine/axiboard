@@ -20,17 +20,54 @@ describe('registerKeys', () => {
   it('runs a group in priority order, then registration order, and stops at a binding that took the key', () => {
     const heard: string[] = [];
     const stops = [
-      registerKeys({ id: 'b', target: 'document', phase: 'bubble', windows: 'this', priority: 5, handler: () => { heard.push('b'); } }),
-      registerKeys({ id: 'a', target: 'document', phase: 'bubble', windows: 'this', priority: 1, handler: () => { heard.push('a'); } }),
-      registerKeys({ id: 'c', target: 'document', phase: 'bubble', windows: 'this', priority: 5, handler: (e) => { heard.push('c'); return e.key === 'x'; } }),
-      registerKeys({ id: 'd', target: 'document', phase: 'bubble', windows: 'this', priority: 9, handler: () => { heard.push('d'); } }),
+      registerKeys({
+        id: 'b',
+        target: 'document',
+        phase: 'bubble',
+        windows: 'this',
+        priority: 5,
+        handler: () => {
+          heard.push('b');
+        },
+      }),
+      registerKeys({
+        id: 'a',
+        target: 'document',
+        phase: 'bubble',
+        windows: 'this',
+        priority: 1,
+        handler: () => {
+          heard.push('a');
+        },
+      }),
+      registerKeys({
+        id: 'c',
+        target: 'document',
+        phase: 'bubble',
+        windows: 'this',
+        priority: 5,
+        handler: (e) => {
+          heard.push('c');
+          return e.key === 'x';
+        },
+      }),
+      registerKeys({
+        id: 'd',
+        target: 'document',
+        phase: 'bubble',
+        windows: 'this',
+        priority: 9,
+        handler: () => {
+          heard.push('d');
+        },
+      }),
     ];
     key(document.body, { key: 'y' });
     expect(heard).toEqual(['a', 'b', 'c', 'd']);
     heard.length = 0;
     key(document.body, { key: 'x' });
     expect(heard).toEqual(['a', 'b', 'c']);
-    expect(keymapBindings().find(g => g.group === 'keydown document bubble this')?.ids).toEqual(['a', 'b', 'c', 'd']);
+    expect(keymapBindings().find((g) => g.group === 'keydown document bubble this')?.ids).toEqual(['a', 'b', 'c', 'd']);
     nth(stops, 1)();
     heard.length = 0;
     key(document.body, { key: 'y' });
@@ -39,8 +76,24 @@ describe('registerKeys', () => {
 
   it('listens in the phase it names', () => {
     const heard: string[] = [];
-    registerKeys({ id: 'bubble', target: 'window', phase: 'bubble', windows: 'this', handler: () => { heard.push('window bubble'); } });
-    registerKeys({ id: 'capture', target: 'window', phase: 'capture', windows: 'this', handler: () => { heard.push('window capture'); } });
+    registerKeys({
+      id: 'bubble',
+      target: 'window',
+      phase: 'bubble',
+      windows: 'this',
+      handler: () => {
+        heard.push('window bubble');
+      },
+    });
+    registerKeys({
+      id: 'capture',
+      target: 'window',
+      phase: 'capture',
+      windows: 'this',
+      handler: () => {
+        heard.push('window capture');
+      },
+    });
     document.body.addEventListener('keydown', () => heard.push('body'), { once: true });
     key(document.body, { key: 'q' });
     expect(heard).toEqual(['window capture', 'body', 'window bubble']);

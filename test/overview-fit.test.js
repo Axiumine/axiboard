@@ -14,7 +14,13 @@ const plain = (key, extra = {}) => ({ key: String(key), icon: 'dot', text: `Row 
 const many = (count, extra) => Array.from({ length: count }, (_, i) => plain(i, extra));
 const heightOf = (row) => (Content.isTall(row) ? TALL : ROW);
 const place = (rows, room, total = rows.filter((row) => !row.isHeading).length) => Content.placeRows(fit, rows, { room, total, heightOf });
-const shown = (rows, room, total) => { const { from, count } = place(rows, room, total); return rows.slice(from, from + count).map(({ key }) => key).join(' '); };
+const shown = (rows, room, total) => {
+  const { from, count } = place(rows, room, total);
+  return rows
+    .slice(from, from + count)
+    .map(({ key }) => key)
+    .join(' ');
+};
 
 test('the room of a card is what its rows give without its borders, its head and its foot', () => {
   assert.deepEqual([2, 3, 4, 8].map(fit.heightOf), [68, 108, 148, 308]);
@@ -27,7 +33,10 @@ test('the room of a card is what its rows give without its borders, its head and
 });
 
 test('only whole rows fit', () => {
-  assert.deepEqual([0, 27, 28, 55, 56, 500].map((height) => rowsThatFit(height, [28, 28, 28])), [0, 0, 1, 1, 2, 3]);
+  assert.deepEqual(
+    [0, 27, 28, 55, 56, 500].map((height) => rowsThatFit(height, [28, 28, 28])),
+    [0, 0, 1, 1, 2, 3],
+  );
   assert.equal(rowsThatFit(10, []), 0);
 });
 
@@ -52,7 +61,10 @@ test('what is done gives way to what is still to do, the last of it last', () =>
 test('whatever the rows and the room, nothing is cut and every row is shown or counted', () => {
   const kinds = [{}, { detail: 'short', lines: 1 }, { detail: 'x'.repeat(200), lines: 4 }, { detail: 'with a button', buttons: [{}] }, { state: 'done' }, { isHeading: true }];
   let seed = 11;
-  const random = (below) => { seed = (seed * 48271) % 2147483647; return seed % below; };
+  const random = (below) => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % below;
+  };
   for (let i = 0; i < 2000; i++) {
     const rows = Array.from({ length: random(12) }, (_, key) => plain(key, kinds[random(kinds.length)]));
     // A heading always has something under it.

@@ -74,7 +74,12 @@ describe('a new session', () => {
   });
 });
 
-test.each([[undefined, 1], [{}, 1], [{ isShown: true }, 1], [{ isShown: false }, 0]])('a session that is resumed (%o) comes on screen %i times', async (how, shown) => {
+test.each([
+  [undefined, 1],
+  [{}, 1],
+  [{ isShown: true }, 1],
+  [{ isShown: false }, 0],
+])('a session that is resumed (%o) comes on screen %i times', async (how, shown) => {
   await openSession({ sessionId: 's1', projectPath: '/p', messageCount: 3 }, null, how);
   expect(api.openTerminal).toHaveBeenCalledTimes(1);
   expect(doubles.showSession).toHaveBeenCalledTimes(shown);

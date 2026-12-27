@@ -34,7 +34,7 @@ test('a job that goes to the pull request has a span for each stage, each starti
   assert.equal(spans.at(-1).stage, 'pr-ready');
   assert.equal(spans.at(-1).endedAt, undefined, 'the stage the job is in is still open');
   for (let i = 0; i < spans.length - 1; i += 1) assert.equal(spans[i].endedAt, spans[i + 1].startedAt);
-  assert.ok(spans.some(span => span.stage === 'build' && Date.parse(span.endedAt) - Date.parse(span.startedAt) >= STEP_MS));
+  assert.ok(spans.some((span) => span.stage === 'build' && Date.parse(span.endedAt) - Date.parse(span.startedAt) >= STEP_MS));
   h.cleanup();
 });
 

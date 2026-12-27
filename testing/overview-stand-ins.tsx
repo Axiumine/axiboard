@@ -31,7 +31,7 @@ export function menuRows(menu: readonly MenuEntry[] | undefined): MenuItem[] {
 
 /** A NodeList of `nodes`, for what a MutationObserver's record holds: it can be iterated and counted, which is all the page does. */
 function nodeList(...nodes: Node[]): NodeList {
-  return partly<NodeList>({ length: nodes.length, item: index => nodes[index] ?? null, [Symbol.iterator]: () => nodes.values() });
+  return partly<NodeList>({ length: nodes.length, item: (index) => nodes[index] ?? null, [Symbol.iterator]: () => nodes.values() });
 }
 
 /** A record of a MutationObserver that says `added` came in and `removed` went out. */

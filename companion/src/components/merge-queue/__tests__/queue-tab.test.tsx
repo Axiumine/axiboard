@@ -43,7 +43,12 @@ jest.mock('@/projects/queries', () => ({
   act: async (method: string, params: unknown[]) => mockRequest(method, params),
 }));
 jest.mock('@/projects/open-session', () => ({ useOpenSession: () => mockOpenSession }));
-jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: (refresh: () => unknown) => { mockPull = refresh; return undefined; } }));
+jest.mock('@/components/PullRefresh', () => ({
+  usePullRefresh: (refresh: () => unknown) => {
+    mockPull = refresh;
+    return undefined;
+  },
+}));
 // The live dashboard is a terminal in a web page, with tests of its own.
 jest.mock('@/components/merge-queue/LiveDashboard', () => ({ LiveDashboardButton: () => null }));
 jest.mock('@/components/project/useTabScroll', () => ({ useTabScroll: () => ({}) }));
@@ -51,16 +56,38 @@ jest.mock('@/components/project/useTabScroll', () => ({ useTabScroll: () => ({})
 const project = { id: 'p', sessions: [{ sessionId: 's1', name: 'Cart' }], tracks: [] } as unknown as Project;
 
 const item = (id: string, more: Partial<QueueItem> = {}): QueueItem => ({
-  id, title: `feat: ${id}`, state: 'queued', sender: 'api', sessionId: null, since: null, blockedBy: null, failure: null, ...more,
+  id,
+  title: `feat: ${id}`,
+  state: 'queued',
+  sender: 'api',
+  sessionId: null,
+  since: null,
+  blockedBy: null,
+  failure: null,
+  ...more,
 });
 const failure = { reason: 'check-failed' as const, summary: 'the check failed', gate: 'check', failedTest: 'adds', files: ['src/a.js'], hasLog: true, retry: true };
 const state = (more: Partial<MergeQueueStateDto> = {}): MergeQueueStateDto => ({
-  enabled: true, unsupported: null, repository: 'shop', landing: 'approve', target: 'main', paused: false, drain: 'idle',
-  problem: null, autoFixer: false, mainFolder: null, check: null, items: [], sharedWith: [], ...more,
+  enabled: true,
+  unsupported: null,
+  repository: 'shop',
+  landing: 'approve',
+  target: 'main',
+  paused: false,
+  drain: 'idle',
+  problem: null,
+  autoFixer: false,
+  mainFolder: null,
+  check: null,
+  items: [],
+  sharedWith: [],
+  ...more,
 });
 
 const setup = (more: Partial<MergeQueueSetupDto['repositories'][number]> = {}): MergeQueueSetupDto => ({
-  installed: true, installCommand: 'cargo install git-mq', integrationBranch: 'merge-queue',
+  installed: true,
+  installCommand: 'cargo install git-mq',
+  integrationBranch: 'merge-queue',
   repositories: [{ root: '/work/shop', branch: 'main', check: 'npm test', gate: 'cd shop && npm test', ownConfig: null, noHooks: null, shared: null, ...more }],
 });
 
@@ -70,10 +97,14 @@ type Fiber = { memoizedProps?: { onPress?: () => void }; return: Fiber | null };
 let renderer: Renderer;
 async function show() {
   renderer = createRoot();
-  await act(async () => { renderer.render(<QueueTab project={project} />); });
+  await act(async () => {
+    renderer.render(<QueueTab project={project} />);
+  });
 }
 const texts = () => textsOf(renderer);
-const press = async (text: string) => { expect(await pressText(renderer, text)).toBe(true); };
+const press = async (text: string) => {
+  expect(await pressText(renderer, text)).toBe(true);
+};
 
 /** Taps what a screen reader calls `label`: the press handler is on the component above the host view. */
 async function pressLabelled(label: string) {
@@ -82,7 +113,9 @@ async function pressLabelled(label: string) {
   while (fiber && !fiber.memoizedProps?.onPress) fiber = fiber.return;
   const handler = fiber?.memoizedProps?.onPress;
   expect(handler).toBeDefined();
-  await act(async () => { handler?.(); });
+  await act(async () => {
+    handler?.();
+  });
 }
 
 beforeEach(() => {
@@ -167,7 +200,9 @@ describe('the Queue tab', () => {
     await press('Turn off');
     expect(mockRequest).not.toHaveBeenCalled();
     expect(alert.mock.calls[0]?.[1]).toContain('1 commit is waiting: it will not land.');
-    await act(async () => { alert.mock.calls[0]?.[2]?.[1]?.onPress?.(); });
+    await act(async () => {
+      alert.mock.calls[0]?.[2]?.[1]?.onPress?.();
+    });
     expect(mockRequest).toHaveBeenCalledWith('deactivate-merge-queue', ['p']);
     alert.mockRestore();
   });
@@ -217,7 +252,9 @@ describe('the Queue tab', () => {
     await show();
     await pressLabelled('Withdraw feat: b');
     expect(mockRequest).not.toHaveBeenCalled();
-    await act(async () => { alert.mock.calls[0]?.[2]?.[1]?.onPress?.(); });
+    await act(async () => {
+      alert.mock.calls[0]?.[2]?.[1]?.onPress?.();
+    });
     expect(mockRequest).toHaveBeenCalledWith('merge-queue-action', ['p', { op: 'cancel', entryId: 'b' }]);
     alert.mockRestore();
   });
@@ -234,7 +271,10 @@ describe('the Queue tab', () => {
     await press('Withdraw');
     expect(alert).toHaveBeenCalled();
     expect(mockOpenSession).toHaveBeenCalledWith('s1');
-    expect(mockRequest.mock.calls.map((call) => (call[1] as unknown[])[1])).toEqual([{ op: 'start-fixer', entryId: 'x' }, { op: 'retry', entryId: 'x' }]);
+    expect(mockRequest.mock.calls.map((call) => (call[1] as unknown[])[1])).toEqual([
+      { op: 'start-fixer', entryId: 'x' },
+      { op: 'retry', entryId: 'x' },
+    ]);
     mockRequest.mockResolvedValueOnce({ text: 'FAIL adds' });
     await pressLabelled('Show the log of feat: x');
     expect(mockRequest).toHaveBeenLastCalledWith('read-merge-queue-log', ['p', 'x']);
@@ -267,7 +307,9 @@ describe('the Queue tab', () => {
 });
 
 describe('a queue that is off', () => {
-  beforeEach(() => { mockQuery = { data: state({ enabled: false, repository: null }) }; });
+  beforeEach(() => {
+    mockQuery = { data: state({ enabled: false, repository: null }) };
+  });
 
   it('reads what turning it on would meet, and says so while it does or when it cannot', async () => {
     await show();
@@ -300,7 +342,9 @@ describe('a queue that is off', () => {
     expect(mockRequest).toHaveBeenCalledWith('activate-merge-queue', ['p', { repository: '/work/shop', landing: 'approve' }]);
     expect(mockInvalidate).toHaveBeenCalledWith({ queryKey: ['merge-queue', 'p'] });
     mockQuery = { data: state() };
-    await act(async () => { renderer.render(<QueueTab project={{ ...project }} />); });
+    await act(async () => {
+      renderer.render(<QueueTab project={{ ...project }} />);
+    });
     expect(texts()).toContain('It has hooks of its own.');
     await press('Dismiss');
     expect(texts()).not.toContain('It has hooks of its own.');
@@ -324,7 +368,10 @@ describe('a queue that is off', () => {
   });
 
   it('cannot be turned on with no check, no known branch or no repository', async () => {
-    for (const [more, why] of [[{ check: '', gate: '' }, 'No command that checks this repository was found.'], [{ branch: null }, 'The default branch of origin is not known.']] as const) {
+    for (const [more, why] of [
+      [{ check: '', gate: '' }, 'No command that checks this repository was found.'],
+      [{ branch: null }, 'The default branch of origin is not known.'],
+    ] as const) {
       mockSetup = { data: setup(more) };
       await show();
       expect(texts().join(' ')).toContain(why);

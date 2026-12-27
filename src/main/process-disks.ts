@@ -43,9 +43,11 @@ async function macRootName(): Promise<string> {
   let rootName = 'Macintosh HD';
   try {
     for (const entry of await fs.promises.readdir('/Volumes')) {
-      if (await fs.promises.readlink(`/Volumes/${entry}`).catch(() => null) === '/') rootName = entry;
+      if ((await fs.promises.readlink(`/Volumes/${entry}`).catch(() => null)) === '/') rootName = entry;
     }
-  } catch { /* the startup disk keeps its usual name */ }
+  } catch {
+    /* the startup disk keeps its usual name */
+  }
   return rootName;
 }
 
@@ -62,7 +64,11 @@ async function windowsDiskList({ exec, parseWindowsDisks }: DiskTools, home: str
 /** The filesystems that hold `wanted`, each once, the first marked primary. */
 async function linuxDiskList({ exec, env, parseDf }: DiskTools, wanted: string[]): Promise<Disk[]> {
   let stdout: unknown;
-  try { stdout = await exec('df', ['-kP', '--', ...wanted], { env }); } catch (err) { stdout = fieldsOf(err).stdout; }
+  try {
+    stdout = await exec('df', ['-kP', '--', ...wanted], { env });
+  } catch (err) {
+    stdout = fieldsOf(err).stdout;
+  }
   const seen = new Set<string>();
   const list: Disk[] = [];
   parseDf(stdout).forEach((row, i) => {
@@ -86,6 +92,8 @@ export async function readDisks(tools: DiskTools, { paths = [], home = os.homedi
     if (tools.platform === 'darwin') list = await macDiskList(tools);
     else if (tools.platform === 'win32') list = await windowsDiskList(tools, home);
     else list = await linuxDiskList(tools, [home, ...paths].filter(Boolean));
-  } catch { /* no disks to show */ }
+  } catch {
+    /* no disks to show */
+  }
   return list.sort((a, b) => Number(b.primary) - Number(a.primary));
 }

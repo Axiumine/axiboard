@@ -13,7 +13,9 @@ import { kindIcon } from './icons';
 
 export function NotificationDialogs(): ReactElement | null {
   const dialog = useValue(centerDialog);
-  const [close] = useState(() => () => { centerDialog.set(null); });
+  const [close] = useState(() => () => {
+    centerDialog.set(null);
+  });
   if (!dialog) return null;
   return dialog.kind === 'send' ? <SendDialog onClose={close} /> : <SentDialog item={dialog.item} onClose={close} />;
 }

@@ -6,7 +6,14 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag('findTreeProject', 'projectTab', 'renderPlanTab', 'selectedProject'), pageState: spyBag('planTabs'), shell: spyBag('editingInPage', 'renderOverview', 'renderPlanMeta'), own: spyBag('loadProjectFiles', 'planState'), lexical: spyBag('activeTab', 'cachedProjectTree', 'cachedProjectTreeAll'), more: spyBag('refreshProjectCounts') };
+  return {
+    call: spyBag('findTreeProject', 'projectTab', 'renderPlanTab', 'selectedProject'),
+    pageState: spyBag('planTabs'),
+    shell: spyBag('editingInPage', 'renderOverview', 'renderPlanMeta'),
+    own: spyBag('loadProjectFiles', 'planState'),
+    lexical: spyBag('activeTab', 'cachedProjectTree', 'cachedProjectTreeAll'),
+    more: spyBag('refreshProjectCounts'),
+  };
 });
 const mocks = vi.hoisted(() => ({ ui: { working: false }, viewer: { current: null as HTMLElement | null } }));
 
@@ -22,7 +29,10 @@ const { call, pageState, shell, own, lexical, more } = bags;
 const project = { id: 'p1' };
 let viewer: HTMLElement;
 
-const settle = (): Promise<void> => new Promise(resolve => { setTimeout(resolve, 0); });
+const settle = (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -86,8 +96,18 @@ describe('onProjectPlanChanged', () => {
     ['no project is selected', () => call.selectedProject.mockReturnValue(null)],
     ['another sidebar tab is open', () => lexical.activeTab.mockReturnValue('plans')],
     ['the user is typing in the page', () => shell.editingInPage.mockReturnValue(true)],
-    ['the page is hidden', () => { viewer.style.display = 'none'; }],
-    ['the page has no viewer', () => { mocks.viewer.current = null; }],
+    [
+      'the page is hidden',
+      () => {
+        viewer.style.display = 'none';
+      },
+    ],
+    [
+      'the page has no viewer',
+      () => {
+        mocks.viewer.current = null;
+      },
+    ],
   ])('draws nothing when %s, but still counts the plan', async (_name, change) => {
     change();
     onProjectPlanChanged('p1');
@@ -100,7 +120,6 @@ describe('onProjectPlanChanged', () => {
 });
 
 describe('onProjectPlanStraggler', () => {
-
   test('a project the tree does not have is left alone', () => {
     call.findTreeProject.mockReturnValue(null);
     onProjectPlanStraggler('gone', { file: 'todos.md' });
@@ -114,7 +133,10 @@ describe('onProjectPlanStraggler', () => {
     onProjectPlanStraggler('p1', { file: 'todos.md', sessionId: 's1' });
     onProjectPlanStraggler('p1', { file: 'todos.md', sessionId: 's1' });
     onProjectPlanStraggler('p1', { file: 'plan-tracker.md', sessionId: 's1' });
-    expect(kept.writers).toEqual([{ file: 'todos.md', sessionId: 's1' }, { file: 'plan-tracker.md', sessionId: 's1' }]);
+    expect(kept.writers).toEqual([
+      { file: 'todos.md', sessionId: 's1' },
+      { file: 'plan-tracker.md', sessionId: 's1' },
+    ]);
     expect(own.loadProjectFiles).toHaveBeenCalledTimes(3);
   });
 
@@ -123,7 +145,10 @@ describe('onProjectPlanStraggler', () => {
     own.planState.mockReturnValue({ writers });
     onProjectPlanStraggler('p1', { file: 7, sessionId: 9 });
     onProjectPlanStraggler('p1', null);
-    expect(writers).toEqual([{ file: 'a', sessionId: null }, { file: 'a plan file', sessionId: null }]);
+    expect(writers).toEqual([
+      { file: 'a', sessionId: null },
+      { file: 'a plan file', sessionId: null },
+    ]);
   });
 });
 

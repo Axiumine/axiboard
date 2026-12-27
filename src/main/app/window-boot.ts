@@ -30,15 +30,20 @@ export interface AppUpdatesWiringDeps {
 export function createAppUpdates({ state, log, emit, activeSessions, stopsWithTheApp, settle }: AppUpdatesWiringDeps): AppUpdates {
   // On macOS quitAndInstall closes the window before before-quit, and a closed
   // window may only hide: mark the quit once Squirrel really starts it.
-  if (process.platform === 'darwin') autoUpdater.on('before-quit-for-update', () => { state.appIsQuitting = true; });
+  if (process.platform === 'darwin')
+    autoUpdater.on('before-quit-for-update', () => {
+      state.appIsQuitting = true;
+    });
   return new AppUpdates({
     updater: findUpdater({ packaged: app.isPackaged, env: process.env, execPath: process.execPath, resourcesPath: process.resourcesPath }),
     log,
-    emit: update => emit('updater-event', update),
+    emit: (update) => emit('updater-event', update),
     replaceable: async () => process.platform !== 'darwin' || hasCertificate(process.execPath),
-    openPage: url => { void shell.openExternal(url); },
+    openPage: (url) => {
+      void shell.openExternal(url);
+    },
     runningInside: () => [...new Set(activeSessions.values())].filter(stopsWithTheApp).length,
-    ask: options => (state.mainWindow && !state.mainWindow.isDestroyed() ? dialog.showMessageBox(state.mainWindow, options) : dialog.showMessageBox(options)),
+    ask: (options) => (state.mainWindow && !state.mainWindow.isDestroyed() ? dialog.showMessageBox(state.mainWindow, options) : dialog.showMessageBox(options)),
     settle,
   });
 }
@@ -58,7 +63,10 @@ export function createWindowSinks({ state, addSink, activeSessions, getSetting, 
   addSink((channel) => {
     // A running session is drawn on requestAnimationFrame, which a minimized window's page does not get.
     if (channel === 'process-exited' || (channel === 'terminal-data' && !pageThrottle.holding('sessions'))) {
-      pageThrottle.hold('sessions', [...activeSessions.values()].some(session => !session.exited));
+      pageThrottle.hold(
+        'sessions',
+        [...activeSessions.values()].some((session) => !session.exited),
+      );
     }
   });
   // The app theme as the main process needs it (window-theme.ts), applied again
@@ -89,7 +97,12 @@ export interface MainWindowWiringDeps {
 export function createMainWindow({ late, state, activeSessions }: MainWindowWiringDeps) {
   function createWindow() {
     openMainWindow<MainSession>({
-      ...late(), isQuitting: () => state.appIsQuitting, mainWindow: () => state.mainWindow, setMainWindow: win => { state.mainWindow = win; },
+      ...late(),
+      isQuitting: () => state.appIsQuitting,
+      mainWindow: () => state.mainWindow,
+      setMainWindow: (win) => {
+        state.mainWindow = win;
+      },
     });
   }
   const buildMenu = createAppMenu({ dialog, mainWindow: () => state.mainWindow, createWindow, activeSessions, hcEngine: () => state.hcEngine });

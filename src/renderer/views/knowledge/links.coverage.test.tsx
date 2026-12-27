@@ -54,7 +54,7 @@ describe('the entries', () => {
     expect(h.calls).toEqual([]);
   });
 
-  test('the History\'s menus: the impact of the uncommitted changes, or since a commit; none for anything else', () => {
+  test("the History's menus: the impact of the uncommitted changes, or since a commit; none for anything else", () => {
     const uncommitted = at(knGitMenuItems({ projectId: 'p1', folderPath: '/work/api' }, 'uncommitted'), 0);
     expect(uncommitted.label).toBe('Impact of the uncommitted changes');
     uncommitted.onClick();

@@ -28,22 +28,26 @@ const QUESTIONS = [
   { question: 'Which checks?', multiSelect: true, options: [{ label: 'Lint' }, { label: 'Tests' }] },
 ];
 
-const ask = (rest: { result?: string; error?: boolean } = {}): ChatItem => (
-  { kind: 'tool', id: 't1', name: 'AskUserQuestion', summary: '', input: { questions: QUESTIONS }, ...rest }
-);
+const ask = (rest: { result?: string; error?: boolean } = {}): ChatItem => ({ kind: 'tool', id: 't1', name: 'AskUserQuestion', summary: '', input: { questions: QUESTIONS }, ...rest });
 const ANSWERED = 'User has answered your questions: "Which database?"="SQLite", "Which checks?"="Lint, Docs". You can now continue.';
 
 const mounted: ReturnType<typeof createRoot>[] = [];
 async function show(items: ChatItem[], onOpenTerminal?: () => void, state: 'attention' | 'running' | 'idle' = 'attention') {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(<ChatView items={items} error="" state={state} onOpenTerminal={onOpenTerminal} />); });
+  await act(async () => {
+    renderer.render(<ChatView items={items} error="" state={state} onOpenTerminal={onOpenTerminal} />);
+  });
   return renderer;
 }
 
-beforeEach(() => { mockValues = {}; });
+beforeEach(() => {
+  mockValues = {};
+});
 afterEach(async () => {
-  await act(async () => { for (const renderer of mounted.splice(0)) renderer.unmount(); });
+  await act(async () => {
+    for (const renderer of mounted.splice(0)) renderer.unmount();
+  });
 });
 
 describe('a question of the agent in the chat', () => {
@@ -126,7 +130,7 @@ describe('the find in a question', () => {
     expect(keys('docs')).toEqual([['t1:q1:written', []]]);
   });
 
-  it('matches the tool row\'s texts without the cards', () => {
+  it("matches the tool row's texts without the cards", () => {
     expect(keys('askuser', false)).toEqual([['t1:name', []]]);
     expect(keys('askuser')).toEqual([]);
   });

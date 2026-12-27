@@ -154,7 +154,10 @@ function stepMatch(bar: Bar, direction: 1 | -1): void {
   // Enter while the typing's search waits: that search, on its first match.
   if (bar.timer !== null) {
     run(bar);
-    if (direction > 0) { pushHistory(bar.historyKind, bar.state.query); return; }
+    if (direction > 0) {
+      pushHistory(bar.historyKind, bar.state.query);
+      return;
+    }
   }
   if (!bar.state.shown || !bar.state.query || bar.state.error) return;
   update(bar, { status: bar.engine.step(direction) });
@@ -181,19 +184,25 @@ export function createFindController(engine: FindEngine, { delay = 0, historyKin
     getState: () => bar.state,
     subscribe(listener) {
       bar.listeners.add(listener);
-      return () => { bar.listeners.delete(listener); };
+      return () => {
+        bar.listeners.delete(listener);
+      };
     },
     open: ({ seed = true } = {}) => openBar(bar, seed),
     close: ({ focus = true } = {}) => closeBar(bar, focus),
     isOpen: () => bar.state.shown,
-    focus() { update(bar, { focusToken: bar.state.focusToken + 1 }); },
+    focus() {
+      update(bar, { focusToken: bar.state.focusToken + 1 });
+    },
     setQuery: (text) => typeQuery(bar, text),
     toggle(option) {
       update(bar, { options: { ...bar.state.options, [option]: !bar.state.options[option] } });
       run(bar);
     },
     step: (direction) => stepMatch(bar, direction),
-    refresh() { if (bar.state.shown) run(bar); },
+    refresh() {
+      if (bar.state.shown) run(bar);
+    },
     browseHistory: (direction) => browseEntries(bar, direction),
     dispose() {
       stopTimer(bar);

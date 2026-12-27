@@ -10,9 +10,7 @@ import { editPipelines, setGitlabNotice, useSchedules } from '@/gitlab/queries';
 import { Loading } from './parts';
 import { shortRef } from './Schedules';
 
-const formOf = (schedule: PipelineSchedule | null) => (schedule
-  ? { description: schedule.description, ref: shortRef(schedule.ref), cron: schedule.cron, timezone: schedule.timezone, active: schedule.active }
-  : { description: '', ref: '', cron: '0 3 * * *', timezone: 'UTC', active: true });
+const formOf = (schedule: PipelineSchedule | null) => (schedule ? { description: schedule.description, ref: shortRef(schedule.ref), cron: schedule.cron, timezone: schedule.timezone, active: schedule.active } : { description: '', ref: '', cron: '0 3 * * *', timezone: 'UTC', active: true });
 
 function Fields({ gitlabRef, schedule }: { gitlabRef: GitlabRef; schedule: PipelineSchedule | null }) {
   const [form, setForm] = useState(() => formOf(schedule));
@@ -25,7 +23,10 @@ function Fields({ gitlabRef, schedule }: { gitlabRef: GitlabRef; schedule: Pipel
     const fields = { description: form.description.trim(), ref: form.ref.trim(), cron: form.cron.trim(), timezone: form.timezone.trim(), active: form.active };
     const answer = await editPipelines(gitlabRef, schedule ? { kind: 'schedule-edit', scheduleId: schedule.id, ...fields } : { kind: 'schedule-create', ...fields });
     setBusy(false);
-    if (!answer.ok) { setError(answer.error || 'GitLab did not save the schedule.'); return; }
+    if (!answer.ok) {
+      setError(answer.error || 'GitLab did not save the schedule.');
+      return;
+    }
     setGitlabNotice(gitlabRef.projectId, { kind: 'ok', text: answer.message || 'Done.' });
     router.back();
   };

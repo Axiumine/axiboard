@@ -74,9 +74,12 @@ function compareWindowsOf(get: Get) {
     const titles = hashes.map((_, i) => String(textAt(subjects, i)).slice(0, 200));
     const win = createPageWindow('git-compare', GIT_COMPARE_WINDOW_SPEC, { offset: 24 * compareWindows.size });
     compareWindows.add(win);
-    logLoad(win.loadFile(appPaths.page('index.html'), {
-      query: { ...windowOf(projectId), compare: JSON.stringify({ repo: repoPath, hashes, labels: names, subjects: titles }) },
-    }), 'the compare window');
+    logLoad(
+      win.loadFile(appPaths.page('index.html'), {
+        query: { ...windowOf(projectId), compare: JSON.stringify({ repo: repoPath, hashes, labels: names, subjects: titles }) },
+      }),
+      'the compare window',
+    );
     win.on('closed', () => compareWindows.delete(win));
     return true;
   }
@@ -110,8 +113,14 @@ function gitFileWindowSpec(file: GitFile | null | undefined) {
   if (kind === 'revision' ? !toRev : !fromRev) return null;
   const status = typeof file.status === 'string' && /^[a-z]{1,20}$/.test(file.status) ? file.status : null;
   return {
-    kind, path: file.path, oldPath: file.oldPath || null, status, fromRev, toRev,
-    label: String(file.label || '').slice(0, 60), subject: String(file.subject || '').slice(0, 200),
+    kind,
+    path: file.path,
+    oldPath: file.oldPath || null,
+    status,
+    fromRev,
+    toRev,
+    label: String(file.label || '').slice(0, 60),
+    subject: String(file.subject || '').slice(0, 200),
   };
 }
 
@@ -126,9 +135,12 @@ function fileWindowsOf(get: Get) {
     if (!spec) return false;
     const win = createPageWindow('git-file', GIT_FILE_WINDOW_SPEC, { offset: 24 * fileWindows.size });
     fileWindows.add(win);
-    logLoad(win.loadFile(appPaths.page('index.html'), {
-      query: { ...windowOf(projectId), file: JSON.stringify({ repo: repoPath, ...spec }) },
-    }), 'the git file window');
+    logLoad(
+      win.loadFile(appPaths.page('index.html'), {
+        query: { ...windowOf(projectId), file: JSON.stringify({ repo: repoPath, ...spec }) },
+      }),
+      'the git file window',
+    );
     win.on('closed', () => fileWindows.delete(win));
     return true;
   }
@@ -162,15 +174,25 @@ function changesWindowsOf(get: Get, addSink: AddSink | null) {
     const key = `${projectId}\n${repoPath}`;
     const open = changesWindows.get(key);
     if (open && !open.isDestroyed()) {
-      if (bringForward) bringForward(open); else open.focus();
+      if (bringForward) bringForward(open);
+      else open.focus();
       return true;
     }
     const win = createPageWindow('git-changes', GIT_CHANGES_WINDOW_SPEC, { offset: 24 * changesWindows.size });
     changesWindows.set(key, win);
-    logLoad(win.loadFile(appPaths.page('index.html'), {
-      query: { ...windowOf(projectId), changes: JSON.stringify({ repo: repoPath }) },
-    }), 'the changes window');
-    const watch = (): void => { try { Promise.resolve(watchRepo?.(repoPath)).catch(() => {}); } catch { /* no watch: Refresh still reads */ } };
+    logLoad(
+      win.loadFile(appPaths.page('index.html'), {
+        query: { ...windowOf(projectId), changes: JSON.stringify({ repo: repoPath }) },
+      }),
+      'the changes window',
+    );
+    const watch = (): void => {
+      try {
+        Promise.resolve(watchRepo?.(repoPath)).catch(() => {});
+      } catch {
+        /* no watch: Refresh still reads */
+      }
+    };
     watch();
     const keepWatching = setInterval(watch, GIT_CHANGES_WATCH_MS);
     win.on('closed', () => {

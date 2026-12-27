@@ -27,5 +27,7 @@ export async function installPullRequestHelpersIn(win: unknown): Promise<void> {
 /** A loadLegacy `beforeScripts` hook that installs the helpers in the page. */
 export async function pullRequestsBeforeScripts(): Promise<(env: { window: unknown }) => void> {
   const tab: unknown = await import(/* @vite-ignore */ `${TAB}?page=${++instance}`);
-  return (env) => { installPullRequestHelpers(env.window, tab); };
+  return (env) => {
+    installPullRequestHelpers(env.window, tab);
+  };
 }

@@ -72,9 +72,7 @@ function matchesGlob(path: string, glob: string): boolean {
  * is a change to it), and a rename or copy counts at both its old and its new path.
  */
 function protectedChanges(changes: readonly Change[], globs: readonly string[]): string[] {
-  const hits = changes
-    .flatMap(pathsOf)
-    .filter((path) => globs.some((glob) => matchesGlob(path, glob)));
+  const hits = changes.flatMap(pathsOf).filter((path) => globs.some((glob) => matchesGlob(path, glob)));
   return [...new Set(hits)];
 }
 
@@ -98,8 +96,7 @@ interface Rule {
   together?: (changes: readonly Change[]) => boolean;
 }
 
-const underOf = (changes: readonly Change[], folder: string): boolean =>
-  changes.some((change) => pathsOf(change).some((path) => matchesGlob(path, `${folder}/**`)));
+const underOf = (changes: readonly Change[], folder: string): boolean => changes.some((change) => pathsOf(change).some((path) => matchesGlob(path, `${folder}/**`)));
 
 const byGlobs =
   (...globs: string[]) =>
@@ -107,41 +104,13 @@ const byGlobs =
     globs.some((glob) => matchesGlob(path, glob));
 
 /** The lock files of the ecosystems the factory knows: a change to one is a change of the dependencies. */
-const LOCK_FILES: readonly string[] = [
-  'package-lock.json',
-  'npm-shrinkwrap.json',
-  'yarn.lock',
-  'pnpm-lock.yaml',
-  'bun.lock',
-  'bun.lockb',
-  'Cargo.lock',
-  'go.sum',
-  'poetry.lock',
-  'Gemfile.lock',
-  'composer.lock',
-];
+const LOCK_FILES: readonly string[] = ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb', 'Cargo.lock', 'go.sum', 'poetry.lock', 'Gemfile.lock', 'composer.lock'];
 
 const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 const isLockFile = (path: string): boolean => LOCK_FILES.includes(nameOf(path));
 const isSecretPath = (path: string): boolean => isSecretName(nameOf(path));
 
-const SENSITIVE_WORDS: ReadonlySet<string> = new Set([
-  'auth',
-  'login',
-  'payment',
-  'billing',
-  'permission',
-  'credential',
-  'secret',
-  'authentication',
-  'authorization',
-  'oauth',
-  'token',
-  'jwt',
-  'password',
-  'passwd',
-  'keychain',
-]);
+const SENSITIVE_WORDS: ReadonlySet<string> = new Set(['auth', 'login', 'payment', 'billing', 'permission', 'credential', 'secret', 'authentication', 'authorization', 'oauth', 'token', 'jwt', 'password', 'passwd', 'keychain']);
 // `session` is left out on purpose: it names the agent sessions of an app such as this one, in a third of its files.
 
 /** The words of a path: split at what is not a letter or a digit and at the humps of camelCase and PascalCase (AuthProvider, remoteAuth, OAuthToken), in lower case. */
@@ -154,8 +123,7 @@ function wordsOf(path: string): string[] {
 
 /** A segment names a sensitive area when one of its words does: auth, auth-guard.ts, secrets, LoginForm.tsx. */
 function isSensitive(path: string): boolean {
-  return wordsOf(path)
-    .some((word) => SENSITIVE_WORDS.has(word) || SENSITIVE_WORDS.has(word.replace(/s$/, '')));
+  return wordsOf(path).some((word) => SENSITIVE_WORDS.has(word) || SENSITIVE_WORDS.has(word.replace(/s$/, '')));
 }
 
 // In the order the reasons are reported.
@@ -206,16 +174,7 @@ const RULES: readonly Rule[] = [
   { reason: 'A submodule moves to another commit.', flag: 'submodules', matches: () => false },
   {
     reason: 'Deploy or hosting configuration changed.',
-    matches: byGlobs(
-      '**/Dockerfile',
-      '**/Dockerfile.*',
-      '**/docker-compose*.yml',
-      '**/docker-compose*.yaml',
-      '**/fly.toml',
-      '**/vercel.json',
-      '**/netlify.toml',
-      '**/deploy/**',
-    ),
+    matches: byGlobs('**/Dockerfile', '**/Dockerfile.*', '**/docker-compose*.yml', '**/docker-compose*.yaml', '**/fly.toml', '**/vercel.json', '**/netlify.toml', '**/deploy/**'),
   },
   {
     reason: 'A signing script changed.',
@@ -235,8 +194,7 @@ const RULES: readonly Rule[] = [
     matches: byGlobs('LICENSE', 'scripts/third-party-extra.js'),
   },
   {
-    reason:
-      'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).',
+    reason: 'A security-sensitive path changed (auth, login, payment, billing, permissions, credentials, secrets).',
     matches: isSensitive,
   },
   // The reviewers do not get the content of these (change-list.ts), so a person looks.
@@ -264,12 +222,7 @@ function testReasons(changes: readonly Change[], folder: Pick<FolderSettings, 'a
 
 /** The reasons a job must go to a person whatever the approver says, each once, in a fixed order. */
 function mandatoryEscalations(changes: readonly Change[], pkg: Facts, folder: Pick<FolderSettings, 'askOnTestRemoval'> = {}): string[] {
-  const reasons = RULES.filter(
-    (rule) =>
-      (rule.flag !== undefined && pkg[rule.flag] === true) ||
-      rule.together?.(changes) === true ||
-      changes.some((change) => pathsOf(change).some(rule.matches)),
-  ).map((rule) => rule.reason);
+  const reasons = RULES.filter((rule) => (rule.flag !== undefined && pkg[rule.flag] === true) || rule.together?.(changes) === true || changes.some((change) => pathsOf(change).some(rule.matches))).map((rule) => rule.reason);
   return [...reasons, ...testReasons(changes, folder)];
 }
 

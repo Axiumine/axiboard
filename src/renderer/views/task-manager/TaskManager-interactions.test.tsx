@@ -35,7 +35,9 @@ async function drawn(data: ProcessUsage, disk: ProjectDisk | null = null) {
   const controller = new TaskManagerController(hostOf({}, true), { ...viewerElements(), viewer: null });
   api.getProcessUsage.mockResolvedValue(data);
   diskUsage.mockResolvedValue(disk);
-  await act(async () => { await controller.refresh(); });
+  await act(async () => {
+    await controller.refresh();
+  });
   const view = render(<TaskManagerBody controller={controller} />);
   return { controller, ...view };
 }
@@ -45,7 +47,7 @@ const all = (container: HTMLElement, selector: string) => [...container.querySel
 const owners = () => [sessionOwner('a', { found: true, rssBytes: GB }), taskOwner('/work/a', 'build', { found: true, rssBytes: 500 * MB })];
 
 describe('the memory card', () => {
-  test('what is in use on the computer is shown beside the app\'s own, with the free memory in the hint', async () => {
+  test("what is in use on the computer is shown beside the app's own, with the free memory in the hint", async () => {
     const { container } = await drawn(usage(owners()));
     expect(q(container, '.pm-card-label')?.textContent).toBe('Memory');
     expect(q(container, '.pm-v-ours')?.textContent).toBe('1.68 GB');
@@ -57,7 +59,7 @@ describe('the memory card', () => {
     expect(q(container, '.pm-card-mem .pm-card-hint')?.textContent).toBe('app 200 MB · 1 session, 1 task 1.49 GB · 3 processes · 8.00 GB free');
   });
 
-  test('without the memory in use the card shows the app\'s own share', async () => {
+  test("without the memory in use the card shows the app's own share", async () => {
     const { container } = await drawn(usageWithout(['usedMemBytes'], [sessionOwner('a', { found: true })]));
     expect(q(container, '.pm-v-used')).toBeNull();
     expect(q(container, '.pm-card-key')?.textContent).toBe('Axiboard and its sessions / installed');
@@ -90,7 +92,9 @@ describe('the rings and their legends', () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
     const target = must(q(container, '.pm-owner[data-key="session:a"]'));
     expect(target.classList.contains('pm-flash')).toBe(true);
-    act(() => { vi.advanceTimersByTime(1600); });
+    act(() => {
+      vi.advanceTimersByTime(1600);
+    });
     expect(target.classList.contains('pm-flash')).toBe(false);
     fireEvent.click(must(q(container, 'path[data-owner="task:/work/a|build"]')));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(2);
@@ -154,7 +158,9 @@ describe('the rings and their legends', () => {
 
   test('a ring of another kind than the one lit is not marked', async () => {
     const { container, controller } = await drawn(usage(owners()));
-    act(() => { controller.pointAt('disk:used'); });
+    act(() => {
+      controller.pointAt('disk:used');
+    });
     expect(q(container, 'path[data-slice="mem:app"]')?.getAttribute('class')).toBe('pm-slice');
     expect(q(container, '.pm-ring-big')?.textContent).toBe('50%');
   });
@@ -207,7 +213,11 @@ describe('the measure line and the folders of the disk legend', () => {
   const projects = [project('demo', 3 * GB, [folder('/work/demo', { isRoot: true, bytes: 2 * GB }), folder('/work/libs', { alsoIn: ['blog'] })]), project('blog', GB)];
 
   test('says the projects are measured, and how long ago', async () => {
-    for (const [ago, text] of [[10 * 1000, 'just now'], [5 * 60000, '5 min ago'], [3 * 3600000, '3 h ago']] as const) {
+    for (const [ago, text] of [
+      [10 * 1000, 'just now'],
+      [5 * 60000, '5 min ago'],
+      [3 * 3600000, '3 h ago'],
+    ] as const) {
       const { container, unmount } = await drawn(usage([]), measured(projects, { measuredAt: NOW - ago }));
       expect(q(container, '.pm-card-disks .pm-card-hint + .pm-card-hint')?.textContent).toBe(`Projects measured ${text} · Measure again`);
       unmount();
@@ -227,11 +237,14 @@ describe('the measure line and the folders of the disk legend', () => {
 
   test('"Measure again" measures the disks again', async () => {
     const { container } = await drawn(usage([]), measured(projects));
-    await act(async () => { fireEvent.click(must(q(container, '[data-disk-action="measure"]'))); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      fireEvent.click(must(q(container, '[data-disk-action="measure"]')));
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(diskUsage).toHaveBeenLastCalledWith(true);
   });
 
-  test('a project\'s legend row opens to its folders, and a click or a key on it again closes them', async () => {
+  test("a project's legend row opens to its folders, and a click or a key on it again closes them", async () => {
     const { container, controller } = await drawn(usage([]), measured(projects));
     const row = must(q(container, '.pm-legend-row[data-expand="disk:project:demo"]'));
     expect(row.getAttribute('aria-expanded')).toBe('false');
@@ -251,17 +264,20 @@ describe('the measure line and the folders of the disk legend', () => {
   });
 
   test('a project that is shared in part is tagged, and the others behind "N other projects" are listed', async () => {
-    const many = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, i) => project(id, (10 - i) * GB / 4));
+    const many = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, i) => project(id, ((10 - i) * GB) / 4));
     many[0] = { ...project('a', 4 * GB), ringBytes: 2 * GB };
     const { container } = await drawn(usage([]), measured(many, { totalBytes: 30 * GB }));
-    expect(all(container, '.pm-legend-tag').map(el => el.textContent)).toEqual(['shared']);
+    expect(all(container, '.pm-legend-tag').map((el) => el.textContent)).toEqual(['shared']);
     fireEvent.click(must(q(container, '.pm-legend-row[data-expand="disk:other-projects"]')));
     expect(container.textContent).toContain('f');
   });
 
   test('"Other files" opens the disk and reads its mount point', async () => {
     const { container } = await drawn(usage([]), measured(projects));
-    await act(async () => { fireEvent.click(must(q(container, '.pm-legend-row[data-expand="disk:other-files"]'))); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      fireEvent.click(must(q(container, '.pm-legend-row[data-expand="disk:other-files"]')));
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(api.getDiskFolderChildren).toHaveBeenCalledWith('/', false, 10);
   });
 });

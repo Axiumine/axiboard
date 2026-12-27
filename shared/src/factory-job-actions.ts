@@ -90,9 +90,8 @@ function reasonOf(job: JobAsk): string {
 
 /** What the job asks of the user: its question, else its error; for a pull request that is ready, that it waits for the user's review and merge. */
 function questionOf(job: JobAsk): string | undefined {
-  return job.stage === 'pr-ready' ? 'Ready for your review and merge.' : job.question ?? job.error;
+  return job.stage === 'pr-ready' ? 'Ready for your review and merge.' : (job.question ?? job.error);
 }
-
 
 /** The words on the buttons of a job in the inbox, and of its panel. */
 const ROW_ACTION_LABELS: Readonly<Record<RowAction, string>> = {
@@ -146,12 +145,22 @@ interface Fact {
 }
 
 /** What the panel of a job lists first: its stage, level, folder, branch, pull request and cost; a fact the job does not have is left out. */
-function factsOf(job: JobAsk & {
-  level: FactoryLevel; folder?: string; branch?: string; costUsd: number; runs?: readonly { costUsd: number; costNotMeasured?: true; tokens?: { input: number; output: number } }[];
-  pr?: { number: number; url: string }; prUrl?: string;
-}): Fact[] {
+function factsOf(
+  job: JobAsk & {
+    level: FactoryLevel;
+    folder?: string;
+    branch?: string;
+    costUsd: number;
+    runs?: readonly { costUsd: number; costNotMeasured?: true; tokens?: { input: number; output: number } }[];
+    pr?: { number: number; url: string };
+    prUrl?: string;
+  },
+): Fact[] {
   const pr = prOfJob(job);
-  const facts: Fact[] = [{ label: 'Stage', value: stageLabelOf(job) }, { label: 'Level', value: LEVEL_LABELS[job.level] }];
+  const facts: Fact[] = [
+    { label: 'Stage', value: stageLabelOf(job) },
+    { label: 'Level', value: LEVEL_LABELS[job.level] },
+  ];
   if (job.folder !== undefined) facts.push({ label: 'Folder', value: job.folder, path: true });
   if (job.branch) facts.push({ label: 'Branch', value: job.branch, path: true });
   if (pr) facts.push({ label: 'Pull request', value: `PR #${pr.number}`, ...(pr.url === undefined ? {} : { url: pr.url }) });
@@ -159,7 +168,5 @@ function factsOf(job: JobAsk & {
   return facts;
 }
 
-export {
-  COMPOSERS, SPEC_HELP, DRAWER_ACTION_LABELS, MODE_OF, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_LABELS, builtOnClaude, builtOnNote, drawerActions, drawerLabel, factsOf, goneText, isSpecReview, questionOf, reasonOf, rejectedNote, rowActions, specToggleLabel, wordsOf,
-};
+export { COMPOSERS, SPEC_HELP, DRAWER_ACTION_LABELS, MODE_OF, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_LABELS, builtOnClaude, builtOnNote, drawerActions, drawerLabel, factsOf, goneText, isSpecReview, questionOf, reasonOf, rejectedNote, rowActions, specToggleLabel, wordsOf };
 export type { AskPlace, ComposerMode, DrawerAction, Fact, JobAsk, RowAction, Words };

@@ -15,9 +15,12 @@ import type { WidgetDef } from '../widget';
 import { agoLong, branchText, changesSign, countText, isOfSeveral, linesText, noneOr, upstreamText } from './git-words';
 
 /** A folder of the project with its state; one that was never read has none. */
-interface Folder { part: RepoPart<GitState>; state: GitState }
+interface Folder {
+  part: RepoPart<GitState>;
+  state: GitState;
+}
 
-const foldersOf = (parts: GitSource['parts']): Folder[] => parts.flatMap(part => part.items.map(state => ({ part, state })));
+const foldersOf = (parts: GitSource['parts']): Folder[] => parts.flatMap((part) => part.items.map((state) => ({ part, state })));
 
 /** Where it stands against the others is always in sight, as what is not committed: a narrow card has no room for a `meta`. */
 function repoRow({ part, state }: Folder, now: number): Row {
@@ -27,8 +30,12 @@ function repoRow({ part, state }: Folder, now: number): Row {
   const fetched = upstream && fetchedAt !== null ? `fetched ${agoLong(fetchedAt, now)}` : '';
   const detail = [partTime(part, now), fetched].filter(Boolean).join(' · ');
   return {
-    key: part.key, icon: 'folder', tone: changed > 0 || isEven ? sign.tone : 'neutral', text: `${part.name} · ${branchText(branch, head)}`,
-    ...(detail && { detail }), state: `${sign.state} · ${head === null ? 'no commits yet' : upstreamText(upstream)}`,
+    key: part.key,
+    icon: 'folder',
+    tone: changed > 0 || isEven ? sign.tone : 'neutral',
+    text: `${part.name} · ${branchText(branch, head)}`,
+    ...(detail && { detail }),
+    state: `${sign.state} · ${head === null ? 'no commits yet' : upstreamText(upstream)}`,
     open: { op: 'open-tab', tab: 'git', view: 'history', repoPath: part.repoPath },
   };
 }
@@ -39,10 +46,12 @@ function reposView({ parts }: GitSource, now: number): WidgetView {
   if (!folders.length) return noneOr('No repositories', trouble);
   return {
     state: 'ready',
-    body: { kind: 'rows', rows: folders.map(folder => repoRow(folder, now)) },
+    body: { kind: 'rows', rows: folders.map((folder) => repoRow(folder, now)) },
     count: countText(folders.length, 'folder', isLeast),
     total,
-    ...(isLeast && { isLeast }), ...(asOf !== undefined && { asOf }), ...(trouble && { trouble }),
+    ...(isLeast && { isLeast }),
+    ...(asOf !== undefined && { asOf }),
+    ...(trouble && { trouble }),
   };
 }
 
@@ -51,7 +60,7 @@ const repos: WidgetDef = {
   sources: ['git'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'history' },
-  view: input => fromSources(input, ['git'], ({ git }) => reposView(git, input.now)),
+  view: (input) => fromSources(input, ['git'], ({ git }) => reposView(git, input.now)),
 };
 
 /** What the numbers of its lines do not say. */
@@ -75,7 +84,13 @@ function fileRow({ part }: Folder, file: ChangedFile, isIndented: boolean): Row 
   // Without numbers, the word is what there is to say of it where there is no room for the detail.
   const meta = lines || (isConflict ? '' : word);
   return {
-    key: `${part.key}:${path}`, icon: 'file', tone, text: path.slice(slash + 1), ...(detail && { detail }), ...(isConflict && { state: word }), ...(meta && { meta }),
+    key: `${part.key}:${path}`,
+    icon: 'file',
+    tone,
+    text: path.slice(slash + 1),
+    ...(detail && { detail }),
+    ...(isConflict && { state: word }),
+    ...(meta && { meta }),
     ...(isIndented && { indent: 1 }),
     open: { op: 'open-changes', vcs: 'git', repoPath: part.repoPath, file: { path, oldPath, code, kind, side } },
   };
@@ -83,14 +98,21 @@ function fileRow({ part }: Folder, file: ChangedFile, isIndented: boolean): Row 
 
 function changesRows(folder: Folder, isOneOfSeveral: boolean, now: number): Row[] {
   const { part, state } = folder;
-  const files = state.files.map(file => fileRow(folder, file, isOneOfSeveral));
+  const files = state.files.map((file) => fileRow(folder, file, isOneOfSeveral));
   if (!isOneOfSeveral) return files;
   const time = partTime(part, now);
-  return [{
-    key: part.key, isHeading: true, icon: 'folder', text: `${part.name} · ${branchText(state.branch, state.head)}`, ...(time && { detail: time }),
-    meta: [countText(state.changed, 'file', state.isLeast), linesText(state)].filter(Boolean).join(' · '),
-    open: { op: 'open-changes', vcs: 'git', repoPath: part.repoPath },
-  }, ...files];
+  return [
+    {
+      key: part.key,
+      isHeading: true,
+      icon: 'folder',
+      text: `${part.name} · ${branchText(state.branch, state.head)}`,
+      ...(time && { detail: time }),
+      meta: [countText(state.changed, 'file', state.isLeast), linesText(state)].filter(Boolean).join(' · '),
+      open: { op: 'open-changes', vcs: 'git', repoPath: part.repoPath },
+    },
+    ...files,
+  ];
 }
 
 /** The lines of all the folders; none when those of one were not counted, as the sum would be short. */
@@ -109,10 +131,12 @@ function changesView({ parts }: GitSource, now: number): WidgetView {
   const isOneOfSeveral = isOfSeveral(parts);
   return {
     state: 'ready',
-    body: { kind: 'rows', rows: changed.flatMap(folder => changesRows(folder, isOneOfSeveral, now)) },
+    body: { kind: 'rows', rows: changed.flatMap((folder) => changesRows(folder, isOneOfSeveral, now)) },
     count: [countText(total, 'file', isLeast), lines].filter(Boolean).join(' · '),
     total,
-    ...(isLeast && { isLeast }), ...(asOf !== undefined && { asOf }), ...(trouble && { trouble }),
+    ...(isLeast && { isLeast }),
+    ...(asOf !== undefined && { asOf }),
+    ...(trouble && { trouble }),
   };
 }
 
@@ -121,7 +145,7 @@ const changes: WidgetDef = {
   sources: ['git'],
   shape: 'rows',
   opens: { op: 'open-changes', vcs: 'git' },
-  view: input => fromSources(input, ['git'], ({ git }) => changesView(git, input.now)),
+  view: (input) => fromSources(input, ['git'], ({ git }) => changesView(git, input.now)),
 };
 
 /** The repositories with commits, which the graph draws one at a time. */
@@ -141,7 +165,7 @@ const graph: WidgetDef = {
   sources: ['graph'],
   shape: 'own',
   opens: { op: 'open-tab', tab: 'git', view: 'history' },
-  view: input => fromSources(input, ['graph'], ({ graph: source }) => graphView(source)),
+  view: (input) => fromSources(input, ['graph'], ({ graph: source }) => graphView(source)),
 };
 
 const WEEKS = 26;
@@ -154,14 +178,18 @@ function dayAfter(day: string, days: number): string {
 }
 
 /** From which share of the days with commits on a day has each level, when that many have fewer. */
-const LEVELS = [[0.75, 4], [0.5, 3], [0.25, 2]] as const;
+const LEVELS = [
+  [0.75, 4],
+  [0.5, 3],
+  [0.25, 2],
+] as const;
 
 /** Four levels, a quarter of the days with commits in each: one day of a hundred does not make all the others look the same. */
 function levelsOf(counts: readonly number[]): (count: number) => Cell['level'] {
-  const active = counts.filter(count => count > 0);
+  const active = counts.filter((count) => count > 0);
   return (count) => {
     if (count <= 0) return 0;
-    const fewer = active.filter(other => other < count).length;
+    const fewer = active.filter((other) => other < count).length;
     return LEVELS.find(([share]) => fewer > Math.floor(share * active.length))?.[1] ?? 1;
   };
 }
@@ -191,7 +219,7 @@ const heat: WidgetDef = {
   sources: ['days'],
   shape: 'strip',
   opens: { op: 'open-tab', tab: 'git', view: 'history' },
-  view: input => fromSources(input, ['days'], ({ days }) => heatView(days)),
+  view: (input) => fromSources(input, ['days'], ({ days }) => heatView(days)),
 };
 
 export { changes, graph, graphsOf, heat, repos };

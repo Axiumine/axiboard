@@ -44,7 +44,10 @@ function innerSegments(item: ChatItem, outer: string[]): FoldSegment[] {
 
 /** A group of tool calls, and each block inside it. */
 function addGroup(folds: Folds, id: string, items: readonly ChatItem[]): void {
-  folds.set(id, items.flatMap((item) => innerSegments(item, [id])));
+  folds.set(
+    id,
+    items.flatMap((item) => innerSegments(item, [id])),
+  );
   for (const item of items) {
     const content = innerSegments(item, []).slice(1);
     if (content.length) folds.set(item.id, content);

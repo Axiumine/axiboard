@@ -20,16 +20,24 @@ import { StateStrip } from './StateStrip';
 import { useChatAttachments } from './useChatAttachments';
 
 function SendButton({ stop, disabled, onStop, onSend }: Readonly<{ stop: boolean; disabled: boolean; onStop: () => void; onSend: () => void }>) {
-  return stop
-    ? <button type="button" className="chat-send chat-stop" aria-label="Stop" title="Interrupt (Esc)" onClick={onStop}>Stop</button>
-    : <button type="button" className="chat-send" aria-label="Send" disabled={disabled} onClick={onSend}>Send</button>;
+  return stop ? (
+    <button type="button" className="chat-send chat-stop" aria-label="Stop" title="Interrupt (Esc)" onClick={onStop}>
+      Stop
+    </button>
+  ) : (
+    <button type="button" className="chat-send" aria-label="Send" disabled={disabled} onClick={onSend}>
+      Send
+    </button>
+  );
 }
 
 function HeldNotice({ cli, onOpenTerminal }: Readonly<{ cli: string; onOpenTerminal: () => void }>) {
   return (
     <div className="chat-held" role="alert">
-      Not sent: {cli} is asking something in the terminal. Answer it there first.
-      {' '}<button type="button" className="chat-link" onClick={onOpenTerminal}>Open terminal</button>
+      Not sent: {cli} is asking something in the terminal. Answer it there first.{' '}
+      <button type="button" className="chat-link" onClick={onOpenTerminal}>
+        Open terminal
+      </button>
     </div>
   );
 }
@@ -44,7 +52,10 @@ function useSubmit(sessionId: string, text: string, running: boolean, files: Ret
   if (held && held !== message) setHeld('');
   const submit = () => {
     if (!canSend) return;
-    if (hidesPrompt(openSessions.get(sessionId), sessionRuntime(sessionId))) { setHeld(message); return; }
+    if (hidesPrompt(openSessions.get(sessionId), sessionRuntime(sessionId))) {
+      setHeld(message);
+      return;
+    }
     setHeld('');
     const line = text.replace(/\s+$/, '');
     setChatDraft(sessionId, '');
@@ -54,7 +65,14 @@ function useSubmit(sessionId: string, text: string, running: boolean, files: Ret
   return { empty, canSend, submit, held: held === message };
 }
 
-export function ChatComposer({ sessionId, cli, running, activity, working, onOpenTerminal }: {
+export function ChatComposer({
+  sessionId,
+  cli,
+  running,
+  activity,
+  working,
+  onOpenTerminal,
+}: {
   sessionId: string;
   /** The CLI's name: "Claude", "Codex" or "OpenCode". */
   cli: string;

@@ -9,7 +9,10 @@ const assert = require('node:assert/strict');
 const { createSquadDelivery, IDLE_DELAY_MS, ENTER_AFTER_MS, CHECK_AFTER_MS } = require(srcPaths.file('squad-delivery'));
 
 const LINE = 'axiboard: message 0007 from reviewer. Run the read_messages tool.';
-const turn = () => new Promise((resolve) => { setImmediate(resolve); });
+const turn = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /** A delivery whose clock a test moves, over sessions whose state a test sets. */
 function makeDelivery({ confirmIdle = async () => true, sends = ['sent'], found = ['found'] } = {}) {
@@ -19,13 +22,24 @@ function makeDelivery({ confirmIdle = async () => true, sends = ['sent'], found 
   const app = { states: new Map(), written: [], prompts: [] };
   app.delivery = createSquadDelivery({
     stateOf: (id) => app.states.get(id) ?? null,
-    write: (id, data) => { app.written.push([id, data]); },
+    write: (id, data) => {
+      app.written.push([id, data]);
+    },
     confirmIdle,
-    sendPrompt: async (id, line, messageId) => { app.prompts.push([id, line, messageId]); return next(sends); },
+    sendPrompt: async (id, line, messageId) => {
+      app.prompts.push([id, line, messageId]);
+      return next(sends);
+    },
     findPrompt: async () => next(found),
     newMessageId: () => 'msg_1',
-    setTimer: (fn, ms) => { const timer = { at: clock + ms, fn }; timers.add(timer); return timer; },
-    clearTimer: (timer) => { timers.delete(timer); },
+    setTimer: (fn, ms) => {
+      const timer = { at: clock + ms, fn };
+      timers.add(timer);
+      return timer;
+    },
+    clearTimer: (timer) => {
+      timers.delete(timer);
+    },
   });
   app.set = (id, state) => {
     app.states.set(id, { live: true, busy: false, attention: false, exited: false, channel: 'terminal', ...state });
@@ -92,7 +106,10 @@ test('without timers of a test the delivery uses the real ones', async () => {
   const delivery = createSquadDelivery({
     stateOf: (id) => states.get(id) ?? null,
     write: (id, data) => written.push([id, data]),
-    confirmIdle: async () => true, sendPrompt: async () => 'sent', findPrompt: async () => 'found', newMessageId: () => 'm',
+    confirmIdle: async () => true,
+    sendPrompt: async () => 'sent',
+    findPrompt: async () => 'found',
+    newMessageId: () => 'm',
   });
   delivery.enqueue('s1', LINE);
   states.set('s1', { live: false });
@@ -105,7 +122,10 @@ test('a line typed for a session that comes back to idle before it was taken is 
   app.become('s1', {});
   app.delivery.enqueue('s1', LINE);
   await app.wait(IDLE_DELAY_MS + ENTER_AFTER_MS);
-  assert.deepEqual(app.written, [['s1', LINE], ['s1', '\r']]);
+  assert.deepEqual(app.written, [
+    ['s1', LINE],
+    ['s1', '\r'],
+  ]);
   app.become('s1', { attention: true });
   app.become('s1', { attention: false });
   await app.wait(IDLE_DELAY_MS + 10);
@@ -114,7 +134,9 @@ test('a line typed for a session that comes back to idle before it was taken is 
 
 test('a line waiting for OpenCode to confirm that the session is idle is not given again by another idle', async () => {
   let release;
-  const gate = new Promise((resolve) => { release = resolve; });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
   const app = makeDelivery({ confirmIdle: () => gate });
   app.become('oc', { channel: 'api' });
   app.delivery.enqueue('oc', LINE);
@@ -167,7 +189,12 @@ test('a session that is renamed to nothing, to itself or from nothing keeps its 
   const app = makeDelivery();
   app.become('s1', {});
   app.delivery.enqueue('s1', LINE);
-  for (const [from, to] of [['', 's2'], ['s1', ''], ['s1', 's1']]) app.delivery.rekey(from, to);
+  for (const [from, to] of [
+    ['', 's2'],
+    ['s1', ''],
+    ['s1', 's1'],
+  ])
+    app.delivery.rekey(from, to);
   await app.wait(IDLE_DELAY_MS);
   assert.deepEqual(app.written, [['s1', LINE]]);
 });

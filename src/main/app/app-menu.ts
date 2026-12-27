@@ -26,7 +26,7 @@ export interface AppMenuDeps<S extends QuittingSession> {
 
 /** The explicit way out for sessions that would otherwise outlive Axiboard in herdr-core. */
 async function quitStoppingSessions<S extends QuittingSession>({ dialog, mainWindow, activeSessions, hcEngine }: AppMenuDeps<S>): Promise<void> {
-  const running = [...new Set(activeSessions.values())].filter(s => !s.exited);
+  const running = [...new Set(activeSessions.values())].filter((s) => !s.exited);
   if (running.length) {
     const win = mainWindow();
     const { response } = await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, {
@@ -38,12 +38,16 @@ async function quitStoppingSessions<S extends QuittingSession>({ dialog, mainWin
       detail: hcEngine() ? 'A plain Quit leaves them running in herdr-core, to pick up on the next start.' : 'Quitting stops them either way.',
     });
     if (response !== 0) return;
-    const stops = running.map(session => {
+    const stops = running.map((session) => {
       session.stopRequested = true;
-      try { return session.pty.kill(); } catch { return null; }
+      try {
+        return session.pty.kill();
+      } catch {
+        return null;
+      }
     });
     // hc ends them on its side; wait for the requests to go out before the connection closes.
-    await Promise.race([Promise.allSettled(stops), new Promise(r => setTimeout(r, 3000))]);
+    await Promise.race([Promise.allSettled(stops), new Promise((r) => setTimeout(r, 3000))]);
   }
   app.quit();
 }
@@ -62,28 +66,12 @@ function showLicenses<S extends QuittingSession>({ mainWindow, createWindow }: A
 
 const EDIT_MENU: MenuItemConstructorOptions = {
   label: 'Edit',
-  submenu: [
-    { role: 'undo' },
-    { role: 'redo' },
-    { type: 'separator' },
-    { role: 'cut' },
-    { role: 'copy' },
-    { role: 'paste' },
-    { role: 'selectAll' },
-  ],
+  submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }],
 };
 
 const VIEW_MENU: MenuItemConstructorOptions = {
   label: 'View',
-  submenu: [
-    { role: 'toggleDevTools' },
-    { type: 'separator' },
-    { role: 'resetZoom' },
-    { role: 'zoomIn' },
-    { role: 'zoomOut' },
-    { type: 'separator' },
-    { role: 'togglefullscreen' },
-  ],
+  submenu: [{ role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }],
 };
 
 function buildMenu<S extends QuittingSession>(deps: AppMenuDeps<S>): void {
@@ -99,7 +87,12 @@ function buildMenu<S extends QuittingSession>(deps: AppMenuDeps<S>): void {
         { role: 'hideOthers' },
         { role: 'unhide' },
         { type: 'separator' },
-        { label: 'Quit and Stop All Sessions…', click: () => { void quitStoppingSessions(deps); } },
+        {
+          label: 'Quit and Stop All Sessions…',
+          click: () => {
+            void quitStoppingSessions(deps);
+          },
+        },
         { role: 'quit' },
       ],
     },

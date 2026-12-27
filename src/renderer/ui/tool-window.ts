@@ -21,7 +21,10 @@ export function setupWindowPin(pin: HTMLElement | null): void {
     pin.title = onTop ? 'Kept above other windows: click to let it go behind them' : 'Keep above other windows';
     pin.setAttribute('aria-label', pin.title);
   };
-  api().getWindowOnTop().then(showPin).catch(() => {});
+  api()
+    .getWindowOnTop()
+    .then(showPin)
+    .catch(() => {});
   pin.addEventListener('click', async () => {
     showPin(await api().setWindowOnTop(!pin.classList.contains('on')));
   });

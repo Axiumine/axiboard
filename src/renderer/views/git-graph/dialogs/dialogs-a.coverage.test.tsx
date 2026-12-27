@@ -9,32 +9,60 @@ import * as dialogs from './dialogs';
 import { first } from '../../../../../testing/must';
 import { firstOf } from '../../../../../testing/git-graph/kit';
 
-const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 60; i++) await Promise.resolve();
+};
 
 function setApi(answer: unknown): void {
-  Object.assign(window, { api: {
-    runGitGraphAction: () => Promise.resolve(answer),
-  } });
+  Object.assign(window, {
+    api: {
+      runGitGraphAction: () => Promise.resolve(answer),
+    },
+  });
 }
 
 const overlay = (): HTMLElement | null => document.querySelector('.gg-dialog-overlay');
-const click = (selector: string): void => { first(document, selector).click(); };
+const click = (selector: string): void => {
+  first(document, selector).click();
+};
 
 /** The submit button, and the Continue of a confirmation the dialog asks first. */
 async function submit(): Promise<void> {
   click('.gg-dialog-primary');
   await flush();
   const confirm = document.querySelector<HTMLElement>('.gg-confirm-overlay .gg-dialog-primary');
-  if (confirm) { confirm.click(); await flush(); }
+  if (confirm) {
+    confirm.click();
+    await flush();
+  }
 }
 
 type Opener = (params: Record<string, unknown>) => Promise<unknown>;
 const ctx = { projectId: 'p1', folderPath: '/work/shop', refresh: vi.fn() };
 const RICH = {
-  ...ctx, commitHash: 'a'.repeat(40), commitShortHash: 'aaaaaaa', name: 'feature', shortName: 'feature', oldName: 'old', localName: 'main', remote: 'origin',
-  currentBranch: 'main', upstream: 'origin/main', upstreamLabel: 'origin/main', upstreamRefType: 'branch', ref: 'abc', refType: 'branch', stashRef: 'stash@{0}',
-  stashLabel: 'WIP', relativePath: 'a.ts', parents: ['b'.repeat(40), 'c'.repeat(40)], defaultRemote: 'origin',
-  remotes: [{ name: 'origin' }, { name: 'fork' }], remoteMatches: [{ name: 'origin' }], suggestedName: 'v1', tag: { name: 'v1' },
+  ...ctx,
+  commitHash: 'a'.repeat(40),
+  commitShortHash: 'aaaaaaa',
+  name: 'feature',
+  shortName: 'feature',
+  oldName: 'old',
+  localName: 'main',
+  remote: 'origin',
+  currentBranch: 'main',
+  upstream: 'origin/main',
+  upstreamLabel: 'origin/main',
+  upstreamRefType: 'branch',
+  ref: 'abc',
+  refType: 'branch',
+  stashRef: 'stash@{0}',
+  stashLabel: 'WIP',
+  relativePath: 'a.ts',
+  parents: ['b'.repeat(40), 'c'.repeat(40)],
+  defaultRemote: 'origin',
+  remotes: [{ name: 'origin' }, { name: 'fork' }],
+  remoteMatches: [{ name: 'origin' }],
+  suggestedName: 'v1',
+  tag: { name: 'v1' },
 };
 
 /** Every dialog that runs an action: its opener, what its fields need, and the button that submits. */

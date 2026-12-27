@@ -7,9 +7,7 @@ import { safeRelativePath, toGitPath } from './git';
 import { hgChoose, hgStatus } from './hg-status';
 import { withPatterns } from './hg-repo';
 import { textOf } from './hg-actions-args';
-import {
-  clearChoice, currentName, hg, mergeParent, nodeById, onFiles, statusOf, wdirNode,
-} from './hg-actions-repo';
+import { clearChoice, currentName, hg, mergeParent, nodeById, onFiles, statusOf, wdirNode } from './hg-actions-repo';
 import type { HgAction, HgCtx } from './hg-actions-repo';
 import { targetNode } from './hg-actions-target';
 
@@ -45,8 +43,16 @@ async function chosenFiles(ctx: HgCtx): Promise<string[]> {
   const files = staged.flatMap((change) => (change.oldPath ? [change.path, change.oldPath] : [change.path]));
   const listed = new Set(files);
   const raw = (await statusOf(ctx, ['--unknown', '--deleted'])).filter((entry) => listed.has(entry.path));
-  await onFiles(ctx, ['add'], raw.filter((entry) => entry.letter === '?').map((entry) => entry.path));
-  await onFiles(ctx, ['forget'], raw.filter((entry) => entry.letter === '!').map((entry) => entry.path));
+  await onFiles(
+    ctx,
+    ['add'],
+    raw.filter((entry) => entry.letter === '?').map((entry) => entry.path),
+  );
+  await onFiles(
+    ctx,
+    ['forget'],
+    raw.filter((entry) => entry.letter === '!').map((entry) => entry.path),
+  );
   return files;
 }
 

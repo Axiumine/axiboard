@@ -16,23 +16,39 @@ const { planContent } = require(srcPaths.file('src/main/manage/plan-content'));
 const { Permissions } = require(srcPaths.file('src/main/voice/permissions'));
 
 const BY_HAND = { by: 'hand', hasOthersText: false };
-const NOT_SURE = [{ by: 'name', hasOthersText: false }, { by: 'hand', hasOthersText: true }];
+const NOT_SURE = [
+  { by: 'name', hasOthersText: false },
+  { by: 'hand', hasOthersText: true },
+];
 /** With these settings on. */
-const allowing = (...keys) => new Permissions(() => voiceChoices(Object.fromEntries(keys.map(key => [key, true]))).permissions);
+const allowing = (...keys) => new Permissions(() => voiceChoices(Object.fromEntries(keys.map((key) => [key, true]))).permissions);
 const ACTIONS = {
   voiceMayWrite: ['open', 'watch', 'add_note', 'put_draft', 'update_plan', 'send_to_session', 'undo_change'],
   voiceMayStart: ['start_empty_session', 'start_empty_session_in_worktree', 'start_more_empty_sessions', 'start_session'],
-  voiceMayStop: ['stop_session'], voiceMayCarryOut: ['approve_plan'], voiceMayUseScreen: ['give_screen_control'],
+  voiceMayStop: ['stop_session'],
+  voiceMayCarryOut: ['approve_plan'],
+  voiceMayUseScreen: ['give_screen_control'],
 };
 
 test('nothing is allowed before the user says so, and then only what they said', () => {
   const all = Object.values(ACTIONS).flat();
-  assert.deepEqual(all.filter(action => allowing().may(action, BY_HAND)), []);
-  for (const [key, actions] of Object.entries(ACTIONS)) assert.deepEqual(all.filter(action => allowing(key).may(action, BY_HAND)), actions, key);
-  assert.deepEqual(all.filter(action => allowing('voiceMayDoLasting', 'voiceMayWhenUnsure').may(action, BY_HAND)), []);
+  assert.deepEqual(
+    all.filter((action) => allowing().may(action, BY_HAND)),
+    [],
+  );
+  for (const [key, actions] of Object.entries(ACTIONS))
+    assert.deepEqual(
+      all.filter((action) => allowing(key).may(action, BY_HAND)),
+      actions,
+      key,
+    );
+  assert.deepEqual(
+    all.filter((action) => allowing('voiceMayDoLasting', 'voiceMayWhenUnsure').may(action, BY_HAND)),
+    [],
+  );
 });
 
-test('what may not be the user\'s wish is asked about, until they allow that too', () => {
+test("what may not be the user's wish is asked about, until they allow that too", () => {
   for (const heard of NOT_SURE) {
     assert.equal(allowing('voiceMayStop').may('stop_session', heard), false);
     assert.equal(allowing('voiceMayStop', 'voiceMayWhenUnsure').may('stop_session', heard), true);
@@ -43,12 +59,15 @@ test('a plan begins by itself only with all that its steps do, and when it asks 
   const contentOf = (more, rest = {}) => planContent(planSaid({ steps: [step(), step(more)], ...rest }), resolve);
   const session = { sessions: [{ project: 'p1', prompt: 'Scrivi' }] };
   for (const [content, needs] of [
-    [contentOf({}), []], [contentOf(session), ['voiceMayStart']], [contentOf({ apps: ['Numbers'] }), ['voiceMayUseScreen']], [contentOf({ does: ['deletes'] }), ['voiceMayDoLasting']],
+    [contentOf({}), []],
+    [contentOf(session), ['voiceMayStart']],
+    [contentOf({ apps: ['Numbers'] }), ['voiceMayUseScreen']],
+    [contentOf({ does: ['deletes'] }), ['voiceMayDoLasting']],
     [contentOf({ ...session, apps: ['Numbers'], does: ['publishes'] }), ['voiceMayStart', 'voiceMayUseScreen', 'voiceMayDoLasting']],
   ]) {
     const all = ['voiceMayCarryOut', ...needs];
     assert.equal(allowing(...all).mayCarryOut(content, BY_HAND), true, needs.join());
-    for (const missing of all) assert.equal(allowing(...all.filter(key => key !== missing)).mayCarryOut(content, BY_HAND), false, missing);
+    for (const missing of all) assert.equal(allowing(...all.filter((key) => key !== missing)).mayCarryOut(content, BY_HAND), false, missing);
     for (const heard of NOT_SURE) assert.equal(allowing(...all).mayCarryOut(content, heard), false);
   }
   assert.equal(allowing('voiceMayCarryOut').mayCarryOut(contentOf({}, { questions: ['Which colour?'] }), BY_HAND), false);
@@ -67,7 +86,9 @@ test('the screen is given without a yes, and what does not come back only when t
 /** The tools of the model, with these settings on; a question left open would hold node for a minute. */
 function tools(t, ...keys) {
   const app = createToolsApp({ world: worldOnDisk(t).world });
-  t.after(() => { app.host.app.confirmations().closeAll(); });
+  t.after(() => {
+    app.host.app.confirmations().closeAll();
+  });
   for (const key of keys) app.allowed[key] = true;
   return app;
 }
@@ -96,18 +117,24 @@ test('a setting that changes counts from the next thing that is said', async (t)
 });
 
 test('with the name alone it is asked about, until that is allowed too', async (t) => {
-  for (const [keys, status] of [[['voiceMayWrite'], 'waiting'], [['voiceMayWrite', 'voiceMayWhenUnsure'], undefined]]) {
+  for (const [keys, status] of [
+    [['voiceMayWrite'], 'waiting'],
+    [['voiceMayWrite', 'voiceMayWhenUnsure'], undefined],
+  ]) {
     const app = tools(t, ...keys);
     app.conversation.hears('tell trees to look at the menu', 'name');
     assert.equal((await app.call('send_to_session', { session: 'Trees', text: 'look at the menu' })).value.status, status);
   }
 });
 
-const talking = (...keys) => talkingTo({ voice: { listening: fakeListening(Object.fromEntries(keys.map(key => [key, true]))).listening } });
+const talking = (...keys) => talkingTo({ voice: { listening: fakeListening(Object.fromEntries(keys.map((key) => [key, true]))).listening } });
 
 test('an empty session in a new worktree opens at once when starting sessions is allowed', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
-  for (const [keys, launched] of [[[], 0], [['voiceMayStart'], 1]]) {
+  for (const [keys, launched] of [
+    [[], 0],
+    [['voiceMayStart'], 1],
+  ]) {
     const app = talking(...keys);
     Object.assign(app.world.settings, { permissionMode: null, worktree: true });
     void app.say('nuova sessione');
@@ -119,7 +146,10 @@ test('an empty session in a new worktree opens at once when starting sessions is
 
 test('with the name alone, more empty sessions open one after the other only when that is allowed too', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
-  for (const [keys, launched] of [[['voiceMayStart'], 1], [['voiceMayStart', 'voiceMayWhenUnsure'], 2]]) {
+  for (const [keys, launched] of [
+    [['voiceMayStart'], 1],
+    [['voiceMayStart', 'voiceMayWhenUnsure'], 2],
+  ]) {
     const app = talking(...keys);
     await app.say('nuova sessione', 'name');
     assert.equal(app.immediate.by, 'name');

@@ -7,11 +7,14 @@ import { Transcript, openScreenshot } from './Transcript';
 import type { EntryView } from './entries';
 
 const collapsed: EntryView = {
-  kind: 'message', visual: 'assistant',
+  kind: 'message',
+  visual: 'assistant',
   items: [{ kind: 'collapsible', className: 'jsonl-thinking', header: 'Thinking', body: 'hmm', expanded: false }],
 };
 
-afterEach(() => { document.body.replaceChildren(); });
+afterEach(() => {
+  document.body.replaceChildren();
+});
 
 describe('a collapsible', () => {
   it('opens and closes with its header', () => {

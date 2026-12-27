@@ -20,7 +20,9 @@ const api = {
 /** A promise a test settles when it says so. */
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
@@ -71,7 +73,7 @@ describe('the dialog and its snapshots', () => {
     expect(controller.newDialog(state).mode).toBe('none');
   });
 
-  test('the expanded size is kept in the window\'s storage', () => {
+  test("the expanded size is kept in the window's storage", () => {
     expect(improverExpanded()).toBe(false);
     const d = controller.newDialog(state);
     controller.show(d);
@@ -85,9 +87,15 @@ describe('the dialog and its snapshots', () => {
   });
 
   test('storage that cannot be used reads as not expanded and is not written', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('denied'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
     expect(improverExpanded()).toBe(false);
     const d = controller.newDialog(state);
     controller.show(d);
@@ -122,7 +130,7 @@ describe('the dialog and its snapshots', () => {
     expect(controller.getSnapshot().dialog?.canReplace).toBe(true);
   });
 
-  test('the session id is the entry\'s now, or the one the window opened with', () => {
+  test("the session id is the entry's now, or the one the window opened with", () => {
     expect(controller.sessionId(controller.newDialog(state))).toBe('s1');
     expect(controller.sessionId(controller.newDialog(state, { entry: {} }))).toBe('s1');
     expect(controller.sessionId(controller.newDialog(state, { entry: { session: {} } }))).toBe('s1');
@@ -171,9 +179,13 @@ describe('the keys of the open dialog', () => {
     const d = controller.newDialog(state);
     controller.show(d);
     expect(key({ key: 'Enter', metaKey: true }).defaultPrevented).toBe(true);
-    await vi.waitFor(() => { expect(d.improved).toBe('better'); });
+    await vi.waitFor(() => {
+      expect(d.improved).toBe('better');
+    });
     key({ key: 'Enter', ctrlKey: true });
-    await vi.waitFor(() => { expect(host.apply).toHaveBeenCalledWith(expect.objectContaining({ how: 'replace', text: 'better' })); });
+    await vi.waitFor(() => {
+      expect(host.apply).toHaveBeenCalledWith(expect.objectContaining({ how: 'replace', text: 'better' }));
+    });
 
     const blocked = controller.newDialog({ ...state, improved: 'better' });
     controller.show(blocked);
@@ -181,7 +193,9 @@ describe('the keys of the open dialog', () => {
     host.apply.mockClear();
     host.replaceBlocker.mockReturnValue('no terminal');
     key({ key: 'Enter', ctrlKey: true });
-    await vi.waitFor(() => { expect(host.apply).toHaveBeenCalledWith(expect.objectContaining({ how: 'insert' })); });
+    await vi.waitFor(() => {
+      expect(host.apply).toHaveBeenCalledWith(expect.objectContaining({ how: 'insert' }));
+    });
 
     const running = controller.newDialog(state);
     running.running = true;
@@ -328,7 +342,9 @@ describe('improving', () => {
     const d = open({ improved: 'first' });
     controller.again(d);
     expect(d.improved).toBeNull();
-    await vi.waitFor(() => { expect(d.improved).toBe('second'); });
+    await vi.waitFor(() => {
+      expect(d.improved).toBe('second');
+    });
   });
 });
 

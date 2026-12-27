@@ -34,13 +34,19 @@ export default function ChangeBaseScreen() {
     setError('');
     const answer = await editPullRequest(ref, { kind: 'base', pullRequestId: id, base: chosen });
     setBusy(false);
-    if (!answer.ok) { setError(answer.error || 'GitHub did not change the base.'); return; }
+    if (!answer.ok) {
+      setError(answer.error || 'GitHub did not change the base.');
+      return;
+    }
     setPullNotice(projectId, { kind: 'ok', text: answer.message || `The base is ${chosen} now.` });
     router.back();
   };
 
   const submit = () => {
-    if (!chosen) { setError('Choose a branch.'); return; }
+    if (!chosen) {
+      setError('Choose a branch.');
+      return;
+    }
     Alert.alert(`Change the base to ${chosen}?`, 'Some commits from the old base branch may be removed from the timeline, and old review comments may become outdated.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Change base', onPress: go },
@@ -50,7 +56,9 @@ export default function ChangeBaseScreen() {
   return (
     <ScrollView style={formStyles.screen} contentContainerStyle={formStyles.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: `Change base of #${number}` }} />
-      <Hint mono>{head} → {base}</Hint>
+      <Hint mono>
+        {head} → {base}
+      </Hint>
       <Label>New base branch</Label>
       <Field value={query} onChangeText={setQuery} placeholder="Find a branch" returnKeyType="search" accessibilityLabel="Find a branch" />
       {branches.isLoading ? <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.md }} /> : null}
@@ -59,7 +67,9 @@ export default function ChangeBaseScreen() {
       {names.map((name) => (
         <Pressable key={name} onPress={() => setChosen(name)} style={[styles.option, chosen === name && styles.optionOn]} accessibilityRole="radio" accessibilityState={{ selected: chosen === name }}>
           <Ionicons name={chosen === name ? 'radio-button-on' : 'radio-button-off'} size={18} color={chosen === name ? colors.accent : colors.textDim} />
-          <Text style={styles.name} numberOfLines={1}>{name}</Text>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
           {name === branches.data?.defaultBranch ? <Text style={styles.flag}>default</Text> : null}
         </Pressable>
       ))}

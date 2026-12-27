@@ -4,14 +4,22 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  overview: false, docked: false, onScreen: true, inLayout: true,
-  undock: vi.fn(), remove: vi.fn(), area: document.createElement('div'),
+  overview: false,
+  docked: false,
+  onScreen: true,
+  inLayout: true,
+  undock: vi.fn(),
+  remove: vi.fn(),
+  area: document.createElement('div'),
 }));
 vi.mock('../../views/overview/dock', () => ({ isOverviewDocked: () => h.docked, undockFromOverview: h.undock }));
 vi.mock('../../views/overview/overview', () => ({ isSessionOverviewOpen: () => h.overview }));
 vi.mock('../../views/tiles/tile-view', () => ({
-  removeFromSplit: h.remove, tileCurrentId: (id: string) => id, tileState: { scope: 'main' },
-  tileStore: () => ({ layoutOf: () => (h.inLayout ? {} : null) }), tileViewOnScreen: () => h.onScreen,
+  removeFromSplit: h.remove,
+  tileCurrentId: (id: string) => id,
+  tileState: { scope: 'main' },
+  tileStore: () => ({ layoutOf: () => (h.inLayout ? {} : null) }),
+  tileViewOnScreen: () => h.onScreen,
 }));
 vi.mock('../shell/state', () => ({ el: () => h.area }));
 

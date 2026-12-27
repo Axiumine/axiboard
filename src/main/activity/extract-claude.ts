@@ -41,13 +41,13 @@ const minus = (a: TokenCounts, b: TokenCounts): TokenCounts => ({
   cacheWrite: a.cacheWrite - b.cacheWrite,
   cacheWriteLong: a.cacheWriteLong - b.cacheWriteLong,
 });
-const isNothing = (tokens: TokenCounts): boolean => Object.values<number>({ ...tokens }).every(count => count === 0);
+const isNothing = (tokens: TokenCounts): boolean => Object.values<number>({ ...tokens }).every((count) => count === 0);
 
 /** The text a result starts with: only read, to tell a refusal from a failure. */
 function startOf(content: unknown): string {
   if (typeof content === 'string') return content;
   // The first that has any: a block of a later version may come before the text.
-  return isList(content) ? content.map(partText).find(text => text !== '') ?? '' : '';
+  return isList(content) ? (content.map(partText).find((text) => text !== '') ?? '') : '';
 }
 
 function stateOf(block: Record<string, unknown>, entry: Record<string, unknown>): 'ok' | 'error' | 'stopped' {
@@ -58,7 +58,7 @@ function stateOf(block: Record<string, unknown>, entry: Record<string, unknown>)
 /** The sessions a transcript says it comes from, without itself: one that was compacted or resumed names itself. */
 function originsOf(entry: Record<string, unknown>): string[] {
   const sessions = isList(entry.sessions) ? entry.sessions : [];
-  return sessions.map(session => textOf(recordOf(session).id)).filter(id => id !== '' && id !== entry.sessionId);
+  return sessions.map((session) => textOf(recordOf(session).id)).filter((id) => id !== '' && id !== entry.sessionId);
 }
 
 class ClaudeReader implements LineReader {
@@ -74,13 +74,13 @@ class ClaudeReader implements LineReader {
     const { counted, origins } = recordOf(saved);
     this.#sink = sink;
     this.#agent = agent;
-    this.#counted = Array.isArray(counted) ? counted as Counted : [];
+    this.#counted = Array.isArray(counted) ? (counted as Counted) : [];
     this.#answersIn = answersIn;
-    this.#origins = Array.isArray(origins) ? origins as string[] : [copyOf ?? ''].filter(Boolean);
+    this.#origins = Array.isArray(origins) ? (origins as string[]) : [copyOf ?? ''].filter(Boolean);
   }
 
   line(text: string): void {
-    if (!TELLS.some(word => text.includes(word))) return;
+    if (!TELLS.some((word) => text.includes(word))) return;
     const entry = parseLine(text);
     if (!entry) return;
     if (entry.type === 'derived-from') this.#origins.push(...originsOf(entry));
@@ -102,7 +102,7 @@ class ClaudeReader implements LineReader {
   #isCopy({ type, message, forkedFrom }: Record<string, unknown>): boolean {
     if (forkedFrom) return true;
     if (type !== 'assistant' || !this.#origins.length) return false;
-    this.#copied ??= new Set(this.#origins.flatMap(origin => [...this.#answersIn(origin)]));
+    this.#copied ??= new Set(this.#origins.flatMap((origin) => [...this.#answersIn(origin)]));
     if (this.#copied.has(textOf(recordOf(message).id))) return true;
     this.#origins = [];
     return false;
@@ -130,7 +130,13 @@ class ClaudeReader implements LineReader {
       const tool = textOf(block.name);
       const answer = textOf(recordOf(entry.message).id);
       this.#sink({
-        kind: 'call', id: textOf(block.id), at, tool, targets: targetsOf(tool, block.input), agent: textOf(entry.agentId) || this.#agent, ...(answer && { answer }),
+        kind: 'call',
+        id: textOf(block.id),
+        at,
+        tool,
+        targets: targetsOf(tool, block.input),
+        agent: textOf(entry.agentId) || this.#agent,
+        ...(answer && { answer }),
       });
     } else if (block.type === 'tool_result') {
       // What the model got: not `toolUseResult`, which can hold more than that.

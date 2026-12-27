@@ -38,9 +38,23 @@ async function watched(runner: StageRunner, spec: AgentStageSpec, stallMs: numbe
   let kill = (): void => {};
   const stalls: string[] = [];
   const holdSteps = spec.provider === 'opencode' && spec.mode === 'builder';
-  const watch = createStallWatch({ ms: stallMs, holdSteps, onStall: (why) => { stalls.push(why); kill(); } });
+  const watch = createStallWatch({
+    ms: stallMs,
+    holdSteps,
+    onStall: (why) => {
+      stalls.push(why);
+      kill();
+    },
+  });
   try {
-    const result = await runner({ ...spec, onOutput: watch.push, onKill: (own) => { kill = own; spec.onKill?.(own); } });
+    const result = await runner({
+      ...spec,
+      onOutput: watch.push,
+      onKill: (own) => {
+        kill = own;
+        spec.onKill?.(own);
+      },
+    });
     const why = stalls.at(0);
     return why === undefined || result.ok ? result : stalledResult(spec, result, why);
   } finally {

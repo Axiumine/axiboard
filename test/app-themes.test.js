@@ -15,20 +15,32 @@ const SettingsModel = require(srcPaths.file('public/settings-model'));
 
 const PUBLIC = srcPaths.file('public');
 const SHARED = srcPaths.file('shared');
-const themes = A.listAppThemes().map(t => A.getAppTheme(t.id));
-const theme = id => A.getAppTheme(id);
+const themes = A.listAppThemes().map((t) => A.getAppTheme(t.id));
+const theme = (id) => A.getAppTheme(id);
 const contrast = A.contrastRatio;
 
 // The keys every theme sets.
-const COLOR_KEYS = ['editor.background', 'editor.foreground', 'editor.selectionBackground', 'sideBar.background', 'sideBar.foreground',
-  'activityBar.background', 'activityBar.foreground', 'statusBar.background', 'statusBar.foreground', 'tab.activeBackground',
-  'tab.inactiveBackground', 'titleBar.activeBackground', 'editorGroupHeader.tabsBackground', 'panel.background', 'input.background',
-  'button.background', 'focusBorder'];
-const SYNTAX_KEYS = ['comment', 'keyword', 'control', 'string', 'number', 'constant', 'function', 'variable', 'type', 'operator',
-  'tag', 'attribute', 'regex', 'invalid'];
-const TERMINAL_KEYS = ['background', 'foreground', 'cursor', 'cursorAccent', 'selectionBackground', 'selectionInactiveBackground',
-  ...['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white']
-    .flatMap(c => [c, `bright${c[0].toUpperCase()}${c.slice(1)}`])];
+const COLOR_KEYS = [
+  'editor.background',
+  'editor.foreground',
+  'editor.selectionBackground',
+  'sideBar.background',
+  'sideBar.foreground',
+  'activityBar.background',
+  'activityBar.foreground',
+  'statusBar.background',
+  'statusBar.foreground',
+  'tab.activeBackground',
+  'tab.inactiveBackground',
+  'titleBar.activeBackground',
+  'editorGroupHeader.tabsBackground',
+  'panel.background',
+  'input.background',
+  'button.background',
+  'focusBorder',
+];
+const SYNTAX_KEYS = ['comment', 'keyword', 'control', 'string', 'number', 'constant', 'function', 'variable', 'type', 'operator', 'tag', 'attribute', 'regex', 'invalid'];
+const TERMINAL_KEYS = ['background', 'foreground', 'cursor', 'cursorAccent', 'selectionBackground', 'selectionInactiveBackground', ...['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'].flatMap((c) => [c, `bright${c[0].toUpperCase()}${c.slice(1)}`])];
 
 /** Every string in a palette. */
 function strings(value, at = '', out = []) {
@@ -40,9 +52,12 @@ function strings(value, at = '', out = []) {
 test('the 41 themes are there, built-in first, each complete', () => {
   const list = A.listAppThemes();
   assert.equal(list.length, 41);
-  assert.equal(new Set(list.map(t => t.id)).size, 41);
-  assert.deepEqual(list.map(t => t.category), [...Array(17).fill('builtin'), ...Array(24).fill('community')]);
-  assert.ok(!list.some(t => t.id === A.DEFAULT_THEME_ID));
+  assert.equal(new Set(list.map((t) => t.id)).size, 41);
+  assert.deepEqual(
+    list.map((t) => t.category),
+    [...Array(17).fill('builtin'), ...Array(24).fill('community')],
+  );
+  assert.ok(!list.some((t) => t.id === A.DEFAULT_THEME_ID));
   for (const t of themes) {
     assert.ok(t.name, t.id);
     assert.ok(['dark', 'light', 'hcDark', 'hcLight'].includes(t.type), t.id);
@@ -57,26 +72,31 @@ test('the 41 themes are there, built-in first, each complete', () => {
   assert.equal(A.getAppTheme('nope'), null);
   assert.equal(A.getAppTheme(undefined), null);
   assert.equal(A.getAppTheme('__proto__'), null);
-  assert.deepEqual(themes.filter(A.isLight).map(t => t.type).filter(t => t !== 'light'), ['hcLight']);
+  assert.deepEqual(
+    themes
+      .filter(A.isLight)
+      .map((t) => t.type)
+      .filter((t) => t !== 'light'),
+    ['hcLight'],
+  );
 });
 
 test('every theme has its source and licence on record, and the notices travel with the data', () => {
   const doc = fs.readFileSync(path.join(SHARED, 'THEME-LICENSES.md'), 'utf8');
   for (const t of themes) assert.ok(doc.includes(`| ${t.name} | [`), t.name);
-  for (const holder of ['Microsoft Corporation', 'Binaryify', 'Dracula Theme', 'Primer', 'Catppuccin', 'Enkia', 'Sven Greb', 'JD',
-    'Sarah Drasner', 'Ike Ku', 'Rosé Pine', 'Robb Owen', 'Ethan Schoonover', 'Chris Kempson', 'Colorsublime', 'the app\'s LICENSE']) {
+  for (const holder of ['Microsoft Corporation', 'Binaryify', 'Dracula Theme', 'Primer', 'Catppuccin', 'Enkia', 'Sven Greb', 'JD', 'Sarah Drasner', 'Ike Ku', 'Rosé Pine', 'Robb Owen', 'Ethan Schoonover', 'Chris Kempson', 'Colorsublime', "the app's LICENSE"]) {
     assert.ok(doc.includes(holder), `THEME-LICENSES.md: ${holder}`);
     assert.ok(A.LICENSE_NOTICES.includes(holder), `LICENSE_NOTICES: ${holder}`);
   }
   assert.match(A.LICENSE_NOTICES, /Permission is hereby granted/);
   // Its redistribution is not clearly allowed.
-  assert.ok(!themes.some(t => t.id === 'palenight'), 'Palenight stays out');
+  assert.ok(!themes.some((t) => t.id === 'palenight'), 'Palenight stays out');
   assert.doesNotMatch(A.LICENSE_NOTICES, /Palenight/);
 });
 
-test('the app lists the themes\' notices among its licences', () => {
+test("the app lists the themes' notices among its licences", () => {
   // The phone app checks its own list against the same notices (its build-licenses test).
-  const copied = require('../scripts/third-party-extra').copied.find(c => c.name === 'Colour themes');
+  const copied = require('../scripts/third-party-extra').copied.find((c) => c.name === 'Colour themes');
   assert.equal(copied.text, A.LICENSE_NOTICES);
 });
 
@@ -102,8 +122,7 @@ test('colours are read in every format, and nothing else is', () => {
   is('white', 255, 255, 255);
   is('Black', 0, 0, 0);
   is('transparent', 0, 0, 0, 0);
-  for (const bad of ['', 'red', '#ab', '#abcde', 'var(--accent)', 'currentColor', 'rgb(from var(--accent) r g b / 0.2)',
-    'rgb(var(--x))', 'hsl(${h}, 78%, 72%)', 'rgb(1, 2)', 'inherit', null, 4]) assert.equal(A.parseColor(bad), null, String(bad));
+  for (const bad of ['', 'red', '#ab', '#abcde', 'var(--accent)', 'currentColor', 'rgb(from var(--accent) r g b / 0.2)', 'rgb(var(--x))', 'hsl(${h}, 78%, 72%)', 'rgb(1, 2)', 'inherit', null, 4]) assert.equal(A.parseColor(bad), null, String(bad));
 });
 
 test('the default theme changes nothing', () => {
@@ -120,8 +139,7 @@ test('the default theme changes nothing', () => {
 
 test('one colour: notation kept, alpha kept, what is not a literal colour left alone', () => {
   const light = A.createRecolor(theme('light-modern'));
-  for (const same of ['var(--accent)', 'currentColor', 'transparent', 'rgb(from var(--accent) r g b / 0.3)', 'none', '#0000',
-    'rgba(255,255,255,0)', '1px solid #fff', '#000']) assert.equal(light.color(same), same);
+  for (const same of ['var(--accent)', 'currentColor', 'transparent', 'rgb(from var(--accent) r g b / 0.3)', 'none', '#0000', 'rgba(255,255,255,0)', '1px solid #fff', '#000']) assert.equal(light.color(same), same);
   assert.equal(light.color(undefined), undefined);
   assert.match(light.color('#111118'), /^#[0-9a-f]{6}$/);
   assert.match(light.color('#11111880'), /^#[0-9a-f]{8}$/);
@@ -169,8 +187,7 @@ test('a style sheet: only colours in values change', () => {
   for (const css of kept) assert.equal(recolor.text(css), css);
   const out = recolor.text('@media (max-width: 1px) { a:hover { color: #d0d0e8 !important; box-shadow: 0 0 2px rgba(0,0,0,.4) } }');
   assert.match(out, /^@media \(max-width: 1px\) \{ a:hover \{ color: #[0-9a-f]{6} !important; box-shadow: 0 0 2px rgba\(0, 0, 0, 0\.18\) } }$/);
-  assert.equal(recolor.text('a { color: color-mix(in srgb, var(--accent) 70%, white); }'),
-    `a { color: color-mix(in srgb, var(--accent) 70%, ${recolor.color('white')}); }`);
+  assert.equal(recolor.text('a { color: color-mix(in srgb, var(--accent) 70%, white); }'), `a { color: color-mix(in srgb, var(--accent) 70%, ${recolor.color('white')}); }`);
   assert.equal(recolor.text('color: #d0d0e8; background: #111118'), `color: ${recolor.color('#d0d0e8')}; background: #ffffff`);
   assert.equal(recolor.text('0 0 4px #111118'), '0 0 4px #ffffff');
   assert.equal(recolor.text('a { color: var(--x, var(--y, #111118)); }'), 'a { color: var(--x, var(--y, #ffffff)); }');
@@ -182,8 +199,7 @@ test('a style sheet: only colours in values change', () => {
 test('a style sheet: readable text on solid fills, literal white boxes kept', () => {
   const recolor = A.createRecolor(theme('light-modern'));
   // The theme's blue accent is dark: white text stays on it, also in the hover rule.
-  assert.equal(recolor.text('.b { background: var(--accent); color: #fff; } .b:hover { color: white; }'),
-    '.b { background: var(--accent); color: #ffffff; } .b:hover { color: #ffffff; }');
+  assert.equal(recolor.text('.b { background: var(--accent); color: #fff; } .b:hover { color: white; }'), '.b { background: var(--accent); color: #ffffff; } .b:hover { color: #ffffff; }');
   // A light accent takes dark text.
   assert.match(A.createRecolor(theme('ayu-mirage')).text('.b { color: #fff; background: var(--accent); }'), /color: #111118;/);
   const chip = recolor.text('.c { color: #171717; background: #eaa549; }');
@@ -192,23 +208,24 @@ test('a style sheet: readable text on solid fills, literal white boxes kept', ()
   const paper = '.qr { background: #fff; color: #000; }';
   assert.equal(recolor.text(paper), paper);
   // A tint of the accent is no solid fill: white text on it follows the theme.
-  assert.match(recolor.text('.t { background: rgb(from var(--accent) r g b / 0.2); color: #fff; }'),
-    new RegExp(`color: ${recolor.color('#fff')};`));
+  assert.match(recolor.text('.t { background: rgb(from var(--accent) r g b / 0.2); color: #fff; }'), new RegExp(`color: ${recolor.color('#fff')};`));
 });
 
 test('every style sheet of the app keeps its shape in every theme', () => {
   // As palette.css paints them with the app's own look (their colours are variables, scripts/css-vars).
-  const palette = Object.fromEntries([...fs.readFileSync(srcPaths.file('public/palette.css'), 'utf8').matchAll(/^\s*(--axc-[a-z0-9-]+):\s*(.*);$/gm)].map(m => [m[1], m[2]]));
-  const sheets = fs.readdirSync(PUBLIC).filter(f => f.endsWith('.css') && f !== 'palette.css')
-    .map(f => fs.readFileSync(srcPaths.file('public/' + f), 'utf8').replace(/var\((--axc-[a-z0-9-]+)\)/g, (whole, name) => palette[name] ?? whole));
-  const shape = css => css.replace(/color-scheme:\s*(?:dark|light)|#[0-9a-fA-F]{3,8}(?![-\w])|(?:rgb|rgba|hsl|hsla)\((?!from)[^()]*\)|(?<![-\w.#])(?:white|black)(?![-\w(])/g, 'C');
+  const palette = Object.fromEntries([...fs.readFileSync(srcPaths.file('public/palette.css'), 'utf8').matchAll(/^\s*(--axc-[a-z0-9-]+):\s*(.*);$/gm)].map((m) => [m[1], m[2]]));
+  const sheets = fs
+    .readdirSync(PUBLIC)
+    .filter((f) => f.endsWith('.css') && f !== 'palette.css')
+    .map((f) => fs.readFileSync(srcPaths.file('public/' + f), 'utf8').replace(/var\((--axc-[a-z0-9-]+)\)/g, (whole, name) => palette[name] ?? whole));
+  const shape = (css) => css.replace(/color-scheme:\s*(?:dark|light)|#[0-9a-fA-F]{3,8}(?![-\w])|(?:rgb|rgba|hsl|hsla)\((?!from)[^()]*\)|(?<![-\w.#])(?:white|black)(?![-\w(])/g, 'C');
   for (const t of themes) {
     const recolor = A.createRecolor(t);
     for (const css of sheets) assert.equal(shape(recolor.text(css)), shape(css), t.id);
   }
 });
 
-test('every theme: main text reads at 4.5:1 and dim text at 3:1 on the app\'s surfaces', () => {
+test("every theme: main text reads at 4.5:1 and dim text at 3:1 on the app's surfaces", () => {
   const surfaces = ['#111118', '#14141a', '#18181f', '#1e1e2e'];
   for (const t of themes) {
     const { color } = A.createRecolor(t);
@@ -315,17 +332,19 @@ test('classic scripts: the data and the themes (theme-boot.js), then the setting
   // R23a took the helper scripts' tags off the page (its islands bundle publishes their globals, in their tags' order):
   // the page's scripts as the test harnesses still run them (testing/classic/pages.js).
   const page = require('../testing/classic/pages').withRemovedTags(fs.readFileSync(srcPaths.file('public/index.html'), 'utf8'), 'index');
-  const order = ['theme-boot.js', 'settings-model.js'].map(f => page.search(new RegExp(`<script src="${f.replace('.', '\\.')}"( data-r23a)?></script>`)));
+  const order = ['theme-boot.js', 'settings-model.js'].map((f) => page.search(new RegExp(`<script src="${f.replace('.', '\\.')}"( data-r23a)?></script>`)));
   assert.ok(order[0] >= 0 && order[0] < order[1], 'index.html loads them in that order');
 });
 
 test('the appTheme setting: one global choice, unknown values fall back', () => {
-  const field = SettingsModel.FIELDS.find(f => f.key === 'appTheme');
-  assert.deepEqual([field.tab, field.section, field.kind, field.label, field.default, field.folder],
-    ['application', 'Application', 'choice', 'Theme', 'axiboard', false]);
+  const field = SettingsModel.FIELDS.find((f) => f.key === 'appTheme');
+  assert.deepEqual([field.tab, field.section, field.kind, field.label, field.default, field.folder], ['application', 'Application', 'choice', 'Theme', 'axiboard', false]);
   assert.deepEqual(field.choices[0], { value: 'axiboard', label: 'Axiboard (default)' });
-  assert.deepEqual(field.choices.slice(1), A.listAppThemes().map(t => ({ value: t.id, label: t.name })));
-  const keys = SettingsModel.FIELDS.map(f => f.key);
+  assert.deepEqual(
+    field.choices.slice(1),
+    A.listAppThemes().map((t) => ({ value: t.id, label: t.name })),
+  );
+  const keys = SettingsModel.FIELDS.map((f) => f.key);
   assert.equal(keys.indexOf('accentColor') - keys.indexOf('appTheme'), 1);
   assert.ok(!keys.includes('terminalTheme'), 'one theme setting, for the terminals too');
   assert.deepEqual(SettingsModel.validateGlobalPatch({ appTheme: 'nord' }), { ok: true, patch: { appTheme: 'nord' } });
@@ -337,28 +356,31 @@ test('the appTheme setting: one global choice, unknown values fall back', () => 
 });
 
 test('the accent color shows only with the Axiboard theme', () => {
-  const accent = SettingsModel.FIELDS.find(f => f.key === 'accentColor');
+  const accent = SettingsModel.FIELDS.find((f) => f.key === 'accentColor');
   for (const values of [{ appTheme: 'axiboard' }, { appTheme: 'gone' }, {}, null]) {
     assert.equal(SettingsModel.isFieldShown(accent, values), true, JSON.stringify(values));
   }
   for (const t of themes) assert.equal(SettingsModel.isFieldShown(accent, { appTheme: t.id }), false, t.id);
-  for (const field of SettingsModel.FIELDS.filter(f => f !== accent)) {
+  for (const field of SettingsModel.FIELDS.filter((f) => f !== accent)) {
     assert.equal(SettingsModel.isFieldShown(field, { appTheme: 'dracula' }), true, field.key);
   }
 });
 
 test('a former Terminal Theme choice becomes the Theme, once', () => {
   const moved = {
-    ghostty: 'ghostty', tokyoNight: 'tokyo-night', catppuccinMocha: 'catppuccin-mocha',
-    dracula: 'dracula', nord: 'nord', solarizedDark: 'solarized-dark',
+    ghostty: 'ghostty',
+    tokyoNight: 'tokyo-night',
+    catppuccinMocha: 'catppuccin-mocha',
+    dracula: 'dracula',
+    nord: 'nord',
+    solarizedDark: 'solarized-dark',
   };
   for (const [old, id] of Object.entries(moved)) {
     const stored = { terminalTheme: old, accentColor: '#2fc4b2' };
     assert.deepEqual(SettingsModel.migrateTheme(stored), { ...stored, appTheme: id }, old);
     assert.ok(A.getAppTheme(id), id);
   }
-  for (const stored of [null, {}, { terminalTheme: 'axiboard' }, { terminalTheme: 'nope' }, { terminalTheme: '__proto__' },
-    { terminalTheme: 'nord', appTheme: 'axiboard' }, { terminalTheme: 'nord', appTheme: 'dracula' }]) {
+  for (const stored of [null, {}, { terminalTheme: 'axiboard' }, { terminalTheme: 'nope' }, { terminalTheme: '__proto__' }, { terminalTheme: 'nord', appTheme: 'axiboard' }, { terminalTheme: 'nord', appTheme: 'dracula' }]) {
     assert.equal(SettingsModel.migrateTheme(stored), null, JSON.stringify(stored));
   }
   // The app moves it as it starts, before a window takes its colours (main.js's start, app/start-theme.ts).
@@ -373,7 +395,10 @@ test('the app starts with the moved Terminal Theme saved as the Theme, and with 
     const calls = [];
     applyStartTheme({
       SettingsModel,
-      getSetting: (key) => { calls.push(['get', key]); return stored; },
+      getSetting: (key) => {
+        calls.push(['get', key]);
+        return stored;
+      },
       setSetting: (key, value) => calls.push(['set', key, value]),
       windowTheme: { apply: () => calls.push(['apply']) },
     });

@@ -28,7 +28,15 @@ test('for another platform the licences are read out of the downloaded archive, 
     const platform = process.platform === 'darwin' ? 'win32' : 'darwin';
     const asked = [];
     const before = fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith('electron-licenses-'));
-    const found = await fetchElectronLicenses({ platform, arch: 'arm64' }, { download: async (options) => { asked.push(options); return archive; } });
+    const found = await fetchElectronLicenses(
+      { platform, arch: 'arm64' },
+      {
+        download: async (options) => {
+          asked.push(options);
+          return archive;
+        },
+      },
+    );
     assert.equal(found.license.toString(), 'electron licence\n');
     assert.equal(found.chromium.toString(), '<p>chromium</p>');
     assert.equal(asked.length, 1);
@@ -62,8 +70,17 @@ test('without a download of its own it asks @electron/get for the artifact', { s
   const saved = require.cache[resolved];
   const asked = [];
   require.cache[resolved] = {
-    id: resolved, filename: resolved, loaded: true, children: [], paths: [],
-    exports: { downloadArtifact: async (options) => { asked.push(options); return path.join(os.tmpdir(), 'licenses-cov-missing.zip'); } },
+    id: resolved,
+    filename: resolved,
+    loaded: true,
+    children: [],
+    paths: [],
+    exports: {
+      downloadArtifact: async (options) => {
+        asked.push(options);
+        return path.join(os.tmpdir(), 'licenses-cov-missing.zip');
+      },
+    },
   };
   try {
     const platform = process.platform === 'darwin' ? 'win32' : 'darwin';
@@ -71,6 +88,7 @@ test('without a download of its own it asks @electron/get for the artifact', { s
     assert.equal(asked.length, 1);
     assert.equal(asked[0].artifactName, 'electron');
   } finally {
-    if (saved) require.cache[resolved] = saved; else delete require.cache[resolved];
+    if (saved) require.cache[resolved] = saved;
+    else delete require.cache[resolved];
   }
 });

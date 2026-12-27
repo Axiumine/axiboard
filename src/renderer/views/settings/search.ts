@@ -18,7 +18,9 @@ const esc = (s: unknown) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;
 
 /** `text` as HTML, with the words of `query` marked. */
 export function settingsSearchMark(text: string, query: string): string {
-  return SettingsModel.searchParts(text, query).map(p => (p.match ? `<mark>${esc(p.text)}</mark>` : esc(p.text))).join('');
+  return SettingsModel.searchParts(text, query)
+    .map((p) => (p.match ? `<mark>${esc(p.text)}</mark>` : esc(p.text)))
+    .join('');
 }
 
 type Entry = { field: HTMLElement; title: string; description: string; where: string };
@@ -26,12 +28,19 @@ type Entry = { field: HTMLElement; title: string; description: string; where: st
 /** The results' HTML as text (SettingsSearchResults draws the same markup; the tests read this one): the title matches, then the description matches, `data-index` running over both. */
 export function settingsSearchResultsHtml(found: { titles: Entry[]; descriptions: Entry[] } & Record<string, Entry[]>, query: string): string {
   let index = 0;
-  const group = (heading: string, entries: Entry[]) => (entries.length ? `<div class="settings-section-title">${heading}</div>
-    <div class="settings-search-group">${entries.map(e => `<button type="button" class="settings-search-result" data-index="${index++}">
+  const group = (heading: string, entries: Entry[]) =>
+    entries.length
+      ? `<div class="settings-section-title">${heading}</div>
+    <div class="settings-search-group">${entries
+      .map(
+        (e) => `<button type="button" class="settings-search-result" data-index="${index++}">
       <span class="settings-search-where">${esc(e.where)}</span>
       <span class="settings-label">${settingsSearchMark(e.title, query)}</span>
       <span class="settings-description">${settingsSearchMark(e.description, query)}</span>
-    </button>`).join('')}</div>` : '');
+    </button>`,
+      )
+      .join('')}</div>`
+      : '';
   return SettingsModel.SEARCH_GROUPS.map(({ key, label }) => group(label, found[key] || [])).join('');
 }
 
@@ -41,25 +50,27 @@ function searchText(el: HTMLElement | null): string {
   const original = el.dataset.originalText;
   // A locked toggle keeps its own description, as HTML, in data-original-text.
   const copy = original ? new DOMParser().parseFromString(original, 'text/html').body : el.ownerDocument.importNode(el, true);
-  copy.querySelectorAll('br').forEach(br => br.replaceWith(' '));
+  copy.querySelectorAll('br').forEach((br) => br.replaceWith(' '));
   return (copy.textContent || '').replace(/\s+/g, ' ').trim();
 }
 
 /** The settings the page has, in its order: tab by tab, then from the top of each. */
 function searchEntries(form: HTMLElement): Entry[] {
-  return [...form.querySelectorAll<HTMLElement>('.settings-field')].map((field) => {
-    const pane = field.closest<HTMLElement>('.settings-pane');
-    const tab = pane && form.querySelector<HTMLElement>(`.settings-tab[data-tab="${pane.dataset.tab}"]`);
-    if (tab?.hidden || field.closest('[hidden]:not(.settings-pane)')) return null;
-    const tabName = tab ? (tab.textContent || '').trim() : '';
-    const section = (field.closest('.settings-section')?.querySelector('.settings-section-title')?.textContent || '').trim();
-    return {
-      field,
-      title: searchText(field.querySelector<HTMLElement>('.settings-label')),
-      description: searchText(field.querySelector<HTMLElement>('.settings-description')),
-      where: SettingsModel.searchWhere(tabName, section),
-    };
-  }).filter((e): e is Entry => e !== null);
+  return [...form.querySelectorAll<HTMLElement>('.settings-field')]
+    .map((field) => {
+      const pane = field.closest<HTMLElement>('.settings-pane');
+      const tab = pane && form.querySelector<HTMLElement>(`.settings-tab[data-tab="${pane.dataset.tab}"]`);
+      if (tab?.hidden || field.closest('[hidden]:not(.settings-pane)')) return null;
+      const tabName = tab ? (tab.textContent || '').trim() : '';
+      const section = (field.closest('.settings-section')?.querySelector('.settings-section-title')?.textContent || '').trim();
+      return {
+        field,
+        title: searchText(field.querySelector<HTMLElement>('.settings-label')),
+        description: searchText(field.querySelector<HTMLElement>('.settings-description')),
+        where: SettingsModel.searchWhere(tabName, section),
+      };
+    })
+    .filter((e): e is Entry => e !== null);
 }
 
 type Timed = HTMLElement & { _foundTimer?: ReturnType<typeof setTimeout> };
@@ -89,7 +100,7 @@ const buttonsOf = (s: Search) => [...s.results.querySelectorAll<HTMLElement>('.s
 
 function update(s: Search): void {
   const query = s.input.value.trim();
-  const focused = buttonsOf(s).findIndex(button => button === document.activeElement);
+  const focused = buttonsOf(s).findIndex((button) => button === document.activeElement);
   const was = s.found[focused];
   s.form.classList.toggle('searching', !!query);
   s.results.hidden = !query;
@@ -98,12 +109,12 @@ function update(s: Search): void {
   const say = SettingsModel.searchStatus(query, s.found.length);
   if (s.status.textContent !== say) s.status.textContent = say;
   // Drawn again only when it changed (what a redraw would show), as the innerHTML version did.
-  const shown = JSON.stringify([query, SettingsModel.SEARCH_GROUPS.map(({ key }) => (lists[key] || []).map(e => [e.where, e.title, e.description]))]);
+  const shown = JSON.stringify([query, SettingsModel.SEARCH_GROUPS.map(({ key }) => (lists[key] || []).map((e) => [e.where, e.title, e.description]))]);
   if (shown === s.drawn) return;
   s.drawn = shown;
   mountSettingsSearchResults(s.results, lists, query);
   if (!was || !query) return;
-  const same = s.found.findIndex(e => e.where === was.where && e.title === was.title);
+  const same = s.found.findIndex((e) => e.where === was.where && e.title === was.title);
   (buttonsOf(s)[same >= 0 ? same : Math.min(focused, s.found.length - 1)] || s.input).focus();
 }
 
@@ -140,18 +151,35 @@ function show(s: Search, { field }: Entry): void {
 /** Escape empties the box, Enter goes to the first result, the down arrow to the results. */
 function onInputKey(s: Search, e: KeyboardEvent): void {
   if (e.isComposing) return;
-  if (e.key === 'Escape' && s.input.value) { e.preventDefault(); e.stopPropagation(); clear(s); return; }
+  if (e.key === 'Escape' && s.input.value) {
+    e.preventDefault();
+    e.stopPropagation();
+    clear(s);
+    return;
+  }
   if (!s.found.length) return;
-  if (e.key === 'Enter') { e.preventDefault(); show(s, present(s.found[0], 'first result')); }
-  if (e.key === 'ArrowDown') { e.preventDefault(); buttonsOf(s)[0]?.focus(); }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    show(s, present(s.found[0], 'first result'));
+  }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    buttonsOf(s)[0]?.focus();
+  }
 }
 
 /** The arrows move between the results and the box; Escape empties it. */
 function onResultsKey(s: Search, e: KeyboardEvent): void {
-  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); clear(s); s.input.focus(); return; }
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
+    clear(s);
+    s.input.focus();
+    return;
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const all = buttonsOf(s);
-  const i = all.findIndex(button => button === document.activeElement);
+  const i = all.findIndex((button) => button === document.activeElement);
   const next = ({ ArrowDown: all[i + 1] || all[i], ArrowUp: all[i - 1] || s.input } as Record<string, HTMLElement | undefined>)[e.key];
   if (i < 0 || !next) return;
   e.preventDefault();
@@ -166,14 +194,19 @@ function onResultsKey(s: Search, e: KeyboardEvent): void {
  */
 export function bindSettingsSearch(form: HTMLElement): () => void {
   const s = searchOf(form);
-  s.input.addEventListener('input', () => { update(s); s.scroller.scrollTop = 0; });
+  s.input.addEventListener('input', () => {
+    update(s);
+    s.scroller.scrollTop = 0;
+  });
   s.input.addEventListener('keydown', (e) => onInputKey(s, e));
   s.results.addEventListener('click', (e) => {
     const button = elementOf(e.target)?.closest<HTMLElement>('.settings-search-result');
     if (button) show(s, present(s.found[Number(button.dataset.index)], 'result of the button'));
   });
   s.results.addEventListener('keydown', (e) => onResultsKey(s, e));
-  const observer = new MutationObserver(() => { if (form.classList.contains('searching')) update(s); });
+  const observer = new MutationObserver(() => {
+    if (form.classList.contains('searching')) update(s);
+  });
   form.querySelectorAll('.settings-tabs, .settings-pane, .settings-form > .settings-section').forEach((part) => {
     observer.observe(part, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
   });

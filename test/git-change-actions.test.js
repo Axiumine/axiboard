@@ -28,15 +28,8 @@ test('ignorePattern escapes what gitignore would read as a pattern', () => {
 });
 
 test('discardTargets takes the working-tree changes of a file, a folder, or all of them', () => {
-  const changes = [
-    change('src/a.js', ' M'),
-    change('src/b.js', 'M '),
-    change('src/c.js', 'MM'),
-    change('src/new.txt', '??'),
-    change('srcx/d.js', ' D'),
-    change('top.txt', 'UU'),
-  ];
-  const paths = (list) => list.map(item => item.path);
+  const changes = [change('src/a.js', ' M'), change('src/b.js', 'M '), change('src/c.js', 'MM'), change('src/new.txt', '??'), change('srcx/d.js', ' D'), change('top.txt', 'UU')];
+  const paths = (list) => list.map((item) => item.path);
   assert.deepEqual(paths(actions.discardTargets(changes, { path: 'src/a.js', dir: false })), ['src/a.js']);
   assert.deepEqual(paths(actions.discardTargets(changes, { path: 'src/b.js', dir: false })), []);
   assert.deepEqual(paths(actions.discardTargets(changes, { path: 'src', dir: true })), ['src/a.js', 'src/c.js', 'src/new.txt']);
@@ -115,10 +108,7 @@ test('the note above the editor says what the text is compared with', () => {
 const source = require('../shared/src/git-change-actions.ts');
 
 test('the TypeScript source answers as its classic copy does', () => {
-  const changes = [
-    change('src/a.js', ' M'), change('src/b.js', 'M '), change('src/new.txt', '??'), change('srcx/d.js', ' D'),
-    change('top.txt', 'UU'), change('gone.txt', 'DD'), change('del.txt', 'AD'),
-  ];
+  const changes = [change('src/a.js', ' M'), change('src/b.js', 'M '), change('src/new.txt', '??'), change('srcx/d.js', ' D'), change('top.txt', 'UU'), change('gone.txt', 'DD'), change('del.txt', 'AD')];
   const same = (name, ...args) => assert.deepEqual(JSON.parse(JSON.stringify(source[name](...args))), JSON.parse(JSON.stringify(actions[name](...args))), name);
   for (const target of [null, { path: 'src', dir: true }, { path: 'src/', dir: true }, { path: 'src/a.js', dir: false }, { path: 'src', dir: false }, { path: '.gitignore', dir: false }, { path: 'src/a.js' }]) {
     same('discardTargets', changes, target);
@@ -135,14 +125,24 @@ test('the TypeScript source answers as its classic copy does', () => {
   same('leftNote', 2);
   same('discardQuestion', [changes[0]], null, { left: 1 });
   same('ignoreOptions', null, { path: 'src', dir: true });
-  for (const [path, dir] of [['a/b.txt', false], ['build/', true], ['a\\b.txt', false], ['a/*[x]?.log', false], ['tail  ', false]]) same('ignorePattern', path, dir);
+  for (const [path, dir] of [
+    ['a/b.txt', false],
+    ['build/', true],
+    ['a\\b.txt', false],
+    ['a/*[x]?.log', false],
+    ['tail  ', false],
+  ])
+    same('ignorePattern', path, dir);
   for (const list of [[changes[0]], [changes[2]], [changes[0], changes[1], changes[2]], [changes[0], changes[2]], []]) {
     same('discardQuestion', list);
     same('discardQuestion', list, 'src');
   }
   same('untrackQuestion', 'secrets.env', false);
   same('untrackQuestion', 'dist', true);
-  for (const item of [...changes, null, undefined]) { same('canEdit', item); same('editNote', item); }
+  for (const item of [...changes, null, undefined]) {
+    same('canEdit', item);
+    same('editNote', item);
+  }
   assert.equal(source.inTarget('src/a.js', { path: 'src', dir: false }), false);
   assert.equal(source.inTarget('src/a.js', { path: 'src', dir: true }), true);
   assert.equal(source.inTarget('src', { path: 'src', dir: false }), true);
@@ -154,7 +154,10 @@ test('the question before whole folders go into .gitignore names them, and count
   assert.equal(one.detail, '“build/” is a whole folder: ignoring it hides everything in it (1 file now) and every file put there later.');
   assert.equal(one.confirm, 'Ignore Folder');
   assert.equal(source.ignoreFolderQuestion([{ path: 'build/', files: null }]).detail, '“build/” is a whole folder: ignoring it hides everything in it and every file put there later.');
-  const two = source.ignoreFolderQuestion([{ path: 'build/', files: 12 }, { path: 'dist/', files: null }]);
+  const two = source.ignoreFolderQuestion([
+    { path: 'build/', files: 12 },
+    { path: 'dist/', files: null },
+  ]);
   assert.equal(two.title, 'Ignore 2 whole folders?');
   assert.equal(two.detail, '“build/” (12 files now), “dist/” are whole folders: ignoring them hides everything in them and every file put there later.');
   assert.equal(two.confirm, 'Ignore Folders');

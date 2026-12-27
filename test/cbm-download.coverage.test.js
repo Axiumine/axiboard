@@ -44,7 +44,7 @@ test('on macOS the new binary is signed before it is asked its version, and a si
   const installDir = path.join(tmp(), 'bin');
   const calls = [];
   const runFile = async (file, args) => {
-    calls.push([path.basename(file), ...args.map(a => (a.startsWith('/') ? path.basename(a) : a))]);
+    calls.push([path.basename(file), ...args.map((a) => (a.startsWith('/') ? path.basename(a) : a))]);
     if (file === 'tar') fs.writeFileSync(path.join(args[3], 'codebase-memory-mcp'), '#!/bin/sh\n');
     if (file === 'codesign') throw new Error('codesign is not here');
     if (args[0] === '--version') return { stdout: 'codebase-memory-mcp 0.12.1\n', stderr: '' };
@@ -52,28 +52,30 @@ test('on macOS the new binary is signed before it is asked its version, and a si
     return { stdout: '', stderr: '' };
   };
   const got = await cbm.downloadCbm({
-    version: '0.12.1', platform: 'darwin', arch: 'arm64', installDir, runFile, tmpRoot: tmp(),
+    version: '0.12.1',
+    platform: 'darwin',
+    arch: 'arm64',
+    installDir,
+    runFile,
+    tmpRoot: tmp(),
     fetchImpl: serving('codebase-memory-mcp-darwin-arm64.tar.gz', Buffer.from('archive bytes')),
   });
   assert.deepEqual(got, { path: path.join(installDir, 'codebase-memory-mcp'), version: '0.12.1' });
-  assert.deepEqual(calls.map(c => c[0]), ['tar', 'codesign', 'codebase-memory-mcp', 'codebase-memory-mcp']);
+  assert.deepEqual(
+    calls.map((c) => c[0]),
+    ['tar', 'codesign', 'codebase-memory-mcp', 'codebase-memory-mcp'],
+  );
   assert.deepEqual(calls[1].slice(1), ['--sign', '-', '--force', 'codebase-memory-mcp']);
 });
 
 test('an archive that tar cannot open is an error with tar own words', async () => {
   const bytes = Buffer.from('this is not a tar archive');
-  await assert.rejects(
-    cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: path.join(tmp(), 'bin'), tmpRoot: tmp(), fetchImpl: serving('codebase-memory-mcp-linux-amd64-portable.tar.gz', bytes) }),
-    error => /^Command failed: tar -xf .*: .+/.test(error.message.replace(/\n/g, ' ')),
-  );
+  await assert.rejects(cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: path.join(tmp(), 'bin'), tmpRoot: tmp(), fetchImpl: serving('codebase-memory-mcp-linux-amd64-portable.tar.gz', bytes) }), (error) => /^Command failed: tar -xf .*: .+/.test(error.message.replace(/\n/g, ' ')));
 });
 
 test('a tar that cannot be started is an error with the reason of the system alone', async () => {
   process.env.PATH = tmp();
-  await assert.rejects(
-    cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: path.join(tmp(), 'bin'), tmpRoot: tmp(), fetchImpl: serving('codebase-memory-mcp-linux-amd64-portable.tar.gz', Buffer.from('x')) }),
-    error => error.message === 'spawn tar ENOENT',
-  );
+  await assert.rejects(cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: path.join(tmp(), 'bin'), tmpRoot: tmp(), fetchImpl: serving('codebase-memory-mcp-linux-amd64-portable.tar.gz', Buffer.from('x')) }), (error) => error.message === 'spawn tar ENOENT');
 });
 
 function fakeChild() {
@@ -81,7 +83,9 @@ function fakeChild() {
   child.stdin = new PassThrough();
   child.stdout = new PassThrough();
   child.stderr = new PassThrough();
-  child.kill = () => { setImmediate(() => child.emit('exit', null, 'SIGTERM')); };
+  child.kill = () => {
+    setImmediate(() => child.emit('exit', null, 'SIGTERM'));
+  };
   let buffered = '';
   child.stdin.on('data', (chunk) => {
     buffered += chunk;
@@ -98,8 +102,14 @@ function fakeChild() {
 const FOUND = { path: '/opt/cbm/codebase-memory-mcp', version: '0.12.1', ok: true, source: 'installed' };
 
 test('a binary that cannot be started is a start error with the reason', async () => {
-  const client = createCbmClient({ locate: () => FOUND, spawnImpl: () => { throw new Error('spawn EACCES'); }, log: { warn() {}, info() {}, error() {} } });
-  await assert.rejects(client.call('list_projects'), error => error instanceof CbmError && error.code === 'cbm-start' && /could not start: spawn EACCES/.test(error.message));
+  const client = createCbmClient({
+    locate: () => FOUND,
+    spawnImpl: () => {
+      throw new Error('spawn EACCES');
+    },
+    log: { warn() {}, info() {}, error() {} },
+  });
+  await assert.rejects(client.call('list_projects'), (error) => error instanceof CbmError && error.code === 'cbm-start' && /could not start: spawn EACCES/.test(error.message));
 });
 
 test('a reply the server can no longer be written is logged and does not break the session', async () => {
@@ -108,11 +118,13 @@ test('a reply the server can no longer be written is logged and does not break t
   const client = createCbmClient({ locate: () => FOUND, spawnImpl: () => child, log: { warn: (...args) => warned.push(args), info() {}, error() {} } });
   await client.status();
   const started = client.call('index_status', { project: 'p' }).catch(() => null);
-  for (let i = 0; i < 50 && !child.stdin.listenerCount('data'); i += 1) await new Promise(resolve => setImmediate(resolve));
-  await new Promise(resolve => setTimeout(resolve, 50));
-  child.stdin.write = () => { throw new Error('EPIPE'); };
+  for (let i = 0; i < 50 && !child.stdin.listenerCount('data'); i += 1) await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  child.stdin.write = () => {
+    throw new Error('EPIPE');
+  };
   child.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id: 99, method: 'ping' })}\n`);
-  for (let i = 0; i < 50 && !warned.length; i += 1) await new Promise(resolve => setImmediate(resolve));
+  for (let i = 0; i < 50 && !warned.length; i += 1) await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(warned, [['[cbm] write failed', 'EPIPE']]);
   client.stop();
   await started;

@@ -64,22 +64,25 @@ export async function summary(service: SummaryService, projectId: string, now: D
   const { index, cost, review, output = false } = service.settings(projectId);
   if (!index) return null;
   const sessionIds = service.sessionsOf(projectId).map(({ sessionId }) => sessionId);
-  const mondays = mondaysTo(now).map(monday => monday.toISOString());
+  const mondays = mondaysTo(now).map((monday) => monday.toISOString());
   const since = new Date(now.getTime() - SHOWN_DAYS * DAY_MS).toISOString();
   const [firstWeek = since] = mondays;
   // Without a session there is nothing to count, and the worker may be busy with its first pass over the transcripts.
-  const { totals, tools, commands, signals, weeks, models, costly } = sessionIds.length
-    ? await service.count({ sessionIds, since, firstWeek, cost, review, output })
-    : NOTHING_COUNTED;
+  const { totals, tools, commands, signals, weeks, models, costly } = sessionIds.length ? await service.count({ sessionIds, since, firstWeek, cost, review, output }) : NOTHING_COUNTED;
   return {
-    progress: service.progress(), totals, tools, commands,
+    progress: service.progress(),
+    totals,
+    tools,
+    commands,
     signals: review ? signals : null,
     reviews: review ? service.reviews(projectId) : null,
     costs: cost
       ? {
-        weeks: mondays.map(dayOf).map(monday => ({ week: monday, costs: weeks.filter(({ week }) => week === monday) })),
-        models, sessions: costly.sessions.map(session => ({ ...session, title: service.titleOf(session) })), total: costly.total,
-      }
+          weeks: mondays.map(dayOf).map((monday) => ({ week: monday, costs: weeks.filter(({ week }) => week === monday) })),
+          models,
+          sessions: costly.sessions.map((session) => ({ ...session, title: service.titleOf(session) })),
+          total: costly.total,
+        }
       : null,
   };
 }

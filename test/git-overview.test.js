@@ -18,8 +18,17 @@ const skip = !GIT && 'git not installed';
 
 /** What an entry that was not read gives a reader that knows no `error`: the fields it reads, all empty. */
 const UNREAD = {
-  git: true, branch: 'unavailable', detached: false, head: '', dirty: false, ahead: null, behind: null, operation: null,
-  changes: [], stats: { insertions: 0, deletions: 0 }, commits: [],
+  git: true,
+  branch: 'unavailable',
+  detached: false,
+  head: '',
+  dirty: false,
+  ahead: null,
+  behind: null,
+  operation: null,
+  changes: [],
+  stats: { insertions: 0, deletions: 0 },
+  commits: [],
 };
 
 function gitIn(repo, ...args) {
@@ -77,12 +86,7 @@ test('the wait for a repository is under the 20 s a phone gives a request', () =
 });
 
 test('each folder keeps its mode and source, the project folder its label, and a failure of any kind stays in its entry', async () => {
-  const folders = [
-    { path: '/work/root', project: true },
-    { path: '/work/track', mode: 'worktree', sourcePath: '/work/app' },
-    { path: '/work/odd' },
-    { path: '/work/silent' },
-  ];
+  const folders = [{ path: '/work/root', project: true }, { path: '/work/track', mode: 'worktree', sourcePath: '/work/app' }, { path: '/work/odd' }, { path: '/work/silent' }];
   const failures = { '/work/root': new Error('disk is locked'), '/work/odd': 'no reason given', '/work/silent': null };
   const entries = await readRepositories(folders, {
     projectLabel: 'project',
@@ -131,7 +135,13 @@ test('a late read that fails is read anew the next time', async () => {
 /** Reads that each end when the test says so: `ends[n]` is the nth one's. */
 function heldReads() {
   const ends = [];
-  return { ends, reader: () => new Promise((resolve, reject) => { ends.push({ resolve, reject }); }) };
+  return {
+    ends,
+    reader: () =>
+      new Promise((resolve, reject) => {
+        ends.push({ resolve, reject });
+      }),
+  };
 }
 
 /** The clock of the reads, moved by hand, and the timers with it. */
@@ -139,7 +149,11 @@ function clock(t) {
   let now = 0;
   t.mock.method(performance, 'now', () => now);
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  return async (ms) => { now += ms; t.mock.timers.tick(ms); await new Promise((resolve) => setImmediate(resolve)); };
+  return async (ms) => {
+    now += ms;
+    t.mock.timers.tick(ms);
+    await new Promise((resolve) => setImmediate(resolve));
+  };
 }
 
 const SLOW = [{ path: '/slow/large' }];
@@ -194,7 +208,10 @@ test('a phone, which drops what takes longer, has the usual wait for a slow repo
 
 test('a read that hangs is nobody’s to wait for once a newer one has answered', async (t) => {
   const after = clock(t);
-  for (const [path, order] of [['/slow/before', 'the newer answers before the other is late'], ['/slow/after', 'the newer answers after']]) {
+  for (const [path, order] of [
+    ['/slow/before', 'the newer answers before the other is late'],
+    ['/slow/after', 'the newer answers after'],
+  ]) {
     const held = heldReads();
     const folders = [{ path }];
     const hangs = read(folders, held.reader);

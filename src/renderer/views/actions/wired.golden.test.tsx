@@ -46,7 +46,9 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     const menus: unknown[] = [];
     const lastMenu: { label?: string; onClick?: () => void }[] = [];
     const env = golden.createEnv({
-      html: PAGE, results: scenario.results, time: NOW,
+      html: PAGE,
+      results: scenario.results,
+      time: NOW,
       globals: {
         // Nothing else is on screen: the tab is the one the page shows (the old tab took a page without these as that).
         selectedProject: () => scenario.project,
@@ -54,7 +56,7 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
         projectGitView: () => 'actions',
         showContextMenu: (items: { label?: string; danger?: boolean; sep?: boolean; disabled?: boolean; onClick?: () => void }[]) => {
           lastMenu.splice(0, lastMenu.length, ...items);
-          menus.push(items.map(item => (item.sep ? { sep: true } : { label: item.label, danger: !!item.danger, disabled: !!item.disabled })));
+          menus.push(items.map((item) => (item.sep ? { sep: true } : { label: item.label, danger: !!item.danger, disabled: !!item.disabled })));
         },
       },
     });
@@ -64,8 +66,7 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     for (const file of HOST_SCRIPTS) runInPage(env, fs.readFileSync(legacyOrClassic(LEGACY, file), 'utf8'), file);
     installGitGraphDialogsIn(env.window);
     const body = env.window.document.getElementById('git-workspace-view');
-    const react = Object.assign(await golden.renderReact(
-      React.createElement(WiredActionsTab, { project: scenario.project, body }), { env, container: '#git-workspace-view' }), { menus, lastMenu });
+    const react = Object.assign(await golden.renderReact(React.createElement(WiredActionsTab, { project: scenario.project, body }), { env, container: '#git-workspace-view' }), { menus, lastMenu });
     const out = await drive(react, name);
     await react.unmount();
     golden.matchGolden(`wired-${name}`, out, { dir: GOLDENS });

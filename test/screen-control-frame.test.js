@@ -21,33 +21,84 @@ const FRAME = { id: '41' };
 function framed({ platform = 'darwin', under = () => FRAME, workArea = DISPLAY.workArea, load = () => Promise.resolve() } = {}) {
   const world = { made: [], others: [], asked: [], errors: [], isCloaked: false, app: new EventEmitter() };
   class Win extends EventEmitter {
-    calls = []; sent = []; isShown = false; isGone = false; bounds = null;
+    calls = [];
+    sent = [];
+    isShown = false;
+    isGone = false;
+    bounds = null;
     constructor(options) {
       super();
       this.options = options;
-      this.page = Object.assign(new EventEmitter(), { send: (...args) => { this.sent = [...this.sent, args]; }, setWindowOpenHandler: (handler) => { this.opens = handler; } });
+      this.page = Object.assign(new EventEmitter(), {
+        send: (...args) => {
+          this.sent = [...this.sent, args];
+        },
+        setWindowOpenHandler: (handler) => {
+          this.opens = handler;
+        },
+      });
       this.webContents = this.page;
       world.made.push(this);
       world.app.emit('browser-window-created', {}, this);
     }
-    static getAllWindows() { return [...world.made.filter(win => !win.isGone), ...world.others]; }
-    isFocusable() { return false; }
-    loadFile(file) { this.file = file; return load(); }
-    setAlwaysOnTop(...args) { this.calls = [...this.calls, ['top', ...args]]; }
-    setVisibleOnAllWorkspaces(...args) { this.calls = [...this.calls, ['everywhere', ...args]]; }
-    setContentProtection(isOn) { this.calls = [...this.calls, ['hidden from pictures', isOn]]; }
-    setBounds(bounds) { this.bounds = bounds; }
-    showInactive() { this.isShown = true; }
-    isVisible() { return this.isShown; }
-    getNativeWindowHandle() { return Buffer.from([7]); }
-    getMediaSourceId() { return 'window:41:0'; }
-    isDestroyed() { return this.isGone; }
-    destroy() { this.isGone = true; this.emit('closed'); }
+    static getAllWindows() {
+      return [...world.made.filter((win) => !win.isGone), ...world.others];
+    }
+    isFocusable() {
+      return false;
+    }
+    loadFile(file) {
+      this.file = file;
+      return load();
+    }
+    setAlwaysOnTop(...args) {
+      this.calls = [...this.calls, ['top', ...args]];
+    }
+    setVisibleOnAllWorkspaces(...args) {
+      this.calls = [...this.calls, ['everywhere', ...args]];
+    }
+    setContentProtection(isOn) {
+      this.calls = [...this.calls, ['hidden from pictures', isOn]];
+    }
+    setBounds(bounds) {
+      this.bounds = bounds;
+    }
+    showInactive() {
+      this.isShown = true;
+    }
+    isVisible() {
+      return this.isShown;
+    }
+    getNativeWindowHandle() {
+      return Buffer.from([7]);
+    }
+    getMediaSourceId() {
+      return 'window:41:0';
+    }
+    isDestroyed() {
+      return this.isGone;
+    }
+    destroy() {
+      this.isGone = true;
+      this.emit('closed');
+    }
   }
   const frame = new FrameWindow({
-    app: world.app, BrowserWindow: Win, platform, isCloaked: () => world.isCloaked, log: { error: (...args) => { world.errors.push(args); } },
+    app: world.app,
+    BrowserWindow: Win,
+    platform,
+    isCloaked: () => world.isCloaked,
+    log: {
+      error: (...args) => {
+        world.errors.push(args);
+      },
+    },
     screen: { getCursorScreenPoint: () => ({ x: 5, y: 5 }), getDisplayNearestPoint: () => ({ workArea }) },
-    appPaths: { page: name => `/pages/${name}`, preload: () => '/preload.js' }, under: async (at) => { world.asked.push(at); return under(at); },
+    appPaths: { page: (name) => `/pages/${name}`, preload: () => '/preload.js' },
+    under: async (at) => {
+      world.asked.push(at);
+      return under(at);
+    },
   });
   return Object.assign(world, { frame, last: () => world.made.at(-1) });
 }
@@ -62,20 +113,40 @@ test('it opens with the control and goes with it, above everything, in no pictur
   const { options, calls, sent, file, bounds, opens, page: contents } = world.last();
   assert.deepEqual([options.focusable, options.acceptFirstMouse, options.show, options.skipTaskbar, options.type], [false, true, false, true, 'panel']);
   assert.deepEqual([options.webPreferences.contextIsolation, options.webPreferences.nodeIntegration], [true, false]);
-  assert.deepEqual(calls, [['hidden from pictures', true], ['top', true, 'screen-saver'], ['everywhere', true, { visibleOnFullScreen: true, skipTransformProcessType: true }]]);
-  assert.deepEqual([file, sent.map(([channel, { doing }]) => [channel, doing])], ['/pages/screen-control.html', [['screen-control-changed', 'looking'], ['screen-control-changed', 'thinking']]]);
+  assert.deepEqual(calls, [
+    ['hidden from pictures', true],
+    ['top', true, 'screen-saver'],
+    ['everywhere', true, { visibleOnFullScreen: true, skipTransformProcessType: true }],
+  ]);
+  assert.deepEqual(
+    [file, sent.map(([channel, { doing }]) => [channel, doing])],
+    [
+      '/pages/screen-control.html',
+      [
+        ['screen-control-changed', 'looking'],
+        ['screen-control-changed', 'thinking'],
+      ],
+    ],
+  );
   // In the corner at the bottom, on the right.
   assert.deepEqual([bounds.x + bounds.width, bounds.y + bounds.height], [1440 - 16, 900 - 16]);
   assert.equal(opens().action, 'deny');
   let isStopped = false;
-  contents.emit('will-navigate', { preventDefault: () => { isStopped = true; } });
+  contents.emit('will-navigate', {
+    preventDefault: () => {
+      isStopped = true;
+    },
+  });
   assert.equal(isStopped, true);
   world.frame.show(null);
   assert.equal(world.last().isGone, true);
 });
 
 test('Windows and Linux: a tool window, and none that pictures can be kept from', () => {
-  for (const [platform, type, isHidden] of [['win32', 'toolbar', true], ['linux', undefined, false]]) {
+  for (const [platform, type, isHidden] of [
+    ['win32', 'toolbar', true],
+    ['linux', undefined, false],
+  ]) {
     const world = framed({ platform });
     world.frame.show(NOW);
     assert.deepEqual([world.last().options.type, world.last().calls.some(([what]) => what === 'hidden from pictures')], [type, isHidden], platform);
@@ -100,11 +171,11 @@ test('it is seen when it is drawn, shown, on this desktop and under nothing at a
 
 test('a window over any part of it, or nobody who can tell, and it is not seen', async () => {
   let corner = null;
-  const covered = framed({ under: at => (at === corner ? { id: '99' } : FRAME) });
+  const covered = framed({ under: (at) => (at === corner ? { id: '99' } : FRAME) });
   covered.frame.show(NOW);
   await covered.frame.isSeen();
   for (const at of [...covered.asked]) {
-    const { frame } = framed({ under: point => (point.x === at.x && point.y === at.y ? { id: '99' } : FRAME) });
+    const { frame } = framed({ under: (point) => (point.x === at.x && point.y === at.y ? { id: '99' } : FRAME) });
     frame.show(NOW);
     assert.equal(await frame.isSeen(), false, JSON.stringify(at));
   }
@@ -138,7 +209,10 @@ test('it makes room for a click under it or beside it, in another corner of the 
   world.frame.makeRoom([{ x: x - 10, y: y - 10 }]);
   assert.deepEqual([world.last().bounds.x, world.last().bounds.y], [16, y]);
   // A drag from one corner to another leaves two.
-  world.frame.makeRoom([{ x: 30, y: 850 }, { x: 1400, y: 850 }]);
+  world.frame.makeRoom([
+    { x: 30, y: 850 },
+    { x: 1400, y: 850 },
+  ]);
   assert.deepEqual([world.last().bounds.x, world.last().bounds.y], [x, 25 + 16]);
 });
 
@@ -154,7 +228,10 @@ test('while it asks it is larger, in the corner it is in, and no taller than its
   world.frame.show(NOW);
   assert.deepEqual(world.last().bounds, { x: 1440 - 360 - 16, y: 25 + 875 - 190 - 16, width: 360, height: 190 });
   // It went to the top for a click, and grows down from there.
-  world.frame.makeRoom([{ x: 1300, y: 850 }, { x: 30, y: 850 }]);
+  world.frame.makeRoom([
+    { x: 1300, y: 850 },
+    { x: 30, y: 850 },
+  ]);
   world.frame.show(asks);
   assert.deepEqual([world.last().bounds.y, world.last().bounds.height], [25 + 16, 530]);
   world.frame.show({ ...asks, asks: { name: 'type', text: 'x'.repeat(101), warns: [] } });
@@ -177,9 +254,13 @@ test('on a display too small for that it stays, and the click is not done, as it
 });
 
 test('where an app ends with its last window, this one does not keep it alive; on a Mac the app stays', () => {
-  for (const [platform, isGone] of [['win32', true], ['linux', true], ['darwin', false]]) {
+  for (const [platform, isGone] of [
+    ['win32', true],
+    ['linux', true],
+    ['darwin', false],
+  ]) {
     const world = framed({ platform });
-    const [main, other] = [new EventEmitter(), new EventEmitter()].map(win => Object.assign(win, { isFocusable: () => true }));
+    const [main, other] = [new EventEmitter(), new EventEmitter()].map((win) => Object.assign(win, { isFocusable: () => true }));
     world.others.push(main, other, { isFocusable: () => false });
     for (const win of [main, other]) world.app.emit('browser-window-created', {}, win);
     world.frame.show(NOW);
@@ -196,9 +277,18 @@ test('its page alone is told what is done, and has its buttons', () => {
   const handlers = {};
   const asked = [];
   const its = { getType: () => 'window' };
-  registerScreenControl({ handle: (channel, handler) => { handlers[channel] = handler; } }, {
-    isFrame: sender => sender === its, now: () => NOW, ask: { pause: () => asked.push('pause'), resume: () => asked.push('resume'), stop: () => asked.push('stop'), 'do-it': () => asked.push('do-it') },
-  });
+  registerScreenControl(
+    {
+      handle: (channel, handler) => {
+        handlers[channel] = handler;
+      },
+    },
+    {
+      isFrame: (sender) => sender === its,
+      now: () => NOW,
+      ask: { pause: () => asked.push('pause'), resume: () => asked.push('resume'), stop: () => asked.push('stop'), 'do-it': () => asked.push('do-it') },
+    },
+  );
   const from = (sender, file = 'screen-control.html', parent = null) => ({ sender, senderFrame: { url: pathToFileURL(page(file)).href, parent } });
   const others = [null, from({ getType: () => 'window' }), from(its, 'screen-control.html', {}), { sender: its, senderFrame: { url: 'https://example.com/', parent: null } }];
   for (const event of others) {

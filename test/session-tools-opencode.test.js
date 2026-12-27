@@ -65,12 +65,18 @@ inApp('a required OpenCode start (a model chosen) is refused before it starts wh
   const { started } = tools;
   const terminals = [];
   const { spawnSessionPty } = app.context;
-  app.context.spawnSessionPty = (...args) => { terminals.push(spawnSessionPty(...args)); return terminals.at(-1); };
+  app.context.spawnSessionPty = (...args) => {
+    terminals.push(spawnSessionPty(...args));
+    return terminals.at(-1);
+  };
   // An effort alone for a new session is for the folder's model, which no service gave before the start: refused at once.
   const before2 = app.started.length;
   assert.deepEqual(world.plain(await app.open('m-alone', { runtime: 'opencode', projectId: 'p1', opencodeEffort: 'high' })), { ok: false, error: NOT_STARTED });
   assert.equal(app.started.length, before2, 'nothing started');
-  tools.started = (...args) => { started(...args); return Promise.resolve({ ok: false, error: NOT_STARTED }); };
+  tools.started = (...args) => {
+    started(...args);
+    return Promise.resolve({ ok: false, error: NOT_STARTED });
+  };
   assert.deepEqual(world.plain(await app.open('m2', { runtime: 'opencode', projectId: 'p1', opencodeModel: 'p/m', opencodeEffort: 'high' })), { ok: false, error: NOT_STARTED });
   assert.ok(app.started.at(-1).args.at(-1).includes("' required "), 'the script waits for the model');
   const [terminal] = terminals;
@@ -81,7 +87,10 @@ inApp('a required OpenCode start (a model chosen) is refused before it starts wh
   assert.equal(world.fs.readdirSync(launchDir).length, 2, 'its launch folder, until its exit');
   terminal.exit();
   assert.deepEqual(world.fs.readdirSync(launchDir), ['opencode-launch.sh']);
-  tools.started = (...args) => { started(...args); return Promise.resolve({ ok: true }); };
+  tools.started = (...args) => {
+    started(...args);
+    return Promise.resolve({ ok: true });
+  };
   assert.equal((await app.open('m3', { runtime: 'opencode', projectId: 'p1', opencodeModel: 'p/m' })).ok, true);
   assert.equal(db.getMeta('m3').projectId, 'p1', 'one that could be set is filed as usual');
   assert.ok(app.sessionOf('m3').opencode);
@@ -94,9 +103,12 @@ inApp('a chosen OpenCode model is checked with its service before the start: a w
   const tools = app.read('opencodeTools');
   const sentence = 'OpenCode has no model named "p/nope" for this folder. Available: p/m.';
   const asked = [];
-  tools.checkChoice = async (input) => { asked.push(world.plain(input)); return { error: sentence }; };
+  tools.checkChoice = async (input) => {
+    asked.push(world.plain(input));
+    return { error: sentence };
+  };
   const launchDir = path.join(db.DATA_DIR, 'opencode-launch');
-  const launchFolders = () => (fs.existsSync(launchDir) ? fs.readdirSync(launchDir).filter(name => name !== 'opencode-launch.sh') : []);
+  const launchFolders = () => (fs.existsSync(launchDir) ? fs.readdirSync(launchDir).filter((name) => name !== 'opencode-launch.sh') : []);
   const before = app.started.length;
   const refused = await app.handlers['open-terminal'](null, 'm-wrong', folders.app, true, { runtime: 'opencode', projectId: 'p1', opencodeModel: 'p/nope' });
   assert.deepEqual(world.plain(refused), { ok: false, error: sentence });
@@ -107,11 +119,20 @@ inApp('a chosen OpenCode model is checked with its service before the start: a w
   assert.deepEqual([asked[0].projectPath, asked[0].isNew, asked[0].options.opencodeModel, asked[0].shell], [folders.app, true, 'p/nope', '/bin/sh']);
 
   // Checked: plan gets what the service said, and the start waits for it.
-  tools.checkChoice = async (input) => { asked.push(world.plain(input)); return { model: 'p/m', variant: 'high', isChecked: true }; };
+  tools.checkChoice = async (input) => {
+    asked.push(world.plain(input));
+    return { model: 'p/m', variant: 'high', isChecked: true };
+  };
   const { plan, started } = tools;
   const planned = [];
-  tools.plan = (input) => { planned.push(world.plain(input)); return plan(input); };
-  tools.started = (...args) => { started(...args); return Promise.resolve({ ok: true }); };
+  tools.plan = (input) => {
+    planned.push(world.plain(input));
+    return plan(input);
+  };
+  tools.started = (...args) => {
+    started(...args);
+    return Promise.resolve({ ok: true });
+  };
   assert.equal((await app.open('m-ok', { runtime: 'opencode', projectId: 'p1', opencodeEffort: 'high' })).ok, true);
   assert.deepEqual(planned.at(-1).choice, { model: 'p/m', variant: 'high', isChecked: true });
   assert.ok(app.started.at(-1).args.at(-1).includes("' required "));
@@ -133,7 +154,7 @@ inApp('a required start whose session gets its real id during the wait is filed,
   const schedule = projects.createSchedule({ name: 'oc', prompt: 'Scheduled', projectId: 'p1', cli: 'opencode', every: 'day' }).schedule.id;
   // OpenCode writes the row while the app waits for the model to be set: resolvePendingLaunches re-keys the session.
   const { getHarness } = app.context;
-  app.context.getHarness = id => ({ ...getHarness(id), readLaunchSignals: sid => ({ sessionId: sid }) });
+  app.context.getHarness = (id) => ({ ...getHarness(id), readLaunchSignals: (sid) => ({ sessionId: sid }) });
   const tools = app.read('opencodeTools');
   const { started } = tools;
   tools.started = (key, session, plan) => {
@@ -145,16 +166,28 @@ inApp('a required start whose session gets its real id during the wait is filed,
     })();
   };
   const launch = { launchedBy: 'lead', squadId: 'squad-1', squadName: 'opencode-1' };
-  const launched = await app.read('sessionLauncher').launch({
-    mode: 'new', projectPath: world.folders.app, projectId: 'p1', runtime: 'opencode', initialPrompt: 'Do it', scheduleId: schedule,
-    planItem: { file: 'plan', itemText: 'Phase 1' }, options: { opencodeModel: 'p/m' },
-  }, { launch });
+  const launched = await app.read('sessionLauncher').launch(
+    {
+      mode: 'new',
+      projectPath: world.folders.app,
+      projectId: 'p1',
+      runtime: 'opencode',
+      initialPrompt: 'Do it',
+      scheduleId: schedule,
+      planItem: { file: 'plan', itemText: 'Phase 1' },
+      options: { opencodeModel: 'p/m' },
+    },
+    { launch },
+  );
   assert.equal(launched.error, undefined);
   const realId = app.inputs.at(-1).sessionId; // the id OpenCode was started on, which the row now has
   assert.equal(app.activeSessions.get(realId)?.realSessionId, realId, 're-keyed during the wait');
   const meta = db.getMeta(realId);
   assert.deepEqual([meta?.projectId, meta?.launchedBy, meta?.squadId, meta?.squadName], ['p1', 'lead', 'squad-1', 'opencode-1']);
-  assert.deepEqual(db.listPlanLinks('p1').map(link => link.sessionId), [realId]);
+  assert.deepEqual(
+    db.listPlanLinks('p1').map((link) => link.sessionId),
+    [realId],
+  );
   assert.equal(db.getSchedule(schedule).lastSessionId, realId);
   assert.deepEqual(app.errors, []);
 });
@@ -187,30 +220,50 @@ void plainTest('a change of the rules saved by the panel or a phone reaches the 
   const store = new Map();
   const errors = [];
   const context = require('node:vm').createContext({
-    path, require: name => require(name.startsWith('.') ? srcPaths.fromMain(name) : name),
-    ...require('../testing/main-startup').startupImports(srcPaths), ...require(srcPaths.file('launched-settings')), ...require(srcPaths.file('resolve-effective-settings')),
-    getMeta: () => null, getSetting: key => store.get(key), setSetting: (key, value) => store.set(key, value), dbModule: { withImmediateTransaction: fn => fn() },
-    opencodeTools: { settingsChanged() {} }, launchableHarnessIds: () => ['claude'], shellProfileIdChoices: async () => [],
-    log: { error: (...args) => errors.push(args.join(' ')) }, sessionMcpDir: () => dir,
+    path,
+    require: (name) => require(name.startsWith('.') ? srcPaths.fromMain(name) : name),
+    ...require('../testing/main-startup').startupImports(srcPaths),
+    ...require(srcPaths.file('launched-settings')),
+    ...require(srcPaths.file('resolve-effective-settings')),
+    getMeta: () => null,
+    getSetting: (key) => store.get(key),
+    setSetting: (key, value) => store.set(key, value),
+    dbModule: { withImmediateTransaction: (fn) => fn() },
+    opencodeTools: { settingsChanged() {} },
+    launchableHarnessIds: () => ['claude'],
+    shellProfileIdChoices: async () => [],
+    log: { error: (...args) => errors.push(args.join(' ')) },
+    sessionMcpDir: () => dir,
   });
-  require('node:vm').runInContext([
-    between("const { SETTING_DEFAULTS } = require(", '// --- Harness enablement ---'),
-    between('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'),
-    between("// The command guard's rules, for the Claude sessions", '\n  return {'),
-  ].join('\n'), context);
+  require('node:vm').runInContext(
+    [between('const { SETTING_DEFAULTS } = require(', '// --- Harness enablement ---'), between('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'), between("// The command guard's rules, for the Claude sessions", '\n  return {')].join('\n'),
+    context,
+  );
   // The patcher the panel and a phone save through, as app/settings-wiring.ts makes it.
   const { settingsPatcher: patcher } = require(srcPaths.file('src/main/app/settings-wiring.ts')).createSettingsWiring({
-    ipcMain: { handle() {} }, state: {}, late: () => ({}), launchableHarnessIds: context.launchableHarnessIds,
+    ipcMain: { handle() {} },
+    state: {},
+    late: () => ({}),
+    launchableHarnessIds: context.launchableHarnessIds,
     harness: {
-      stopHarnessWatchers() {}, startHarnessWatchers() {}, restartProjectsWatcher() {}, reconcileCacheFromFilesystem() {},
-      notifyRendererProjectsChanged() {}, emit() {}, log: context.log,
+      stopHarnessWatchers() {},
+      startHarnessWatchers() {},
+      restartProjectsWatcher() {},
+      reconcileCacheFromFilesystem() {},
+      notifyRendererProjectsChanged() {},
+      emit() {},
+      log: context.log,
     },
     patcher: {
-      ...context, guardRulesChanged: () => require('node:vm').runInContext('guardRulesChanged()', context), shellProfileIds: context.shellProfileIdChoices,
-      lspManager: { stopAll() {} }, webContents: { getAllWebContents: () => [] }, emit() {},
+      ...context,
+      guardRulesChanged: () => require('node:vm').runInContext('guardRulesChanged()', context),
+      shellProfileIds: context.shellProfileIdChoices,
+      lspManager: { stopAll() {} },
+      webContents: { getAllWebContents: () => [] },
+      emit() {},
     },
   });
-  const patch = value => patcher.patch('global', value);
+  const patch = (value) => patcher.patch('global', value);
   const rules = path.join(dir, 'forbid.txt');
 
   return (async () => {
@@ -227,7 +280,10 @@ void plainTest('a change of the rules saved by the panel or a phone reaches the 
 });
 
 void plainTest('every way a setting is saved, and every change OpenCode records, reaches the OpenCode sessions', () => {
-  const inModule = (file, from, to) => { const text = srcPaths.read(file); return text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from))); };
+  const inModule = (file, from, to) => {
+    const text = srcPaths.read(file);
+    return text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)));
+  };
   for (const [where, body] of [
     // set-setting and delete-setting are in ipc/settings.ts, which main.js requires.
     ['set-setting', inModule('src/main/ipc/settings.ts', "ipcMain.handle('set-setting'", "ipcMain.handle('delete-setting'")],
@@ -236,7 +292,8 @@ void plainTest('every way a setting is saved, and every change OpenCode records,
     ['remove-project, which deletes its settings', inModule('src/main/ipc/projects.ts', "ipcMain.handle('remove-project'", 'notifyRendererProjectsChanged();')],
     // The panel's and a phone's patch is in app/settings-wiring.ts.
     ['the patcher, for the panel and a phone', inModule('src/main/app/settings-wiring.ts', 'createSettingsPatcher({', 'harnessIds:')],
-  ]) assert.match(body, /(setSetting\(key, value\)|deleteSetting\(key\)|deleteSetting\('project:' \+ projectPath\));\n\s+opencodeTools\.settingsChanged\(\);/, where);
+  ])
+    assert.match(body, /(setSetting\(key, value\)|deleteSetting\(key\)|deleteSetting\('project:' \+ projectPath\));\n\s+opencodeTools\.settingsChanged\(\);/, where);
   // The watchers are in app/harness-watchers.ts, which main.js requires.
   const watchers = srcPaths.read('src/main/app/harness-watchers.ts');
   const inWatchers = (from, to) => watchers.slice(watchers.indexOf(from), watchers.indexOf(to, watchers.indexOf(from)));

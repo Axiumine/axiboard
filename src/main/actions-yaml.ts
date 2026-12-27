@@ -43,9 +43,7 @@ function triggersOf(on: unknown): { events: string[]; triggers: Record<string, u
 
 function scheduleOf(schedule: unknown): ParsedWorkflow['schedule'] {
   if (!isList(schedule)) return [];
-  return schedule
-    .filter((s): s is { cron: string; timezone?: unknown } => isObject(s) && typeof s.cron === 'string')
-    .map(s => ({ cron: s.cron, timezone: scalar(s.timezone) }));
+  return schedule.filter((s): s is { cron: string; timezone?: unknown } => isObject(s) && typeof s.cron === 'string').map((s) => ({ cron: s.cron, timezone: scalar(s.timezone) }));
 }
 
 function jobOf(key: string, value: unknown): ParsedWorkflow['jobs'][number] {
@@ -76,9 +74,7 @@ export function parseWorkflow(text: unknown): ParsedWorkflow | { error: string }
   const { doc } = read;
   if (!isObject(doc) || isList(doc)) return { error: 'The workflow file has no workflow in it.' };
   const { events, triggers } = triggersOf(doc.on === undefined ? doc.true : doc.on); // YAML 1.1 readers turn `on` into true
-  const dispatch = events.includes('workflow_dispatch')
-    ? AM.dispatchFields(triggers.workflow_dispatch && fieldsIn(triggers.workflow_dispatch).inputs)
-    : null;
+  const dispatch = events.includes('workflow_dispatch') ? AM.dispatchFields(triggers.workflow_dispatch && fieldsIn(triggers.workflow_dispatch).inputs) : null;
   return { name: scalar(doc.name), runName: scalar(doc['run-name']), events, dispatch, schedule: scheduleOf(triggers.schedule), jobs: jobsOf(doc.jobs) };
 }
 

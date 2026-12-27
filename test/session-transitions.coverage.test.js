@@ -18,7 +18,8 @@ function setup(sessionExtra = {}, ctxExtra = {}) {
   const session = { exited: false, isPlainTerminal: false, projectFolder: folder, knownJsonlFiles: new Set(), ...sessionExtra };
   const logged = [];
   transitions.init({
-    PROJECTS_DIR: projectsDir, activeSessions: new Map([['launch-key', session]]),
+    PROJECTS_DIR: projectsDir,
+    activeSessions: new Map([['launch-key', session]]),
     log: { info: (...args) => logged.push(args.join(' ')), debug() {}, error() {} },
     rekeyMcpServer() {},
     ...ctxExtra,
@@ -35,7 +36,9 @@ test('a transcript that is not JSON tells nothing: it is not taken for any trans
     transitions.detectSessionTransitions(t.folder);
     assert.equal(t.session.realSessionId, undefined);
     assert.ok(!t.logged.some((line) => line.includes('archiving')), 'a young file is only waited for');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('an empty transcript that is more than an hour old is archived, not waited for', () => {
@@ -46,7 +49,9 @@ test('an empty transcript that is more than an hour old is archived, not waited 
     fs.utimesSync(t.file('old'), longAgo, longAgo);
     transitions.detectSessionTransitions(t.folder);
     assert.ok(t.logged.some((line) => line.includes('archiving stale empty file=old')));
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('a fork that is not looked for here, for a reason, is said in the log: no list of known files yet, or another folder', () => {
@@ -54,19 +59,25 @@ test('a fork that is not looked for here, for a reason, is said in the log: no l
   try {
     transitions.detectSessionTransitions(noKnown.folder);
     assert.ok(noKnown.logged.some((line) => line.includes('skipped session=launch-key forkFrom=source reason=noKnown')));
-  } finally { noKnown.cleanup(); }
+  } finally {
+    noKnown.cleanup();
+  }
 
   const elsewhere = setup({ forkFrom: 'source', projectFolder: '-Users-demo-other' });
   try {
     transitions.detectSessionTransitions(elsewhere.folder);
     assert.ok(elsewhere.logged.some((line) => line.includes('reason=folderMismatch(-Users-demo-other vs -Users-demo-app)')));
-  } finally { elsewhere.cleanup(); }
+  } finally {
+    elsewhere.cleanup();
+  }
 
   const plain = setup({ projectFolder: '-Users-demo-other' });
   try {
     transitions.detectSessionTransitions(plain.folder);
     assert.deepEqual(plain.logged, [], 'a session that is not a fork says nothing');
-  } finally { plain.cleanup(); }
+  } finally {
+    plain.cleanup();
+  }
 });
 
 test('a folder that cannot be read is left alone', () => {
@@ -76,17 +87,21 @@ test('a folder that cannot be read is left alone', () => {
     assert.doesNotThrow(() => transitions.detectSessionTransitions('-Users-demo-missing'));
     assert.deepEqual([...t.session.knownJsonlFiles], ['old.jsonl']);
     assert.equal(t.session.realSessionId, undefined);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
-test('a transcript that cannot be read or stat\'ed yet is waited for, not archived', { skip: process.platform === 'win32' && 'links are different there' }, () => {
+test("a transcript that cannot be read or stat'ed yet is waited for, not archived", { skip: process.platform === 'win32' && 'links are different there' }, () => {
   const t = setup();
   try {
     fs.symlinkSync(path.join(t.file('nowhere')), t.file('dangling'));
     transitions.detectSessionTransitions(t.folder);
     assert.ok(!t.session.knownJsonlFiles.has('dangling.jsonl'), 'it is looked at again next time');
     assert.ok(!t.logged.some((line) => line.includes('archiving')));
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('what a new transcript says is in the debug log, with null for what it does not say', () => {
@@ -99,22 +114,26 @@ test('what a new transcript says is in the debug log, with null for what it does
     assert.ok(debug.some((line) => line.includes('newFile=named signals={"forkedFrom":"other","parentSessionId":"parent","slug":"calm-river"}')));
     assert.ok(debug.some((line) => line.includes('newFile=planned signals={"forkedFrom":null,"parentSessionId":null,"slug":null}')));
     assert.equal(t.session.realSessionId, undefined);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 const WAITING = { forkFrom: 'source', pendingLaunch: { forkFrom: 'source', spawnedAt: 0 } };
 
-test('a fork that waits for its id takes a transcript whose rows name its source, unless it is the source\'s own', () => {
+test("a fork that waits for its id takes a transcript whose rows name its source, unless it is the source's own", () => {
   const t = setup(WAITING);
   try {
     t.write('source', { type: 'user', sessionId: 'source', message: 'hi' });
     transitions.detectSessionTransitions(t.folder);
-    assert.equal(t.session.realSessionId, undefined, 'the source\'s own transcript is not the fork\'s');
+    assert.equal(t.session.realSessionId, undefined, "the source's own transcript is not the fork's");
     assert.ok(t.logged.some((line) => line.includes('NO MATCH for newFile=source')));
     t.write('fork', { type: 'user', sessionId: 'source', message: 'hi' });
     transitions.detectSessionTransitions(t.folder);
     assert.equal(t.session.realSessionId, 'fork');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('a plan-accept is not made when the transcripts cannot be dated', (t) => {
@@ -130,19 +149,28 @@ test('a plan-accept is not made when the transcripts cannot be dated', (t) => {
     });
     transitions.detectSessionTransitions(s.folder);
     assert.equal(s.session.realSessionId, undefined);
-  } finally { s.cleanup(); }
+  } finally {
+    s.cleanup();
+  }
 });
 
 test('a session whose filing cannot be copied still changes id, and the failure is logged when the log can say so', () => {
   for (const canSay of [true, false]) {
     const errors = [];
     const log = canSay ? { info() {}, debug() {}, error: (...args) => errors.push(args[0]) } : { info() {}, debug() {} };
-    const t = setup(WAITING, { log, copySessionAssignment() { throw new Error('database is locked'); } });
+    const t = setup(WAITING, {
+      log,
+      copySessionAssignment() {
+        throw new Error('database is locked');
+      },
+    });
     try {
       t.write('fork', { type: 'user', sessionId: 'source', message: 'hi' });
       transitions.detectSessionTransitions(t.folder);
       assert.equal(t.session.realSessionId, 'fork');
       assert.deepEqual(errors, canSay ? ['[session-transition] assignment copy failed'] : []);
-    } finally { t.cleanup(); }
+    } finally {
+      t.cleanup();
+    }
   }
 });

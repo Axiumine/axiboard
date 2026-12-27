@@ -28,7 +28,10 @@ async function startServer(/** @type {ServerOptions['api']} */ api, /** @type {S
   const settings = new Map();
   const auth = createRemoteAuth({
     nacl,
-    getSetting: (key) => { const saved = settings.get(key); return saved === undefined ? null : JSON.parse(saved); },
+    getSetting: (key) => {
+      const saved = settings.get(key);
+      return saved === undefined ? null : JSON.parse(saved);
+    },
     setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
   });
   const server = createRemoteServer({ protocol, auth, api, log, appVersion: '9.9.9', desktopName: 'Test Mac' });

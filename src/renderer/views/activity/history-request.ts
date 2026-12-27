@@ -29,7 +29,7 @@ export interface HistoryChoice {
 
 /** The sections that will be written: the ticked ones that can be had, in the order of the history. */
 export function sectionsOf({ ticked }: HistoryChoice, settings: ActivitySettings | null): HistorySection[] {
-  return HISTORY_SECTIONS.filter(one => ticked.has(one.id) && unavailable(one.id, settings) === null).map(one => one.id);
+  return HISTORY_SECTIONS.filter((one) => ticked.has(one.id) && unavailable(one.id, settings) === null).map((one) => one.id);
 }
 
 /** The request the choices make; the end of the last day is the next midnight, which the engine leaves out. */

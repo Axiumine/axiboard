@@ -8,9 +8,7 @@ import type { InstallerFields } from './model';
 
 const VERSION = 1;
 
-export type ReadInstallers =
-  | { ok: true; fields: InstallerFields[]; duplicates: number; invalid: number }
-  | { ok: false; error: string };
+export type ReadInstallers = { ok: true; fields: InstallerFields[]; duplicates: number; invalid: number } | { ok: false; error: string };
 
 export function installersFile(installers: readonly InstallerFields[]): string {
   const entries = installers.map(({ url, description, category }) => ({ url, description, category }));
@@ -22,7 +20,11 @@ const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 /** The entries in a file's text, or null when it is no list of installers. */
 function entriesIn(text: string): unknown[] | null {
   let file: { version?: unknown; installers?: unknown } | null;
-  try { file = JSON.parse(text) as typeof file; } catch { return null; }
+  try {
+    file = JSON.parse(text) as typeof file;
+  } catch {
+    return null;
+  }
   return file?.version === VERSION && isList(file.installers) ? file.installers : null;
 }
 
@@ -34,9 +36,15 @@ export function readInstallersFile(text: string, existing: readonly InstallerFie
   const read = { ok: true as const, fields: [] as InstallerFields[], duplicates: 0, invalid: 0 };
   for (const entry of entries) {
     const checked = checkInstaller(entry);
-    if (!checked.ok) { read.invalid += 1; continue; }
+    if (!checked.ok) {
+      read.invalid += 1;
+      continue;
+    }
     const key = urlKey(checked.fields.url);
-    if (known.has(key)) { read.duplicates += 1; continue; }
+    if (known.has(key)) {
+      read.duplicates += 1;
+      continue;
+    }
     known.add(key);
     read.fields.push(checked.fields);
   }

@@ -23,7 +23,9 @@ function fileRow({ path, at }: ProjectFile, now: number, folder: string = folder
 function recentView({ files, isPart, hasMore }: RecentSource, now: number): WidgetView {
   if (!files.length) return { state: 'empty', text: 'No recent files' };
   return {
-    state: 'ready', body: { kind: 'rows', rows: files.map(file => fileRow(file, now)) }, total: files.length + (hasMore ? 1 : 0),
+    state: 'ready',
+    body: { kind: 'rows', rows: files.map((file) => fileRow(file, now)) },
+    total: files.length + (hasMore ? 1 : 0),
     ...((hasMore || isPart) && { isLeast: true }),
     ...(isPart && { note: 'Too many files to look at all of them' }),
   };
@@ -33,11 +35,11 @@ const recentfiles: WidgetDef = {
   ...CATALOG.recentfiles,
   sources: ['recent'],
   shape: 'rows',
-  view: input => fromSources(input, ['recent'], ({ recent }) => recentView(recent, input.now)),
+  view: (input) => fromSources(input, ['recent'], ({ recent }) => recentView(recent, input.now)),
 };
 
 /** The latest files added, for its own shape in both apps: they are all in one folder, which the place for files names. */
-const addedRows = ({ files }: AddedSource, now: number): Row[] => files.map(file => fileRow(file, now, ''));
+const addedRows = ({ files }: AddedSource, now: number): Row[] => files.map((file) => fileRow(file, now, ''));
 
 /** Its place for files is there with none too, so it is never empty. */
 const addedView = ({ total }: AddedSource): WidgetView => ({ state: 'ready', body: { kind: 'own' }, ...(total > 0 && { count: countOf(total, 'file') }) });
@@ -46,12 +48,15 @@ const added: WidgetDef = {
   ...CATALOG.added,
   sources: ['added'],
   shape: 'own',
-  view: input => fromSources(input, ['added'], ({ added: source }) => addedView(source)),
+  view: (input) => fromSources(input, ['added'], ({ added: source }) => addedView(source)),
 };
 
 function pinnedRow({ path, folder, isAway }: PinnedFile): Row {
   return {
-    key: path, icon: 'file', text: baseName(path), ...(folder && { detail: folder }),
+    key: path,
+    icon: 'file',
+    text: baseName(path),
+    ...(folder && { detail: folder }),
     ...(isAway && { state: 'out of reach', tone: 'warn' }),
     open: { op: 'open-file', path },
   };
@@ -66,7 +71,7 @@ const pinned: WidgetDef = {
   ...CATALOG.pinned,
   sources: ['pinned'],
   shape: 'rows',
-  view: input => fromSources(input, ['pinned'], ({ pinned: source }) => pinnedView(source)),
+  view: (input) => fromSources(input, ['pinned'], ({ pinned: source }) => pinnedView(source)),
 };
 
 function memoryView({ entries, lines }: MemoryFileSource): WidgetView {
@@ -84,7 +89,7 @@ const memorymd: WidgetDef = {
   sources: ['memoryFile'],
   shape: 'text',
   opens: { op: 'write-file', name: 'memory.md' },
-  view: input => fromSources(input, ['memoryFile'], ({ memoryFile }) => memoryView(memoryFile)),
+  view: (input) => fromSources(input, ['memoryFile'], ({ memoryFile }) => memoryView(memoryFile)),
 };
 
 function briefView({ lines }: BriefSource): WidgetView {
@@ -97,7 +102,7 @@ const brief: WidgetDef = {
   sources: ['brief'],
   shape: 'text',
   opens: { op: 'write-file', name: 'CLAUDE.md' },
-  view: input => fromSources(input, ['brief'], ({ brief: source }) => briefView(source)),
+  view: (input) => fromSources(input, ['brief'], ({ brief: source }) => briefView(source)),
 };
 
 export { added, addedRows, brief, memorymd, pinned, recentfiles };

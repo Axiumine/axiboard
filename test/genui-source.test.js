@@ -37,17 +37,12 @@ test('the guide is for an agent inside Axiboard, compact, and has no tool provid
   assert.match(guide, /@OpenUrl only for http or https/);
   assert.match(guide, /no Query\(\), no Mutation\(\), no @Run/);
   // The only mentions of the tool provider are the sentence that says there is none.
-  const others = guide.split('\n').filter(line => /Query|Mutation|@Run|@Reset/.test(line) && !line.startsWith('- There is no data source'));
+  const others = guide.split('\n').filter((line) => /Query|Mutation|@Run|@Reset/.test(line) && !line.startsWith('- There is no data source'));
   assert.deepEqual(others, []);
   assert.doesNotMatch(guide, /Hoisting & Streaming/);
 });
 
-const VALID = [
-  'root = Stack([title, tbl])',
-  'title = TextContent("Languages", "large-heavy")',
-  'tbl = Table([Col("Language", langs)])',
-  'langs = ["Go", "Rust"]',
-].join('\n');
+const VALID = ['root = Stack([title, tbl])', 'title = TextContent("Languages", "large-heavy")', 'tbl = Table([Col("Language", langs)])', 'langs = ["Go", "Rust"]'].join('\n');
 
 test('a valid source has no problems', () => {
   assert.deepEqual(checkUiSource(VALID), []);
@@ -56,10 +51,17 @@ test('a valid source has no problems', () => {
 });
 
 test('every example of the guide is a valid source', () => {
-  const examples = uiGuide().split('## Examples')[1].split('## Important Rules')[0].split(/\n(?=Example)/).filter(part => part.trim());
+  const examples = uiGuide()
+    .split('## Examples')[1]
+    .split('## Important Rules')[0]
+    .split(/\n(?=Example)/)
+    .filter((part) => part.trim());
   assert.equal(examples.length, 4);
   for (const example of examples) {
-    const source = example.split('\n').filter(line => /^[A-Za-z_$][\w$]* = /.test(line)).join('\n');
+    const source = example
+      .split('\n')
+      .filter((line) => /^[A-Za-z_$][\w$]* = /.test(line))
+      .join('\n');
     assert.deepEqual(checkUiSource(source), [], example.split('\n')[0]);
   }
 });

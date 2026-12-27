@@ -9,7 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { fixture } = require('../testing/open-terminal-fixture');
 
-test('a project\'s launch context adds its folders and environment, and a project worktree drops the one Claude would make', async () => {
+test("a project's launch context adds its folders and environment, and a project worktree drops the one Claude would make", async () => {
   const f = fixture({ projects: { launchContext: () => ({ addDirs: ['/attached'], env: { PROJECT_VAR: '1' }, worktree: true }) } });
   const result = await f.launch('s1', true, { projectId: 'p', addDirs: '/mine', worktree: true, worktreeName: 'w' });
   assert.equal(result.ok, true);
@@ -36,7 +36,13 @@ test('a context with no folders, or no worktree to drop, leaves the options as t
 });
 
 test('a launch context that fails is logged and the session starts without it', async () => {
-  const f = fixture({ projects: { launchContext: () => { throw new Error('no db'); } } });
+  const f = fixture({
+    projects: {
+      launchContext: () => {
+        throw new Error('no db');
+      },
+    },
+  });
   assert.equal((await f.launch('s1', true, { projectId: 'p' })).ok, true);
   assert.match(f.calls.logs.error[0], /\[projects] launch context failed/);
 });
@@ -46,7 +52,7 @@ test('an account of the project that no longer exists stops a new session, unles
   const result = await f.launch('s1', true, { projectId: 'p' });
   assert.equal(result.ok, false);
   assert.match(result.error, /The Claude folder of this project, gone, no longer exists/);
-  assert.equal((await f.launch('s2', true, { projectId: 'p', forkFrom: 'parent' })).ok, true, 'a fork goes on in its parent\'s account');
+  assert.equal((await f.launch('s2', true, { projectId: 'p', forkFrom: 'parent' })).ok, true, "a fork goes on in its parent's account");
   const chosen = await f.launch('s3', true, { claudeConfigDir: 'elsewhere' });
   assert.match(chosen.error, /The Claude folder elsewhere is not known/);
   const resumed = fixture({ projects: { claudeAccountOf: () => 'gone' }, deps: { getCachedSession: () => ({ runtime: 'claude', folder: null }) } });
@@ -114,7 +120,18 @@ test('a resumed Claude session reads its folder and its slug, and a folder or he
     await slugged.launch('s1', false, {});
     assert.equal(slugged.sessions.get('s1').sessionSlug, 'calm-fox');
     assert.deepEqual([...slugged.sessions.get('s1').knownJsonlFiles], ['a.jsonl']);
-    const broken = fixture({ deps: { ...base, readHead: () => 'not json', fs: { existsSync: fs.existsSync, readdirSync: () => { throw new Error('denied'); } } } });
+    const broken = fixture({
+      deps: {
+        ...base,
+        readHead: () => 'not json',
+        fs: {
+          existsSync: fs.existsSync,
+          readdirSync: () => {
+            throw new Error('denied');
+          },
+        },
+      },
+    });
     await broken.launch('s1', false, {});
     assert.equal(broken.sessions.get('s1').sessionSlug, null);
     assert.equal(broken.sessions.get('s1').knownJsonlFiles.size, 0);

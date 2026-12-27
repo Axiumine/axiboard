@@ -12,7 +12,16 @@ function setUp(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const screen = { isLocked: false, asked: 0 };
   const told = [];
-  const watch = new AwayWatch({ everyMs: 5000, isAway: async () => { screen.asked += 1; return screen.isLocked; }, onChange: (isLocked) => { told.push(isLocked); } });
+  const watch = new AwayWatch({
+    everyMs: 5000,
+    isAway: async () => {
+      screen.asked += 1;
+      return screen.isLocked;
+    },
+    onChange: (isLocked) => {
+      told.push(isLocked);
+    },
+  });
   const pass = async () => {
     t.mock.timers.tick(5000);
     for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();

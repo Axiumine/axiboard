@@ -23,10 +23,16 @@ function make({ routes = {}, hostname = null, domain = null, enabled = true } = 
   const ipc = fakeIpc();
   const world = { app, settings: new Map(), told: [], tunnels: { routes, hostname, domain } };
   const { serve } = createExternalApps({
-    ipcMain: ipc.ipcMain, database: memoryDatabase(), sessionTools: { control: app.control, host: app.host },
+    ipcMain: ipc.ipcMain,
+    database: memoryDatabase(),
+    sessionTools: { control: app.control, host: app.host },
     tunnels: () => ({ routes: () => world.tunnels.routes, status: () => ({ cloudflare: { hostname: world.tunnels.hostname }, ngrok: { domain: world.tunnels.domain } }) }),
-    remoteAccess: () => ({ enabled }), getSetting: key => world.settings.get(key), setSetting: (key, value) => world.settings.set(key, value),
-    emit: (...args) => world.told.push(args), log: { info() {}, error() {} }, appVersion: '1.2.3',
+    remoteAccess: () => ({ enabled }),
+    getSetting: (key) => world.settings.get(key),
+    setSetting: (key, value) => world.settings.set(key, value),
+    emit: (...args) => world.told.push(args),
+    log: { info() {}, error() {} },
+    appVersion: '1.2.3',
   });
   return Object.assign(world, { serve, ask: (channel, ...args) => ipc.invoke(`external-apps-${channel}`, ...args) });
 }
@@ -34,8 +40,15 @@ function make({ routes = {}, hostname = null, domain = null, enabled = true } = 
 test('it is off at first, and says what there is to choose from', async () => {
   const world = make({ enabled: false });
   assert.deepEqual(await world.ask('state'), {
-    isOn: false, hasRemoteAccess: false, addresses: [], clients: [],
-    projects: [{ id: 'app', name: 'App' }, { id: 'shop', name: 'Shop' }, { id: 'old', name: 'Old' }],
+    isOn: false,
+    hasRemoteAccess: false,
+    addresses: [],
+    clients: [],
+    projects: [
+      { id: 'app', name: 'App' },
+      { id: 'shop', name: 'Shop' },
+      { id: 'old', name: 'Old' },
+    ],
   });
   assert.equal((await world.ask('set-on', true)).isOn, true);
   assert.deepEqual(world.settings.get('externalApps'), { isOn: true });
@@ -43,7 +56,7 @@ test('it is off at first, and says what there is to choose from', async () => {
   assert.equal((await world.ask('set-on', 'yes')).isOn, false);
 });
 
-test('the addresses are the tunnels\', also of one that does not run now', async () => {
+test("the addresses are the tunnels', also of one that does not run now", async () => {
   const world = make({ routes: { ngrok: 'wss://demo.ngrok.app' }, hostname: 'axiboard.example.com' });
   assert.deepEqual((await world.ask('state')).addresses, [
     { tunnel: 'cloudflare', url: 'https://axiboard.example.com/mcp', isUp: false },
@@ -64,7 +77,7 @@ test('an app is added with its token, and its name is known to the rest of the a
 test('what cannot be saved says why', async () => {
   const world = make();
   const { client } = await world.ask('add', SPEC);
-  const refusal = async patch => (await world.ask('add', { ...SPEC, name: 'Other', ...patch })).error;
+  const refusal = async (patch) => (await world.ask('add', { ...SPEC, name: 'Other', ...patch })).error;
   assert.equal(await refusal({ name: '  ' }), 'Give the app a name.');
   assert.equal(await refusal({ name: 7 }), 'Give the app a name.');
   assert.equal(await refusal({ name: 'x'.repeat(61) }), 'The name can have 60 characters at most.');
@@ -111,7 +124,15 @@ test('a request is served only while it is on, under the name of a running tunne
   const knock = (host) => {
     const req = Object.assign(new PassThrough(), { url: '/mcp', method: 'POST', headers: { host }, headersDistinct: { host: [host] }, rawHeaders: ['Host', host], socket: { remoteAddress: '127.0.0.1' } });
     let told = null;
-    const isServed = world.serve(req, { once() {}, setHeader() {}, writeHead(status) { told = status; }, flushHeaders() {}, end() {} });
+    const isServed = world.serve(req, {
+      once() {},
+      setHeader() {},
+      writeHead(status) {
+        told = status;
+      },
+      flushHeaders() {},
+      end() {},
+    });
     req.end();
     return isServed ? told : null;
   };
@@ -122,7 +143,10 @@ test('a request is served only while it is on, under the name of a running tunne
 });
 
 test('there are three levels, each of them known', () => {
-  assert.deepEqual(CLIENT_LEVELS.map(level => level.value), ['read', 'plan', 'start']);
-  assert.ok(CLIENT_LEVELS.every(level => isClientLevel(level.value)));
+  assert.deepEqual(
+    CLIENT_LEVELS.map((level) => level.value),
+    ['read', 'plan', 'start'],
+  );
+  assert.ok(CLIENT_LEVELS.every((level) => isClientLevel(level.value)));
   assert.equal(isClientLevel('owner'), false);
 });

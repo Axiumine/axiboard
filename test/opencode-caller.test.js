@@ -15,7 +15,7 @@ const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
 const UNCHECKED = 'Axiboard could not check which session made this call. Try again.';
 const APP = '/Users/demo/app';
 
-const meta = id => ({ 'ai.opencode/sessionID': id });
+const meta = (id) => ({ 'ai.opencode/sessionID': id });
 
 /**
  * `parents` is OpenCode's parent_id column. `open` has the sessions open in the
@@ -29,9 +29,9 @@ function world({ parents = {}, open = {}, off = new Set(), unreadable = false } 
       if (unreadable) throw new Error('database is locked');
       return parents[id] ?? null;
     },
-    folderOf: id => open[id]?.folders ?? [],
-    liveSession: key => (open[key] ? { callerId: key, projectPath: open[key].projectPath } : null),
-    enabledFor: folder => !off.has(folder),
+    folderOf: (id) => open[id]?.folders ?? [],
+    liveSession: (key) => (open[key] ? { callerId: key, projectPath: open[key].projectPath } : null),
+    enabledFor: (folder) => !off.has(folder),
   });
   return { caller, asked, open, off };
 }

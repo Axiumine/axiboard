@@ -32,7 +32,7 @@ export function store(): GraphDb {
 // left to drift from it.
 const HASH_RE = /^[0-9a-f]{4,40}$/i;
 const REF_BASELINE_INVALID_RE = /\.\.|@\{|(^\/)|(\/$)|(\.lock$)/;
-const isRefName = (value: string): boolean => !Array.from(value).some(c => c < ' ' || c === '\x7f') && !REF_BASELINE_INVALID_RE.test(value);
+const isRefName = (value: string): boolean => !Array.from(value).some((c) => c < ' ' || c === '\x7f') && !REF_BASELINE_INVALID_RE.test(value);
 
 function localAssertSafePositionalArg(value: unknown, kind: string): string {
   const label = kind;
@@ -51,7 +51,9 @@ function assertSafePositionalArg(value: unknown, kind: string): string {
   try {
     const shared = graph.loadGitActions().assertSafePositionalArg;
     if (typeof shared === 'function') return shared(value, kind);
-  } catch { /* git-actions.js unavailable (or a test stub without it) — use the local baseline */ }
+  } catch {
+    /* git-actions.js unavailable (or a test stub without it) — use the local baseline */
+  }
   return localAssertSafePositionalArg(value, kind);
 }
 

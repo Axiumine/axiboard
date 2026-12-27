@@ -10,9 +10,28 @@ import { prApi, type FilesAnswer, type ListAnswer, type PageAnswer, type TextsAn
 import { prTextsStale } from './search';
 import { host } from './tab-host';
 import {
-  PR_STALE_MS, PR_TEXTS_BATCH, PR_TEXTS_PARALLEL, prEmptyPage, prFilesKey, prIsShown, prItemSelectorFor, prMultiViewKey, prPeopleOf, prRemoteOpts, prRepoState,
-  prSearchOf, prShownRepos, prViewKey,
-  type FilesEntry, type Pr, type PrPage, type PrRepoData, type PrTabState, type PrTextsState, type PrView, type Project,
+  PR_STALE_MS,
+  PR_TEXTS_BATCH,
+  PR_TEXTS_PARALLEL,
+  prEmptyPage,
+  prFilesKey,
+  prIsShown,
+  prItemSelectorFor,
+  prMultiViewKey,
+  prPeopleOf,
+  prRemoteOpts,
+  prRepoState,
+  prSearchOf,
+  prShownRepos,
+  prViewKey,
+  type FilesEntry,
+  type Pr,
+  type PrPage,
+  type PrRepoData,
+  type PrTabState,
+  type PrTextsState,
+  type PrView,
+  type Project,
 } from './tab-model';
 import { prMergeRepoViews, prMultiEntries, prShownView } from './tab-views';
 import { showWantedPr } from './wanted-pr';
@@ -96,7 +115,7 @@ function pageAnswered(page: PrPage, result: PageAnswer, more: boolean): void {
     page.error = result.error || 'The pull requests could not be read.';
     return;
   }
-  page.items = more ? [...page.items, ...(result.items || [])] : (result.items || []);
+  page.items = more ? [...page.items, ...(result.items || [])] : result.items || [];
   page.totalCount = result.totalCount || 0;
   page.hasNextPage = !!result.hasNextPage;
   page.endCursor = result.endCursor || null;
@@ -151,9 +170,7 @@ export function prSearchEnsure(project: Project, state: PrTabState, repoPath: st
   if (!view || !view.search.terms.length) return;
   const data = prRepoState(project.id, state, repoPath);
   const texts = data.texts;
-  const need = view.candidates
-    .filter(pr => !texts.pending.has(pr.number) && !texts.failed.has(pr.number) && prTextsStale(texts.map.get(pr.number), pr))
-    .map(pr => pr.number);
+  const need = view.candidates.filter((pr) => !texts.pending.has(pr.number) && !texts.failed.has(pr.number) && prTextsStale(texts.map.get(pr.number), pr)).map((pr) => pr.number);
   while (texts.running < PR_TEXTS_PARALLEL && need.length) void prReadTexts(project, state, repoPath, need.splice(0, PR_TEXTS_BATCH));
 }
 
@@ -165,8 +182,11 @@ function noteTexts(texts: PrTextsState, numbers: readonly number[], result: Text
     return;
   }
   const got = new Set<number>();
-  for (const item of result.items || []) { texts.map.set(item.number, item); got.add(item.number); }
-  const missing = numbers.filter(n => !got.has(n));
+  for (const item of result.items || []) {
+    texts.map.set(item.number, item);
+    got.add(item.number);
+  }
+  const missing = numbers.filter((n) => !got.has(n));
   for (const n of missing) texts.failed.add(n);
   if (missing.length) texts.error = 'GitHub did not give them.';
 }
@@ -190,10 +210,16 @@ export function prAfterTexts(project: Project, state: PrTabState, repoPath: stri
   const ctl = host().controller(body);
   const list = body?.querySelector<HTMLElement>('#pr-list');
   if (!body || !ctl || !list || !prIsShown(state, repoPath)) return;
-  if (prShownRepos(state).length > 1) { prAfterTextsMulti(project, state, body, list); return; }
+  if (prShownRepos(state).length > 1) {
+    prAfterTextsMulti(project, state, body, list);
+    return;
+  }
   const data = prRepoState(project.id, state, repoPath);
   const view = prShownView(data, state);
-  if (prViewKey(view) !== data.viewKey) { host().paintList(project, state, body); return; }
+  if (prViewKey(view) !== data.viewKey) {
+    host().paintList(project, state, body);
+    return;
+  }
   const line = list.querySelector('#pr-search-status');
   if (line) {
     ctl.statusSnap = { view, parts: [{ texts: data.texts, candidates: view.candidates }] };
@@ -211,11 +237,14 @@ export function prAfterTextsMulti(project: Project, state: PrTabState, body: HTM
   if (!ctl) return;
   const entries = prMultiEntries(project, state);
   const merged = prMergeRepoViews(entries, state);
-  if (prMultiViewKey(merged) !== state.multiViewKey) { host().paintList(project, state, body); return; }
+  if (prMultiViewKey(merged) !== state.multiViewKey) {
+    host().paintList(project, state, body);
+    return;
+  }
   const line = list.querySelector('#pr-search-status');
   if (line) {
-    const read = entries.filter(entry => entry.data.open);
-    ctl.statusSnap = { view: merged, parts: read.map(entry => ({ texts: entry.data.texts, candidates: present(merged.views.get(entry.path), 'view').candidates })) };
+    const read = entries.filter((entry) => entry.data.open);
+    ctl.statusSnap = { view: merged, parts: read.map((entry) => ({ texts: entry.data.texts, candidates: present(merged.views.get(entry.path), 'view').candidates })) };
     ctl.paint('status');
   } else if (merged.search.terms.length) {
     host().paintList(project, state, body);
@@ -267,9 +296,9 @@ export async function prRefreshShown(project: Project, state: PrTabState, { noti
       prStaleDetails(data);
     }
   }
-  await Promise.all(shown.map(repo => prLoad(project, state, repo.path, { quiet: true })));
+  await Promise.all(shown.map((repo) => prLoad(project, state, repo.path, { quiet: true })));
   if (notice && state.notice?.kind === 'busy') {
-    const failed = shown.map(repo => prRepoState(project.id, state, repo.path)).find(data => data.error);
+    const failed = shown.map((repo) => prRepoState(project.id, state, repo.path)).find((data) => data.error);
     host().setNotice(project, state, failed ? { kind: 'error', text: present(failed.error, 'error') } : null);
   }
 }
@@ -290,17 +319,27 @@ export function prEnsureLoaded(project: Project, state: PrTabState): void {
 function prShowWanted(project: Project, state: PrTabState, repoPath: string, wasRead: boolean | { error: string | null }): boolean {
   const body = host().activeBody(project);
   const data = prRepoState(project.id, state, repoPath);
-  return showWantedPr(project.id, repoPath, wasRead, body && prIsShown(state, repoPath) ? {
-    open: data.open,
-    show: (number) => {
-      data.expanded.add(number);
-      const isListed = prShownView(data, state).items.some(pr => pr.number === number);
-      if (!isListed) Object.assign(state, { search: '', people: [], filter: [...PR_DEFAULT_FILTER], notice: { kind: 'ok', text: `The search and the filters were cleared to show #${number}.` } });
-      (isListed ? host().paintList : host().paint)(project, state, body);
-      body.querySelector(prItemSelectorFor(state, repoPath, number))?.scrollIntoView({ block: 'start' });
-    },
-    say: (text) => { host().setNotice(project, state, { kind: 'error', text }); body.querySelector('.wt-notice')?.scrollIntoView({ block: 'center' }); },
-  } : null);
+  return showWantedPr(
+    project.id,
+    repoPath,
+    wasRead,
+    body && prIsShown(state, repoPath)
+      ? {
+          open: data.open,
+          show: (number) => {
+            data.expanded.add(number);
+            const isListed = prShownView(data, state).items.some((pr) => pr.number === number);
+            if (!isListed) Object.assign(state, { search: '', people: [], filter: [...PR_DEFAULT_FILTER], notice: { kind: 'ok', text: `The search and the filters were cleared to show #${number}.` } });
+            (isListed ? host().paintList : host().paint)(project, state, body);
+            body.querySelector(prItemSelectorFor(state, repoPath, number))?.scrollIntoView({ block: 'start' });
+          },
+          say: (text) => {
+            host().setNotice(project, state, { kind: 'error', text });
+            body.querySelector('.wt-notice')?.scrollIntoView({ block: 'center' });
+          },
+        }
+      : null,
+  );
 }
 
 /**

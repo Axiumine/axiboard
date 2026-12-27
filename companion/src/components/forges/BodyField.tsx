@@ -14,13 +14,18 @@ export function BodyField({ value, onChange, placeholder }: { value: string; onC
   const width = useAreaWidth();
   return (
     <>
-      <Chips items={[{ key: 'write', label: 'Write' }, { key: 'preview', label: 'Preview' }]} selected={tab} onSelect={setTab} />
+      <Chips
+        items={[
+          { key: 'write', label: 'Write' },
+          { key: 'preview', label: 'Preview' },
+        ]}
+        selected={tab}
+        onSelect={setTab}
+      />
       {tab === 'write' ? (
         <Field value={value} onChangeText={onChange} multiline autoCapitalize="sentences" autoCorrect spellCheck placeholder={placeholder} style={styles.input} accessibilityLabel="Description" />
       ) : (
-        <View style={styles.preview}>
-          {value.trim() ? <ChatMarkdown text={value} width={width - spacing.lg * 2 - spacing.md * 2} /> : <Text style={formStyles.empty}>Nothing to preview.</Text>}
-        </View>
+        <View style={styles.preview}>{value.trim() ? <ChatMarkdown text={value} width={width - spacing.lg * 2 - spacing.md * 2} /> : <Text style={formStyles.empty}>Nothing to preview.</Text>}</View>
       )}
     </>
   );

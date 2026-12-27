@@ -12,19 +12,27 @@ const AT = '2026-12-01T10:00:00.000Z';
 /** Reads lines (objects or text) and returns the events and the reader's state, as it is saved between two reads. */
 function read(lines, { agent = null, saved } = {}) {
   const found = [];
-  const reader = claudeReader(event => found.push(event), { agent }, saved);
+  const reader = claudeReader((event) => found.push(event), { agent }, saved);
   for (const line of lines) reader.line(typeof line === 'string' ? line : JSON.stringify(line));
   return { found, state: JSON.parse(JSON.stringify(reader.state())) };
 }
 
 const toolUse = (id, name, input, extra = {}) => ({
-  type: 'assistant', timestamp: AT, message: { content: [{ type: 'tool_use', id, name, input }] }, ...extra,
+  type: 'assistant',
+  timestamp: AT,
+  message: { content: [{ type: 'tool_use', id, name, input }] },
+  ...extra,
 });
 const toolResult = (id, content, extra = {}, block = {}) => ({
-  type: 'user', timestamp: '2026-12-01T10:00:02.000Z', message: { content: [{ type: 'tool_result', tool_use_id: id, content, ...block }] }, ...extra,
+  type: 'user',
+  timestamp: '2026-12-01T10:00:02.000Z',
+  message: { content: [{ type: 'tool_result', tool_use_id: id, content, ...block }] },
+  ...extra,
 });
 const answer = (id, usage, extra = {}) => ({
-  type: 'assistant', timestamp: AT, message: { id, model: 'claude-opus-4-5', usage, content: [{ type: 'text', text: 'hi' }], ...extra },
+  type: 'assistant',
+  timestamp: AT,
+  message: { id, model: 'claude-opus-4-5', usage, content: [{ type: 'text', text: 'hi' }], ...extra },
 });
 
 test('a call and its result are two events with the same id', () => {
@@ -46,7 +54,7 @@ test('a result with is_error failed; a refused or interrupted call was stopped',
   assert.equal(stateOf({ not: 'text' }), 'ok');
 });
 
-test('the agent of a call is the transcript\'s, unless the line names one', () => {
+test("the agent of a call is the transcript's, unless the line names one", () => {
   const own = read([toolUse('a', 'Read', { file_path: '/Users/demo/x' })], { agent: 'abc123' }).found[0];
   assert.equal(own.agent, 'abc123');
   const named = read([toolUse('b', 'Read', { file_path: '/Users/demo/x' }, { agentId: 'zzz' })], { agent: 'abc123' }).found[0];
@@ -58,7 +66,11 @@ test('an answer written on several lines is counted once', () => {
   const { found } = read([answer('m1', usage), answer('m1', usage), answer('m1', usage)]);
   assert.equal(found.length, 1);
   assert.deepEqual(found[0], {
-    kind: 'usage', at: AT, model: 'claude-opus-4-5', responses: 1, answer: 'm1',
+    kind: 'usage',
+    at: AT,
+    model: 'claude-opus-4-5',
+    responses: 1,
+    answer: 'm1',
     tokens: { input: 10, output: 20, cacheRead: 30, cacheWrite: 40, cacheWriteLong: 0 },
   });
 });
@@ -68,16 +80,18 @@ test('an answer is counted once also across two reads of a growing file', () => 
   const first = read([answer('m1', usage)]);
   assert.equal(first.found.length, 1);
   const second = read([answer('m1', usage), answer('m2', usage)], { saved: first.state });
-  assert.deepEqual(second.found.map(event => event.responses), [1]);
-  assert.deepEqual(second.state.counted.map(([id]) => id), ['m1', 'm2']);
+  assert.deepEqual(
+    second.found.map((event) => event.responses),
+    [1],
+  );
+  assert.deepEqual(
+    second.state.counted.map(([id]) => id),
+    ['m1', 'm2'],
+  );
 });
 
 test('an answer that grows adds only the difference, and nothing when nothing grew', () => {
-  const { found } = read([
-    answer('m1', { input_tokens: 10, output_tokens: 5 }),
-    answer('m1', { input_tokens: 10, output_tokens: 25, cache_read_input_tokens: 4 }),
-    answer('m1', { input_tokens: 10, output_tokens: 25, cache_read_input_tokens: 4 }),
-  ]);
+  const { found } = read([answer('m1', { input_tokens: 10, output_tokens: 5 }), answer('m1', { input_tokens: 10, output_tokens: 25, cache_read_input_tokens: 4 }), answer('m1', { input_tokens: 10, output_tokens: 25, cache_read_input_tokens: 4 })]);
   assert.equal(found.length, 2);
   assert.deepEqual(found[1].tokens, { input: 0, output: 20, cacheRead: 4, cacheWrite: 0, cacheWriteLong: 0 });
   assert.equal(found[1].responses, 0);
@@ -102,7 +116,10 @@ test('the cache written for an hour is told apart, never more than was written',
 
 test('the faster mode is told, on the answer and on its corrections', () => {
   const { found } = read([answer('m', { output_tokens: 1, speed: 'fast' }), answer('m', { output_tokens: 3, speed: 'fast' }), answer('n', { output_tokens: 1, speed: 'standard' })]);
-  assert.deepEqual(found.map(event => event.fast), [true, true, undefined]);
+  assert.deepEqual(
+    found.map((event) => event.fast),
+    [true, true, undefined],
+  );
 });
 
 test('what is not an answer with a model and tokens is left out', () => {
@@ -112,17 +129,18 @@ test('what is not an answer with a model and tokens is left out', () => {
     { type: 'assistant', timestamp: AT, message: { id: 'u', model: 'claude-opus-4-5', content: [{ type: 'tool_use', id: 'x', name: 'Bash', input: {} }] } },
     { ...answer('v', { output_tokens: 1 }), type: 'user' },
   ]);
-  assert.deepEqual(found.map(event => event.kind), ['call']);
+  assert.deepEqual(
+    found.map((event) => event.kind),
+    ['call'],
+  );
 });
 
 test('lines of a fork that belong to the conversation it came from are skipped', () => {
-  const { found } = read([
-    toolUse('t1', 'Bash', { command: 'ls' }, { forkedFrom: { sessionId: 'old' } }),
-    toolResult('t1', 'ok', { forkedFrom: { sessionId: 'old' } }),
-    answer('m1', { output_tokens: 3 }, {}),
-    { ...answer('m2', { output_tokens: 3 }), forkedFrom: { sessionId: 'old' } },
-  ]);
-  assert.deepEqual(found.map(event => event.kind), ['usage']);
+  const { found } = read([toolUse('t1', 'Bash', { command: 'ls' }, { forkedFrom: { sessionId: 'old' } }), toolResult('t1', 'ok', { forkedFrom: { sessionId: 'old' } }), answer('m1', { output_tokens: 3 }, {}), { ...answer('m2', { output_tokens: 3 }), forkedFrom: { sessionId: 'old' } }]);
+  assert.deepEqual(
+    found.map((event) => event.kind),
+    ['usage'],
+  );
 });
 
 test('lines with nothing to tell, with no time or no JSON are not an error', () => {

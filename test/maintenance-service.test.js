@@ -23,24 +23,38 @@ function fakeDatabase({ bytes = 200 * MB, freeBytes = 0, fails = null } = {}) {
   const told = [];
   let timeout = 5000;
   return {
-    told, name: '/nowhere/else/axiboard.db',
-    get timeout() { return timeout; },
-    prepare: sql => ({
+    told,
+    name: '/nowhere/else/axiboard.db',
+    get timeout() {
+      return timeout;
+    },
+    prepare: (sql) => ({
       get: () => {
         if (fails) throw new Error(fails);
         return { bytes, freeBytes };
       },
-      all: () => { assert.match(sql, /dbstat/); return [{ name: 'search_fts_data', bytes: 3 * MB }, { name: 'session_cache', bytes: 2 * MB }, { name: 'search_map', bytes: MB }, { name: 'projects', bytes: 1 }]; },
-    }),
-    exec: (sql) => { told.push(sql); },
-    transaction: fn => Object.assign(fn, {
-      immediate: () => {
-        told.push('begin');
-        if (fails) throw new Error(fails);
-        fn();
-        told.push('end');
+      all: () => {
+        assert.match(sql, /dbstat/);
+        return [
+          { name: 'search_fts_data', bytes: 3 * MB },
+          { name: 'session_cache', bytes: 2 * MB },
+          { name: 'search_map', bytes: MB },
+          { name: 'projects', bytes: 1 },
+        ];
       },
     }),
+    exec: (sql) => {
+      told.push(sql);
+    },
+    transaction: (fn) =>
+      Object.assign(fn, {
+        immediate: () => {
+          told.push('begin');
+          if (fails) throw new Error(fails);
+          fn();
+          told.push('end');
+        },
+      }),
     pragma: (text, options) => {
       if (options?.simple) return timeout;
       const set = /busy_timeout = (\d+)/.exec(text);
@@ -65,11 +79,17 @@ function rig({ database = fakeDatabase(), answer = { done: true }, settings = {}
         if (answer instanceof Error) throw answer;
         return answer;
       },
-      close: async () => { seen.closed++; },
+      close: async () => {
+        seen.closed++;
+      },
     },
-    getSetting: key => settings[key] ?? null,
-    setSetting: (key, value) => { settings[key] = value; },
-    changed: () => { seen.changes++; },
+    getSetting: (key) => settings[key] ?? null,
+    setSetting: (key, value) => {
+      settings[key] = value;
+    },
+    changed: () => {
+      seen.changes++;
+    },
     isHurried: () => hurried,
     log: { info: (...args) => logged.push(args.join(' ')), error: (...args) => logged.push(args.map(String).join(' ')) },
     ...(now !== null && { now: () => now }),
@@ -86,8 +106,14 @@ test('a file is worth compacting when a fifth of it and 50 MB are empty', () => 
 test('the state has the size, what is empty, and what fills it, the largest first', () => {
   const { maintenance } = rig({ database: fakeDatabase({ bytes: 9 * MB, freeBytes: MB }) });
   assert.deepEqual(maintenance.state(), {
-    bytes: 9 * MB, freeBytes: MB, compacting: false,
-    parts: [{ part: 'search', bytes: 4 * MB }, { part: 'sessions', bytes: 2 * MB }, { part: 'other', bytes: 1 }],
+    bytes: 9 * MB,
+    freeBytes: MB,
+    compacting: false,
+    parts: [
+      { part: 'search', bytes: 4 * MB },
+      { part: 'sessions', bytes: 2 * MB },
+      { part: 'other', bytes: 1 },
+    ],
   });
 });
 
@@ -108,16 +134,21 @@ test('compacting is asked of the worker once, while the main process waits longe
 
 test('what is written while it is compacted is done after, in its order and in one transaction', async () => {
   const { maintenance, database, logged } = rig({ answer: { compacted: { before: MB, after: MB, ms: 1 } } });
-  const held = work => assert.equal(holdWrite(work), true);
+  const held = (work) => assert.equal(holdWrite(work), true);
   const compacting = maintenance.compactNow();
   held(() => database.told.push('first'));
-  held(() => { throw new Error('it is gone'); });
+  held(() => {
+    throw new Error('it is gone');
+  });
   held(() => database.told.push('last'));
   assert.deepEqual(database.told, []);
   await compacting;
   assert.deepEqual(database.told, ['begin', 'first', 'last', 'end'], 'one that fails stops no other');
-  assert.ok(logged.some(line => line === '[database] a write held while it was compacted was not done Error: it is gone'));
-  assert.equal(holdWrite(() => assert.fail('it is not kept')), false);
+  assert.ok(logged.some((line) => line === '[database] a write held while it was compacted was not done Error: it is gone'));
+  assert.equal(
+    holdWrite(() => assert.fail('it is not kept')),
+    false,
+  );
   await maintenance.compactNow();
   assert.equal(database.told.length, 4, 'and with nothing held there is nothing to write');
 });
@@ -133,7 +164,7 @@ test('a quit during a compaction writes what was held, and waits ten seconds at 
   const other = locked.maintenance.compactNow();
   holdWrite(() => assert.fail('it has no turn to write'));
   locked.maintenance.beforeClosing();
-  assert.ok(locked.logged.some(line => line.endsWith('was not done Error: database is locked')));
+  assert.ok(locked.logged.some((line) => line.endsWith('was not done Error: database is locked')));
   await other;
   assert.deepEqual(takeHeld(), []);
 });
@@ -177,12 +208,7 @@ test('the search index is merged once a week, and again the next time when it fa
 
 test('a quit leaves the database as it is when there is little to give back, no time, or it would take long', () => {
   const large = { bytes: 200 * MB, freeBytes: 60 * MB };
-  const left = [
-    rig({ database: fakeDatabase({ bytes: 200 * MB, freeBytes: 30 * MB }) }),
-    rig({ database: fakeDatabase(large), hurried: true }),
-    rig({ database: fakeDatabase({ bytes: 500 * MB, freeBytes: 150 * MB }) }),
-    rig({ database: fakeDatabase(large), settings: { databaseMaintenance: { msPerMb: 72 } } }),
-  ];
+  const left = [rig({ database: fakeDatabase({ bytes: 200 * MB, freeBytes: 30 * MB }) }), rig({ database: fakeDatabase(large), hurried: true }), rig({ database: fakeDatabase({ bytes: 500 * MB, freeBytes: 150 * MB }) }), rig({ database: fakeDatabase(large), settings: { databaseMaintenance: { msPerMb: 72 } } })];
   for (const { maintenance, database, seen, logged } of left) {
     maintenance.beforeClosing();
     assert.deepEqual([database.told, seen.closed, logged], [[], 0, []]);
@@ -199,7 +225,7 @@ test('a quit that could not compact goes on', () => {
   assert.match(closed.logged[0], /not open/);
 });
 
-test('main.ts gives it the settings\' questions, a weekly look, and what makes a quit hurried', async (t) => {
+test("main.ts gives it the settings' questions, a weekly look, and what makes a quit hurried", async (t) => {
   mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 100 * DAY });
   t.after(() => mock.timers.reset());
   const handlers = new Map();
@@ -210,15 +236,51 @@ test('main.ts gives it the settings\' questions, a weekly look, and what makes a
   const database = fakeDatabase({ bytes: 200 * MB, freeBytes: 60 * MB });
   let updating = false;
   let closed = 0;
-  const maintenance = createMaintenance({ handle: (channel, listener) => { handlers.set(channel, listener); }, on: () => undefined }, {
-    powerMonitor,
-    db: { database, DATA_DIR: '/nowhere', listProjects: () => [], getAllMeta: () => new Map(), getAllCached: () => [], getProject: () => null, getSetting: key => settings[key], setSetting: (key, value) => { settings[key] = value; } },
-    projects: { onProjectDeleted: () => undefined }, activity: { queries: { sessions: () => [] } },
-    wrappers: { guarded: fn => async (_event, ...args) => fn(...args) },
-    emit: (...args) => { emitted.push(args); }, isUpdating: () => updating,
-    indexer: { maintain: async (job) => { jobs.push(job.kind); return job.kind === 'compact' ? { compacted: { before: 2, after: 1, ms: 1 } } : { done: true }; }, close: async () => { closed++; } },
-    log: { info: () => undefined, error: () => undefined },
-  });
+  const maintenance = createMaintenance(
+    {
+      handle: (channel, listener) => {
+        handlers.set(channel, listener);
+      },
+      on: () => undefined,
+    },
+    {
+      powerMonitor,
+      db: {
+        database,
+        DATA_DIR: '/nowhere',
+        listProjects: () => [],
+        getAllMeta: () => new Map(),
+        getAllCached: () => [],
+        getProject: () => null,
+        getSetting: (key) => settings[key],
+        setSetting: (key, value) => {
+          settings[key] = value;
+        },
+      },
+      projects: { onProjectDeleted: () => undefined },
+      activity: { queries: { sessions: () => [] } },
+      wrappers: {
+        guarded:
+          (fn) =>
+          async (_event, ...args) =>
+            fn(...args),
+      },
+      emit: (...args) => {
+        emitted.push(args);
+      },
+      isUpdating: () => updating,
+      indexer: {
+        maintain: async (job) => {
+          jobs.push(job.kind);
+          return job.kind === 'compact' ? { compacted: { before: 2, after: 1, ms: 1 } } : { done: true };
+        },
+        close: async () => {
+          closed++;
+        },
+      },
+      log: { info: () => undefined, error: () => undefined },
+    },
+  );
   assert.deepEqual([...handlers.keys()], ['get-database-space', 'compact-database', 'get-project-data', 'measure-project-data', 'delete-old-project-data']);
   assert.equal(powerMonitor.listenerCount('shutdown'), 0, 'before the app is ready it is not asked');
   maintenance.start();
@@ -226,11 +288,15 @@ test('main.ts gives it the settings\' questions, a weekly look, and what makes a
   assert.deepEqual(await handlers.get('compact-database')({}), { before: 2, after: 1 });
   assert.deepEqual(emitted, [['database-changed'], ['database-changed']]);
   mock.timers.tick(10 * 60 * 1000);
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   assert.deepEqual(jobs, ['forget-gone', 'compact', 'merge-search'], 'the sessions of a deleted project first: the fake database has some');
   mock.timers.tick(7 * DAY);
-  await new Promise((resolve) => { setImmediate(resolve); });
-  assert.equal(jobs.filter(kind => kind === 'merge-search').length > 1, true);
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+  assert.equal(jobs.filter((kind) => kind === 'merge-search').length > 1, true);
   updating = true;
   maintenance.beforeClosing();
   updating = false;
@@ -244,12 +310,25 @@ test('main.ts gives it the settings\' questions, a weekly look, and what makes a
 test('a phone asks the same as the settings, and every field is checked', async () => {
   const calls = [];
   const channels = ['get-database-space', 'compact-database', 'get-project-data', 'delete-old-project-data'];
-  const handlers = Object.fromEntries(channels.map(channel => [channel, { fn: (...args) => { calls.push([channel, ...args.slice(1)]); return { channel }; } }]));
-  const api = createRemoteApi({ getHandler: channel => handlers[channel] });
-  assert.ok(channels.every(method => api.capabilities().includes(method)));
+  const handlers = Object.fromEntries(
+    channels.map((channel) => [
+      channel,
+      {
+        fn: (...args) => {
+          calls.push([channel, ...args.slice(1)]);
+          return { channel };
+        },
+      },
+    ]),
+  );
+  const api = createRemoteApi({ getHandler: (channel) => handlers[channel] });
+  assert.ok(channels.every((method) => api.capabilities().includes(method)));
   assert.equal(api.forwardsEvent('database-changed'), true);
   const good = [
-    ['get-database-space', []], ['compact-database', []], ['get-project-data', ['p1']], ['get-project-data', ['p1', '2026-09-21']],
+    ['get-database-space', []],
+    ['compact-database', []],
+    ['get-project-data', ['p1']],
+    ['get-project-data', ['p1', '2026-09-21']],
     ['delete-old-project-data', ['p1', '2026-09-21', ['activity', 'factory', 'plan']]],
   ];
   for (const [method, params] of good) assert.deepEqual(await api.call(method, params), { result: { channel: method } }, method);

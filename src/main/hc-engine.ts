@@ -105,7 +105,9 @@ function keep({ core, began }: Parts, address: string | undefined, pty: HcPty): 
 
 /** The labels of a new run: what the caller gives, without the empty ones. Each run has a label of its own: a run that is cut is looked for by it (hc-start.ts). */
 function runLabels(labels: Record<string, unknown>): Record<string, string> {
-  const given = Object.entries(labels).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => [k, String(v)] as const);
+  const given = Object.entries(labels)
+    .filter(([, v]) => v !== null && v !== undefined && v !== '')
+    .map(([k, v]) => [k, String(v)] as const);
   return { app: APP_LABEL, ...Object.fromEntries(given), [RUN_LABEL]: crypto.randomUUID() };
 }
 
@@ -125,7 +127,11 @@ function spawnIn(parts: Parts, engine: HcEngine, [file, args, options]: [string,
   const pty = new HcPty(engine, { cols, rows, labels: allLabels, log: core.log });
   const ownTokens = noteTokens(parts, termEnv, privateToken);
   void startTerminal({
-    pty, app: APP_LABEL, call: engine._call, closing: () => link.isClosing(), log: core.log,
+    pty,
+    app: APP_LABEL,
+    call: engine._call,
+    closing: () => link.isClosing(),
+    log: core.log,
     params: () => ({ argv: [file, ...(args || [])], cwd, env: termEnv, size: { cols, rows }, labels: { ...pty.labels }, no_parent: true, rm: true }),
     started: (run) => {
       pty.address = run.address;
@@ -133,7 +139,7 @@ function spawnIn(parts: Parts, engine: HcEngine, [file, args, options]: [string,
       core.launched.set(run.address, ownTokens.length ? allLabels.tokenHash : null);
       keep(parts, run.address, pty);
     },
-    show: err => (ownTokens.length ? startError(err, core.clean) : err),
+    show: (err) => (ownTokens.length ? startError(err, core.clean) : err),
   });
   return pty;
 }
@@ -141,8 +147,12 @@ function spawnIn(parts: Parts, engine: HcEngine, [file, args, options]: [string,
 /** The terminal a record of list() describes, not attached yet. */
 function listedPty({ core }: Parts, engine: HcEngine, record: TerminalRecord, { cols, rows }: AdoptOptions): HcPty {
   const pty = new HcPty(engine, {
-    cols: cols ?? (record.cols || 120), rows: rows ?? (record.rows || 30),
-    address: record.address, pid: record.pid || null, labels: record.labels || {}, log: core.log,
+    cols: cols ?? (record.cols || 120),
+    rows: rows ?? (record.rows || 30),
+    address: record.address,
+    pid: record.pid || null,
+    labels: record.labels || {},
+    log: core.log,
   });
   if (record.foreground?.name) pty._foreground = record.foreground.name;
   return pty;
@@ -154,7 +164,9 @@ async function adoptIn(parts: Parts, engine: HcEngine, record: TerminalRecord, o
   const pty = listedPty(parts, engine, record, options);
   keep(parts, record.address, pty);
   // In `live` from now on, so that what the core says of it meanwhile (its end) reaches it; one that cannot be attached is not kept.
-  try { await pty._attach({ history }); } catch (err) {
+  try {
+    await pty._attach({ history });
+  } catch (err) {
     engine._forget(pty);
     throw err;
   }
@@ -170,7 +182,9 @@ function requests({ core, link }: Parts): PtyEngine {
       if (reconnection) await reconnection;
       return link.wire.call<T>(method, params);
     },
-    _forget: (pty: HcPty) => { if (pty.address && core.live.get(pty.address) === pty) core.live.delete(pty.address); },
+    _forget: (pty: HcPty) => {
+      if (pty.address && core.live.get(pty.address) === pty) core.live.delete(pty.address);
+    },
   };
 }
 
@@ -179,7 +193,9 @@ function engineOf(parts: Parts): HcEngine {
   let listed: TerminalRecord[] | null | undefined = null; // what the last terminal.list answered, whatever it is
   const engine: HcEngine = {
     ...requests(parts),
-    get version() { return core.version; },
+    get version() {
+      return core.version;
+    },
     isConnected: () => link.isConnected(),
     reconnectIfLost: () => link.wake(),
 
@@ -192,14 +208,14 @@ function engineOf(parts: Parts): HcEngine {
       if (reconnection) await reconnection;
       const result = await core.inventory();
       listed = result.terminals;
-      return (result.terminals || []).filter(t => t.state === 'live' && !t.reason);
+      return (result.terminals || []).filter((t) => t.state === 'live' && !t.reason);
     },
 
     /**
      * Every record of the last list(), without its filter, except those known to
      * have ended: what they use must stay. Null when there was no list in the answer.
      */
-    mayBeRunning: (): TerminalRecord[] | null => (Array.isArray(listed) ? listed.filter(record => !hasEnded(record)) : null),
+    mayBeRunning: (): TerminalRecord[] | null => (Array.isArray(listed) ? listed.filter((record) => !hasEnded(record)) : null),
 
     adopt: (record, options = {}) => adoptIn(parts, engine, record, options),
 
@@ -230,7 +246,14 @@ function newCore(log: HcLog, tokens: Set<string>): Core {
  * pair (tests pass a fake core). Resolves to the engine, or rejects when hc
  * cannot be reached or speaks another protocol generation.
  */
-export async function createHcEngine({ binary, env, log = console, connect, timing, began }: {
+export async function createHcEngine({
+  binary,
+  env,
+  log = console,
+  connect,
+  timing,
+  began,
+}: {
   binary?: string;
   env?: NodeJS.ProcessEnv;
   log?: HcLog;
@@ -241,12 +264,26 @@ export async function createHcEngine({ binary, env, log = console, connect, timi
   const tokens = new Set<string>();
   const core = newCore(log, tokens);
   const link: HcLink = new HcLink({
-    open: connect || (() => openCore(narrowed(binary, (value): value is string => typeof value === 'string', 'the path of herdr-core'), env, log)),
+    open:
+      connect ||
+      (() =>
+        openCore(
+          narrowed(binary, (value): value is string => typeof value === 'string', 'the path of herdr-core'),
+          env,
+          log,
+        )),
     dial: (conn, dropped) => dial(core, conn, dropped),
     // A terminal not attached yet is left out: its first attach waits for this to end (one whose first attach was cut is in, hc-start.ts).
-    reattach: () => attachAgain([...core.live.values()].filter(pty => pty._wasAttached), link.wire, log),
+    reattach: () =>
+      attachAgain(
+        [...core.live.values()].filter((pty) => pty._wasAttached),
+        link.wire,
+        log,
+      ),
     // hc is gone for good: whatever it ran is out of reach.
-    lost: () => { for (const pty of [...core.live.values()]) pty._finish({ lost: true }); },
+    lost: () => {
+      for (const pty of [...core.live.values()]) pty._finish({ lost: true });
+    },
     log,
     timing,
   });

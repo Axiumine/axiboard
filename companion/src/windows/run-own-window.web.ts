@@ -35,10 +35,15 @@ async function mayClose(): Promise<boolean> {
   const unsaved = await hasUnsaved();
   if (!unsaved && !transferRunning()) return true;
   return new Promise((resolve) => {
-    Alert.alert('Close this window?', unsaved ? 'It has edits that were not saved. They are lost when it closes.' : 'A file is on its way. It stops when the window closes.', [
-      { text: 'Stay', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Close', style: 'destructive', onPress: () => resolve(true) },
-    ], { cancelable: false });
+    Alert.alert(
+      'Close this window?',
+      unsaved ? 'It has edits that were not saved. They are lost when it closes.' : 'A file is on its way. It stops when the window closes.',
+      [
+        { text: 'Stay', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Close', style: 'destructive', onPress: () => resolve(true) },
+      ],
+      { cancelable: false },
+    );
   });
 }
 
@@ -52,8 +57,16 @@ export function runOwnWindow(spec: string): void {
   const { windows, onCommand } = needShell();
   const inMain = (href: Href) => windows.openInMain(resolveHref(href));
   Object.assign(router, {
-    push: inMain, navigate: inMain, replace: inMain, dismissTo: inMain,
-    back() {}, dismiss() {}, dismissAll() {}, setParams() {}, canGoBack: () => false, canDismiss: () => false,
+    push: inMain,
+    navigate: inMain,
+    replace: inMain,
+    dismissTo: inMain,
+    back() {},
+    dismiss() {},
+    dismissAll() {},
+    setParams() {},
+    canGoBack: () => false,
+    canDismiss: () => false,
   });
   onCommand((command) => {
     if (command.type === 'close') mayClose().then(windows.answerClose, () => windows.answerClose(true));

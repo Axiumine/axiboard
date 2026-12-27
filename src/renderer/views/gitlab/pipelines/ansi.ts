@@ -118,7 +118,11 @@ export function spansOf(content: string): Span[] {
   for (const m of text.matchAll(ESCAPE)) {
     push(m.index);
     last = m.index + m[0].length;
-    if (m[2] === 'm') style = applyCodes(style, (m[1] || '').split(';').map(code => Number(code || 0)));
+    if (m[2] === 'm')
+      style = applyCodes(
+        style,
+        (m[1] || '').split(';').map((code) => Number(code || 0)),
+      );
   }
   push(text.length);
   return spans;
@@ -146,7 +150,7 @@ function partsOf(row: string): Part[] {
 
 /** The open sections with `name` closed, and the ones inside it. */
 function closed(open: number[], lines: LogLine[], name: string): number[] {
-  const at = open.findLastIndex(index => lines[index]?.header?.name === name);
+  const at = open.findLastIndex((index) => lines[index]?.header?.name === name);
   return at < 0 ? open : open.slice(0, at);
 }
 
@@ -171,7 +175,7 @@ function rowOf(raw: string): Row {
 /** The line a row makes, or null for a row that only closes sections. */
 function lineOf(row: Row, n: number, open: number[]): LogLine | null {
   const spans = spansOf(row.content);
-  const text = spans.map(span => span.text).join('');
+  const text = spans.map((span) => span.text).join('');
   const { header } = row;
   if (!header) return text || row.ends.length === 0 ? { n, spans, text, header, inside: [...open] } : null;
   return { n, spans: text ? spans : [{ text: header.name, style: {} }], text: text || header.name, header, inside: [...open] };

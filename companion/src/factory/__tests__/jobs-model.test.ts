@@ -6,10 +6,20 @@ import { DONE_SHOWN, SEEN, buttonRequest, boardOf, jobLabel, composerOf, directR
 import { NOW, makeJob, makeState } from '../testing/jobs';
 
 describe('a job of the board', () => {
-  it('says its source, stage, round, cost and age with the desktop\'s words', () => {
+  it("says its source, stage, round, cost and age with the desktop's words", () => {
     const row = jobRow(makeJob({ source: 'issue', itemKey: 'issue:12', risk: 'high', gate: 'PASS', reviewers: { code: 'opus' }, reviews: { code: 'CHANGES' }, prNumber: 3, active: true }), makeState(), NOW);
     expect(row).toMatchObject({
-      source: 'Issue #12', title: 'Add the thing', stage: 'Build', risk: 'Risk high', round: 'Round 1/3', cost: '$0.50', age: '1h', pr: 'PR #3', active: true, reason: null, waiting: null,
+      source: 'Issue #12',
+      title: 'Add the thing',
+      stage: 'Build',
+      risk: 'Risk high',
+      round: 'Round 1/3',
+      cost: '$0.50',
+      age: '1h',
+      pr: 'PR #3',
+      active: true,
+      reason: null,
+      waiting: null,
     });
     expect(row.chips.map((chip) => chip.text)).toEqual(['Gate PASS', 'code CHANGES']);
   });
@@ -41,7 +51,10 @@ describe('a job of the board', () => {
 describe('the board', () => {
   it('has the columns that have a job, in the order of the pipeline, and leaves the inbox out', () => {
     const state = makeState({ jobs: [makeJob({ id: 'a', stage: 'build' }), makeJob({ id: 'b', stage: 'queued' }), makeJob({ id: 'c', stage: 'needs-info' })] });
-    expect(boardOf(state, NOW).map((column) => [column.label, column.rows.map((row) => row.id)])).toEqual([['Queued', ['b']], ['Build', ['a']]]);
+    expect(boardOf(state, NOW).map((column) => [column.label, column.rows.map((row) => row.id)])).toEqual([
+      ['Queued', ['b']],
+      ['Build', ['a']],
+    ]);
   });
 
   it('shows the last finished jobs only, and all of them when asked', () => {
@@ -55,17 +68,22 @@ describe('the board', () => {
 });
 
 describe('the inbox', () => {
-  it('lists what needs the user, the oldest first, and what is ready, with the desktop\'s buttons', () => {
+  it("lists what needs the user, the oldest first, and what is ready, with the desktop's buttons", () => {
     const jobs = [
       makeJob({ id: 'q', stage: 'needs-info', question: 'Which table?', updatedAt: '2026-12-18T09:00:00Z' }),
       makeJob({ id: 's', stage: 'needs-human', humanReason: 'spec-review', hasWorktree: true, updatedAt: '2026-12-18T08:00:00Z' }),
       makeJob({ id: 'r', stage: 'pr-ready', prNumber: 4, prUrl: 'https://x/4', hasWorktree: true }),
     ];
     const parts = inboxOf(jobs);
-    expect(parts.map((part) => [part.key, part.label, part.rows.map((row) => row.id)])).toEqual([['needs', 'Needs you', ['s', 'q']], ['ready', 'Pull requests ready', ['r']]]);
+    expect(parts.map((part) => [part.key, part.label, part.rows.map((row) => row.id)])).toEqual([
+      ['needs', 'Needs you', ['s', 'q']],
+      ['ready', 'Pull requests ready', ['r']],
+    ]);
     expect(parts[0]?.rows[0]).toMatchObject({ reason: 'Approve the spec', specReview: true, merge: null });
     expect(parts[0]?.rows[0]?.buttons).toEqual([
-      { action: 'approve-spec', label: 'Approve spec', mode: null }, { action: 'changes', label: 'Ask for changes', mode: 'changes' }, { action: 'reject', label: 'Reject', mode: 'reject' },
+      { action: 'approve-spec', label: 'Approve spec', mode: null },
+      { action: 'changes', label: 'Ask for changes', mode: 'changes' },
+      { action: 'reject', label: 'Reject', mode: 'reject' },
     ]);
     expect(parts[0]?.rows[1]).toMatchObject({ reason: 'Question', question: 'Which table?' });
     expect(parts[1]?.rows[0]).toMatchObject({ reason: 'Ready for review', question: 'Ready for your review and merge.', pr: { number: 4, url: 'https://x/4' } });
@@ -96,7 +114,8 @@ describe('the report', () => {
     expect(reportButtons(true, makeState({ level: 'pr' }))).toEqual([{ label: 'Got it', request: SEEN }]);
     expect(SEEN).toEqual({ op: 'seen' });
     expect(reportButtons(true, makeState({ level: 'merge', autonomy: 'merge' }))).toEqual([
-      { label: 'Got it', request: SEEN }, { label: 'Switch to L2 To the pull request', request: { op: 'autonomy', from: 'merge', to: 'pr' } },
+      { label: 'Got it', request: SEEN },
+      { label: 'Switch to L2 To the pull request', request: { op: 'autonomy', from: 'merge', to: 'pr' } },
     ]);
   });
 
@@ -107,7 +126,7 @@ describe('the report', () => {
 });
 
 describe('what the user says to a job', () => {
-  it('has the desktop\'s box of words for each button', () => {
+  it("has the desktop's box of words for each button", () => {
     expect(composerOf('answer')).toEqual({ title: 'Your answer', confirm: 'Send', message: undefined, destructive: false });
     expect(composerOf('changes')).toMatchObject({ title: 'What should change in the spec?', confirm: 'Send changes', message: 'The spec will be written again with your words, and you approve it before the build starts.' });
     expect(composerOf('reject')).toMatchObject({ title: 'Why reject it?', confirm: 'Reject', destructive: true });

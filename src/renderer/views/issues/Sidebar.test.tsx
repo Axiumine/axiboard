@@ -13,8 +13,8 @@ import type { PickOptions } from './pickers';
 import { Labels, MilestoneLine, People, Section, Sidebar } from './Sidebar';
 import { must } from '../../../../testing/must';
 
-vi.mock('../../ui/context-menu', async importOriginal => ({ ...await importOriginal<typeof import('../../ui/context-menu')>(), showContextMenu: vi.fn() }));
-vi.mock('../../ui/form-dialog', async importOriginal => ({ ...await importOriginal<typeof import('../../ui/form-dialog')>(), confirmDestructive: vi.fn() }));
+vi.mock('../../ui/context-menu', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../ui/context-menu')>()), showContextMenu: vi.fn() }));
+vi.mock('../../ui/form-dialog', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../ui/form-dialog')>()), confirmDestructive: vi.fn() }));
 vi.mock('./pickers', () => ({ pickItems: vi.fn(), pickMilestone: vi.fn() }));
 
 let world: World;
@@ -51,19 +51,39 @@ const pickCall = (index = 0): PickOptions => {
 describe('the pieces', () => {
   test('a Section has its title, its gear only when it can be edited, and its content', () => {
     const edit = vi.fn();
-    const { container, rerender } = render(<Section title="Labels" onEdit={edit}>inside</Section>);
+    const { container, rerender } = render(
+      <Section title="Labels" onEdit={edit}>
+        inside
+      </Section>,
+    );
     expect(container.querySelector('[data-side="labels"] .pr-side-body')?.textContent).toBe('inside');
     const gear = screen.getByRole('button', { name: 'Edit labels' });
     fireEvent.click(gear);
     expect(edit).toHaveBeenCalledWith(gear);
-    rerender(<Section title="Labels" onEdit={null}>inside</Section>);
+    rerender(
+      <Section title="Labels" onEdit={null}>
+        inside
+      </Section>,
+    );
     expect(screen.queryByRole('button', { name: 'Edit labels' })).toBeNull();
   });
 
   test('People, Labels and the milestone say what is empty', () => {
-    const { container, rerender } = render(<><People people={[]} /><Labels labels={[]} /><MilestoneLine milestone={null} /></>);
+    const { container, rerender } = render(
+      <>
+        <People people={[]} />
+        <Labels labels={[]} />
+        <MilestoneLine milestone={null} />
+      </>,
+    );
     expect(container.textContent).toBe('No oneNone yetNo milestone');
-    rerender(<><People people={[ann]} /><Labels labels={[bug]} /><MilestoneLine milestone={v2} /></>);
+    rerender(
+      <>
+        <People people={[ann]} />
+        <Labels labels={[bug]} />
+        <MilestoneLine milestone={v2} />
+      </>,
+    );
     expect(container.querySelector('.pr-side-person')?.textContent).toBe('Aann');
     expect(container.querySelector('.pr-label')?.textContent).toBe('bug');
     expect(container.querySelector('.iss-milestone')?.textContent).toBe('v2');
@@ -73,7 +93,7 @@ describe('the pieces', () => {
 describe('the sections', () => {
   test('hold what the issue has', () => {
     const { side } = draw({ assignees: [ann, bob], labels: [bug], milestone: v2 });
-    expect([...side('assignees').querySelectorAll('.pr-side-person')].map(person => person.textContent)).toEqual(['Aann', 'bob']);
+    expect([...side('assignees').querySelectorAll('.pr-side-person')].map((person) => person.textContent)).toEqual(['Aann', 'bob']);
     expect(side('labels').textContent).toContain('bug');
     expect(side('milestone').textContent).toContain('v2');
   });
@@ -87,10 +107,11 @@ describe('the sections', () => {
   });
 
   test.each([
-    ['label', { label: true, update: false }], ['update', { label: false, update: true }],
+    ['label', { label: true, update: false }],
+    ['update', { label: false, update: true }],
   ])('a gear for each of the three when the account may %s', (_name, can) => {
     const { container } = draw({ can });
-    expect([...container.querySelectorAll('.pr-side-edit')].map(gear => gear.getAttribute('aria-label'))).toEqual(['Edit assignees', 'Edit labels', 'Edit milestone']);
+    expect([...container.querySelectorAll('.pr-side-edit')].map((gear) => gear.getAttribute('aria-label'))).toEqual(['Edit assignees', 'Edit labels', 'Edit milestone']);
   });
 
   test('no gear when it may neither', () => {
@@ -160,7 +181,7 @@ describe('the gears', () => {
 });
 
 describe('the admin block', () => {
-  const buttons = (container: HTMLElement): string[] => [...container.querySelectorAll('.iss-admin button')].map(button => button.textContent);
+  const buttons = (container: HTMLElement): string[] => [...container.querySelectorAll('.iss-admin button')].map((button) => button.textContent);
 
   test('is not there for an account that may neither write nor delete', () => {
     expect(draw({ can: { write: false, delete: false } }).container.querySelector('.iss-admin')).toBeNull();
@@ -198,7 +219,10 @@ describe('the admin block', () => {
     expect(world.api.editIssue).toHaveBeenCalledWith('p1', PATH, { kind: 'unlock', issueId: 'I1' });
   });
 
-  test.each([[false, 'Pin issue', 'pin'], [true, 'Unpin issue', 'unpin']])('pinned %s: "%s" sends %s', async (pinned, name, kind) => {
+  test.each([
+    [false, 'Pin issue', 'pin'],
+    [true, 'Unpin issue', 'unpin'],
+  ])('pinned %s: "%s" sends %s', async (pinned, name, kind) => {
     draw({ pinned });
     fireEvent.click(screen.getByRole('button', { name }));
     await flush();

@@ -68,7 +68,9 @@ export function createDesktopNotifications({ Notification, enabled, open, log }:
     const notification = shown.get(key);
     if (!notification) return;
     shown.delete(key);
-    try { notification.close(); } catch {}
+    try {
+      notification.close();
+    } catch {}
   }
 
   function show(alert: NotificationAlert, click: () => void = () => open(alert.sessionId)): void {

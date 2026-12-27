@@ -19,7 +19,7 @@ function makeStore(t, { now = () => AT } = {}) {
   return { dir, store: createSquadStore({ dir, now }) };
 }
 
-const modeOf = file => fs.statSync(file).mode & 0o777;
+const modeOf = (file) => fs.statSync(file).mode & 0o777;
 
 test('messages are numbered files with who, to whom, the subject and the time, then the body', (t) => {
   const { dir, store } = makeStore(t);
@@ -28,8 +28,7 @@ test('messages are numbered files with who, to whom, the subject and the time, t
   assert.deepEqual([first.number, second.number], [1, 2]);
   assert.equal(first.file, path.join(dir, 'sq', 'messages', '0001-lead-to-dev1.md'));
   assert.equal(second.file, path.join(dir, 'sq', 'messages', '0002-dev2-to-all.md'));
-  assert.equal(fs.readFileSync(first.file, 'utf8'),
-    'From: lead\nTo: dev1\nSubject: Task: parser\nAt: 2026-12-02T10:00:00.000Z\n\nWrite the parser.\n\nThen the tests.');
+  assert.equal(fs.readFileSync(first.file, 'utf8'), 'From: lead\nTo: dev1\nSubject: Task: parser\nAt: 2026-12-02T10:00:00.000Z\n\nWrite the parser.\n\nThen the tests.');
   // Only the user may read them.
   for (const folder of [path.join(dir, 'sq'), path.join(dir, 'sq', 'messages')]) assert.equal(modeOf(folder), 0o700, folder);
   assert.equal(modeOf(first.file), 0o600);
@@ -60,9 +59,20 @@ test('unread gives what was sent to a member or to all, once; peek leaves it unr
   assert.deepEqual(store.unread('sq', 'dev1'), expected, 'peek moved nothing');
   assert.deepEqual(store.unread('sq', 'dev1'), []);
   store.post({ squadId: 'sq', from: 'lead', to: 'dev1', subject: 'More', body: '' });
-  assert.deepEqual(store.unread('sq', 'dev1').map(message => message.number), [5]);
-  assert.deepEqual(store.unread('sq', 'dev2').map(message => message.number), [2, 4], 'each member has its own place');
-  assert.deepEqual(store.unread('sq', 'dev3').map(message => message.number), [3, 4], 'one that joins later reads what was sent to all');
+  assert.deepEqual(
+    store.unread('sq', 'dev1').map((message) => message.number),
+    [5],
+  );
+  assert.deepEqual(
+    store.unread('sq', 'dev2').map((message) => message.number),
+    [2, 4],
+    'each member has its own place',
+  );
+  assert.deepEqual(
+    store.unread('sq', 'dev3').map((message) => message.number),
+    [3, 4],
+    'one that joins later reads what was sent to all',
+  );
   assert.deepEqual(store.unread('empty', 'dev1'), [], 'a squad with no messages yet');
 });
 
@@ -101,7 +111,7 @@ test('story.md has the members and every message in order, and is written again 
   const again = fs.readFileSync(file, 'utf8');
   assert.ok(again.includes('0003 · lead → owner: Decide'));
   assert.ok(again.includes('| lead\\|x | claude | A B | idle |'), 'a cell stays one cell');
-  assert.equal(fs.readdirSync(path.join(dir, 'sq')).filter(name => name.endsWith('.tmp')).length, 0);
+  assert.equal(fs.readdirSync(path.join(dir, 'sq')).filter((name) => name.endsWith('.tmp')).length, 0);
 });
 
 // --- Status and claimed files (design 9) ---
@@ -114,13 +124,15 @@ test("a member's status is a file of its own; a field left out stays, an empty o
   assert.equal(store.statusOf('sq', 'dev1'), null);
   store.setStatus('sq', 'dev1', { issue: 'The parser', files: 'src/parse.js', next: 'Write the tests\nthen run them' });
   const file = path.join(dir, 'sq', 'status', 'dev1.md');
-  assert.equal(fs.readFileSync(file, 'utf8'),
-    'Issue: The parser\nFiles: src/parse.js\nNext: Write the tests then run them\nAt: 2026-12-02T10:00:00.000Z\n');
+  assert.equal(fs.readFileSync(file, 'utf8'), 'Issue: The parser\nFiles: src/parse.js\nNext: Write the tests then run them\nAt: 2026-12-02T10:00:00.000Z\n');
   assert.equal(modeOf(file), 0o600);
   clock += MINUTE;
   store.setStatus('sq', 'dev1', { next: 'Review', blocked: 'Waiting for the lexer', files: '' });
   assert.deepEqual(store.statusOf('sq', 'dev1'), {
-    issue: 'The parser', next: 'Review', blocked: 'Waiting for the lexer', at: '2026-12-02T10:01:00.000Z',
+    issue: 'The parser',
+    next: 'Review',
+    blocked: 'Waiting for the lexer',
+    at: '2026-12-02T10:01:00.000Z',
   });
   assert.throws(() => store.setStatus('sq', '../dev1', { next: 'x' }));
 });
@@ -128,7 +140,7 @@ test("a member's status is a file of its own; a field left out stays, an empty o
 test('a claim is always recorded, and says which claims of others it meets; a folder ends with /', (t) => {
   let clock = AT;
   const { dir, store } = makeStore(t, { now: () => clock });
-  const until = minutes => new Date(clock + minutes * MINUTE).toISOString();
+  const until = (minutes) => new Date(clock + minutes * MINUTE).toISOString();
   assert.deepEqual(store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/'], minutes: 60 }), { conflicts: [] });
   const dev1Until = until(60);
   clock += MINUTE;
@@ -143,14 +155,21 @@ test('a claim is always recorded, and says which claims of others it meets; a fo
   assert.equal(modeOf(path.join(dir, 'sq', 'claims.json')), 0o600);
   // Each way: a folder meets what is under it, and the path without its /; a path from another folder is the same path.
   // Each claim of another is said once.
-  assert.deepEqual(store.claim('sq', 'dev3', { folder: '/Users/demo/app/src', paths: ['./', '/Users/demo/app/src'], minutes: 60 }).conflicts.map(c => [c.path, c.by]), [
-    ['/Users/demo/app/src/', 'dev1'], ['/Users/demo/app/src/parse.js', 'dev2'],
-  ]);
+  assert.deepEqual(
+    store.claim('sq', 'dev3', { folder: '/Users/demo/app/src', paths: ['./', '/Users/demo/app/src'], minutes: 60 }).conflicts.map((c) => [c.path, c.by]),
+    [
+      ['/Users/demo/app/src/', 'dev1'],
+      ['/Users/demo/app/src/parse.js', 'dev2'],
+    ],
+  );
   assert.deepEqual(store.claim('sq', 'dev4', { folder: '/Users/demo/other', paths: ['src/', '../app/srcx'], minutes: 60 }).conflicts, [], 'not inside');
   // One's own claims meet nothing, and a claim again takes the new time.
-  assert.deepEqual(store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/'], minutes: 120 }).conflicts.map(c => c.by), ['dev2', 'dev3', 'dev3']);
-  assert.equal(store.claims('sq').filter(c => c.by === 'dev1').length, 1);
-  assert.equal(store.claims('sq').find(c => c.by === 'dev1').until, until(120));
+  assert.deepEqual(
+    store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/'], minutes: 120 }).conflicts.map((c) => c.by),
+    ['dev2', 'dev3', 'dev3'],
+  );
+  assert.equal(store.claims('sq').filter((c) => c.by === 'dev1').length, 1);
+  assert.equal(store.claims('sq').find((c) => c.by === 'dev1').until, until(120));
 });
 
 test('claims end at their time, and release takes them away: the paths named, or all of a member', (t) => {
@@ -159,14 +178,28 @@ test('claims end at their time, and release takes them away: the paths named, or
   store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/', 'docs/a.md', 'docs/b.md'], minutes: 60 });
   store.claim('sq', 'dev2', { folder: '/Users/demo/app', paths: ['test/'], minutes: 120 });
   clock += 61 * MINUTE;
-  assert.deepEqual(store.claims('sq').map(c => [c.path, c.by]), [['/Users/demo/app/test/', 'dev2']], "dev1's are over");
+  assert.deepEqual(
+    store.claims('sq').map((c) => [c.path, c.by]),
+    [['/Users/demo/app/test/', 'dev2']],
+    "dev1's are over",
+  );
   assert.deepEqual(store.claim('sq', 'dev3', { folder: '/Users/demo/app', paths: ['src/x.js'], minutes: 60 }).conflicts, []);
 
   store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/', 'docs/a.md', 'docs/b.md'], minutes: 60 });
   assert.equal(store.release('sq', 'dev1', ['docs/a.md'], '/Users/demo/app'), 1);
-  assert.deepEqual(store.claims('sq').filter(c => c.by === 'dev1').map(c => c.path), ['/Users/demo/app/src/', '/Users/demo/app/docs/b.md']);
+  assert.deepEqual(
+    store
+      .claims('sq')
+      .filter((c) => c.by === 'dev1')
+      .map((c) => c.path),
+    ['/Users/demo/app/src/', '/Users/demo/app/docs/b.md'],
+  );
   assert.equal(store.release('sq', 'dev1', null), 2);
-  assert.deepEqual(store.claims('sq').map(c => c.by), ['dev2', 'dev3'], 'only its own');
+  assert.deepEqual(
+    store.claims('sq').map((c) => c.by),
+    ['dev2', 'dev3'],
+    'only its own',
+  );
   assert.equal(store.release('sq', 'nobody', null), 0);
   assert.deepEqual(store.claims('empty'), []);
 });
@@ -175,10 +208,13 @@ test('story.md shows what each member does and the files that are claimed', (t) 
   const { store } = makeStore(t);
   store.setStatus('sq', 'dev1', { issue: 'The parser', next: 'Tests' });
   store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/'], minutes: 60 });
-  const story = fs.readFileSync(store.writeStory('sq', [
-    { name: 'lead', cli: 'claude', project: 'App', state: 'idle' },
-    { name: 'dev1', cli: 'codex', project: 'App', state: 'working' },
-  ]), 'utf8');
+  const story = fs.readFileSync(
+    store.writeStory('sq', [
+      { name: 'lead', cli: 'claude', project: 'App', state: 'idle' },
+      { name: 'dev1', cli: 'codex', project: 'App', state: 'working' },
+    ]),
+    'utf8',
+  );
   assert.ok(story.includes('## Status\n\n### dev1\n\nIssue: The parser\nNext: Tests\nAt: 2026-12-02T10:00:00.000Z\n'), story);
   assert.ok(story.includes('## Claimed files\n\n| Path | By | Until |\n|---|---|---|\n| /Users/demo/app/src/ | dev1 | 2026-12-02T11:00:00.000Z |\n'), story);
   assert.ok(story.indexOf('## Status') < story.indexOf('## Messages'));

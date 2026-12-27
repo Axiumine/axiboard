@@ -10,10 +10,7 @@ import { onShownRun } from '../task-shown-run';
 import type { IpcMainLike, Method } from './handler-types';
 
 export interface TasksDeps {
-  taskManager: Record<
-    'listTasks' | 'listTasksForProjects' | 'getRun' | 'startTask' | 'stopTask' | 'stopAllTasks' | 'restartTask' | 'sendInput' | 'resize',
-    Method
-  >;
+  taskManager: Record<'listTasks' | 'listTasksForProjects' | 'getRun' | 'startTask' | 'stopTask' | 'stopAllTasks' | 'restartTask' | 'sendInput' | 'resize', Method>;
 }
 
 export function register(ipcMain: IpcMainLike, get: () => TasksDeps): void {
@@ -24,14 +21,21 @@ export function register(ipcMain: IpcMainLike, get: () => TasksDeps): void {
   // `startedAt` names the run on screen (task-shown-run.ts); a page that shows no run leaves it out.
   ipcMain.handle('stop-task', (_event: unknown, projectPath: unknown, label: unknown, startedAt?: unknown) => {
     const { taskManager } = get();
-    return onShownRun(() => taskManager.getRun(projectPath, label), startedAt, () => taskManager.stopTask(projectPath, label));
+    return onShownRun(
+      () => taskManager.getRun(projectPath, label),
+      startedAt,
+      () => taskManager.stopTask(projectPath, label),
+    );
   });
   ipcMain.handle('stop-all-tasks', (_event: unknown, projectPath: unknown) => get().taskManager.stopAllTasks(projectPath));
   ipcMain.handle('restart-task', (_event: unknown, projectPath: unknown, label: unknown, startedAt?: unknown) => {
     const { taskManager } = get();
-    return onShownRun(() => taskManager.getRun(projectPath, label), startedAt, () => taskManager.restartTask(projectPath, label));
+    return onShownRun(
+      () => taskManager.getRun(projectPath, label),
+      startedAt,
+      () => taskManager.restartTask(projectPath, label),
+    );
   });
   ipcMain.on('task-input', (_event: unknown, projectPath: unknown, label: unknown, data: unknown) => get().taskManager.sendInput(projectPath, label, data));
-  ipcMain.on('task-resize', (_event: unknown, ...[projectPath, label, cols, rows]: [projectPath: unknown, label: unknown, cols: unknown, rows: unknown]) =>
-    get().taskManager.resize(projectPath, label, cols, rows));
+  ipcMain.on('task-resize', (_event: unknown, ...[projectPath, label, cols, rows]: [projectPath: unknown, label: unknown, cols: unknown, rows: unknown]) => get().taskManager.resize(projectPath, label, cols, rows));
 }

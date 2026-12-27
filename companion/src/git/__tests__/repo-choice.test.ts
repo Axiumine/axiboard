@@ -136,7 +136,7 @@ describe('repoColors', () => {
     expect(colors['/work/app']).not.toBe(colors['/work/lib']);
   });
 
-  it('keeps a folder\'s color when paths are appended', () => {
+  it("keeps a folder's color when paths are appended", () => {
     const base = repoColors(project);
     const more = repoColors(project, ['/work/nested']);
     expect(more['/work/app']).toBe(base['/work/app']);

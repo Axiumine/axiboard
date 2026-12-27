@@ -50,19 +50,36 @@ interface Found extends OverviewRepo {
 }
 
 /** Why something of a folder is missing from what was found: of all of it or, with a `service`, only what may be there. */
-interface Unread { message: string; service: 'gitlab' | null; isGuess?: true }
+interface Unread {
+  message: string;
+  service: 'gitlab' | null;
+  isGuess?: true;
+}
 
 /** What the look at one folder came to. */
-interface Search { folder: string; found: Found[]; unread?: Unread }
+interface Search {
+  folder: string;
+  found: Found[];
+  unread?: Unread;
+}
 
 /** The same with what the folder had before; `isWhole` when nothing of it is missing. */
-interface Settled { folder: string; repos: Found[]; isWhole: boolean }
+interface Settled {
+  folder: string;
+  repos: Found[];
+  isWhole: boolean;
+}
 
 /**
  * A folder to look at, and where it really is. The project's own counts only with a repository of its own, an attached one
  * also inside another. With `unread` it could not be opened: it had its time, and is not looked at again.
  */
-interface Target { folder: string; isOwn: boolean; real: string; unread?: string }
+interface Target {
+  folder: string;
+  isOwn: boolean;
+  real: string;
+  unread?: string;
+}
 
 export type ReposOf = (project: OverviewProject, service: RepoService) => Promise<OverviewRepo[]>;
 
@@ -87,10 +104,10 @@ async function targetAt(folder: string, isOwn: boolean): Promise<Target> {
  * a repository (`isRepo`).
  */
 async function targetsOf({ root, folders }: OverviewProject, isRepo: (folder: string) => boolean): Promise<Target[]> {
-  const [own, attached] = await Promise.all([targetAt(root, true), Promise.all(folders.map(folder => targetAt(folder, false)))]);
+  const [own, attached] = await Promise.all([targetAt(root, true), Promise.all(folders.map((folder) => targetAt(folder, false)))]);
   const twin = attached.find(({ real }) => real === own.real);
   if (!twin) return [own, ...attached];
-  return twin.unread === undefined && isRepo(twin.real) ? [twin, ...attached.filter(target => target !== twin)] : attached;
+  return twin.unread === undefined && isRepo(twin.real) ? [twin, ...attached.filter((target) => target !== twin)] : attached;
 }
 
 /** What `work` finds in a folder, unless it could not be opened a moment ago. */
@@ -108,8 +125,7 @@ async function askGit(folder: string): Promise<void> {
 }
 
 /** Whether it is a repository by its files, a bare one too: then git must be able to read it. */
-const isRepository = async (folder: string, holder: string | null): Promise<boolean> =>
-  holder !== null || (await hasEntry(folder, 'HEAD') && await hasEntry(folder, 'objects'));
+const isRepository = async (folder: string, holder: string | null): Promise<boolean> => holder !== null || ((await hasEntry(folder, 'HEAD')) && (await hasEntry(folder, 'objects')));
 
 /** The remotes' services. Git lists no remote both where there is none and where it cannot read, so then it is asked which. */
 async function forgesIn({ folder, isOwn, real }: Target): Promise<RepoForges> {
@@ -117,19 +133,29 @@ async function forgesIn({ folder, isOwn, real }: Target): Promise<RepoForges> {
   if (isOwn && holder === null) return { path: folder, github: false, gitlab: false, otherHosts: [] };
   const forges = await readForges(folder);
   const isEmpty = !forges.github && !forges.gitlab && !forges.otherHosts.length;
-  if (isEmpty && await isRepository(folder, holder)) await askGit(folder);
+  if (isEmpty && (await isRepository(folder, holder))) await askGit(folder);
   return forges;
 }
 
 /** What a remote names on a service, and the remotes there are. */
-interface OnRemote { host: string; slug: string; remote: string; remotes: readonly { name: string; slug: string }[] }
+interface OnRemote {
+  host: string;
+  slug: string;
+  remote: string;
+  remotes: readonly { name: string; slug: string }[];
+}
 
 /** A repository on a service, by what its remote names. A remote can be marked for another repository than its own (`gh repo set-default`): its name would give the other one. */
 async function onService(folder: string, service: 'github' | 'gitlab', { host, slug, remote, remotes }: OnRemote): Promise<Found> {
   const real = await realOrResolvedAsync(folder);
-  const isItsOwn = remotes.some(one => one.name === remote && one.slug === slug);
+  const isItsOwn = remotes.some((one) => one.name === remote && one.slug === slug);
   return {
-    path: folder, name: slug.slice(slug.lastIndexOf('/') + 1), fullName: slug, key: `${host}/${slug}`.toLowerCase(), service, on: { host, slug, ...(isItsOwn && { remote }) },
+    path: folder,
+    name: slug.slice(slug.lastIndexOf('/') + 1),
+    fullName: slug,
+    key: `${host}/${slug}`.toLowerCase(),
+    service,
+    on: { host, slug, ...(isItsOwn && { remote }) },
     isExtra: checkoutOf(real)?.linked ?? false,
   };
 }
@@ -143,14 +169,14 @@ async function onGitHub(folder: string, chosen: string | null): Promise<Found> {
 /** `otherHosts` are the hosts nobody knows to be GitLab's: the folder's others are, besides GitHub's. */
 async function onGitLab({ path: folder, otherHosts }: RepoForges, chosen: string | null): Promise<Found> {
   const hosts = (await git.remoteList(folder)).flatMap(({ url }) => parseGitLabRemote(url)?.host ?? []);
-  const trusted = new Set(hosts.filter(host => !isGitHubHost(host) && !otherHosts.includes(host)));
+  const trusted = new Set(hosts.filter((host) => !isGitHubHost(host) && !otherHosts.includes(host)));
   const { target } = await resolveProject(folder, { trusted, remoteName: chosen });
   if (!target) throw unreadable(folder);
   return onService(folder, 'gitlab', { ...target, slug: target.path });
 }
 
 async function onServices(forges: RepoForges, choices: readonly ChosenRemote[]): Promise<Found[]> {
-  const chosen = (service: ChosenRemote['service']): string | null => choices.find(one => one.service === service && one.path === forges.path)?.remote ?? null;
+  const chosen = (service: ChosenRemote['service']): string | null => choices.find((one) => one.service === service && one.path === forges.path)?.remote ?? null;
   return [...(forges.github ? [await onGitHub(forges.path, chosen('github'))] : []), ...(forges.gitlab ? [await onGitLab(forges, chosen('gitlab'))] : [])];
 }
 
@@ -159,27 +185,28 @@ async function onServices(forges: RepoForges, choices: readonly ChosenRemote[]):
  * glab never named is a guess: nothing says that there is a repository to miss.
  */
 function untold(otherHosts: readonly string[], { signedOut, isSilent }: GlabWord): Unread | null {
-  const left = otherHosts.find(host => signedOut.has(host));
+  const left = otherHosts.find((host) => signedOut.has(host));
   if (left !== undefined) return { message: `glab is not signed in to ${left}.`, service: 'gitlab' };
   if (!isSilent || !otherHosts.length) return null;
   return { message: `glab did not say whether ${otherHosts.join(' or ')} is a GitLab server.`, service: 'gitlab', isGuess: true };
 }
 
 /** All of a folder, or nothing of it. */
-const searchOf = (one: Looked<Found[]>): Search =>
-  ('found' in one ? one : { folder: one.folder, found: [], unread: { message: one.unread, service: null } });
+const searchOf = (one: Looked<Found[]>): Search => ('found' in one ? one : { folder: one.folder, found: [], unread: { message: one.unread, service: null } });
 
 async function lookOnServices(targets: readonly Target[], choices: readonly ChosenRemote[]): Promise<Search[]> {
-  const read = await Promise.all(targets.map(target => lookAt(target, () => forgesIn(target))));
-  const about = [...new Set(read.flatMap(one => ('found' in one ? one.found.otherHosts : [])))];
+  const read = await Promise.all(targets.map((target) => lookAt(target, () => forgesIn(target))));
+  const about = [...new Set(read.flatMap((one) => ('found' in one ? one.found.otherHosts : [])))];
   const word = about.length ? await glabWord({ about, patience: FOLDER_MS }) : lastGlabWord();
-  return Promise.all(read.map(async (one) => {
-    if (!('found' in one)) return searchOf(one);
-    const forges = withTrusted(one.found, word.hosts);
-    const search = searchOf(await look(one.folder, () => onServices(forges, choices)));
-    const unread = untold(forges.otherHosts, word);
-    return search.unread || !unread ? search : { ...search, unread };
-  }));
+  return Promise.all(
+    read.map(async (one) => {
+      if (!('found' in one)) return searchOf(one);
+      const forges = withTrusted(one.found, word.hosts);
+      const search = searchOf(await look(one.folder, () => onServices(forges, choices)));
+      const unread = untold(forges.otherHosts, word);
+      return search.unread || !unread ? search : { ...search, unread };
+    }),
+  );
 }
 
 /** The folder of the main checkout: the one that holds `.git`, else (a bare repository, a submodule) the checkout's own. */
@@ -203,7 +230,7 @@ async function inGit({ folder, isOwn, real }: Target): Promise<Found[]> {
 async function inMercurial({ folder, isOwn }: Target): Promise<Found[]> {
   await holderOf(path.resolve(folder), '.hg', isOwn);
   if (isOwn && !isHgRoot(folder)) return [];
-  const listed = hgFolders({ getProject: id => ({ id }), listProjectFolders: () => [{ path: folder }] }, '');
+  const listed = hgFolders({ getProject: (id) => ({ id }), listProjectFolders: () => [{ path: folder }] }, '');
   return listed.map(({ path: dir }) => {
     const top = present(hgRootOf(dir), 'repository of a listed folder');
     const source = sharedSource(top);
@@ -214,8 +241,7 @@ async function inMercurial({ folder, isOwn }: Target): Promise<Found[]> {
 
 type Family = 'services' | 'git' | 'hg';
 
-const eachIn = (targets: readonly Target[], work: (target: Target) => Promise<Found[]>): Promise<Search[]> =>
-  Promise.all(targets.map(async target => searchOf(await lookAt(target, () => work(target)))));
+const eachIn = (targets: readonly Target[], work: (target: Target) => Promise<Found[]>): Promise<Search[]> => Promise.all(targets.map(async (target) => searchOf(await lookAt(target, () => work(target)))));
 
 /** `isWanted` says which of the folders to look at. */
 async function lookFor(family: Family, project: OverviewProject, { chosenRemotes }: ReposDeps, isWanted: (folder: string) => boolean): Promise<Search[]> {
@@ -228,8 +254,7 @@ async function lookFor(family: Family, project: OverviewProject, { chosenRemotes
 const rankOf = ({ unread, isExtra }: Found): number => (unread ? 2 : 0) + (isExtra ? 1 : 0);
 
 /** Each checkout once, called as its folder is: two of one repository have the repository's name in common. */
-const asCheckouts = (found: readonly Found[]): Found[] =>
-  found.map(repo => ({ ...repo, key: repo.top ?? repo.path, name: path.basename(repo.path), fullName: repo.path, isExtra: false }));
+const asCheckouts = (found: readonly Found[]): Found[] => found.map((repo) => ({ ...repo, key: repo.top ?? repo.path, name: path.basename(repo.path), fullName: repo.path, isExtra: false }));
 
 /** Each repository once, by its best folder, else by its first. */
 function eachOnce(found: readonly Found[]): OverviewRepo[] {
@@ -239,13 +264,12 @@ function eachOnce(found: readonly Found[]): OverviewRepo[] {
     if (!before || rankOf(repo) < rankOf(before)) chosen.set(repo.key, repo);
   }
   const repos = [...chosen.values()];
-  const isShared = (name: string): boolean => repos.filter(repo => repo.name === name).length > 1;
+  const isShared = (name: string): boolean => repos.filter((repo) => repo.name === name).length > 1;
   return repos.map(({ path: folder, name, fullName, key, on, unread }) => ({ path: folder, name: isShared(name) ? fullName : name, key, ...(on ? { on } : {}), ...(unread ? { unread } : {}) }));
 }
 
 /** A folder that may hold a repository, and nobody knows which. */
-const unknownIn = (folder: string, { message, service, isGuess }: Unread): Found =>
-  ({ path: folder, name: path.basename(folder), fullName: folder, key: folder, isExtra: false, service, unread: { message, isKnown: false, ...(isGuess && { isGuess }) } });
+const unknownIn = (folder: string, { message, service, isGuess }: Unread): Found => ({ path: folder, name: path.basename(folder), fullName: folder, key: folder, isExtra: false, service, unread: { message, isKnown: false, ...(isGuess && { isGuess }) } });
 
 /** Why a repository the folder had is not among those found, when it is not for being gone: null then. */
 async function whyLost(repo: Found, { folder, unread }: Search): Promise<string | null> {
@@ -256,11 +280,13 @@ async function whyLost(repo: Found, { folder, unread }: Search): Promise<string 
 
 /** The repositories a folder had and that cannot be read now, marked. */
 async function lostOf(search: Search, before: readonly Found[]): Promise<Found[]> {
-  const gone = before.filter(({ key }) => !search.found.some(repo => repo.key === key));
-  const marked = await Promise.all(gone.map(async (repo) => {
-    const message = await whyLost(repo, search);
-    return message === null ? [] : [{ ...repo, unread: { message, isKnown: true } }];
-  }));
+  const gone = before.filter(({ key }) => !search.found.some((repo) => repo.key === key));
+  const marked = await Promise.all(
+    gone.map(async (repo) => {
+      const message = await whyLost(repo, search);
+      return message === null ? [] : [{ ...repo, unread: { message, isKnown: true } }];
+    }),
+  );
   return marked.flat();
 }
 
@@ -272,18 +298,22 @@ function createSearch(deps: ReposDeps): SearchFolders {
 
   async function settle(search: Search, had: Map<string, Found[]>): Promise<Settled> {
     const { folder, found, unread } = search;
-    const all = [...found, ...await lostOf(search, had.get(folder) ?? [])];
+    const all = [...found, ...(await lostOf(search, had.get(folder) ?? []))];
     had.set(folder, all);
     const isTold = !unread || all.some(({ service }) => unread.service === null || service === unread.service);
-    return { folder, repos: isTold ? all : [...all, unknownIn(folder, unread)], isWhole: !unread && all.every(repo => !repo.unread) };
+    return { folder, repos: isTold ? all : [...all, unknownIn(folder, unread)], isWhole: !unread && all.every((repo) => !repo.unread) };
   }
 
-  return async (project, family, isWanted = () => true) =>
-    Promise.all((await lookFor(family, project, deps, isWanted)).map(one => settle(one, known[family])));
+  return async (project, family, isWanted = () => true) => Promise.all((await lookFor(family, project, deps, isWanted)).map((one) => settle(one, known[family])));
 }
 
 /** What was found in the folders of a project, with the remotes chosen for them (`from`), and when they were last looked at: all of them, and those that could not be read. */
-interface Kept { from: string; at: number; triedAt: number; settled: Promise<Settled[]> }
+interface Kept {
+  from: string;
+  at: number;
+  triedAt: number;
+  settled: Promise<Settled[]>;
+}
 
 /**
  * Finds the repositories of one project and remembers them for a minute, while its folders and their remotes stay the same. Only a folder that
@@ -301,8 +331,8 @@ export function createRepos(deps: ReposDeps): ReposOf {
     const before = await settled;
     const left = new Set(before.filter(({ isWhole }) => !isWhole).map(({ folder }) => folder));
     if (!left.size) return before;
-    const again = new Map((await search(project, family, folder => left.has(folder))).map(one => [one.folder, one]));
-    return before.map(one => again.get(one.folder) ?? one);
+    const again = new Map((await search(project, family, (folder) => left.has(folder))).map((one) => [one.folder, one]));
+    return before.map((one) => again.get(one.folder) ?? one);
   }
 
   async function find(project: OverviewProject, family: Family): Promise<Found[]> {
@@ -316,7 +346,9 @@ export function createRepos(deps: ReposDeps): ReposOf {
       Object.assign(entry, { triedAt: now(), settled: tryAgain(entry.settled, project, family) });
     }
     const mine = entry;
-    const forget = (): void => { if (kept.get(family) === mine) kept.delete(family); };
+    const forget = (): void => {
+      if (kept.get(family) === mine) kept.delete(family);
+    };
     try {
       const found = (await mine.settled).flatMap(({ repos }) => repos);
       if (!found.length && family !== 'hg') forget();
@@ -331,6 +363,6 @@ export function createRepos(deps: ReposDeps): ReposOf {
     if (service === 'git' || service === 'hg') return eachOnce(await find(project, service));
     if (service === 'checkout') return eachOnce(asCheckouts(await find(project, 'git')));
     // A folder nobody knows the service of may be on either.
-    return eachOnce((await find(project, 'services')).filter(repo => repo.service === service || repo.service === null));
+    return eachOnce((await find(project, 'services')).filter((repo) => repo.service === service || repo.service === null));
   };
 }

@@ -20,7 +20,10 @@ export function copyStyle(target: Document, node: Element): Promise<unknown> {
   if (isLink(node) && isLink(copy)) {
     const link = copy;
     link.href = node.href;
-    ready = new Promise((done) => { link.onload = done; link.onerror = done; });
+    ready = new Promise((done) => {
+      link.onload = done;
+      link.onerror = done;
+    });
   }
   target.head.appendChild(copy);
   return ready;
@@ -105,7 +108,9 @@ export function buildSidebarPage(target: Document, source: Document = document, 
 
 /** Moving an element resets its lists' scroll: take it, and give it back. */
 export function keepScroll(root: Element, move: () => void): void {
-  const scrolled = Array.from(root.querySelectorAll('*')).filter((el) => el.scrollTop > 0).map((el) => [el, el.scrollTop] as const);
+  const scrolled = Array.from(root.querySelectorAll('*'))
+    .filter((el) => el.scrollTop > 0)
+    .map((el) => [el, el.scrollTop] as const);
   move();
   for (const [el, top] of scrolled) el.scrollTop = top;
 }

@@ -36,13 +36,19 @@ export function gitGraphBindKeyboard(project: GgProject, state: GgState, body: G
   const ctx = { project, state, body };
   const handler = (e: KeyboardEvent): void => gitGraphHandleKey(ctx, e);
   state.keydownHandler = handler;
-  keydownStops.set(state, listenOnBothWindows('document', 'keydown', (event: KeyboardEvent) => handler(event)));
+  keydownStops.set(
+    state,
+    listenOnBothWindows('document', 'keydown', (event: KeyboardEvent) => handler(event)),
+  );
 }
 
 function gitGraphHandleKey(ctx: GgCtx, e: KeyboardEvent): void {
   if (!gitGraphStillActive(ctx.project) || !ctx.body.isConnected) return;
   if (gitGraphKeyIsElsewhere(e)) return;
-  if (e.key === 'Escape') { gitGraphEscapeKey(ctx, e); return; }
+  if (e.key === 'Escape') {
+    gitGraphEscapeKey(ctx, e);
+    return;
+  }
   if (e.ctrlKey || e.metaKey) gitGraphCommandKey(ctx, e);
   else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !ctx.state.uncommittedMaximized) gitGraphArrowKey(ctx, e);
 }
@@ -70,14 +76,27 @@ function gitGraphKeyIsElsewhere(e: KeyboardEvent): boolean {
 }
 
 function closeOpenMenu({ project, state, body }: GgCtx): boolean {
-  if (state.branchesMenuOpen) { gitGraphCloseBranchesMenu(state); gitGraphPaint(project, state, body); return true; }
-  if (pageDeps.openContextMenu()) { pageDeps.closeContextMenu(); return true; }
+  if (state.branchesMenuOpen) {
+    gitGraphCloseBranchesMenu(state);
+    gitGraphPaint(project, state, body);
+    return true;
+  }
+  if (pageDeps.openContextMenu()) {
+    pageDeps.closeContextMenu();
+    return true;
+  }
   return false;
 }
 
 function closeOpenDetails({ project, state, body }: GgCtx): boolean {
-  if (state.uncommittedMaximized) { gitGraphToggleUncommittedMaximized(project, state, body, false); return true; }
-  if (state.detailsData) { gitGraphCloseDetails(project, state, body); return true; }
+  if (state.uncommittedMaximized) {
+    gitGraphToggleUncommittedMaximized(project, state, body, false);
+    return true;
+  }
+  if (state.detailsData) {
+    gitGraphCloseDetails(project, state, body);
+    return true;
+  }
   return false;
 }
 
@@ -89,7 +108,11 @@ function closeOpenFind({ project, state, body }: GgCtx): boolean {
 }
 
 function gitGraphEscapeKey(ctx: GgCtx, e: KeyboardEvent): void {
-  if (document.getElementById('gg-diff-host')) { gitGraphCloseDiffHost(); e.preventDefault(); return; }
+  if (document.getElementById('gg-diff-host')) {
+    gitGraphCloseDiffHost();
+    e.preventDefault();
+    return;
+  }
   const closed = gitGraphHandleEscapePriority({
     closeDialog: () => false, // real dialogs manage their own Escape handler
     closeMenu: () => closeOpenMenu(ctx),
@@ -101,9 +124,17 @@ function gitGraphEscapeKey(ctx: GgCtx, e: KeyboardEvent): void {
 
 /** Cmd/Ctrl with F (Find), H (the checked-out commit) or S (the next stash, Shift the previous). */
 function gitGraphCommandKey({ project, state, body }: GgCtx, e: KeyboardEvent): void {
-  if (e.key === 'f' || e.key === 'F') { e.preventDefault(); state.findOpen = true; gitGraphPaint(project, state, body); }
-  else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); gitGraphScrollToHead(project, state, body); }
-  else if (e.key === 's' || e.key === 'S') { e.preventDefault(); gitGraphScrollToStash(project, state, body, e.shiftKey ? -1 : 1); }
+  if (e.key === 'f' || e.key === 'F') {
+    e.preventDefault();
+    state.findOpen = true;
+    gitGraphPaint(project, state, body);
+  } else if (e.key === 'h' || e.key === 'H') {
+    e.preventDefault();
+    gitGraphScrollToHead(project, state, body);
+  } else if (e.key === 's' || e.key === 'S') {
+    e.preventDefault();
+    gitGraphScrollToStash(project, state, body, e.shiftKey ? -1 : 1);
+  }
 }
 
 /** Up and Down: between commits while the record is open, else they scroll the table. */
@@ -127,14 +158,14 @@ function gitGraphArrowKey(ctx: GgCtx, e: KeyboardEvent): void {
  * `hash` isn't in the currently loaded window.
  */
 export function gitGraphSameBranchNeighbor(state: GgState, hash: string, dir: number): string | null {
-  const index = state.rows.findIndex(r => r.hash === hash);
+  const index = state.rows.findIndex((r) => r.hash === hash);
   if (index < 0) return null;
   if (dir > 0) {
-    const edge = edgesAt(state, index).find(e => e.style === 'same-lane');
+    const edge = edgesAt(state, index).find((e) => e.style === 'same-lane');
     return edge ? edge.parentHash : null;
   }
   for (let i = index - 1; i >= 0; i--) {
-    const hasEdge = edgesAt(state, i).some(e => e.style === 'same-lane' && e.parentHash === hash);
+    const hasEdge = edgesAt(state, i).some((e) => e.style === 'same-lane' && e.parentHash === hash);
     if (hasEdge) return state.rows[i].hash;
   }
   return null;
@@ -147,14 +178,14 @@ export function gitGraphSameBranchNeighbor(state: GgState, hash: string, dir: nu
  * toward a child.
  */
 export function gitGraphAlternateBranchNeighbor(state: GgState, hash: string, dir: number): string | null {
-  const index = state.rows.findIndex(r => r.hash === hash);
+  const index = state.rows.findIndex((r) => r.hash === hash);
   if (index < 0) return null;
   if (dir > 0) {
-    const edge = edgesAt(state, index).find(e => e.style !== 'same-lane');
+    const edge = edgesAt(state, index).find((e) => e.style !== 'same-lane');
     return edge ? edge.parentHash : null;
   }
   for (let i = index - 1; i >= 0; i--) {
-    const hasEdge = edgesAt(state, i).some(e => e.style !== 'same-lane' && e.parentHash === hash);
+    const hasEdge = edgesAt(state, i).some((e) => e.style !== 'same-lane' && e.parentHash === hash);
     if (hasEdge) return state.rows[i].hash;
   }
   return null;
@@ -170,11 +201,9 @@ export function gitGraphAlternateBranchNeighbor(state: GgState, hash: string, di
  */
 export function gitGraphMoveDetailsFocus({ project, state, body }: GgCtx, dir: number, mode: string): void {
   if (!state.selectedHash) return;
-  const targetHash = mode === 'alternate'
-    ? gitGraphAlternateBranchNeighbor(state, state.selectedHash, dir)
-    : gitGraphSameBranchNeighbor(state, state.selectedHash, dir);
+  const targetHash = mode === 'alternate' ? gitGraphAlternateBranchNeighbor(state, state.selectedHash, dir) : gitGraphSameBranchNeighbor(state, state.selectedHash, dir);
   if (!targetHash) return;
-  const row = state.rows.find(r => r.hash === targetHash);
+  const row = state.rows.find((r) => r.hash === targetHash);
   if (!row) return;
   state.selectedHash = targetHash;
   state.compareHash = null;
@@ -182,17 +211,20 @@ export function gitGraphMoveDetailsFocus({ project, state, body }: GgCtx, dir: n
 }
 
 export function gitGraphScrollToHead(_project: GgProject, state: GgState, body: GgBody): void {
-  const headRow = state.rows.findIndex(r => r.isHead);
+  const headRow = state.rows.findIndex((r) => r.isHead);
   if (headRow < 0) return;
   const el = body.querySelector(`.gg-tbody [data-row-index="${headRow}"]`);
-  if (el) { el.scrollIntoView({ block: 'center' }); gitGraphFlashRow(state, body, headRow); }
+  if (el) {
+    el.scrollIntoView({ block: 'center' });
+    gitGraphFlashRow(state, body, headRow);
+  }
 }
 
 export function gitGraphScrollToStash(_project: GgProject, state: GgState, body: GgBody, dir: number): void {
-  const stashRows = state.rows.map((r, i) => (r.kind === 'stash' ? i : -1)).filter(i => i >= 0);
+  const stashRows = state.rows.map((r, i) => (r.kind === 'stash' ? i : -1)).filter((i) => i >= 0);
   if (!stashRows.length) return;
-  const current = state.rows.findIndex(r => r.hash === state.selectedHash);
-  let next = dir > 0 ? stashRows.find(i => i > current) : [...stashRows].reverse().find(i => i < current);
+  const current = state.rows.findIndex((r) => r.hash === state.selectedHash);
+  let next = dir > 0 ? stashRows.find((i) => i > current) : [...stashRows].reverse().find((i) => i < current);
   if (next === undefined) next = dir > 0 ? stashRows[0] : stashRows[stashRows.length - 1];
   const el = body.querySelector(`.gg-tbody [data-row-index="${next}"]`);
   if (el) el.scrollIntoView({ block: 'center' });

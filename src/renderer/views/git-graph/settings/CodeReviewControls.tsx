@@ -20,5 +20,9 @@ export function GitGraphCodeReviewControls({ state }: { state: SettingsState }) 
     if (current.codeReview) void gitGraphEndCodeReview(ctx.project, current, ctx.body);
     else void gitGraphStartCodeReview(ctx.project, current, ctx.body);
   };
-  return <button type="button" className="gg-toggle-btn gg-code-review-btn" id="gg-code-review-toggle" onClick={toggle}>{label}</button>;
+  return (
+    <button type="button" className="gg-toggle-btn gg-code-review-btn" id="gg-code-review-toggle" onClick={toggle}>
+      {label}
+    </button>
+  );
 }

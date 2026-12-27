@@ -22,7 +22,7 @@ function rig(over = {}) {
   return { rec, lines, clock };
 }
 
-test('an entry is one error line with its kind, its place, the error\'s name and its message, and the calls of its stack under it', () => {
+test("an entry is one error line with its kind, its place, the error's name and its message, and the calls of its stack under it", () => {
   const { rec, lines } = rig();
   rec.send('page-error', { kind: 'render', where: 'app.js:3:4', message: 'x is not a function', stack: 'TypeError: x is not a function\n    at a (app.js:3:4)\n    at b (app.js:9:1)' });
   rec.send('page-error', { kind: 'promise', message: 'refused' });
@@ -65,7 +65,11 @@ test('a JSON error does not carry the text it could not parse into the log: not 
   const secret = 'the private text of a chat';
   for (const source of [secret, `${'x'.repeat(100)}@${'y'.repeat(100)}`, `{"a": 1,\n "apikey": ${secret}, "b": 2}`, `"${secret}" "quoted"`]) {
     let error;
-    try { JSON.parse(source); } catch (caught) { error = caught; }
+    try {
+      JSON.parse(source);
+    } catch (caught) {
+      error = caught;
+    }
     rec.send('page-error', { kind: 'promise', message: error.message, stack: error.stack });
   }
   assert.equal(lines.length, 4);

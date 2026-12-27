@@ -16,7 +16,10 @@ const echoed = (method, path, { body }) => ({
   status: 200,
   body: {
     data: {
-      id: body?.id, projectID: '98323f3e', cost: 0, location: body?.location,
+      id: body?.id,
+      projectID: '98323f3e',
+      cost: 0,
+      location: body?.location,
       ...(body?.model && { model: { id: body.model.id, providerID: body.model.providerID, variant: body.model.variant ?? 'default' } }),
     },
   },
@@ -26,10 +29,15 @@ test('a new session is created with one POST, with its id and folder, and the an
   const service = fakeService(echoed);
   const sessions = createOpencodeSessions({ service });
   assert.deepEqual(await sessions.create({ id: 'ses_a', directory: '/Users/demo/app' }), { ok: true });
-  assert.deepEqual(service.requests, [{
-    method: 'POST', path: '/api/session', directory: '/Users/demo/app', signal: undefined,
-    body: { id: 'ses_a', location: { directory: '/Users/demo/app' } },
-  }]);
+  assert.deepEqual(service.requests, [
+    {
+      method: 'POST',
+      path: '/api/session',
+      directory: '/Users/demo/app',
+      signal: undefined,
+      body: { id: 'ses_a', location: { directory: '/Users/demo/app' } },
+    },
+  ]);
 });
 
 test('the model and its effort go in the same POST, the effort inside the model; the model is split at its first slash only', async () => {
@@ -37,10 +45,13 @@ test('the model and its effort go in the same POST, the effort inside the model;
   const sessions = createOpencodeSessions({ service });
   assert.deepEqual(await sessions.create({ id: 'ses_a', directory: '/Users/demo/app', model: 'openrouter/meta/llama-3', variant: 'high' }), { ok: true });
   assert.deepEqual(await sessions.create({ id: 'ses_b', directory: '/Users/demo/app', model: 'p/m' }), { ok: true });
-  assert.deepEqual(service.requests.map(request => request.body), [
-    { id: 'ses_a', location: { directory: '/Users/demo/app' }, model: { providerID: 'openrouter', id: 'meta/llama-3', variant: 'high' } },
-    { id: 'ses_b', location: { directory: '/Users/demo/app' }, model: { providerID: 'p', id: 'm' } },
-  ]);
+  assert.deepEqual(
+    service.requests.map((request) => request.body),
+    [
+      { id: 'ses_a', location: { directory: '/Users/demo/app' }, model: { providerID: 'openrouter', id: 'meta/llama-3', variant: 'high' } },
+      { id: 'ses_b', location: { directory: '/Users/demo/app' }, model: { providerID: 'p', id: 'm' } },
+    ],
+  );
 });
 
 test('an effort without its model is a clear error, and nothing is sent', async () => {
@@ -75,10 +86,13 @@ test("the instructions are the session's entry, put with PUT and taken away with
   const sessions = createOpencodeSessions({ service });
   assert.deepEqual(await sessions.setInstructions('ses_a', '/Users/demo/app', 'Use the tools.'), { ok: true });
   assert.deepEqual(await sessions.setInstructions('ses_a', '/Users/demo/app', null), { ok: true });
-  assert.deepEqual(service.requests.map(({ method, path, directory, body }) => [method, path, directory, body]), [
-    ['PUT', '/api/experimental/session/ses_a/instructions/entries/axiboard', '/Users/demo/app', { value: 'Use the tools.' }],
-    ['DELETE', '/api/experimental/session/ses_a/instructions/entries/axiboard', '/Users/demo/app', undefined],
-  ]);
+  assert.deepEqual(
+    service.requests.map(({ method, path, directory, body }) => [method, path, directory, body]),
+    [
+      ['PUT', '/api/experimental/session/ses_a/instructions/entries/axiboard', '/Users/demo/app', { value: 'Use the tools.' }],
+      ['DELETE', '/api/experimental/session/ses_a/instructions/entries/axiboard', '/Users/demo/app', undefined],
+    ],
+  );
 });
 
 test('instructions for a session that is not there fail; taking away ones that are not there does not', async () => {
@@ -102,7 +116,16 @@ test('an id that is not an OpenCode one is never put in a path', async () => {
 test('a model that is not "provider/model", or a value that is not a word, is a clear error and nothing is sent', async () => {
   const service = fakeService(echoed);
   const sessions = createOpencodeSessions({ service });
-  for (const [model, variant] of [['gpt-4', undefined], ['/m', undefined], ['p/', undefined], [42, undefined], [{}, undefined], [['p/m'], undefined], ['p/m', 7], ['p/m', {}]]) {
+  for (const [model, variant] of [
+    ['gpt-4', undefined],
+    ['/m', undefined],
+    ['p/', undefined],
+    [42, undefined],
+    [{}, undefined],
+    [['p/m'], undefined],
+    ['p/m', 7],
+    ['p/m', {}],
+  ]) {
     const result = await sessions.create({ id: 'ses_a', directory: '/Users/demo/app', model, variant });
     assert.deepEqual(result.ok, false, JSON.stringify([model, variant]));
     assert.match(result.error, /^The model must be "provider\/model"|^The effort must be a name/, JSON.stringify([model, variant]));
@@ -111,15 +134,22 @@ test('a model that is not "provider/model", or a value that is not a word, is a 
 });
 
 test('the models of a folder come with their efforts, from one request that names the folder; a disabled model is not one', async () => {
-  const service = fakeOpencode({ models: [
-    modelInfo('fake', 'fake', ['low', 'high']), modelInfo('openrouter', 'meta/llama-3'), modelInfo('fake', 'off', [], { enabled: false }),
-  ] });
+  const service = fakeOpencode({ models: [modelInfo('fake', 'fake', ['low', 'high']), modelInfo('openrouter', 'meta/llama-3'), modelInfo('fake', 'off', [], { enabled: false })] });
   const sessions = createOpencodeSessions({ service, timers: fakeTimers() });
   assert.deepEqual(await sessions.models(FOLDER), [
-    { id: 'fake/fake', variants: ['low', 'high'] }, { id: 'openrouter/meta/llama-3', variants: [] },
+    { id: 'fake/fake', variants: ['low', 'high'] },
+    { id: 'openrouter/meta/llama-3', variants: [] },
   ]);
-  assert.deepEqual(service.requests.map(({ method, path, directory }) => [method, path, directory]), [['GET', '/api/model', FOLDER]]);
-  for (const failure of [{ status: 500, body: null }, { status: 0, body: null }, { status: 200, body: { data: 'x' } }, { status: 200, body: [] }]) {
+  assert.deepEqual(
+    service.requests.map(({ method, path, directory }) => [method, path, directory]),
+    [['GET', '/api/model', FOLDER]],
+  );
+  for (const failure of [
+    { status: 500, body: null },
+    { status: 0, body: null },
+    { status: 200, body: { data: 'x' } },
+    { status: 200, body: [] },
+  ]) {
     service.state.answers['GET /api/model'] = failure;
     assert.equal(await sessions.models(FOLDER), null, JSON.stringify(failure));
   }
@@ -129,15 +159,18 @@ test('model and effort: the model alone, the effort alone, both or neither; a mo
   const service = fakeOpencode({ models: [modelInfo('fake', 'fake', ['low', 'high']), modelInfo('openrouter', 'meta/llama-3', ['max'])] });
   service.state.sessions.ses_old = sessionInfo('ses_old', null, { providerID: 'openrouter', id: 'meta/llama-3', variant: 'default' });
   const sessions = createOpencodeSessions({ service, timers: fakeTimers() });
-  const choose = input => sessions.choose({ directory: FOLDER, ...input });
+  const choose = (input) => sessions.choose({ directory: FOLDER, ...input });
   assert.deepEqual(await choose({ id: 'ses_new', isNew: true, model: 'fake/fake' }), { ok: true, model: 'fake/fake', variant: undefined });
-  assert.deepEqual(await choose({ id: 'ses_new', isNew: true, model: 'openrouter/meta/llama-3', variant: 'max' }),
-    { ok: true, model: 'openrouter/meta/llama-3', variant: 'max' });
+  assert.deepEqual(await choose({ id: 'ses_new', isNew: true, model: 'openrouter/meta/llama-3', variant: 'max' }), { ok: true, model: 'openrouter/meta/llama-3', variant: 'max' });
   // The effort alone: of the folder's model for a new session, and of the session's own for one that is resumed.
   assert.deepEqual(await choose({ id: 'ses_new', isNew: true, variant: 'high' }), { ok: true, model: 'fake/fake', variant: 'high' });
   assert.deepEqual(await choose({ id: 'ses_old', isNew: false, variant: 'max' }), { ok: true, model: 'openrouter/meta/llama-3', variant: 'max' });
   assert.deepEqual(await choose({ id: 'ses_new', isNew: true }), { ok: true, model: undefined, variant: undefined });
-  assert.deepEqual(service.requests.filter(r => r.method !== 'GET'), [], 'nothing is created or changed');
+  assert.deepEqual(
+    service.requests.filter((r) => r.method !== 'GET'),
+    [],
+    'nothing is created or changed',
+  );
   // Without a model to take the effort's from, it is not set.
   service.state.defaultModel = null;
   const alone = await choose({ id: 'ses_new', isNew: true, variant: 'high' });
@@ -145,18 +178,21 @@ test('model and effort: the model alone, the effort alone, both or neither; a mo
   assert.equal(alone.refusal, undefined, 'no model of the user was wrong');
 });
 
-test('a wrong name is the design\'s sentence with at most 20 names, and nothing is created or changed', async () => {
+test("a wrong name is the design's sentence with at most 20 names, and nothing is created or changed", async () => {
   const many = Array.from({ length: 25 }, (_, i) => modelInfo('fake', `m${i}`, i === 0 ? ['low', 'high'] : []));
   const service = fakeOpencode({ models: many });
   const sessions = createOpencodeSessions({ service, timers: fakeTimers() });
-  const names = many.slice(0, 20).map(m => `fake/${m.id}`).join(', ');
-  assert.deepEqual(await sessions.choose({ id: 'ses_new', directory: FOLDER, isNew: true, model: 'fake/nope' }),
-    { ok: false, error: 'the model is not in the list', refusal: `OpenCode has no model named "fake/nope" for this folder. Available: ${names}.` });
-  assert.deepEqual(await sessions.choose({ id: 'ses_new', directory: FOLDER, isNew: true, model: 'fake/m0', variant: 'max' }),
-    { ok: false, error: 'the effort is not in the list', refusal: 'The model "fake/m0" has no effort named "max". Available: low, high.' });
-  assert.deepEqual(await sessions.choose({ id: 'ses_new', directory: FOLDER, isNew: true, model: 'fake/m1', variant: 'max' }),
-    { ok: false, error: 'the effort is not in the list', refusal: 'The model "fake/m1" has no effort named "max". Available: none.' });
-  assert.deepEqual(service.requests.filter(r => r.method !== 'GET'), []);
+  const names = many
+    .slice(0, 20)
+    .map((m) => `fake/${m.id}`)
+    .join(', ');
+  assert.deepEqual(await sessions.choose({ id: 'ses_new', directory: FOLDER, isNew: true, model: 'fake/nope' }), { ok: false, error: 'the model is not in the list', refusal: `OpenCode has no model named "fake/nope" for this folder. Available: ${names}.` });
+  assert.deepEqual(await sessions.choose({ id: 'ses_new', directory: FOLDER, isNew: true, model: 'fake/m0', variant: 'max' }), { ok: false, error: 'the effort is not in the list', refusal: 'The model "fake/m0" has no effort named "max". Available: low, high.' });
+  assert.deepEqual(await sessions.choose({ id: 'ses_new', directory: FOLDER, isNew: true, model: 'fake/m1', variant: 'max' }), { ok: false, error: 'the effort is not in the list', refusal: 'The model "fake/m1" has no effort named "max". Available: none.' });
+  assert.deepEqual(
+    service.requests.filter((r) => r.method !== 'GET'),
+    [],
+  );
   // A name that is not one is said before any request.
   const before = service.requests.length;
   assert.equal((await sessions.choose({ id: 'ses_new', directory: FOLDER, isNew: true, model: 'gpt-4' })).refusal, 'The model must be "provider/model".');
@@ -167,9 +203,8 @@ test('right after a start the list may be short: it is asked again for a limited
   const service = fakeOpencode({ modelsFrom: 2 }); // the first two lists have only fake/fake
   const timers = fakeTimers();
   const sessions = createOpencodeSessions({ service, timers });
-  assert.deepEqual(await sessions.choose({ id: 'ses_new', directory: FOLDER, isNew: true, model: 'fake/fake2', variant: 'deep' }),
-    { ok: true, model: 'fake/fake2', variant: 'deep' });
-  assert.equal(service.requests.filter(r => r.path === '/api/model').length, 3);
+  assert.deepEqual(await sessions.choose({ id: 'ses_new', directory: FOLDER, isNew: true, model: 'fake/fake2', variant: 'deep' }), { ok: true, model: 'fake/fake2', variant: 'deep' });
+  assert.equal(service.requests.filter((r) => r.path === '/api/model').length, 3);
   // Never there: the time given, and then the sentence.
   const never = fakeOpencode({ modelsFrom: Infinity });
   const clock = fakeTimers();
@@ -187,10 +222,13 @@ test("a resumed session's model is set with one POST, and read back", async () =
   service.state.sessions.ses_old = sessionInfo('ses_old', null, { providerID: 'fake', id: 'fake', variant: 'default' });
   const sessions = createOpencodeSessions({ service, timers: fakeTimers() });
   assert.deepEqual(await sessions.setModel('ses_old', FOLDER, { model: 'fake/fake2', variant: 'deep' }), { ok: true });
-  assert.deepEqual(service.requests.map(({ method, path, body }) => [method, path, body]), [
-    ['POST', '/api/session/ses_old/model', { model: { providerID: 'fake', id: 'fake2', variant: 'deep' } }],
-    ['GET', '/api/session/ses_old', undefined],
-  ]);
+  assert.deepEqual(
+    service.requests.map(({ method, path, body }) => [method, path, body]),
+    [
+      ['POST', '/api/session/ses_old/model', { model: { providerID: 'fake', id: 'fake2', variant: 'deep' } }],
+      ['GET', '/api/session/ses_old', undefined],
+    ],
+  );
   assert.deepEqual(await sessions.setModel('ses_old', FOLDER, { model: 'openrouter/meta/llama-3' }), { ok: true });
   assert.deepEqual(service.requests.at(-2).body, { model: { providerID: 'openrouter', id: 'meta/llama-3' } });
   // Not set as asked: OpenCode's answer, or what it then has.
@@ -205,7 +243,11 @@ test("a resumed session's model is set with one POST, and read back", async () =
     assert.equal((await createOpencodeSessions({ service: other, timers: fakeTimers() }).setModel('ses_old', FOLDER, { model: 'fake/fake2', variant: 'deep' })).ok, false, name);
   }
   const untouched = fakeOpencode();
-  for (const [id, choice] of [['../x', { model: 'p/m' }], ['ses_old', { model: 'gpt-4' }], ['ses_old', {}]]) {
+  for (const [id, choice] of [
+    ['../x', { model: 'p/m' }],
+    ['ses_old', { model: 'gpt-4' }],
+    ['ses_old', {}],
+  ]) {
     assert.equal((await createOpencodeSessions({ service: untouched, timers: fakeTimers() }).setModel(id, FOLDER, choice)).ok, false, JSON.stringify(choice));
   }
   assert.deepEqual(untouched.requests, []);

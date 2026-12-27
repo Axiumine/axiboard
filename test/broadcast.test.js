@@ -36,7 +36,9 @@ test('a destination that throws does not stop the others', () => {
   const originalError = console.error;
   const errors = [];
   console.error = (msg) => errors.push(msg);
-  const removeBad = addSink(() => { throw new Error('socket closed'); });
+  const removeBad = addSink(() => {
+    throw new Error('socket closed');
+  });
   const removeGood = addSink((channel) => seen.push(channel));
   try {
     emit('file-changed', '/tmp/a.md');
@@ -53,7 +55,14 @@ test('a destination that throws something that is not an Error is said as it is'
   const originalError = console.error;
   const errors = [];
   console.error = (msg) => errors.push(msg);
-  const removers = [addSink(() => { throw 'out of sockets'; }), addSink(() => { throw null; })];
+  const removers = [
+    addSink(() => {
+      throw 'out of sockets';
+    }),
+    addSink(() => {
+      throw null;
+    }),
+  ];
   try {
     emit('file-changed', '/tmp/a.md');
   } finally {

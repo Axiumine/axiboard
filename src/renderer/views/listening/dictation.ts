@@ -47,5 +47,11 @@ export function openDictation(request: DictationRequest, { onText, onKept, onEnd
     for (const event of early) take(event);
     return given;
   });
-  return { finish: () => { void opened.then((given) => { if (given !== null) void api.endDictation(given); }); } };
+  return {
+    finish: () => {
+      void opened.then((given) => {
+        if (given !== null) void api.endDictation(given);
+      });
+    },
+  };
 }

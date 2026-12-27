@@ -46,23 +46,28 @@ test('commands in a config: both keys, a description or the first line of the te
   const home = path.join(root, 'home');
   const cwd = path.join(root, 'app');
   fs.mkdirSync(cwd, { recursive: true });
-  write(path.join(home, '.config', 'opencode', 'opencode.json'), JSON.stringify({
-    commands: {
-      described: { description: '  Described  ', template: 'ignored' },
-      templated: { description: '  ', template: '\n\nFirst line\nSecond' },
-      blank: { template: '\n  \n' },
-      bare: {},
-      numbered: { description: 5, template: 5 },
-      nothing: null,
-      text: 'not an object',
-      'bad name': { description: 'Unsafe' },
-    },
-  }));
+  write(
+    path.join(home, '.config', 'opencode', 'opencode.json'),
+    JSON.stringify({
+      commands: {
+        described: { description: '  Described  ', template: 'ignored' },
+        templated: { description: '  ', template: '\n\nFirst line\nSecond' },
+        blank: { template: '\n  \n' },
+        bare: {},
+        numbered: { description: 5, template: 5 },
+        nothing: null,
+        text: 'not an object',
+        'bad name': { description: 'Unsafe' },
+      },
+    }),
+  );
   write(path.join(cwd, 'opencode.json'), JSON.stringify({ command: { singular: { description: 'From the other key' } } }));
   write(path.join(cwd, '.opencode', 'opencode.jsonc'), '[1, 2]');
   write(path.join(cwd, 'opencode.jsonc'), '{ broken');
   const entries = byId(scanOpencodeLocal({ cwd, home, env: {} }));
-  const commands = Object.keys(entries).filter((id) => id.startsWith('opencode:custom:')).sort();
+  const commands = Object.keys(entries)
+    .filter((id) => id.startsWith('opencode:custom:'))
+    .sort();
   assert.deepEqual(commands, ['opencode:custom:bare', 'opencode:custom:blank', 'opencode:custom:described', 'opencode:custom:numbered', 'opencode:custom:singular', 'opencode:custom:templated']);
   assert.equal(entries['opencode:custom:described'].description, 'Described');
   assert.equal(entries['opencode:custom:templated'].description, 'First line');
@@ -73,9 +78,12 @@ test('commands in a config: both keys, a description or the first line of the te
 
 test('MCP servers: remote by default, local with a command, plain without either, and a config without servers', (t) => {
   const home = tempDir(t);
-  write(path.join(home, '.config', 'opencode', 'opencode.json'), JSON.stringify({
-    mcp: { servers: { plain: {}, bare: { url: 'https://a.example.com' }, kept: { type: 'sse', url: 'https://b.example.com' }, local: { command: ['run', 'it'] }, odd: { command: 'run' }, text: 'x' } },
-  }));
+  write(
+    path.join(home, '.config', 'opencode', 'opencode.json'),
+    JSON.stringify({
+      mcp: { servers: { plain: {}, bare: { url: 'https://a.example.com' }, kept: { type: 'sse', url: 'https://b.example.com' }, local: { command: ['run', 'it'] }, odd: { command: 'run' }, text: 'x' } },
+    }),
+  );
   write(path.join(home, '.config', 'opencode', 'opencode.jsonc'), JSON.stringify({ mcp: 'none' }));
   const cwd = path.join(home, 'app');
   write(path.join(cwd, 'opencode.json'), JSON.stringify({ mcp: {} }));
@@ -98,7 +106,8 @@ test('without arguments the scan reads the HOME and the XDG_CONFIG_HOME of the p
   const saved = { HOME: process.env.HOME, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME, USERPROFILE: process.env.USERPROFILE };
   t.after(() => {
     for (const [key, value] of Object.entries(saved)) {
-      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
     }
   });
   process.env.HOME = home;
@@ -148,5 +157,8 @@ test('commands written as a list are named by their place', (t) => {
   const home = tempDir(t);
   write(path.join(home, '.config', 'opencode', 'opencode.json'), JSON.stringify({ command: [{ template: 'Run it' }] }));
   const entries = scanOpencodeLocal({ home, env: {} });
-  assert.deepEqual(entries.map((entry) => [entry.command, entry.description]), [['/0', 'Run it']]);
+  assert.deepEqual(
+    entries.map((entry) => [entry.command, entry.description]),
+    [['/0', 'Run it']],
+  );
 });

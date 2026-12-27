@@ -60,7 +60,11 @@ function createTerminalSweep<S extends SweptSession>({ activeSessions, log, emit
       if (session.activity.needsPoll()) {
         // A PTY that has just exited throws here rather than returning a name.
         let name: string | null | undefined = null;
-        try { name = session.pty.process; } catch { /* it has just exited */ }
+        try {
+          name = session.pty.process;
+        } catch {
+          /* it has just exited */
+        }
         busy = session.activity.feedProcess(name);
       }
       // Ticked either way: a silent command crosses the busy threshold with no
@@ -89,7 +93,11 @@ function subagentsAtWork<S extends SweptSession>({ getCachedSession, transcriptP
   if (session.exited || session.isPlainTerminal || (session.runtime || DEFAULT_HARNESS) !== DEFAULT_HARNESS) return false;
   const row = getCachedSession(sessionId);
   if (!row) return false;
-  try { return subagentsRunning(subagentsDirFor(transcriptPath(row))); } catch { return false; }
+  try {
+    return subagentsRunning(subagentsDirFor(transcriptPath(row)));
+  } catch {
+    return false;
+  }
 }
 
 function sweepSubagentsOf<S extends SweptSession>(deps: ActivitySweepDeps<S>) {

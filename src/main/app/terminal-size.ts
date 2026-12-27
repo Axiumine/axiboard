@@ -48,7 +48,9 @@ export function register(ipcMain: { on(channel: string, listener: (...args: neve
       resizePty(session, cols, rows);
 
       if (session.isPlainTerminal) {
-        setTimeout(() => { session._suppressBuffer = false; }, 200);
+        setTimeout(() => {
+          session._suppressBuffer = false;
+        }, 200);
       }
 
       // First resize: nudge to force TUI redraw on reattach (skip for plain terminals — causes duplicate prompts)
@@ -56,7 +58,9 @@ export function register(ipcMain: { on(channel: string, listener: (...args: neve
         session.firstResize = false;
         setTimeout(() => {
           if (!resizePty(session, cols + 1, rows)) return;
-          setTimeout(() => { resizePty(session, cols, rows); }, 50);
+          setTimeout(() => {
+            resizePty(session, cols, rows);
+          }, 50);
         }, 50);
       }
     }

@@ -37,22 +37,55 @@ const optsOf = (opts: unknown): Record<string, unknown> => ({ ...rec(opts), remo
 
 /** A file name for a download: the one asked for without what a file system refuses. */
 export function fileNameOf(name: unknown, fallback: string): string {
-  const plain = typeof name === 'string' ? Array.from(name).filter(ch => ch.charCodeAt(0) > 0x1f).join('') : '';
-  const cleaned = plain.replace(/[\\/:*?"<>|]/g, '-').replace(/^\.+/, '').trim().slice(0, 120);
+  const plain =
+    typeof name === 'string'
+      ? Array.from(name)
+          .filter((ch) => ch.charCodeAt(0) > 0x1f)
+          .join('')
+      : '';
+  const cleaned = plain
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/^\.+/, '')
+    .trim()
+    .slice(0, 120);
   return cleaned || fallback;
 }
 
 export function register(ipcMain: IpcMainLike, wrappers: Pick<Wrappers, 'guarded' | 'guardedEvent'>, get: () => PipelinesDeps): void {
   const folderOf = folderChecker(get);
   const { guarded, guardedEvent } = wrappers;
-  ipcMain.handle('get-gitlab-pipelines', guarded((id: unknown, folderPath: unknown, opts: unknown) => list(folderOf(id, folderPath), optsOf(opts))));
-  ipcMain.handle('get-gitlab-pipeline', guarded((id: unknown, folderPath: unknown, opts: unknown) => detail(folderOf(id, folderPath), optsOf(opts))));
-  ipcMain.handle('get-gitlab-job', guarded((id: unknown, folderPath: unknown, opts: unknown) => jobDetail(folderOf(id, folderPath), optsOf(opts))));
-  ipcMain.handle('get-gitlab-job-log', guarded((id: unknown, folderPath: unknown, opts: unknown) => jobLog(folderOf(id, folderPath), optsOf(opts))));
-  ipcMain.handle('get-gitlab-ci-file', guarded((id: unknown, folderPath: unknown, opts: unknown) => ciFile(folderOf(id, folderPath), optsOf(opts))));
-  ipcMain.handle('get-gitlab-run-form', guarded((id: unknown, folderPath: unknown, opts: unknown) => runForm(folderOf(id, folderPath), optsOf(opts))));
-  ipcMain.handle('get-gitlab-pipelines-manage', guarded((id: unknown, folderPath: unknown, opts: unknown) => manage(folderOf(id, folderPath), optsOf(opts))));
-  ipcMain.handle('edit-gitlab-pipelines', guarded((id: unknown, folderPath: unknown, params: unknown) => edit(folderOf(id, folderPath), optsOf(params))));
+  ipcMain.handle(
+    'get-gitlab-pipelines',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => list(folderOf(id, folderPath), optsOf(opts))),
+  );
+  ipcMain.handle(
+    'get-gitlab-pipeline',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => detail(folderOf(id, folderPath), optsOf(opts))),
+  );
+  ipcMain.handle(
+    'get-gitlab-job',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => jobDetail(folderOf(id, folderPath), optsOf(opts))),
+  );
+  ipcMain.handle(
+    'get-gitlab-job-log',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => jobLog(folderOf(id, folderPath), optsOf(opts))),
+  );
+  ipcMain.handle(
+    'get-gitlab-ci-file',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => ciFile(folderOf(id, folderPath), optsOf(opts))),
+  );
+  ipcMain.handle(
+    'get-gitlab-run-form',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => runForm(folderOf(id, folderPath), optsOf(opts))),
+  );
+  ipcMain.handle(
+    'get-gitlab-pipelines-manage',
+    guarded((id: unknown, folderPath: unknown, opts: unknown) => manage(folderOf(id, folderPath), optsOf(opts))),
+  );
+  ipcMain.handle(
+    'edit-gitlab-pipelines',
+    guarded((id: unknown, folderPath: unknown, params: unknown) => edit(folderOf(id, folderPath), optsOf(params))),
+  );
   // The downloads: like Create Archive, the destination comes only from the system's own dialog shown here.
   ipcMain.handle('save-gitlab-job-log', guardedEvent(download(get, folderOf, LOG)));
   ipcMain.handle('save-gitlab-job-artifacts', guardedEvent(download(get, folderOf, ARTIFACTS)));

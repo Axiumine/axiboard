@@ -14,15 +14,21 @@ const h = require('./boot');
 /** @returns {import('../../src/main/main-types').DbModule} */
 const db = () => require(h.src('db.ts'));
 /** The app on Linux with X11, where it has the mouse and the keyboard. */
-const start = (/** @type {Record<string, unknown>} */ settings = {}) => h.bootMain({
-  platform: 'linux', env: { DISPLAY: ':0', XDG_SESSION_TYPE: 'x11' }, before: () => db().setSetting('global', settings),
-});
+const start = (/** @type {Record<string, unknown>} */ settings = {}) =>
+  h.bootMain({
+    platform: 'linux',
+    env: { DISPLAY: ':0', XDG_SESSION_TYPE: 'x11' },
+    before: () => db().setSetting('global', settings),
+  });
 /** @returns {Map<string, import('./types').FakeSession>} */
 const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
-const mainOf = (/** @type {Ctx} */ ctx) => h.need(ctx.windows.find((w) => w.loaded.some((file) => file.endsWith('index.html'))), 'the main window');
+const mainOf = (/** @type {Ctx} */ ctx) =>
+  h.need(
+    ctx.windows.find((w) => w.loaded.some((file) => file.endsWith('index.html'))),
+    'the main window',
+  );
 const voiceOf = (/** @type {Ctx} */ ctx) => ctx.first('createVoice').result;
-const byPhone = (/** @type {Ctx} */ ctx, /** @type {string} */ method, /** @type {unknown[]} */ ...args) => (
-  ctx.first('createRemoteApi').result.call(method, args, { id: 'phone-1', device: { id: 'phone-1', name: 'Phone' } }));
+const byPhone = (/** @type {Ctx} */ ctx, /** @type {string} */ method, /** @type {unknown[]} */ ...args) => ctx.first('createRemoteApi').result.call(method, args, { id: 'phone-1', device: { id: 'phone-1', name: 'Phone' } });
 /** What a window was sent on a channel, the last time. */
 const lastSent = (/** @type {import('./types').FakeWindow} */ win, /** @type {string} */ channel) => h.need(win.webContents.sent.filter(([name]) => name === channel).at(-1), `a ${channel}`);
 
@@ -30,7 +36,9 @@ test('a command goes to the window the user is in, and to the main one when they
   const ctx = await start();
   const main = mainOf(ctx);
   const { commands } = voiceOf(ctx);
-  const answer = (/** @type {import('./types').FakeWindow} */ win) => { ctx.handler('answer-app-command').fn({ sender: win.webContents }, lastSent(win, 'app-command-asked')[1], true); };
+  const answer = (/** @type {import('./types').FakeWindow} */ win) => {
+    ctx.handler('answer-app-command').fn({ sender: win.webContents }, lastSent(win, 'app-command-asked')[1], true);
+  };
   const inMain = commands.run({ kind: 'settings' });
   answer(main);
   assert.deepEqual(await inMain, { outcome: 'done' });
@@ -97,10 +105,17 @@ test('a phone types nothing in a session that may see the screen, by the id it h
   const screenControl = ctx.first('createScreenControl').result;
   /** @type {string[]} */
   const asked = [];
-  screenControl.isOpenTo = (/** @type {string} */ id) => { asked.push(id); return id === 'now'; };
+  screenControl.isOpenTo = (/** @type {string} */ id) => {
+    asked.push(id);
+    return id === 'now';
+  };
   /** @type {unknown[]} */
   const typed = [];
-  const pty = { write: (/** @type {string} */ data) => { typed.push(data); } };
+  const pty = {
+    write: (/** @type {string} */ data) => {
+      typed.push(data);
+    },
+  };
   sessionsOf(ctx).set('launched', { exited: false, realSessionId: 'now', pty });
   sessionsOf(ctx).set('plain', { exited: false, pty });
   assert.match(String(h.record(await byPhone(ctx, 'terminal-input', 'launched', 'ls')).error), /can only be stopped/);
@@ -114,9 +129,12 @@ test('the check of the installation knows whether the terminals outlive the app,
   const inside = await start();
   assert.equal((await check(inside, 'herdr-core')).state, 'fix');
   assert.equal((await check(inside, 'phone-access')).state, 'optional');
-  const kept = await h.bootMain({ platform: 'linux', before: (ctx) => {
-    db().setSetting('global', {});
-    ctx.fakes.hc.found = { path: '/opt/hc/herdr-core', version: '9.9.9', source: 'installed' };
-  } });
+  const kept = await h.bootMain({
+    platform: 'linux',
+    before: (ctx) => {
+      db().setSetting('global', {});
+      ctx.fakes.hc.found = { path: '/opt/hc/herdr-core', version: '9.9.9', source: 'installed' };
+    },
+  });
   await kept.until(async () => (await check(kept, 'herdr-core')).state === 'ok', 'the terminals to be in herdr-core');
 });

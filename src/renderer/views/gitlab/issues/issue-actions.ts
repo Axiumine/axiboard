@@ -42,13 +42,13 @@ export async function saveText(ctx: IssueCtx, message: Message, text: string): P
 
 /** A reaction given (or, for one the account gave, taken back), on the issue or on one of its notes. */
 export function react(ctx: IssueCtx, message: Message, name: string): Promise<Answer> {
-  const given = message.reactions.find(item => item.name === name && item.mine);
+  const given = message.reactions.find((item) => item.name === name && item.mine);
   const noteId = message.id === ctx.head.id ? {} : { noteId: Number(message.id) };
   return run(ctx, given?.mineId ? { kind: 'unreact', awardId: Number(given.mineId), ...noteId } : { kind: 'react', name, ...noteId });
 }
 
 export async function deleteComment(ctx: IssueCtx, message: Message): Promise<Answer | null> {
-  if (!await confirmDestructive('Delete this comment? It cannot be undone.')) return null;
+  if (!(await confirmDestructive('Delete this comment? It cannot be undone.'))) return null;
   return run(ctx, { kind: 'comment-delete', noteId: Number(message.id) });
 }
 
@@ -64,15 +64,15 @@ export async function comment(ctx: IssueCtx, text: string, then: 'close' | 'reop
 
 /** The labels the page holds, made what was chosen (by name): only what changed is sent. */
 export async function setLabels(ctx: IssueCtx, held: string[], chosen: string[]): Promise<Answer | null> {
-  const add = chosen.filter(name => !held.includes(name));
-  const remove = held.filter(name => !chosen.includes(name));
+  const add = chosen.filter((name) => !held.includes(name));
+  const remove = held.filter((name) => !chosen.includes(name));
   if (!add.length && !remove.length) return null;
   return run(ctx, { kind: 'labels', add, remove });
 }
 
 /** The assignees, made who was chosen (by id): GitLab takes the whole list. */
 export async function setAssignees(ctx: IssueCtx, held: string[], chosen: string[]): Promise<Answer | null> {
-  if (held.length === chosen.length && held.every(id => chosen.includes(id))) return null;
+  if (held.length === chosen.length && held.every((id) => chosen.includes(id))) return null;
   return run(ctx, { kind: 'assignees', assigneeIds: chosen });
 }
 
@@ -91,7 +91,7 @@ export const setLocked = (ctx: IssueCtx, locked: boolean): Promise<Answer> => ru
 
 /** The issue is deleted from GitLab, after asking; the list is shown again. */
 export async function deleteIssue(ctx: IssueCtx): Promise<Answer | null> {
-  if (!await confirmDestructive(`Delete issue #${ctx.number}? It goes from GitLab for good, with its comments.`)) return null;
+  if (!(await confirmDestructive(`Delete issue #${ctx.number}? It goes from GitLab for good, with its comments.`))) return null;
   const answer = await change(ctx.ctl, { kind: 'delete', number: ctx.number, confirmed: true });
   if (answer.ok) {
     ctx.ctl.data.details.delete(ctx.number);

@@ -9,8 +9,7 @@ import type { Confirmation } from '../../../common/ipc/confirmations-api';
 import { ObservableValue } from '../../state/observable';
 import { must } from '../../../../testing/must';
 
-const fns = vi.hoisted((): { openInApp: ReturnType<typeof vi.fn>; open: Map<string, unknown>; mode: { project: boolean; session: boolean }; front: unknown } => (
-  { openInApp: vi.fn(), open: new Map(), mode: { project: false, session: false }, front: null }));
+const fns = vi.hoisted((): { openInApp: ReturnType<typeof vi.fn>; open: Map<string, unknown>; mode: { project: boolean; session: boolean }; front: unknown } => ({ openInApp: vi.fn(), open: new Map(), mode: { project: false, session: false }, front: null }));
 vi.mock('../../app/shell/open-in-app', () => ({ openInApp: fns.openInApp }));
 vi.mock('../../app/shell/window-mode', () => ({ projectWindow: () => fns.mode.project, sessionWindow: () => fns.mode.session }));
 vi.mock('../../app/shell/state', () => ({ openSessions: fns.open, appValue: () => fns.front }));
@@ -18,9 +17,18 @@ vi.mock('../../app/shell/state', () => ({ openSessions: fns.open, appValue: () =
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const question = (id: string, sessionId: string, more: Partial<Confirmation> = {}): Confirmation => ({
-  id, sessionId, from: `Session ${sessionId}`, tool: 'run_task', title: `Start the task "${id}"`,
-  details: [{ label: 'Command', value: 'npm run build\n&& npm run deploy' }, { label: 'Folder', value: '/work/app' }],
-  askedAt: 0, expiresAt: Date.UTC(2026, 0, 5, 10), ...more,
+  id,
+  sessionId,
+  from: `Session ${sessionId}`,
+  tool: 'run_task',
+  title: `Start the task "${id}"`,
+  details: [
+    { label: 'Command', value: 'npm run build\n&& npm run deploy' },
+    { label: 'Folder', value: '/work/app' },
+  ],
+  askedAt: 0,
+  expiresAt: Date.UTC(2026, 0, 5, 10),
+  ...more,
 });
 
 let front = new ObservableValue<string | null>('s1');
@@ -30,26 +38,42 @@ const api = {
   getConfirmations: vi.fn(() => Promise.resolve(first)),
   answerConfirmation: vi.fn(() => Promise.resolve({ ok: true })),
   confirmationInSight: vi.fn(() => Promise.resolve()),
-  onConfirmationsChanged: (callback: (open: Confirmation[]) => void) => { listener = callback; return () => { listener = null; }; },
+  onConfirmationsChanged: (callback: (open: Confirmation[]) => void) => {
+    listener = callback;
+    return () => {
+      listener = null;
+    };
+  },
 };
 
-const settle = (does: () => unknown = () => {}) => act(async () => {
-  does();
-  for (let turn = 0; turn < 10; turn++) await Promise.resolve();
-});
-const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map(node => node.textContent);
-const button = (name: string): HTMLButtonElement => must([...document.querySelectorAll('button')].find(one => one.textContent === name));
-const tell = (open: Confirmation[]) => settle(() => { must(listener)(open); });
+const settle = (does: () => unknown = () => {}) =>
+  act(async () => {
+    does();
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+  });
+const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map((node) => node.textContent);
+const button = (name: string): HTMLButtonElement => must([...document.querySelectorAll('button')].find((one) => one.textContent === name));
+const tell = (open: Confirmation[]) =>
+  settle(() => {
+    must(listener)(open);
+  });
 /** Past the moment in which Allow does not answer, after the cards moved. */
-const rest = () => settle(() => { vi.advanceTimersByTime(1000); });
+const rest = () =>
+  settle(() => {
+    vi.advanceTimersByTime(1000);
+  });
 const install = async () => {
   const page = await import('./install');
-  await settle(() => { page.installConfirmations(); });
+  await settle(() => {
+    page.installConfirmations();
+  });
 };
 /** The voice's window, as far as its questions go. */
 const installVoiceQuestions = async () => {
   const [{ mountIsland }, { VoiceQuestions }] = await Promise.all([import('../../app/mount'), import('../voice/VoiceQuestions')]);
-  await settle(() => { mountIsland(document.body.appendChild(document.createElement('main')), <VoiceQuestions />, { sync: true }); });
+  await settle(() => {
+    mountIsland(document.body.appendChild(document.createElement('main')), <VoiceQuestions />, { sync: true });
+  });
 };
 
 beforeEach(() => {
@@ -86,7 +110,9 @@ test('the question of the session in front says all of it; another one says who 
   expect(texts('.confirm-note')).toEqual([`No answer by ${new Date(first[0]?.expiresAt ?? 0).toLocaleTimeString()} (9 min left) counts as a no.`]);
   expect(texts('.confirm-actions button')).toEqual(["Don't allow", 'Allow', 'Show']);
   expect(document.activeElement).toBe(document.body);
-  await settle(() => { button('Show').click(); });
+  await settle(() => {
+    button('Show').click();
+  });
   expect(fns.openInApp).toHaveBeenCalledWith({ kind: 'session', sessionId: 's2' });
   expect(texts('.confirm-actions button')).toEqual(["Don't allow", 'Allow', "Don't allow", 'Allow']);
   expect(api.answerConfirmation).not.toHaveBeenCalled();
@@ -94,30 +120,42 @@ test('the question of the session in front says all of it; another one says who 
 
 test('the session in front changes, and its question opens', async () => {
   await install();
-  await settle(() => { front.set('s2'); });
+  await settle(() => {
+    front.set('s2');
+  });
   expect(texts('.confirm-card .confirm-actions button')).toEqual(['Show', "Don't allow", 'Allow']);
 });
 
-test('Allow is a yes and Don\'t allow a no; the second press of a double click answers nothing', async () => {
+test("Allow is a yes and Don't allow a no; the second press of a double click answers nothing", async () => {
   await install();
   await rest();
-  await settle(() => { button('Allow').click(); });
+  await settle(() => {
+    button('Allow').click();
+  });
   expect(api.answerConfirmation).toHaveBeenLastCalledWith('one', true);
-  await settle(() => { button("Don't allow").click(); });
+  await settle(() => {
+    button("Don't allow").click();
+  });
   expect(api.answerConfirmation).toHaveBeenLastCalledWith('one', false);
-  await settle(() => { button('Allow').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 })); });
+  await settle(() => {
+    button('Allow').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
+  });
   expect(api.answerConfirmation).toHaveBeenCalledTimes(2);
 });
 
-test('Allow waits a moment after a question appears or the cards move; Don\'t allow does not', async () => {
+test("Allow waits a moment after a question appears or the cards move; Don't allow does not", async () => {
   first = [question('one', 's2')];
   await install();
   await rest();
   await tell([question('one', 's2'), question('two', 's1')]);
   expect(button('Allow').disabled).toBe(true);
-  await settle(() => { button('Allow').click(); });
+  await settle(() => {
+    button('Allow').click();
+  });
   expect(api.answerConfirmation).not.toHaveBeenCalled();
-  await settle(() => { button("Don't allow").click(); });
+  await settle(() => {
+    button("Don't allow").click();
+  });
   expect(api.answerConfirmation).toHaveBeenLastCalledWith('two', false);
   await rest();
   expect(button('Allow').disabled).toBe(false);
@@ -134,23 +172,31 @@ test('Allow waits for the end of a question that does not fit to have been in si
   expect(button('Allow').disabled).toBe(true);
   expect(texts('.confirm-note')).toEqual(['There is more below: scroll to the end to allow.']);
   const box = must(document.querySelector<HTMLElement>('.confirm-details'));
-  const scroll = (to: number) => settle(() => { box.scrollTop = to; box.dispatchEvent(new Event('scroll')); });
+  const scroll = (to: number) =>
+    settle(() => {
+      box.scrollTop = to;
+      box.dispatchEvent(new Event('scroll'));
+    });
   await scroll(200);
   expect(button('Allow').disabled).toBe(true);
   await scroll(600);
   expect(button('Allow').disabled).toBe(false);
   await scroll(0);
-  await settle(() => { window.dispatchEvent(new Event('resize')); });
+  await settle(() => {
+    window.dispatchEvent(new Event('resize'));
+  });
   expect(button('Allow').disabled).toBe(false);
   expect(texts('.confirm-note')[0]).toMatch(/counts as a no/);
 });
 
 /** What the main process is told, in order, each time it is another thing. */
-const inSight = (): string[] => api.confirmationInSight.mock.calls.map(args => `${String(must<readonly unknown[]>(args)[0])} ${String(must<readonly unknown[]>(args)[1])}`)
-  .filter((told, at, all) => told !== all[at - 1]);
+const inSight = (): string[] => api.confirmationInSight.mock.calls.map((args) => `${String(must<readonly unknown[]>(args)[0])} ${String(must<readonly unknown[]>(args)[1])}`).filter((told, at, all) => told !== all[at - 1]);
 const byVoice = (id: string, more: Partial<Confirmation> = {}) => question(id, 'user:voice', { from: 'Voice', client: 'Voice', answers: 'voice-or-click', expiresAt: Date.now() + 60_000, ...more });
 /** The page looks at its cards every so often. */
-const looks = () => settle(() => { vi.advanceTimersByTime(250); });
+const looks = () =>
+  settle(() => {
+    vi.advanceTimersByTime(250);
+  });
 /** What is under a point of the window: the card of a question, or what `over` says is over it there. */
 function layOut(over: (x: number, y: number) => Element | null = () => null): void {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 400, 200));
@@ -166,9 +212,13 @@ test('a question of the voice is in its own window alone, and says what is left 
   expect([texts('.voice-questions .confirm-from'), texts('.confirm-stack .confirm-from')]).toEqual([['Voice asks', 'Voice asks'], ['Session s1 asks']]);
   const notes = () => texts('.voice-questions .confirm-note');
   expect(notes()).toEqual(['No answer in 60 s counts as a no. Press the microphone and say yes or no, or click.', 'No answer in 60 s counts as a no. Only a click answers this one.']);
-  await settle(() => { vi.advanceTimersByTime(18_000); });
+  await settle(() => {
+    vi.advanceTimersByTime(18_000);
+  });
   expect(notes()[0]).toBe('No answer in 42 s counts as a no. Press the microphone and say yes or no, or click.');
-  await settle(() => { vi.advanceTimersByTime(60_000); });
+  await settle(() => {
+    vi.advanceTimersByTime(60_000);
+  });
   expect(notes()[0]).toMatch(/^No answer in 0 s/);
   expect(document.querySelector('.voice-questions [role=timer]')?.textContent).toMatch(/^No answer in 0 s counts as a no\.$/);
 });
@@ -190,10 +240,14 @@ test('while a question of the voice is in sight the main process is told so, aga
   await installVoiceQuestions();
   expect(inSight().at(-1)).toBe('two true');
   api.confirmationInSight.mockClear();
-  await settle(() => { vi.advanceTimersByTime(1000); });
+  await settle(() => {
+    vi.advanceTimersByTime(1000);
+  });
   expect(api.confirmationInSight.mock.calls).toEqual(Array.from({ length: 4 }, () => ['two', true]));
   await tell([]);
-  await settle(() => { vi.advanceTimersByTime(1000); });
+  await settle(() => {
+    vi.advanceTimersByTime(1000);
+  });
   expect(api.confirmationInSight).toHaveBeenCalledTimes(5);
   expect(inSight()).toEqual(['two true', 'two false']);
 });
@@ -240,7 +294,10 @@ test('a question that does not fit is in sight once its end was, and only in a w
   await looks();
   expect(inSight()).toEqual([]);
   const box = must(document.querySelector<HTMLElement>('.confirm-details'));
-  await settle(() => { box.scrollTop = 600; box.dispatchEvent(new Event('scroll')); });
+  await settle(() => {
+    box.scrollTop = 600;
+    box.dispatchEvent(new Event('scroll'));
+  });
   await looks();
   expect(inSight()).toEqual(['one true']);
   visibility.mockReturnValue('hidden');
@@ -252,10 +309,17 @@ test('a question that does not fit is in sight once its end was, and only in a w
 
 test('a question answered elsewhere or out of time goes, and a late first read does not bring it back', async () => {
   let read: (open: Confirmation[]) => void = () => {};
-  api.getConfirmations.mockImplementationOnce(() => new Promise<Confirmation[]>((resolve) => { read = resolve; }));
+  api.getConfirmations.mockImplementationOnce(
+    () =>
+      new Promise<Confirmation[]>((resolve) => {
+        read = resolve;
+      }),
+  );
   await install();
   await tell([question('three', 's1')]);
-  await settle(() => { read(first); });
+  await settle(() => {
+    read(first);
+  });
   expect(texts('.confirm-title')).toEqual(['Start the task "three"']);
   await tell([]);
   expect(document.querySelector('.confirm-stack')?.childElementCount).toBe(0);

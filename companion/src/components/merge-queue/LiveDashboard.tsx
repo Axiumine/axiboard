@@ -18,7 +18,16 @@ const WebView = RNWebView as unknown as ComponentType<WebViewProps & { ref?: Ref
 
 const CLOSED = 'The dashboard closed.';
 /** The keys the dashboard moves with, for a device with no keyboard of its own. */
-const KEYS: readonly [label: string, data: string][] = [['↑', '\x1b[A'], ['↓', '\x1b[B'], ['←', '\x1b[D'], ['→', '\x1b[C'], ['Tab', '\t'], ['Enter', '\r'], ['Esc', '\x1b'], ['q', 'q']];
+const KEYS: readonly [label: string, data: string][] = [
+  ['↑', '\x1b[A'],
+  ['↓', '\x1b[B'],
+  ['←', '\x1b[D'],
+  ['→', '\x1b[C'],
+  ['Tab', '\t'],
+  ['Enter', '\r'],
+  ['Esc', '\x1b'],
+  ['q', 'q'],
+];
 
 /**
  * The computer's own dashboard of the queue, read only, in a terminal of this
@@ -37,17 +46,24 @@ function DashboardTerminal({ projectId, onOver }: { projectId: string; onOver: (
     if (id.current) request('merge-queue-dashboard-input', [id.current, data]).catch(() => {});
   }, []);
 
-  const hear = useCallback((event: string, args: unknown[]) => {
-    if (args[0] !== id.current) return;
-    if (event === 'merge-queue-dashboard-data') run(`ax.write(${JSON.stringify(args[1])})`);
-    else if (event === 'merge-queue-dashboard-exit') onOver(CLOSED);
-  }, [run, onOver]);
+  const hear = useCallback(
+    (event: string, args: unknown[]) => {
+      if (args[0] !== id.current) return;
+      if (event === 'merge-queue-dashboard-data') run(`ax.write(${JSON.stringify(args[1])})`);
+      else if (event === 'merge-queue-dashboard-exit') onOver(CLOSED);
+    },
+    [run, onOver],
+  );
 
-  useEffect(() => onDesktopEvent((event, args) => {
-    if (!event.startsWith('merge-queue-dashboard-')) return;
-    if (id.current) hear(event, args);
-    else early.current.push([event, args]);
-  }), [hear]);
+  useEffect(
+    () =>
+      onDesktopEvent((event, args) => {
+        if (!event.startsWith('merge-queue-dashboard-')) return;
+        if (id.current) hear(event, args);
+        else early.current.push([event, args]);
+      }),
+    [hear],
+  );
 
   useEffect(() => {
     gone.current = false;
@@ -57,53 +73,61 @@ function DashboardTerminal({ projectId, onOver }: { projectId: string; onOver: (
     };
   }, []);
 
-  const start = useCallback(async (size: { cols: number; rows: number }) => {
-    if (opening.current) return;
-    opening.current = true;
-    try {
-      const answer = await request('open-merge-queue-dashboard', [projectId, size]);
-      if (!answer.id) { onOver(answer.error ?? CLOSED); return; }
-      if (gone.current) { request('close-merge-queue-dashboard', [answer.id]).catch(() => {}); return; }
-      id.current = answer.id;
-      run(`ax.reset('', ${size.cols}, ${size.rows})`);
-      for (const [event, args] of early.current.splice(0)) hear(event, args);
-    } catch (err: any) {
-      onOver(err.message);
-    }
-  }, [projectId, run, hear, onOver]);
+  const start = useCallback(
+    async (size: { cols: number; rows: number }) => {
+      if (opening.current) return;
+      opening.current = true;
+      try {
+        const answer = await request('open-merge-queue-dashboard', [projectId, size]);
+        if (!answer.id) {
+          onOver(answer.error ?? CLOSED);
+          return;
+        }
+        if (gone.current) {
+          request('close-merge-queue-dashboard', [answer.id]).catch(() => {});
+          return;
+        }
+        id.current = answer.id;
+        run(`ax.reset('', ${size.cols}, ${size.rows})`);
+        for (const [event, args] of early.current.splice(0)) hear(event, args);
+      } catch (err: any) {
+        onOver(err.message);
+      }
+    },
+    [projectId, run, hear, onOver],
+  );
 
-  const onMessage = useCallback((event: WebViewMessageEvent) => {
-    let message: any;
-    try { message = JSON.parse(event.nativeEvent.data); } catch { return; }
-    if (message.type === 'ready') {
-      if (terminalLook) run(`ax.theme(${JSON.stringify(terminalLook)}, ${colorScheme === 'light' || chrome.highContrast ? 4.5 : 1})`);
-      run('ax.measure()');
-    } else if (message.type === 'measure' && message.cols && message.rows) {
-      const size = { cols: message.cols, rows: message.rows };
-      if (!id.current) { void start(size); return; }
-      run(`ax.resize(${size.cols}, ${size.rows})`);
-      request('resize-merge-queue-dashboard', [id.current, size]).catch(() => {});
-    } else if (message.type === 'input') {
-      send(message.data);
-    }
-  }, [run, send, start]);
+  const onMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      let message: any;
+      try {
+        message = JSON.parse(event.nativeEvent.data);
+      } catch {
+        return;
+      }
+      if (message.type === 'ready') {
+        if (terminalLook) run(`ax.theme(${JSON.stringify(terminalLook)}, ${colorScheme === 'light' || chrome.highContrast ? 4.5 : 1})`);
+        run('ax.measure()');
+      } else if (message.type === 'measure' && message.cols && message.rows) {
+        const size = { cols: message.cols, rows: message.rows };
+        if (!id.current) {
+          void start(size);
+          return;
+        }
+        run(`ax.resize(${size.cols}, ${size.rows})`);
+        request('resize-merge-queue-dashboard', [id.current, size]).catch(() => {});
+      } else if (message.type === 'input') {
+        send(message.data);
+      }
+    },
+    [run, send, start],
+  );
 
   const background = { backgroundColor: terminalLook?.background ?? fixed.terminal };
   return (
     <>
       <View style={[styles.web, background]}>
-        <WebView
-          ref={webRef}
-          source={{ html: TERMINAL_HTML }}
-          originWhitelist={['*']}
-          onMessage={onMessage}
-          style={[styles.web, background]}
-          containerStyle={[styles.web, background]}
-          bounces={false}
-          scrollEnabled={false}
-          keyboardDisplayRequiresUserAction={false}
-          accessibilityLabel="Live dashboard"
-        />
+        <WebView ref={webRef} source={{ html: TERMINAL_HTML }} originWhitelist={['*']} onMessage={onMessage} style={[styles.web, background]} containerStyle={[styles.web, background]} bounces={false} scrollEnabled={false} keyboardDisplayRequiresUserAction={false} accessibilityLabel="Live dashboard" />
       </View>
       <View style={styles.keys}>
         {KEYS.map(([label, data]) => (
@@ -136,12 +160,24 @@ export function LiveDashboard({ projectId, onClose }: { projectId: string; onClo
         </View>
         {over ? (
           <View style={styles.bar}>
-            <Text style={styles.note} accessibilityRole="alert">{over}</Text>
-            <Pressable onPress={() => { setOver(null); setRound((n) => n + 1); }} disabled={!online} style={styles.key} accessibilityRole="button">
+            <Text style={styles.note} accessibilityRole="alert">
+              {over}
+            </Text>
+            <Pressable
+              onPress={() => {
+                setOver(null);
+                setRound((n) => n + 1);
+              }}
+              disabled={!online}
+              style={styles.key}
+              accessibilityRole="button"
+            >
               <Text style={styles.keyText}>Open again</Text>
             </Pressable>
           </View>
-        ) : <DashboardTerminal key={round} projectId={projectId} onOver={setOver} />}
+        ) : (
+          <DashboardTerminal key={round} projectId={projectId} onOver={setOver} />
+        )}
       </View>
     </Modal>
   );

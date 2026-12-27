@@ -5,8 +5,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { WANTED_MS, Wanted } from './wanted';
 
-beforeEach(() => { vi.useFakeTimers({ now: Date.UTC(2026, 0, 1) }); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers({ now: Date.UTC(2026, 0, 1) });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 test('it is of one folder of one project, the last one asked for, until it is taken or dropped', () => {
   const wanted = new Wanted<number>();

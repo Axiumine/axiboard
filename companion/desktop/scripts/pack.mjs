@@ -32,22 +32,28 @@ async function writeLicenses() {
     new Function('module', 'exports', outputFiles[0].text)(module, module.exports);
     return module.exports[name];
   };
-  const list = [...await load('licenses.generated.ts', 'LICENSES'), ...await load('computer-licenses.generated.ts', 'COMPUTER_LICENSES')];
+  const list = [...(await load('licenses.generated.ts', 'LICENSES')), ...(await load('computer-licenses.generated.ts', 'COMPUTER_LICENSES'))];
   if (!list.some((entry) => entry.name === 'Electron')) throw new Error('The licences of Axiboard Remote are missing: run npm run build-licenses');
   copyFileSync(join(root, '..', 'LICENSE'), join(licenses, 'LICENSE.txt'));
-  writeFileSync(join(licenses, 'THIRD-PARTY-NOTICES.txt'), list.slice(1)
-    .map(({ name, version, license, url, text }) => `${name}${version ? ` ${version}` : ''}\n${license}${url ? `\n${url}` : ''}\n\n${text}\n`)
-    .join(`\n${'-'.repeat(80)}\n\n`));
+  writeFileSync(
+    join(licenses, 'THIRD-PARTY-NOTICES.txt'),
+    list
+      .slice(1)
+      .map(({ name, version, license, url, text }) => `${name}${version ? ` ${version}` : ''}\n${license}${url ? `\n${url}` : ''}\n\n${text}\n`)
+      .join(`\n${'-'.repeat(80)}\n\n`),
+  );
   for (const file of ['LICENSE', 'LICENSES.chromium.html']) copyFileSync(join(desktop, 'node_modules/electron/dist', file), join(licenses, 'electron', file));
 }
 
 /** Every packed app carries its page and its licences, or there is no release of it. */
 function check() {
   const dist = join(root, 'dist', 'desktop');
-  const resources = readdirSync(dist, { withFileTypes: true }).filter((entry) => entry.isDirectory()).flatMap(({ name }) => {
-    if (/^mac/.test(name)) return [join(dist, name, 'Axiboard Remote.app/Contents/Resources')];
-    return /-unpacked$/.test(name) ? [join(dist, name, 'resources')] : [];
-  });
+  const resources = readdirSync(dist, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap(({ name }) => {
+      if (/^mac/.test(name)) return [join(dist, name, 'Axiboard Remote.app/Contents/Resources')];
+      return /-unpacked$/.test(name) ? [join(dist, name, 'resources')] : [];
+    });
   if (!resources.length) throw new Error(`No packed app in ${dist}`);
   for (const folder of resources) {
     for (const file of ['app.asar', 'licenses/LICENSE.txt', 'licenses/THIRD-PARTY-NOTICES.txt', 'licenses/electron/LICENSE', 'licenses/electron/LICENSES.chromium.html']) {

@@ -28,12 +28,21 @@ interface Price extends Rates {
 
 /** Anthropic writes the cache at 1.25 times the input for five minutes and at 2 times for an hour. */
 const claude = (input: number, output: number, cacheRead: number, more: Omit<Price, keyof Rates> = {}): Price => ({
-  input, output, cacheRead, cacheWrite: input * 1.25, cacheWriteLong: input * 2, ...more,
+  input,
+  output,
+  cacheRead,
+  cacheWrite: input * 1.25,
+  cacheWriteLong: input * 2,
+  ...more,
 });
 
 const OPENAI_LONG = 272_000;
 const openaiRates = (input: number, output: number, cacheRead: number, isWritePaid: boolean): Rates => ({
-  input, output, cacheRead, cacheWrite: isWritePaid ? input * 1.25 : input, cacheWriteLong: isWritePaid ? input * 2.5 : input,
+  input,
+  output,
+  cacheRead,
+  cacheWrite: isWritePaid ? input * 1.25 : input,
+  cacheWriteLong: isWritePaid ? input * 2.5 : input,
 });
 /** Over 272,000 tokens the input costs twice as much and the output one and a half. */
 const openai = (input: number, output: number, cacheRead: number, isWritePaid = true): Price => ({
@@ -116,8 +125,7 @@ export function costOf(model: string, tokens: TokenCounts, isFast = false): numb
   if (!price) return null;
   const prompt = tokens.input + tokens.cacheRead + tokens.cacheWrite + tokens.cacheWriteLong;
   const rates = price.long && prompt > price.long.over ? price.long.rates : price;
-  const cost = (tokens.input * rates.input + tokens.output * rates.output + tokens.cacheRead * rates.cacheRead
-    + tokens.cacheWrite * rates.cacheWrite + tokens.cacheWriteLong * rates.cacheWriteLong) / MILLION;
+  const cost = (tokens.input * rates.input + tokens.output * rates.output + tokens.cacheRead * rates.cacheRead + tokens.cacheWrite * rates.cacheWrite + tokens.cacheWriteLong * rates.cacheWriteLong) / MILLION;
   return isFast ? cost * (price.fast ?? 1) : cost;
 }
 

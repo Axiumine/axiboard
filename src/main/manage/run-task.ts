@@ -47,21 +47,16 @@ function tasksOf({ task, dependencies }: TaskGraphNode): NormalizedTask[] {
 }
 
 /** All that decides what runs. */
-const runsAs = (tasks: NormalizedTask[]): string => JSON.stringify(tasks.map(
-  ({ label, type, executable, args, useShell, cwd, env, dependsOn, dependsOrder, isBackground }) => (
-    { label, type, executable, args, useShell, cwd, env, dependsOn, dependsOrder, isBackground }
-  ),
-));
+const runsAs = (tasks: NormalizedTask[]): string => JSON.stringify(tasks.map(({ label, type, executable, args, useShell, cwd, env, dependsOn, dependsOrder, isBackground }) => ({ label, type, executable, args, useShell, cwd, env, dependsOn, dependsOrder, isBackground })));
 
 /** The variables a task sets, in full; of those read from an env file, the names only: they are secrets. */
 function variablesOf({ label, env, envFile }: NormalizedTask): ConfirmationDetail[] {
   const name = quoted(label);
   const secret = new Set(envFile?.names);
-  const set = Object.entries(env).filter(([key]) => !secret.has(key)).map(([key, value]) => (value === null ? `${key} is removed` : `${key}=${value}`));
-  return [
-    ...(set.length ? [{ label: `${name} sets the variables`, value: visible(set.join('\n')) }] : []),
-    ...(envFile ? [{ label: `${name} sets from its env file, values not shown`, value: visible(`${envFile.names.join(', ')}\n${envFile.path}`) }] : []),
-  ];
+  const set = Object.entries(env)
+    .filter(([key]) => !secret.has(key))
+    .map(([key, value]) => (value === null ? `${key} is removed` : `${key}=${value}`));
+  return [...(set.length ? [{ label: `${name} sets the variables`, value: visible(set.join('\n')) }] : []), ...(envFile ? [{ label: `${name} sets from its env file, values not shown`, value: visible(`${envFile.names.join(', ')}\n${envFile.path}`) }] : [])];
 }
 
 function detailsOf(task: NormalizedTask): ConfirmationDetail[] {
@@ -71,15 +66,14 @@ function detailsOf(task: NormalizedTask): ConfirmationDetail[] {
   const order = dependsOn.length > 1 ? ` (${how})` : '';
   const after = dependsOn.length ? [{ label: `${name} runs first${order}`, value: dependsOn.map(quoted).join(', ') }] : [];
   if (executable === undefined) return after;
-  return [
-    { label: `${name} runs the command`, value: [visible(executable), ...args.map(argument)].join(' ') },
-    { label: `${name} runs in`, value: visible(cwd) },
-    ...variablesOf(task),
-  ];
+  return [{ label: `${name} runs the command`, value: [visible(executable), ...args.map(argument)].join(' ') }, { label: `${name} runs in`, value: visible(cwd) }, ...variablesOf(task)];
 }
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
-const sleep = (ms: number): Promise<void> => new Promise(resolve => { setTimeout(resolve, ms); });
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /** As the task manager has it now. */
 async function stateOf(app: RunTaskDeps['app'], folder: string, label: string): Promise<string> {
@@ -105,7 +99,7 @@ class RunTask {
   private async ended(folder: string, label: string): Promise<boolean> {
     const { app, stopMs = STOP_MS, pollMs = POLL_MS } = this.deps;
     for (let waited = 0; ; waited += pollMs) {
-      if (await stateOf(app, folder, label) !== 'running') return true;
+      if ((await stateOf(app, folder, label)) !== 'running') return true;
       if (waited >= stopMs) return false;
       await sleep(pollMs);
     }
@@ -116,14 +110,21 @@ class RunTask {
     const { app, refuse } = this.deps;
     await refusedBy(app.ask, 'stop-task', folder, label);
     if (await this.ended(folder, label)) return;
-    const running = app.runningTasks().find(task => task.projectPath === folder && task.label === label);
+    const running = app.runningTasks().find((task) => task.projectPath === folder && task.label === label);
     if (running?.pid) app.killTask(running.pid);
-    if (!await this.ended(folder, label)) refuse(STILL_RUNNING);
+    if (!(await this.ended(folder, label))) refuse(STILL_RUNNING);
   }
 
   private log(caller: Caller, op: Op, { project }: Found, label: string): number {
     return this.deps.record(caller.id, {
-      tool: 'run_task', op: `${op}_task`, targetType: 'task', targetId: label, targetProjectId: project.id, before: {}, after: { name: label }, confirmed: op !== 'stop',
+      tool: 'run_task',
+      op: `${op}_task`,
+      targetType: 'task',
+      targetId: label,
+      targetProjectId: project.id,
+      before: {},
+      after: { name: label },
+      confirmed: op !== 'stop',
     });
   }
 
@@ -139,10 +140,12 @@ class RunTask {
     const { folder, project } = found;
     const tasks = this.read(folder, label);
     const shown = runsAs(tasks);
-    const unchanged = () => { if (runsAs(this.read(folder, label)) !== shown) refuse(CHANGED); };
+    const unchanged = () => {
+      if (runsAs(this.read(folder, label)) !== shown) refuse(CHANGED);
+    };
     const details = [{ label: 'Project', value: quoted(project.name) }, { label: 'Folder', value: visible(folder) }, ...tasks.flatMap(detailsOf)];
     await askUser(caller, { tool: 'run_task', title: `${VERBS[op]} the task ${quoted(label)}`, details }, signal);
-    if (await stateOf(app, folder, label) === 'running') {
+    if ((await stateOf(app, folder, label)) === 'running') {
       // Started by someone else while the user was asked: a yes to a start stops nothing.
       if (op === 'start') return { folder, label, state: 'running', note: RUNS_ALREADY };
       unchanged();
@@ -159,7 +162,7 @@ class RunTask {
     const { op, label } = args;
     const found = await this.deps.taskFolders.folderOf(caller, args, label);
     if (op === 'stop') return this.stop(caller, found, label);
-    if (op === 'start' && await stateOf(this.deps.app, found.folder, label) === 'running') return { folder: found.folder, label, state: 'running', note: RUNS_ALREADY };
+    if (op === 'start' && (await stateOf(this.deps.app, found.folder, label)) === 'running') return { folder: found.folder, label, state: 'running', note: RUNS_ALREADY };
     return this.run(caller, found, { op, label }, signal);
   }
 }

@@ -15,8 +15,11 @@ import type { LiveSession, WorktreeRepo } from './worktrees-list';
 /** A value inside a quoted attribute (legacy wtAttr). */
 export function wtAttr(value: unknown): string {
   return String(value ?? '')
-    .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 // --- What main's worktrees.js sends for the panel ---
@@ -127,8 +130,7 @@ export function wtChangesVerdict(info: WtChangesInfo): { safe: boolean; lines: s
   return { safe, lines };
 }
 
-const lostWithShare = (count: number, word: string): string =>
-  `${wtPlural(count, word)}: removing the worktree loses ${count === 1 ? 'it' : 'them'}.`;
+const lostWithShare = (count: number, word: string): string => `${wtPlural(count, word)}: removing the worktree loses ${count === 1 ? 'it' : 'them'}.`;
 
 /** A share's commits are the repository's: they stay when it goes. */
 function commitsThatStay({ unpushed }: WtChangesInfo): string {
@@ -142,11 +144,7 @@ function commitsThatStay({ unpushed }: WtChangesInfo): string {
 /** A share's verdict: only what its own folder holds goes with it. */
 function hgVerdict(info: WtChangesInfo): { safe: boolean; lines: string[] } {
   const files = info.changesTotal ?? (info.changes || []).length;
-  const risks = [
-    info.operation ? `A ${info.operation} is in progress here.` : '',
-    files ? lostWithShare(files, 'uncommitted file') : '',
-    info.shelved ? lostWithShare(info.shelved, 'shelved change') : '',
-  ].filter(Boolean);
+  const risks = [info.operation ? `A ${info.operation} is in progress here.` : '', files ? lostWithShare(files, 'uncommitted file') : '', info.shelved ? lostWithShare(info.shelved, 'shelved change') : ''].filter(Boolean);
   const safe = !risks.length;
   return { safe, lines: [...risks, safe ? 'Nothing uncommitted: removing it loses no work.' : '', commitsThatStay(info)].filter(Boolean) };
 }
@@ -252,9 +250,7 @@ export function wtCommitsSectionParts(info: WtChangesInfo): { unpushed: WtUnpush
 
 export function wtCommitsSectionHtml(info: WtChangesInfo): string {
   const { unpushed, meta, empty, commits } = wtCommitsSectionParts(info);
-  const list = commits.length
-    ? `<div class="wt-ch-list">${commits.map(wtCommitRowHtml).join('')}</div>${unpushed.truncated ? `<div class="add-project-hint wt-hint">The latest ${commits.length} of ${unpushed.total} are listed.</div>` : ''}`
-    : `<div class="wt-ch-empty">${escapeHtml(empty)}</div>`;
+  const list = commits.length ? `<div class="wt-ch-list">${commits.map(wtCommitRowHtml).join('')}</div>${unpushed.truncated ? `<div class="add-project-hint wt-hint">The latest ${commits.length} of ${unpushed.total} are listed.</div>` : ''}` : `<div class="wt-ch-empty">${escapeHtml(empty)}</div>`;
   return `
     <section class="wt-ch-section">
       <div class="wt-ch-head"><span class="wt-ch-title">Unpushed commits</span><span class="wt-ch-meta">${escapeHtml(meta)}</span></div>
@@ -272,7 +268,7 @@ export function wtChangesBodyHtml(info: WtChangesInfo): string {
   const where = wtChangesWhere(info);
   return `
     <div class="wt-ch-where mono">${escapeHtml(where)}${info.lastCommit?.subject ? ` <span class="wt-ch-last">${escapeHtml(info.lastCommit.subject)}</span>` : ''}</div>
-    <div class="wt-ch-verdict ${verdict.safe ? 'is-safe' : 'is-warn'}">${verdict.lines.map(line => `<div>${escapeHtml(line)}</div>`).join('')}</div>
+    <div class="wt-ch-verdict ${verdict.safe ? 'is-safe' : 'is-warn'}">${verdict.lines.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}</div>
     ${wtChangesSectionHtml(info)}
     ${wtCommitsSectionHtml(info)}`;
 }
@@ -319,16 +315,18 @@ export function wtMergedHow(item: WtMergedItem, base: string): string {
 export function wtMergedListHtml(result: WtMergedResult, repo: WorktreeRepo, live: ReadonlyMap<string, readonly LiveSession[]> = new Map(), homeDir = ''): string {
   const note = result.note ? `<div class="add-project-hint">${escapeHtml(result.note)}</div>` : '';
   if (!result.worktrees.length) return `<div class="add-project-hint">No worktree has a branch merged into <span class="mono">${escapeHtml(result.base)}</span>.</div>${note}`;
-  return `<div class="wt-merged-list">${result.worktrees.map((item, i) => {
-    const running = (live.get(item.path) || []).length;
-    const notes = [wtRowPath(item, repo, homeDir), wtMergedHow(item, result.base), item.reason, item.fresh ? 'no commits of its own yet' : '', running ? `${running} running` : ''].filter(Boolean);
-    const ticked = item.eligible && !running && !item.fresh;
-    return `
+  return `<div class="wt-merged-list">${result.worktrees
+    .map((item, i) => {
+      const running = (live.get(item.path) || []).length;
+      const notes = [wtRowPath(item, repo, homeDir), wtMergedHow(item, result.base), item.reason, item.fresh ? 'no commits of its own yet' : '', running ? `${running} running` : ''].filter(Boolean);
+      const ticked = item.eligible && !running && !item.fresh;
+      return `
     <label class="wt-check${item.eligible ? '' : ' disabled'}" title="${wtAttr(item.path)}">
       <input type="checkbox" data-merged="${i}" ${ticked ? 'checked' : ''} ${item.eligible ? '' : 'disabled'}>
       <span><span class="mono">${escapeHtml(item.branch)}</span><span class="wt-check-help">${escapeHtml(notes.join(' · '))}</span></span>
     </label>`;
-  }).join('')}</div>${note}`;
+    })
+    .join('')}</div>${note}`;
 }
 
 export function wtPatternsText(list: readonly string[] | null | undefined): string {

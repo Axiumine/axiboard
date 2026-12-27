@@ -11,7 +11,14 @@ const { createRemoteApi } = require(srcPaths.file('remote-api'));
 
 test('a patch that cannot be written as JSON is refused, not measured', async () => {
   const calls = [];
-  const api = createRemoteApi({ getHandler: () => ({ fn: (...args) => { calls.push(args); return { ok: true }; } }) });
+  const api = createRemoteApi({
+    getHandler: () => ({
+      fn: (...args) => {
+        calls.push(args);
+        return { ok: true };
+      },
+    }),
+  });
   const loop = {};
   loop.self = loop;
   assert.deepEqual(await api.call('set-global-settings', [loop]), { error: 'Wrong parameter 1 for set-global-settings' });

@@ -70,10 +70,17 @@ async function runOwnOutput(run: GateDeps['run'], shellRun: Omit<ShellRun, 'cli'
 /** What the check command printed, and why it ended when it did not end by itself. */
 async function runCommand(spec: GateSpec, run: GateDeps['run']): Promise<{ code: number; log: string }> {
   if (spec.command.trim() === '') return { code: 1, log: `${NO_COMMAND}\n` };
-  const result = await runOwnOutput(run, {
-    cwd: spec.worktree, env: spec.env, timeoutMs: spec.timeoutMs, launch: spec.launch,
-    ...(spec.onKill === undefined ? {} : { onKill: spec.onKill }),
-  }, spec.command);
+  const result = await runOwnOutput(
+    run,
+    {
+      cwd: spec.worktree,
+      env: spec.env,
+      timeoutMs: spec.timeoutMs,
+      launch: spec.launch,
+      ...(spec.onKill === undefined ? {} : { onKill: spec.onKill }),
+    },
+    spec.command,
+  );
   const note = result.timedOut ? `\nThe check command did not end within ${Math.round(spec.timeoutMs / 1000)} s and was stopped.\n` : '';
   if (!result.started) return { code: result.code || 1, log: `${NOT_STARTED}${note}` };
   return { code: result.code, log: `${result.stdout}${result.stderr}${note}` };
@@ -97,12 +104,7 @@ async function runGate(spec: GateSpec, deps: GateDeps): Promise<{ report: GateRe
   const started = deps.now();
   const { code, log } = await runCommand(spec, deps.run);
   const seconds = Math.round((deps.now() - started) / 100) / 10;
-  const [commit, changes, pkg, own] = await Promise.all([
-    deps.gitOps.head(spec.worktree),
-    deps.gitOps.changes(spec.worktree, spec.baseRef),
-    deps.gitOps.packageChanges(spec.worktree, spec.baseRef),
-    repositoryPaths(spec, deps.gitOps),
-  ]);
+  const [commit, changes, pkg, own] = await Promise.all([deps.gitOps.head(spec.worktree), deps.gitOps.changes(spec.worktree, spec.baseRef), deps.gitOps.packageChanges(spec.worktree, spec.baseRef), repositoryPaths(spec, deps.gitOps)]);
   const protectedFiles = deps.protectedChanges(changes, [...new Set([...spec.protectedPaths, ...own])]);
   const lines = log.trimEnd().split('\n');
   const report: GateReport = {

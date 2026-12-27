@@ -24,14 +24,20 @@ export function LoadEarlier({ earlier, loading, onLoad }: { earlier: number; loa
   const [dy] = useState(() => new Animated.Value(0));
 
   const responder = useMemo(() => {
-    const end = () => { setPress(null); dy.setValue(0); };
+    const end = () => {
+      setPress(null);
+      dy.setValue(0);
+    };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       // Once pressed, the button keeps the touch: the list may not take it to scroll.
       onPanResponderTerminationRequest: () => false,
       onShouldBlockNativeResponder: () => true,
-      onPanResponderGrant: () => { dy.setValue(0); setPress({ count: earlierChoiceAt(choices, 0) }); },
+      onPanResponderGrant: () => {
+        dy.setValue(0);
+        setPress({ count: earlierChoiceAt(choices, 0) });
+      },
       onPanResponderMove: (_event, gesture) => {
         dy.setValue(Math.min(0, gesture.dy));
         const count = earlierChoiceAt(choices, -gesture.dy);
@@ -68,9 +74,7 @@ export function LoadEarlier({ earlier, loading, onLoad }: { earlier: number; loa
     <View>
       {press ? (
         <Animated.View pointerEvents="none" style={[styles.bubble, press.count === null && styles.bubbleOff, { transform: [{ translateY: dy }] }]}>
-          {press.count === null
-            ? <Ionicons name="close" size={22} color={colors.textDim} />
-            : <Text style={styles.number}>{press.count}</Text>}
+          {press.count === null ? <Ionicons name="close" size={22} color={colors.textDim} /> : <Text style={styles.number}>{press.count}</Text>}
         </Animated.View>
       ) : null}
       <View
@@ -80,7 +84,11 @@ export function LoadEarlier({ earlier, loading, onLoad }: { earlier: number; loa
         accessibilityRole="adjustable"
         accessibilityLabel={earlierLabel(choices[at])}
         accessibilityHint="Double tap to load them. Swipe up or down to change how many."
-        accessibilityActions={[{ name: 'activate', label: 'Load' }, { name: 'increment', label: 'More' }, { name: 'decrement', label: 'Fewer' }]}
+        accessibilityActions={[
+          { name: 'activate', label: 'Load' },
+          { name: 'increment', label: 'More' },
+          { name: 'decrement', label: 'Fewer' },
+        ]}
         onAccessibilityAction={onAction}
       >
         <Ionicons name="arrow-up" size={16} color={colors.text} />
@@ -92,15 +100,32 @@ export function LoadEarlier({ earlier, loading, onLoad }: { earlier: number; loa
 
 const styles = StyleSheet.create({
   button: {
-    height: HEIGHT, borderRadius: HEIGHT / 2, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: colors.raised, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)',
+    height: HEIGHT,
+    borderRadius: HEIGHT / 2,
+    paddingHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.raised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.14)',
   },
   pressed: { borderColor: colors.accent },
   text: { color: colors.text, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   // Over the finger, which starts on the button and takes it along.
   bubble: {
-    position: 'absolute', bottom: HEIGHT + spacing.md, alignSelf: 'center', zIndex: 1, elevation: 8,
-    minWidth: 64, height: 64, borderRadius: 32, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent,
+    position: 'absolute',
+    bottom: HEIGHT + spacing.md,
+    alignSelf: 'center',
+    zIndex: 1,
+    elevation: 8,
+    minWidth: 64,
+    height: 64,
+    borderRadius: 32,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
   },
   bubbleOff: { backgroundColor: colors.raised },
   number: { color: '#fff', fontSize: 24, fontWeight: '700', fontVariant: ['tabular-nums'] },

@@ -27,7 +27,9 @@ function Card({ question, busy, held, onAnswer }: CardProps) {
         // The details of a question never change, and their labels may repeat.
         <View key={index}>
           <Text style={styles.label}>{detail.label}</Text>
-          <Text style={styles.value} selectable>{detail.value}</Text>
+          <Text style={styles.value} selectable>
+            {detail.value}
+          </Text>
         </View>
       ))}
       <Text style={styles.label}>No answer by {new Date(question.expiresAt).toLocaleTimeString()} counts as a no.</Text>
@@ -65,9 +67,7 @@ export function ConfirmationList() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}>
-      {questions.length ? questions.map((question) => (
-        <Card key={question.id} question={question} busy={busy} held={!settled} onAnswer={(yes) => answer(question.id, yes)} />
-      )) : <Text style={styles.empty}>No question waits for your answer.</Text>}
+      {questions.length ? questions.map((question) => <Card key={question.id} question={question} busy={busy} held={!settled} onAnswer={(yes) => answer(question.id, yes)} />) : <Text style={styles.empty}>No question waits for your answer.</Text>}
     </ScrollView>
   );
 }

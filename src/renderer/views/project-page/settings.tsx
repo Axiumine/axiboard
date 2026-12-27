@@ -25,14 +25,22 @@ export async function chooseProjectIcon(project: ShellProject): Promise<void> {
   const file = await more.pickProjectIconFile();
   if (!file) return;
   let png: string;
-  try { png = await more.makeProjectIcon(file); } catch (err) { alertOnTarget(textIn(err)); return; }
+  try {
+    png = await more.makeProjectIcon(file);
+  } catch (err) {
+    alertOnTarget(textIn(err));
+    return;
+  }
   await own.saveProjectIcon(project, png);
 }
 
 /** Keep the picture, or with null go back to the initials, and draw the page again. */
 export async function saveProjectIcon(project: ShellProject, png: string | null): Promise<void> {
   const result = await window.api.setProjectIcon(project.id, png);
-  if (result?.error) { alertOnTarget(result.error); return; }
+  if (result?.error) {
+    alertOnTarget(result.error);
+    return;
+  }
   for (const copy of more.treeCopiesOf(project.id)) {
     copy.icon = present(result, 'icon answer').project.icon;
     copy.iconUrl = present(result, 'icon answer').project.iconUrl;
@@ -46,7 +54,13 @@ let draws = 0;
 
 export function renderSettings(project: ShellProject, body: HTMLElement): void {
   draws += 1;
-  mountIsland(body, <DrawContext.Provider value={draws}><ProjectSettings project={project} /></DrawContext.Provider>, { sync: true });
+  mountIsland(
+    body,
+    <DrawContext.Provider value={draws}>
+      <ProjectSettings project={project} />
+    </DrawContext.Provider>,
+    { sync: true },
+  );
   // The editor's language servers for this project (project-lsp-settings.js).
   maybeMore.renderProjectLanguageServers(project, body.querySelector<HTMLElement>('#ws-set-lsp'), body.querySelector<HTMLButtonElement>('#ws-set-lsp-detect'));
 
@@ -70,7 +84,10 @@ const savedTimers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
 export function showSavedFlash(el: HTMLElement, ms: number): void {
   el.classList.add('on');
   clearTimeout(savedTimers.get(el));
-  savedTimers.set(el, setTimeout(() => el.classList.remove('on'), ms));
+  savedTimers.set(
+    el,
+    setTimeout(() => el.classList.remove('on'), ms),
+  );
 }
 
 /** A path with the home folder as "~". */

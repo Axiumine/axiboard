@@ -62,7 +62,13 @@ function parseMountFlags(stdout: unknown): Map<string, string[]> {
   const flags = new Map<string, string[]>();
   for (const line of String(stdout || '').split('\n')) {
     const match = /^.+? on (\/.*?) \(([^)]*)\)\s*$/.exec(line);
-    if (match) flags.set(group(match, 1), group(match, 2).split(',').map(flag => flag.trim()));
+    if (match)
+      flags.set(
+        group(match, 1),
+        group(match, 2)
+          .split(',')
+          .map((flag) => flag.trim()),
+      );
   }
   return flags;
 }
@@ -108,7 +114,8 @@ function parseWindowsDisks(stdout: unknown, homeDrive: string = 'C:'): Disk[] {
 function run(file: string, args: string[], options: ExecFileOptions = {}): Promise<string> {
   return new Promise((resolve, reject) => {
     childProcess.execFile(file, args, { maxBuffer: 16 * 1024 * 1024, timeout: 10000, windowsHide: true, ...options, encoding: 'utf8' }, (err, stdout) => {
-      if (err) reject(Object.assign(err, { stdout })); else resolve(stdout);
+      if (err) reject(Object.assign(err, { stdout }));
+      else resolve(stdout);
     });
   });
 }
@@ -119,7 +126,7 @@ function contextOf(options: ProcessMonitorOptions): MonitorContext {
     platform: options.platform || process.platform,
     exec: options.exec || run,
     kill: options.kill || ((pid: number, signal: NodeJS.Signals | string) => process.kill(pid, signal)),
-    sleep: options.sleep || ((ms: number) => new Promise(resolve => setTimeout(resolve, ms))),
+    sleep: options.sleep || ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms))),
     now: options.now || Date.now,
     readFile: options.readFile || ((file: string) => fs.promises.readFile(file, 'utf8')),
     totalmem: options.totalmem || os.totalmem,

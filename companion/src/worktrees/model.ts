@@ -12,8 +12,7 @@ import { toggleRepoInSelection, type RepoSelection } from '@axiboard/shared/repo
 import type { WorktreeKind, Worktree, WorktreeRepository, SortOrder, StartAfter, WorktreeSettings, WorktreeListing, Branches, RemoveResult, MergedWorktree, MergedList, PrunePreview } from '@axiboard/shared/remote/dto-git';
 export type { WorktreeKind, Worktree, WorktreeRepository, SortOrder, StartAfter, WorktreeSettings, WorktreeListing, Branches, RemoveResult, MergedWorktree, MergedList, PrunePreview };
 
-export type WorktreeFilter =
-  | 'all' | 'changes' | 'unpushed' | 'running' | 'attached' | 'unattached' | 'locked' | 'missing' | 'claude' | 'codex' | 'axiboard';
+export type WorktreeFilter = 'all' | 'changes' | 'unpushed' | 'running' | 'attached' | 'unattached' | 'locked' | 'missing' | 'claude' | 'codex' | 'axiboard';
 
 export type CreateMode = 'new' | 'existing' | 'remote' | 'detached';
 
@@ -84,7 +83,7 @@ export const CREATE_MODES: readonly { key: CreateMode; label: string }[] = [
 export const KIND_LABELS: Record<WorktreeKind, string> = { main: 'Main', axiboard: 'Project', claude: 'Claude', codex: 'Codex', classic: '', other: '' };
 
 export const KIND_HELP: Record<WorktreeKind, string> = {
-  main: 'The repository\'s main checkout',
+  main: "The repository's main checkout",
   axiboard: 'A worktree of this Axiboard project',
   claude: 'Made by claude --worktree, in .claude/worktrees',
   codex: 'Made by Codex, in its worktrees folder',
@@ -99,7 +98,9 @@ export function plural(n: number, word: string): string {
 }
 
 export function basename(p: string): string {
-  const parts = String(p || '').split(/[\\/]/).filter(Boolean);
+  const parts = String(p || '')
+    .split(/[\\/]/)
+    .filter(Boolean);
   return parts[parts.length - 1] || p;
 }
 
@@ -154,24 +155,33 @@ export function sortWorktrees(worktrees: Worktree[], order: SortOrder): Worktree
   else if (order === 'createdAsc') rest.sort(byTime('created', 1));
   else if (order === 'modifiedDesc') rest.sort(byTime('modified', -1));
   else if (order === 'modifiedAsc') rest.sort(byTime('modified', 1));
-  else if (order === 'changesFirst') rest.sort((a, b) => (Number(!!b.dirty) - Number(!!a.dirty)) || byTime('modified', -1)(a, b));
+  else if (order === 'changesFirst') rest.sort((a, b) => Number(!!b.dirty) - Number(!!a.dirty) || byTime('modified', -1)(a, b));
   return [...main, ...rest];
 }
 
 /** Whether the filter keeps `wt`. `running` maps a worktree's path to the sessions running in it. */
 export function filterMatches(wt: Worktree, filter: WorktreeFilter, running?: Map<string, Session[]> | null): boolean {
   switch (filter) {
-    case 'changes': return !!wt.dirty;
-    case 'unpushed': return (wt.ahead || 0) > 0;
-    case 'running': return (running?.get(wt.path) || []).length > 0;
-    case 'attached': return !!wt.attached;
-    case 'unattached': return !wt.attached;
-    case 'locked': return !!wt.locked;
-    case 'missing': return !wt.exists;
+    case 'changes':
+      return !!wt.dirty;
+    case 'unpushed':
+      return (wt.ahead || 0) > 0;
+    case 'running':
+      return (running?.get(wt.path) || []).length > 0;
+    case 'attached':
+      return !!wt.attached;
+    case 'unattached':
+      return !wt.attached;
+    case 'locked':
+      return !!wt.locked;
+    case 'missing':
+      return !wt.exists;
     case 'claude':
     case 'codex':
-    case 'axiboard': return wt.kind === filter;
-    default: return true;
+    case 'axiboard':
+      return wt.kind === filter;
+    default:
+      return true;
   }
 }
 
@@ -188,8 +198,11 @@ export function worktreeTime(wt: Worktree, order: SortOrder): { time: number; cr
 export function worktreeMatches(wt: Worktree, query: string): boolean {
   if (!query) return true;
   const q = query.toLowerCase();
-  return [wt.branch, wt.path, wt.head, KIND_LABELS[wt.kind], wt.lockReason, wt.locked ? 'locked' : '', wt.exists ? '' : 'missing']
-    .some((value) => String(value || '').toLowerCase().includes(q));
+  return [wt.branch, wt.path, wt.head, KIND_LABELS[wt.kind], wt.lockReason, wt.locked ? 'locked' : '', wt.exists ? '' : 'missing'].some((value) =>
+    String(value || '')
+      .toLowerCase()
+      .includes(q),
+  );
 }
 
 /**
@@ -197,19 +210,18 @@ export function worktreeMatches(wt: Worktree, query: string): boolean {
  * query that names a repository keeps all its worktrees the filter keeps; a
  * repository with nothing left is hidden while filtering.
  */
-export function visibleRepositories(
-  repositories: WorktreeRepository[], query: string, order: SortOrder,
-  filter: WorktreeFilter = 'all', running: Map<string, Session[]> | null = null,
-): { repo: WorktreeRepository; worktrees: Worktree[] }[] {
-  const q = String(query || '').trim().toLowerCase();
+export function visibleRepositories(repositories: WorktreeRepository[], query: string, order: SortOrder, filter: WorktreeFilter = 'all', running: Map<string, Session[]> | null = null): { repo: WorktreeRepository; worktrees: Worktree[] }[] {
+  const q = String(query || '')
+    .trim()
+    .toLowerCase();
   const filtering = filter !== 'all';
-  return (repositories || []).map((repo) => {
-    const repoMatches = !!q && (repo.name.toLowerCase().includes(q) || repo.mainPath.toLowerCase().includes(q));
-    const worktrees = (repo.worktrees || [])
-      .filter((wt) => !q || repoMatches || worktreeMatches(wt, q))
-      .filter((wt) => !filtering || filterMatches(wt, filter, running));
-    return { repo, worktrees: sortWorktrees(worktrees, order) };
-  }).filter((group) => group.worktrees.length > 0 || (!filtering && (!q || group.repo.name.toLowerCase().includes(q))));
+  return (repositories || [])
+    .map((repo) => {
+      const repoMatches = !!q && (repo.name.toLowerCase().includes(q) || repo.mainPath.toLowerCase().includes(q));
+      const worktrees = (repo.worktrees || []).filter((wt) => !q || repoMatches || worktreeMatches(wt, q)).filter((wt) => !filtering || filterMatches(wt, filter, running));
+      return { repo, worktrees: sortWorktrees(worktrees, order) };
+    })
+    .filter((group) => group.worktrees.length > 0 || (!filtering && (!q || group.repo.name.toLowerCase().includes(q))));
 }
 
 // --- Which repositories to show ---
@@ -251,7 +263,7 @@ export function groupSelection<T extends Group>(repos: readonly T[], selection: 
   const shown = selectedGroups(repos, selection.paths);
   const paths = shown.map(groupKey);
   const primary = shown.find((repo) => !!selection.primary && groupPaths(repo).includes(selection.primary));
-  return { shown, keys: { primary: primary ? groupKey(primary) : paths[0] ?? null, paths } };
+  return { shown, keys: { primary: primary ? groupKey(primary) : (paths[0] ?? null), paths } };
 }
 
 /**
@@ -348,7 +360,11 @@ export function worktreeBadges(wt: Worktree): Badge[] {
 
 /** A branch name as a folder name, the same way the computer does it. */
 export function refFolderName(ref: string): string {
-  return String(ref || '').replace(/[\\/]+/g, '-').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|-+$/g, '').slice(0, 80);
+  return String(ref || '')
+    .replace(/[\\/]+/g, '-')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^[-.]+|-+$/g, '')
+    .slice(0, 80);
 }
 
 /** The folder template filled in for a preview; the computer adds a number when the folder is taken. */
@@ -371,11 +387,7 @@ export type Choice = { key: string; label: string; disabled?: boolean };
 /** Start points for a new branch or a detached checkout: HEAD (''), then local and remote branches. */
 export function startPointChoices(branches: Branches | null, detached = false): Choice[] {
   const head = branches?.mainBranch ? `HEAD of the main worktree (${branches.mainBranch})` : 'HEAD of the main worktree';
-  return [
-    { key: '', label: detached ? head.replace('HEAD of', 'The HEAD of') : head },
-    ...(branches?.local || []).map((b) => ({ key: b.name, label: b.name })),
-    ...(branches?.remote || []).map((b) => ({ key: b.name, label: b.name })),
-  ];
+  return [{ key: '', label: detached ? head.replace('HEAD of', 'The HEAD of') : head }, ...(branches?.local || []).map((b) => ({ key: b.name, label: b.name })), ...(branches?.remote || []).map((b) => ({ key: b.name, label: b.name }))];
 }
 
 /** Local branches; one checked out in a worktree already cannot be picked. */

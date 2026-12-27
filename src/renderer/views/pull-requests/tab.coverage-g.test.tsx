@@ -5,8 +5,27 @@
 import { act, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
-  installPullRequestsFocus, listDeps, prAfterTexts, prCloseFilterMenu, prOpenCheckMenu, prActiveBody, prLoadPage, prMultiEntries, prOpenOnHits, prPaint, prPaintList, prPaintMultiList, prQueueRepaint,
-  prRepaintDetail, prRepaintItem, prRepaintNow, prRepoData, prRepoState, prSetFilter, prShownView, prTabState,
+  installPullRequestsFocus,
+  listDeps,
+  prAfterTexts,
+  prCloseFilterMenu,
+  prOpenCheckMenu,
+  prActiveBody,
+  prLoadPage,
+  prMultiEntries,
+  prOpenOnHits,
+  prPaint,
+  prPaintList,
+  prPaintMultiList,
+  prQueueRepaint,
+  prRepaintDetail,
+  prRepaintItem,
+  prRepaintNow,
+  prRepoData,
+  prRepoState,
+  prSetFilter,
+  prShownView,
+  prTabState,
 } from './tab';
 import { pageDeps } from './page-deps';
 import { prParseSearch } from './search';
@@ -24,7 +43,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  delete (unchecked<{ api?: unknown }>(window)).api;
+  delete unchecked<{ api?: unknown }>(window).api;
 });
 
 async function open(options?: Parameters<typeof mountTab>[0]): Promise<Mounted> {
@@ -41,7 +60,7 @@ const both = (state: { repositories: { path: string }[] | null; selectedRepo: st
 const ONE = { getPullRequests: () => Promise.resolve(listAnswer([pr(7, { title: 'Add widgets' })])) };
 
 describe('what the list is given', () => {
-  test('the search\'s marks and the words where it found its words come from the page\'s helpers', () => {
+  test("the search's marks and the words where it found its words come from the page's helpers", () => {
     const deps = listDeps();
     expect(deps.markHtml?.('Add widgets', prParseSearch('widget'))).toContain('<mark');
     const where = { body: true, comments: 2, files: ['a.ts'] };
@@ -51,7 +70,7 @@ describe('what the list is given', () => {
   test('a view over data that has no texts yet still searches', () => {
     const bare = { open: { repo: {}, items: [pr(7, { title: 'Add widgets' })], totalCount: 1, truncated: false }, page: prRepoData().page };
     const view = prShownView(bare, { search: 'widgets' });
-    expect(view.items.map(item => item.number)).toEqual([7]);
+    expect(view.items.map((item) => item.number)).toEqual([7]);
     expect(view.unread).toBe(1);
   });
 
@@ -67,7 +86,11 @@ describe('what the list is given', () => {
     expect(prActiveBody({ id: 'p' })).toBeNull();
     vi.unstubAllGlobals();
     Object.defineProperty(document, 'getElementById', { value: undefined, configurable: true });
-    try { expect(prActiveBody({ id: 'p' })).toBeNull(); } finally { Reflect.deleteProperty(document, 'getElementById'); }
+    try {
+      expect(prActiveBody({ id: 'p' })).toBeNull();
+    } finally {
+      Reflect.deleteProperty(document, 'getElementById');
+    }
     expect(prActiveBody({ id: 'p' })).toBeNull();
   });
 });
@@ -77,7 +100,9 @@ describe('painting from nothing', () => {
     const t = await open({ draw: false, answers: ONE });
     t.state.repositories = [{ path: '' }];
     t.state.selectedRepo = null;
-    act(() => { prPaint(t.project, t.state, t.body); });
+    act(() => {
+      prPaint(t.project, t.state, t.body);
+    });
     expect(t.state.selectedRepo).toBe('');
     expect(t.body.textContent).toContain('Reading pull requests…');
     expect(t.api.getPullRequests).not.toHaveBeenCalled();
@@ -86,7 +111,9 @@ describe('painting from nothing', () => {
   test('a state without repositories is painted as a project without folders', async () => {
     const t = await open({ draw: false, answers: ONE });
     t.state.repositories = null;
-    act(() => { prPaint(t.project, t.state, t.body); });
+    act(() => {
+      prPaint(t.project, t.state, t.body);
+    });
     expect(t.body.textContent).toContain('No folders attached');
   });
 
@@ -95,8 +122,12 @@ describe('painting from nothing', () => {
     const data = prRepoState(t.project.id, t.state, REPO_A);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     data.listPending = true;
-    act(() => { (unchecked<{ onfocusout: () => void }>(t.body)).onfocusout(); });
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => {
+      unchecked<{ onfocusout: () => void }>(t.body).onfocusout();
+    });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
     vi.useRealTimers();
     expect(data.listPending).toBe(false);
   });
@@ -104,7 +135,9 @@ describe('painting from nothing', () => {
 
 describe('a repaint that waits', () => {
   const editTitle = async (t: Mounted, row: string): Promise<void> => {
-    act(() => { fireEvent.click(one(`${row} [data-act="title-edit"]`, t.body)); });
+    act(() => {
+      fireEvent.click(one(`${row} [data-act="title-edit"]`, t.body));
+    });
     await settle();
   };
 
@@ -113,16 +146,26 @@ describe('a repaint that waits', () => {
     const data = prRepoState(t.project.id, t.state, REPO_A);
     await editTitle(t, '.pr-item[data-pr="7"]');
     const input = instance(one('.pr-title-input', t.body), HTMLInputElement);
-    act(() => { prPaintList(t.project, t.state, t.body); });
+    act(() => {
+      prPaintList(t.project, t.state, t.body);
+    });
     expect(data.listPending).toBe(true);
     expect(one('.pr-title-input', t.body)).toBe(input);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    act(() => { (unchecked<{ onfocusout: () => void }>(t.body)).onfocusout(); });
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => {
+      unchecked<{ onfocusout: () => void }>(t.body).onfocusout();
+    });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
     expect(data.listPending).toBe(true);
     input.blur();
-    act(() => { (unchecked<{ onfocusout: () => void }>(t.body)).onfocusout(); });
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => {
+      unchecked<{ onfocusout: () => void }>(t.body).onfocusout();
+    });
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
     vi.useRealTimers();
     expect(data.listPending).toBe(false);
   });
@@ -130,7 +173,9 @@ describe('a repaint that waits', () => {
   test('the same over several repositories: the primary one holds the flag', async () => {
     const t = await open({ repos: [REPO_A, REPO_B], prepare: both, answers: { getPullRequests: (_p: string, repo: string) => Promise.resolve(listAnswer([pr(repo === REPO_A ? 7 : 8)])) } });
     await editTitle(t, '.pr-item[data-repo="1"][data-pr="8"]');
-    act(() => { prPaintList(t.project, t.state, t.body); });
+    act(() => {
+      prPaintList(t.project, t.state, t.body);
+    });
     expect(prRepoState(t.project.id, t.state, REPO_A).listPending).toBe(true);
     expect(prRepoState(t.project.id, t.state, REPO_B).listPending).toBe(false);
   });
@@ -139,21 +184,34 @@ describe('a repaint that waits', () => {
     const t = await open({ repos: [REPO_A, REPO_B], prepare: both, answers: ONE });
     const bare = document.createElement('div');
     const list = bare.appendChild(document.createElement('div'));
-    expect(() => { prPaintList(t.project, t.state, bare); prPaintMultiList(t.project, t.state, bare, list); prRepaintNow(t.project, t.state, bare); }).not.toThrow();
+    expect(() => {
+      prPaintList(t.project, t.state, bare);
+      prPaintMultiList(t.project, t.state, bare, list);
+      prRepaintNow(t.project, t.state, bare);
+    }).not.toThrow();
     expect(list.childNodes).toHaveLength(0);
     t.state.repositories = [];
-    expect(() => { prRepaintNow(t.project, t.state, t.body); }).not.toThrow();
+    expect(() => {
+      prRepaintNow(t.project, t.state, t.body);
+    }).not.toThrow();
   });
 
   test('a repaint queued, then the body gone, paints nothing; one for a focused Remote choice leaves the choice be', async () => {
-    const remotes = [{ name: 'origin', slug: 'acme/widgets' }, { name: 'fork', slug: 'me/widgets' }];
+    const remotes = [
+      { name: 'origin', slug: 'acme/widgets' },
+      { name: 'fork', slug: 'me/widgets' },
+    ];
     const t = await open({ answers: { getPullRequests: () => Promise.resolve(listAnswer([pr(7)], { remotes })) } });
     const select = one('#pr-remote', t.body);
     select.focus();
-    act(() => { prRepaintNow(t.project, t.state, t.body); });
+    act(() => {
+      prRepaintNow(t.project, t.state, t.body);
+    });
     expect(one('#pr-remote', t.body)).toBe(select);
     select.blur();
-    act(() => { prRepaintNow(t.project, t.state, t.body); });
+    act(() => {
+      prRepaintNow(t.project, t.state, t.body);
+    });
     expect(one('#pr-remote', t.body)).not.toBe(select);
     prQueueRepaint(t.project, t.state);
     prQueueRepaint(t.project, t.state);
@@ -166,14 +224,18 @@ describe('a repaint that waits', () => {
 describe('painting one row and its detail', () => {
   test('a row whose repository is not read any more, or whose texts are not there, is painted from what is left', async () => {
     const t = await open({
-      prepare: (state) => { state.filter = ['closed']; },
+      prepare: (state) => {
+        state.filter = ['closed'];
+      },
       answers: { getPullRequests: () => Promise.resolve(listAnswer([])), getPullRequestsPage: () => Promise.resolve(pageAnswer([pr(3, { state: 'CLOSED', title: 'Closed widgets' })])) },
     });
     const data = prRepoState(t.project.id, t.state, REPO_A);
     data.open = null;
     t.state.search = 'widgets';
     Reflect.deleteProperty(data, 'texts');
-    act(() => { expect(prRepaintItem(t.project, t.state, REPO_A, 3)).toBe(one('.pr-item[data-pr="3"]', t.body)); });
+    act(() => {
+      expect(prRepaintItem(t.project, t.state, REPO_A, 3)).toBe(one('.pr-item[data-pr="3"]', t.body));
+    });
     expect(one('.pr-item[data-pr="3"] .pr-title', t.body).innerHTML).toContain('<mark');
     expect(all('[data-act="merge"]', t.body)).toHaveLength(0);
     prOpenOnHits(data, t.state, pr(3, { title: 'Closed widgets' }));
@@ -183,11 +245,21 @@ describe('painting one row and its detail', () => {
     const t = await open({ answers: ONE });
     const data = prRepoState(t.project.id, t.state, REPO_A);
     const row = pr(7);
-    expect(() => { prRepaintDetail(t.project, t.state, REPO_A, row); prRepaintDetail(t.project, t.state, REPO_B, row); prRepaintDetail({ id: 'elsewhere' }, t.state, REPO_A, row); }).not.toThrow();
+    expect(() => {
+      prRepaintDetail(t.project, t.state, REPO_A, row);
+      prRepaintDetail(t.project, t.state, REPO_B, row);
+      prRepaintDetail({ id: 'elsewhere' }, t.state, REPO_A, row);
+    }).not.toThrow();
     data.expanded.add(99);
-    expect(() => { prRepaintDetail(t.project, t.state, REPO_A, pr(99)); }).not.toThrow();
+    expect(() => {
+      prRepaintDetail(t.project, t.state, REPO_A, pr(99));
+    }).not.toThrow();
     data.expanded.add(7);
-    expect(() => { act(() => { prRepaintDetail(t.project, t.state, REPO_A, row); }); }).not.toThrow();
+    expect(() => {
+      act(() => {
+        prRepaintDetail(t.project, t.state, REPO_A, row);
+      });
+    }).not.toThrow();
   });
 });
 
@@ -195,7 +267,9 @@ describe('texts that come when nothing is searched', () => {
   test('a list that shows what it showed is left alone, and no texts are asked for', async () => {
     const t = await open({ answers: { getPullRequests: () => Promise.resolve(listAnswer([pr(7), pr(6)])), getPullRequestTexts: () => Promise.resolve({ ok: true, items: [] }) } });
     const rows = all('.pr-item', t.body);
-    act(() => { prAfterTexts(t.project, t.state, REPO_A); });
+    act(() => {
+      prAfterTexts(t.project, t.state, REPO_A);
+    });
     expect(all('.pr-item', t.body)).toEqual(rows);
     expect(t.api.getPullRequestTexts).not.toHaveBeenCalled();
   });
@@ -204,7 +278,9 @@ describe('texts that come when nothing is searched', () => {
 describe('Refresh', () => {
   test('the button reads the list again, says so while it does, and the notice goes away when it is done', async () => {
     const t = await open({ answers: ONE });
-    act(() => { fireEvent.click(one('#pr-refresh', t.body)); });
+    act(() => {
+      fireEvent.click(one('#pr-refresh', t.body));
+    });
     expect(one('#pr-notice', t.body).textContent).toBe('Reading pull requests…');
     await settle();
     expect(t.api.getPullRequests).toHaveBeenCalledTimes(2);
@@ -216,44 +292,66 @@ describe('the menus of checkboxes', () => {
   test('People lists the authors with how many each wrote; choosing one narrows the list, Everyone takes it away', async () => {
     const answers = { getPullRequests: () => Promise.resolve(listAnswer([pr(7, { author: 'dev-one' }), pr(6, { author: 'dev-two' }), pr(5, { author: 'dev-two' })])) };
     const t = await open({ answers });
-    act(() => { fireEvent.click(one('#pr-people', t.body)); });
-    expect(all('.pr-people-menu .pr-person-name').map(name => name.textContent)).toEqual(['dev-two', 'dev-one']);
-    expect(all('.pr-people-menu .pr-person-count').map(count => count.textContent)).toEqual(['2', '1']);
-    act(() => { fireEvent.click(one('.pr-people-menu input[data-login="dev-one"]')); });
+    act(() => {
+      fireEvent.click(one('#pr-people', t.body));
+    });
+    expect(all('.pr-people-menu .pr-person-name').map((name) => name.textContent)).toEqual(['dev-two', 'dev-one']);
+    expect(all('.pr-people-menu .pr-person-count').map((count) => count.textContent)).toEqual(['2', '1']);
+    act(() => {
+      fireEvent.click(one('.pr-people-menu input[data-login="dev-one"]'));
+    });
     expect(t.state.people).toEqual(['dev-one']);
-    expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['7']);
+    expect(all('.pr-item', t.body).map((row) => row.getAttribute('data-pr'))).toEqual(['7']);
     expect(one('#pr-people-label', t.body).textContent).toBe('dev-one');
-    act(() => { fireEvent.click(one('.pr-people-menu [data-act="everyone"]')); });
+    act(() => {
+      fireEvent.click(one('.pr-people-menu [data-act="everyone"]'));
+    });
     expect(t.state.people).toEqual([]);
     expect(all('.pr-item', t.body)).toHaveLength(3);
-    act(() => { fireEvent.click(one('#pr-people', t.body)); });
+    act(() => {
+      fireEvent.click(one('#pr-people', t.body));
+    });
     expect(document.querySelector('.pr-people-menu')).toBeNull();
   });
 
   test('a menu opened under a button marks it expanded until it is closed', () => {
     const button = document.body.appendChild(document.createElement('button'));
     let painted: HTMLElement | null = null;
-    act(() => { painted = prOpenCheckMenu(button, 'mine', (menu) => { menu.append('content'); }); });
+    act(() => {
+      painted = prOpenCheckMenu(button, 'mine', (menu) => {
+        menu.append('content');
+      });
+    });
     expect(painted).toBe(document.querySelector('.pr-filter-menu.mine'));
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    act(() => { prCloseFilterMenu(); });
+    act(() => {
+      prCloseFilterMenu();
+    });
     expect(document.querySelector('.pr-filter-menu')).toBeNull();
     expect(button.getAttribute('aria-expanded')).toBe('false');
-    act(() => { prCloseFilterMenu(); });
+    act(() => {
+      prCloseFilterMenu();
+    });
   });
 });
 
 describe('the filter and the pages', () => {
   test('a filter that needs pages reads them for the repositories that were read, once', async () => {
     const t = await open({ repos: [REPO_A, REPO_B], prepare: both, answers: { getPullRequests: (_p: string, repo: string) => Promise.resolve(repo === REPO_A ? listAnswer([pr(7)]) : { ok: false, error: 'B is down' }), getPullRequestsPage: () => Promise.resolve(pageAnswer([])) } });
-    act(() => { prSetFilter(t.project, t.state, t.body, ['open', 'closed']); });
+    act(() => {
+      prSetFilter(t.project, t.state, t.body, ['open', 'closed']);
+    });
     await settle();
     expect(t.api.getPullRequestsPage).toHaveBeenCalledTimes(1);
     expect(callsOf(t.api.getPullRequestsPage).at(0)?.at(1)).toBe(REPO_A);
-    act(() => { prSetFilter(t.project, t.state, t.body, ['open', 'closed']); });
+    act(() => {
+      prSetFilter(t.project, t.state, t.body, ['open', 'closed']);
+    });
     await settle();
     expect(t.api.getPullRequestsPage).toHaveBeenCalledTimes(1);
-    act(() => { prSetFilter(t.project, t.state, document.createElement('div'), ['open']); });
+    act(() => {
+      prSetFilter(t.project, t.state, document.createElement('div'), ['open']);
+    });
     expect(t.state.filter).toEqual(['open']);
   });
 
@@ -272,9 +370,13 @@ describe('the filter and the pages', () => {
 describe('the window getting the focus back', () => {
   test('a page without a window, or a window that cannot listen, installs nothing', () => {
     vi.stubGlobal('window', undefined);
-    expect(() => { installPullRequestsFocus(); }).not.toThrow();
+    expect(() => {
+      installPullRequestsFocus();
+    }).not.toThrow();
     vi.stubGlobal('window', {});
-    expect(() => { installPullRequestsFocus(); }).not.toThrow();
+    expect(() => {
+      installPullRequestsFocus();
+    }).not.toThrow();
   });
 
   test('once installed, the focus reads what is old of the project on screen, and only that', async () => {
@@ -282,7 +384,12 @@ describe('the window getting the focus back', () => {
     installPullRequestsFocus();
     installPullRequestsFocus();
     const data = prRepoState(t.project.id, t.state, REPO_A);
-    const focus = async (): Promise<void> => { act(() => { window.dispatchEvent(new Event('focus')); }); await settle(); };
+    const focus = async (): Promise<void> => {
+      act(() => {
+        window.dispatchEvent(new Event('focus'));
+      });
+      await settle();
+    };
     await focus();
     expect(t.api.getPullRequests).toHaveBeenCalledTimes(1);
     data.loadedAt = 1;

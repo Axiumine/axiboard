@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { expect, test } from '@jest/globals';
 
-import {
-  COMPARE_MAX, compareBase, compareLabel, compareMatrix, compareOrder, compareParams, compareSteps, compareTarget, diffRouteAfter, parseSubjects, type FileChange,
-} from '../compare';
+import { COMPARE_MAX, compareBase, compareLabel, compareMatrix, compareOrder, compareParams, compareSteps, compareTarget, diffRouteAfter, parseSubjects, type FileChange } from '../compare';
 
 // Newest first, the Uncommitted Changes row on top, as the History lists them.
 const history = [{ hash: '#uncommitted' }, { hash: 'e' }, { hash: 'd' }, { hash: 'c' }, { hash: 'b' }, { hash: 'a' }];
@@ -24,7 +22,10 @@ test('hashes that are not in the history are dropped', () => {
 });
 
 test('the steps are the consecutive pairs', () => {
-  expect(compareSteps(['a', 'c', 'e'])).toEqual([{ from: 'a', to: 'c' }, { from: 'c', to: 'e' }]);
+  expect(compareSteps(['a', 'c', 'e'])).toEqual([
+    { from: 'a', to: 'c' },
+    { from: 'c', to: 'e' },
+  ]);
   expect(compareSteps(['a', 'b'])).toEqual([{ from: 'a', to: 'b' }]);
   expect(compareSteps(['a'])).toEqual([]);
   expect(compareSteps([])).toEqual([]);
@@ -106,7 +107,11 @@ test('Compare with starts from the open row, else the only ticked one', () => {
 });
 
 test('only a diff screen right after the comparison is changed rather than pushed', () => {
-  const routes = [{ key: 'h', name: 'graph' }, { key: 'c', name: 'compare' }, { key: 'd', name: 'compare-diff' }];
+  const routes = [
+    { key: 'h', name: 'graph' },
+    { key: 'c', name: 'compare' },
+    { key: 'd', name: 'compare-diff' },
+  ];
   expect(diffRouteAfter(routes, 'c')).toBe(routes[2]);
   expect(diffRouteAfter(routes, 'h')).toBeNull();
   expect(diffRouteAfter(routes, 'd')).toBeNull();

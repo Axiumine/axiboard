@@ -15,27 +15,41 @@ const projects = require(srcPaths.file('projects'));
 
 function start(t, { edit, ctx = {} } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-projects-cov-f-'));
-  t.after(() => { projects.stopPlanWatchers(); fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => {
+    projects.stopPlanWatchers();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
   const db = makeFakeDb({ global: { projectsRoot: root } });
   if (edit) edit(db);
   const errors = [];
   projects.init({
-    db, log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) },
-    buildProjectsFromCache: () => [], notifyRendererProjectsChanged() {}, iconsDir: path.join(root, '.project-icons'),
-    plansDir: path.join(root, 'plans'), ...ctx,
+    db,
+    log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) },
+    buildProjectsFromCache: () => [],
+    notifyRendererProjectsChanged() {},
+    iconsDir: path.join(root, '.project-icons'),
+    plansDir: path.join(root, 'plans'),
+    ...ctx,
   });
   return { root, db, errors };
 }
 
 const NOBODY = { error: 'Project not found' };
 
-test('every call on the plan of a project that is not there says so, a phone\'s too', async (t) => {
+test("every call on the plan of a project that is not there says so, a phone's too", async (t) => {
   start(t);
   const calls = [
-    () => projects.readProjectPlan(undefined), () => projects.setPlanItem('nobody', { kind: 'plan', lineNo: 1 }, true), () => projects.editPlanItem('nobody', { kind: 'plan', lineNo: 1 }, 'x'),
-    () => projects.appendPlanItem('nobody', 'plan', 'x'), () => projects.applyPlanOps('nobody', []), () => projects.changePlanLine('nobody', { kind: 'plan', lineNo: 1, expected: 'x' }, { done: true }),
-    () => projects.exportPlanFiles('nobody'), () => projects.planBackupFolder('nobody'), () => projects.adoptPlan('nobody', 'a.md'),
-    () => projects.retryPlanMigration('nobody'), () => projects.planTools().read('nobody'),
+    () => projects.readProjectPlan(undefined),
+    () => projects.setPlanItem('nobody', { kind: 'plan', lineNo: 1 }, true),
+    () => projects.editPlanItem('nobody', { kind: 'plan', lineNo: 1 }, 'x'),
+    () => projects.appendPlanItem('nobody', 'plan', 'x'),
+    () => projects.applyPlanOps('nobody', []),
+    () => projects.changePlanLine('nobody', { kind: 'plan', lineNo: 1, expected: 'x' }, { done: true }),
+    () => projects.exportPlanFiles('nobody'),
+    () => projects.planBackupFolder('nobody'),
+    () => projects.adoptPlan('nobody', 'a.md'),
+    () => projects.retryPlanMigration('nobody'),
+    () => projects.planTools().read('nobody'),
   ];
   for (const call of calls) assert.deepEqual(call(), NOBODY);
   assert.deepEqual(projects.readPlanFile('nobody', 'plan.md'), { ok: false, ...NOBODY });
@@ -47,7 +61,13 @@ test('every call on the plan of a project that is not there says so, a phone\'s 
 test('a line that is not there, a kind that is not known, a text that is empty or too long, and a change that is not a list are each refused', async (t) => {
   start(t);
   const { project } = await projects.createProject({ name: 'Planned' });
-  assert.equal(projects.applyPlanOps(project.id, [{ op: 'add_phase', text: 'Phase', ref: 'p' }, { op: 'add_item', phase: 'p', text: 'one' }]).ok, true);
+  assert.equal(
+    projects.applyPlanOps(project.id, [
+      { op: 'add_phase', text: 'Phase', ref: 'p' },
+      { op: 'add_item', phase: 'p', text: 'one' },
+    ]).ok,
+    true,
+  );
   assert.deepEqual(projects.applyPlanOps(project.id, 'all'), { error: 'The changes must be a list.' });
   assert.equal(typeof projects.applyPlanOps(project.id, [{ op: 'nonsense' }]).error, 'string');
   const line = projects.readProjectPlan(project.id).plan.phases[0].items[0].line;
@@ -94,7 +114,10 @@ test('a link to a session is kept for a todo, an issue, a GitLab merge request o
   assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: '', sessionId: 's1', linkKind: 'started' }), false);
   assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: 'a step', sessionId: null, linkKind: 'started' }), false);
   assert.equal(projects.recordPlanLink(project.id, { kind: 'gitlab-nothing', itemText: 'x', sessionId: 's1', linkKind: 'started' }), true, 'a list that is not known is filed with the plan');
-  assert.deepEqual(db.listPlanLinks(project.id).map((link) => link.file), ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues', 'plan', 'plan']);
+  assert.deepEqual(
+    db.listPlanLinks(project.id).map((link) => link.file),
+    ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues', 'plan', 'plan'],
+  );
 });
 
 test('a plan of Claude is adopted from the folder of an account that is known, and what cannot be adopted is told', async (t) => {
@@ -154,7 +177,11 @@ test('the page is told when a plan moves as it is read or retried, and not when 
 });
 
 test('without the plan tables nothing of the plan is available, and a project is deleted without a copy of its plan', async (t) => {
-  start(t, { edit: (db) => { delete db.planTransaction; } });
+  start(t, {
+    edit: (db) => {
+      delete db.planTransaction;
+    },
+  });
   const { project } = await projects.createProject({ name: 'Bare' });
   assert.deepEqual(projects.readProjectPlan(project.id), { error: 'The plan is not available.' });
   assert.deepEqual(projects.migrateAllPlans(), { migrated: [], failed: [], waiting: [] });
@@ -166,10 +193,17 @@ test('the plan of a project that is deleted is kept in the data folder when its 
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const before = process.env.AXIBOARD_DATA_DIR;
   process.env.AXIBOARD_DATA_DIR = dataDir;
-  t.after(() => { if (before === undefined) delete process.env.AXIBOARD_DATA_DIR; else process.env.AXIBOARD_DATA_DIR = before; });
+  t.after(() => {
+    if (before === undefined) delete process.env.AXIBOARD_DATA_DIR;
+    else process.env.AXIBOARD_DATA_DIR = before;
+  });
   const { db } = start(t);
   const made = [];
-  for (const [name, slug] of [['Slugged', 'slugged'], ['Named', ''], ['!!!', '']]) {
+  for (const [name, slug] of [
+    ['Slugged', 'slugged'],
+    ['Named', ''],
+    ['!!!', ''],
+  ]) {
     const { project } = await projects.createProject({ name });
     assert.equal(projects.appendPlanItem(project.id, 'todos', 'keep me').ok, true);
     const row = db.rows.projects.find((r) => r.id === project.id);
@@ -181,14 +215,31 @@ test('the plan of a project that is deleted is kept in the data folder when its 
     assert.ok(deleted.planExport.startsWith(path.join(dataDir, 'plan-exports')));
   }
   const kept = fs.readdirSync(path.join(dataDir, 'plan-exports'));
-  for (const prefix of ['slugged-', 'named-', `${made[2].id}-`]) assert.ok(kept.some((name) => name.startsWith(prefix)), prefix);
+  for (const prefix of ['slugged-', 'named-', `${made[2].id}-`])
+    assert.ok(
+      kept.some((name) => name.startsWith(prefix)),
+      prefix,
+    );
 });
 
 /** fs.watch that makes watchers of its own: each has its listener, and says how many times it was closed. */
 function fakeWatch(t) {
   const made = [];
   t.mock.method(fs, 'watch', (target, listener) => {
-    const watcher = { target, listener, closed: 0, closeThrows: false, handlers: {}, on(event, fn) { this.handlers[event] = fn; }, close() { this.closed++; if (this.closeThrows) throw new Error('already closed'); } };
+    const watcher = {
+      target,
+      listener,
+      closed: 0,
+      closeThrows: false,
+      handlers: {},
+      on(event, fn) {
+        this.handlers[event] = fn;
+      },
+      close() {
+        this.closed++;
+        if (this.closeThrows) throw new Error('already closed');
+      },
+    };
     made.push(watcher);
     return watcher;
   });
@@ -203,8 +254,13 @@ test('a watcher that cannot be closed does not stop the watch of the others: a p
   const gone = (await projects.createProject({ name: 'Gone' })).project;
   const lost = (await projects.createProject({ name: 'Lost' })).project;
   projects.refreshPlanWatchers();
-  assert.deepEqual(made.map((watcher) => watcher.target), [gone.root, lost.root]);
-  made.forEach((watcher) => { watcher.closeThrows = true; });
+  assert.deepEqual(
+    made.map((watcher) => watcher.target),
+    [gone.root, lost.root],
+  );
+  made.forEach((watcher) => {
+    watcher.closeThrows = true;
+  });
   db.rows.projects = db.rows.projects.filter((row) => row.id !== gone.id);
   fs.rmSync(lost.root, { recursive: true });
   projects.refreshPlanWatchers();
@@ -221,9 +277,12 @@ test('what the watch of a folder hears: the plan files and the note after a paus
   const sent = [];
   const { project } = await projects.createProject({ name: 'Heard' });
   const sessions = new Map([
-    ['early', { projectId: project.id, _openedAt: 5 }], ['late', { projectId: project.id, _openedAt: 9, realSessionId: 'real-late' }],
-    ['undated', { projectId: project.id }], ['over', { projectId: project.id, exited: true, _openedAt: 99 }],
-    ['shell', { projectId: project.id, isPlainTerminal: true, _openedAt: 99 }], ['other', { projectId: 'someone-else', _openedAt: 99 }],
+    ['early', { projectId: project.id, _openedAt: 5 }],
+    ['late', { projectId: project.id, _openedAt: 9, realSessionId: 'real-late' }],
+    ['undated', { projectId: project.id }],
+    ['over', { projectId: project.id, exited: true, _openedAt: 99 }],
+    ['shell', { projectId: project.id, isPlainTerminal: true, _openedAt: 99 }],
+    ['other', { projectId: 'someone-else', _openedAt: 99 }],
   ]);
   projects.initPlanWatch({ send: (...args) => sent.push(args), activeSessions: sessions });
   const [watcher] = made;
@@ -235,7 +294,10 @@ test('what the watch of a folder hears: the plan files and the note after a paus
   t.mock.timers.tick(300);
   const heard = sent.filter((args) => args[0] === 'project-plan-straggler');
   assert.deepEqual(heard, [['project-plan-straggler', project.id, { file: 'todos.md', sessionId: 'real-late' }]]);
-  assert.deepEqual(sent.find((args) => args[0] === 'project-note-changed'), ['project-note-changed', project.id, false]);
+  assert.deepEqual(
+    sent.find((args) => args[0] === 'project-note-changed'),
+    ['project-note-changed', project.id, false],
+  );
 
   fs.writeFileSync(path.join(project.root, 'todos.md'), '- [ ] written again\n');
   watcher.listener('change', 'todos.md');
@@ -253,7 +315,9 @@ test('what the watch of a folder hears: the plan files and the note after a paus
   watcher.listener('change', 'todos.md');
   t.mock.timers.tick(300);
   assert.equal(fs.existsSync(path.join(project.root, 'todos.md')), false, 'it was read all the same');
-  db.getProject = () => { throw new Error('the database is closed'); };
+  db.getProject = () => {
+    throw new Error('the database is closed');
+  };
   watcher.listener('change', 'todos.md');
   t.mock.timers.tick(300);
   assert.ok(errors.some((line) => line.includes('[projects] plan watch failed')));

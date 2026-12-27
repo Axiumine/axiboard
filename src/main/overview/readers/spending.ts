@@ -24,7 +24,7 @@ export function costReader({ weekCost, billingOf }: CostDeps): SourceReader<Cost
       const week = weekCost(project.id, new Date(now()));
       // Both are turned on in the project's settings; without the index there is no Activity tab.
       if ('off' in week) return { off: ACTIVITY_OFF[week.off], act: TURN_ON };
-      const parts = await withBilling(week.costs, cli => billingOf(cli, project));
+      const parts = await withBilling(week.costs, (cli) => billingOf(cli, project));
       return { value: { parts, ...(week.isPartial && { isPartial: true }) } };
     },
   };
@@ -44,7 +44,12 @@ export interface QuotaDeps {
 /** As long as the status bar waits between two questions. */
 const QUOTA_MS = 5 * 60_000;
 
-interface Plan { cli: QuotaPart['cli']; name: string; ask: () => Promise<unknown>; windowsIn: (answer: unknown) => QuotaWindow[] }
+interface Plan {
+  cli: QuotaPart['cli'];
+  name: string;
+  ask: () => Promise<unknown>;
+  windowsIn: (answer: unknown) => QuotaWindow[];
+}
 
 async function readPlan({ cli, name, ask, windowsIn }: Plan, now: number): Promise<{ part: QuotaPart; failure?: SourceError }> {
   try {
@@ -74,7 +79,7 @@ export function quotaReader(deps: QuotaDeps): SourceReader<QuotaSource, 'network
     events: ['harnesses-changed', 'claude-accounts-changed'],
     async read(project, { now }): Promise<Answered<QuotaSource>> {
       const account = accountOf(project);
-      const read = await Promise.all((await plansOf(project, account)).map(plan => readPlan(plan, now())));
+      const read = await Promise.all((await plansOf(project, account)).map((plan) => readPlan(plan, now())));
       const failures = read.flatMap(({ failure }) => failure ?? []);
       // None answered: that is the source that cannot be read, and what it said before stays on screen with its time.
       const first = failures.at(0);

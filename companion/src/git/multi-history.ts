@@ -101,7 +101,11 @@ export function mergeSlices(slices: readonly Slice[]): Merged {
 /** The folders to ask for more commits: those with more that hold fewer than `want` rows not shown yet. */
 export function morePlan(slices: readonly Slice[], held: Record<string, number>, want = MORE): string[] {
   if (slices.length === 1) return sliceHasMore(slices[0]) ? [slices[0].folder] : [];
-  return repoPagePlan(slices.map((slice) => ({ key: slice.folder, hasMore: sliceHasMore(slice) })), held, want);
+  return repoPagePlan(
+    slices.map((slice) => ({ key: slice.folder, hasMore: sliceHasMore(slice) })),
+    held,
+    want,
+  );
 }
 
 /** The limits after a Load more for the `plan` folders. */

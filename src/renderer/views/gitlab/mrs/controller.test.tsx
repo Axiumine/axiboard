@@ -11,11 +11,22 @@ import { newMrs, wantedMrs } from './wanted-mr';
 import { callsOf } from '../../../../../testing/must';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
-afterEach(() => { tearDownWorld(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
+afterEach(() => {
+  tearDownWorld();
+  vi.restoreAllMocks();
+});
 
 const page = (items = [row(1), row(2)], extra: Record<string, unknown> = {}) => ({
-  ok: true, items, counts: { opened: 2, merged: 5, closed: 1, all: 8 }, nextPage: null, decorated: true, remotes: [{ name: 'origin', slug: 'acme/widgets' }], ...extra,
+  ok: true,
+  items,
+  counts: { opened: 2, merged: 5, closed: 1, all: 8 },
+  nextPage: null,
+  decorated: true,
+  remotes: [{ name: 'origin', slug: 'acme/widgets' }],
+  ...extra,
 });
 
 describe('reading the list', () => {
@@ -26,7 +37,7 @@ describe('reading the list', () => {
     await ctl.open();
     await flush();
     expect(world.api.getGitlabMergeRequests).toHaveBeenCalledWith('p1', PATH, { remote: 'origin', state: 'opened', page: 1, maxAge: 60_000 });
-    expect(ctl.data.items.map(item => item.iid)).toEqual([1, 2]);
+    expect(ctl.data.items.map((item) => item.iid)).toEqual([1, 2]);
     expect(ctl.data.counts).toEqual({ opened: 2, merged: 5, closed: 1, all: 8 });
     expect([ctl.data.decorated, ctl.data.remotes.length, ctl.data.loading, ctl.data.error]).toEqual([true, 1, false, null]);
     expect(ctl.data.links).toHaveLength(1);
@@ -70,7 +81,7 @@ describe('reading the list', () => {
     world.api.getGitlabMergeRequests.mockResolvedValueOnce({ ok: true, items: [row(2), row(3)], nextPage: null });
     await ctl.load({ more: true });
     expect(world.api.getGitlabMergeRequests).toHaveBeenLastCalledWith('p1', PATH, { remote: 'origin', state: 'opened', page: 2 });
-    expect(ctl.data.items.map(item => item.iid)).toEqual([1, 2, 3]);
+    expect(ctl.data.items.map((item) => item.iid)).toEqual([1, 2, 3]);
     expect(ctl.data.nextPage).toBeNull();
     expect(ctl.data.counts.opened).toBe(2);
     expect(ctl.data.remotes).toHaveLength(1);
@@ -89,14 +100,24 @@ describe('reading the list', () => {
   test('an answer that comes after a newer read, or after another project took its place, is dropped', async () => {
     const { ctl } = makeCtl();
     let resolveFirst: (value: unknown) => void = () => {};
-    world.api.getGitlabMergeRequests.mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }));
+    world.api.getGitlabMergeRequests.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
     const first = ctl.load();
     world.api.getGitlabMergeRequests.mockResolvedValueOnce(page([row(9)]));
     await ctl.load();
     resolveFirst(page([row(1)]));
     await first;
-    expect(ctl.data.items.map(item => item.iid)).toEqual([9]);
-    world.api.getGitlabMergeRequests.mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }));
+    expect(ctl.data.items.map((item) => item.iid)).toEqual([9]);
+    world.api.getGitlabMergeRequests.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
     const slow = ctl.load();
     ctl.retarget({ ...TARGET, remote: 'upstream' });
     resolveFirst(page([row(5)]));
@@ -236,7 +257,14 @@ describe('what was asked for from elsewhere, before the view was open', () => {
     const onGone = [vi.fn(), vi.fn()] as const;
     const { ctl } = makeCtl();
     let release: (value: unknown) => void = () => {};
-    world.api.getGitlabMergeRequest.mockImplementationOnce(() => Promise.resolve(answer('merged'))).mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    world.api.getGitlabMergeRequest
+      .mockImplementationOnce(() => Promise.resolve(answer('merged')))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+      );
     for (const one of onGone) {
       wantedMrs.want('p1', PATH, { iid: 7, onGone: one });
       await ctl.open();
@@ -245,7 +273,7 @@ describe('what was asked for from elsewhere, before the view was open', () => {
     expect(onGone[0]).not.toHaveBeenCalled();
     release(answer('merged'));
     await flush();
-    expect(onGone.map(one => callsOf(one).length)).toEqual([0, 1]);
+    expect(onGone.map((one) => callsOf(one).length)).toEqual([0, 1]);
   });
 
   test('the page of a new one', async () => {

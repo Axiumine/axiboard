@@ -49,12 +49,18 @@ export function stateText(engine: SpeechEngineDto): string {
   const { state, bytes, totalBytes, sharedBy } = engine;
   if (sharedBy) return sharedText(engine, sharedBy);
   switch (state) {
-    case 'waiting': return 'Waiting…';
-    case 'downloading': return `${sizeText(bytes)} of ${sizeText(totalBytes)}`;
-    case 'checking': return 'Checking what came…';
-    case 'partial': return `${sizeText(bytes)} of ${sizeText(totalBytes)} downloaded`;
-    case 'ready': return `${sizeText(totalBytes)} on the computer’s disk`;
-    default: return `${sizeText(totalBytes)} to download`;
+    case 'waiting':
+      return 'Waiting…';
+    case 'downloading':
+      return `${sizeText(bytes)} of ${sizeText(totalBytes)}`;
+    case 'checking':
+      return 'Checking what came…';
+    case 'partial':
+      return `${sizeText(bytes)} of ${sizeText(totalBytes)} downloaded`;
+    case 'ready':
+      return `${sizeText(totalBytes)} on the computer’s disk`;
+    default:
+      return `${sizeText(totalBytes)} to download`;
   }
 }
 

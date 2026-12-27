@@ -25,10 +25,11 @@ function ScheduleCard({ schedule, gitlabRef, online }: { schedule: PipelineSched
     const result = await editPipelines(gitlabRef, { ...params, scheduleId: schedule.id });
     setGitlabNotice(gitlabRef.projectId, noticeOf(result, 'Done.', 'GitLab did not do it.'));
   };
-  const remove = () => Alert.alert('Delete schedule?', `Delete the schedule "${schedule.description}"? Its pipelines stay.`, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: () => send('Deleting the schedule', { kind: 'schedule-delete' }) },
-  ]);
+  const remove = () =>
+    Alert.alert('Delete schedule?', `Delete the schedule "${schedule.description}"? Its pipelines stay.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => send('Deleting the schedule', { kind: 'schedule-delete' }) },
+    ]);
   const button = (label: string, onPress: () => void, disabled = false, danger = false) => (
     <Pressable onPress={onPress} disabled={!online || disabled} style={({ pressed }) => [s.button, danger && s.danger, (pressed || disabled) && s.pressed]} accessibilityRole="button">
       <Text style={[s.buttonText, danger && s.dangerText]}>{label}</Text>
@@ -38,13 +39,20 @@ function ScheduleCard({ schedule, gitlabRef, online }: { schedule: PipelineSched
   return (
     <View style={styles.card}>
       <Text style={p.title}>{schedule.description}</Text>
-      <Text style={p.meta}>{shortRef(schedule.ref)} · {schedule.cron} ({schedule.timezone})</Text>
-      <Text style={p.meta}>{nextRun(schedule)} · Owner: {schedule.owner?.username ?? 'nobody'}</Text>
+      <Text style={p.meta}>
+        {shortRef(schedule.ref)} · {schedule.cron} ({schedule.timezone})
+      </Text>
+      <Text style={p.meta}>
+        {nextRun(schedule)} · Owner: {schedule.owner?.username ?? 'nobody'}
+      </Text>
       {last ? (
         <Pressable onPress={() => openPipeline(gitlabRef, last.id)} style={styles.last} accessibilityRole="button">
-          <StatusIcon status={last.status} size={13} /><Text style={s.link}>#{last.id}</Text>
+          <StatusIcon status={last.status} size={13} />
+          <Text style={s.link}>#{last.id}</Text>
         </Pressable>
-      ) : <Text style={p.meta}>No pipeline yet</Text>}
+      ) : (
+        <Text style={p.meta}>No pipeline yet</Text>
+      )}
       <SwitchRow label="Active" value={schedule.active} disabled={!online} onChange={(active) => send('Saving the schedule', { kind: 'schedule-edit', active })} />
       <View style={s.buttons}>
         {button('Run now', () => send('Running the schedule', { kind: 'schedule-run' }), !schedule.active)}
@@ -73,8 +81,14 @@ export function Schedules({ gitlabRef }: { gitlabRef: GitlabRef }) {
       {query.error && !items.length ? <Problem title="Schedules" text={query.error.message} onRetry={() => query.refetch()} /> : null}
       {!query.error && !pages ? <Loading text="Reading the schedules…" /> : null}
       {pages && !items.length && !query.error ? <Text style={styles.empty}>There are no pipeline schedules.</Text> : null}
-      {items.map((schedule) => <ScheduleCard key={schedule.id} schedule={schedule} gitlabRef={gitlabRef} online={online} />)}
-      {query.hasNextPage ? <Pressable onPress={() => query.fetchNextPage()} style={p.more} accessibilityRole="button"><Text style={s.link}>Show more</Text></Pressable> : null}
+      {items.map((schedule) => (
+        <ScheduleCard key={schedule.id} schedule={schedule} gitlabRef={gitlabRef} online={online} />
+      ))}
+      {query.hasNextPage ? (
+        <Pressable onPress={() => query.fetchNextPage()} style={p.more} accessibilityRole="button">
+          <Text style={s.link}>Show more</Text>
+        </Pressable>
+      ) : null}
       <Text style={styles.foot}>Schedules run on GitLab, also while the computer is off.</Text>
     </ScrollView>
   );

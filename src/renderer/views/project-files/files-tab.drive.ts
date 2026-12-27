@@ -71,7 +71,9 @@ export async function openPage(golden: Golden, opts: PageOpts & { install?: () =
   };
   Object.defineProperty(view.window, 'api', { configurable: true, writable: true, value: new Proxy(api, { get }) });
   // jsdom lacks scrollIntoView and layout.
-  view.window.Element.prototype.scrollIntoView = function scrollIntoView(this: Element, o: unknown) { log.push(['scrollIntoView', this.getAttribute('data-rel'), o]); };
+  view.window.Element.prototype.scrollIntoView = function scrollIntoView(this: Element, o: unknown) {
+    log.push(['scrollIntoView', this.getAttribute('data-rel'), o]);
+  };
   const viewer = view.document.getElementById('project-viewer') || view.document.body.appendChild(Object.assign(view.document.createElement('div'), { id: 'project-viewer' }));
   viewer.innerHTML = '<div id="ws-body"></div>';
   Object.defineProperty(view.window, 'projectViewer', { configurable: true, writable: true, value: viewer });

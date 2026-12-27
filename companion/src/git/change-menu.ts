@@ -26,9 +26,7 @@ export function sectionChangesIn(section: Section, target: ChangeTarget): Change
 export function changeMenu(section: Section, target: ChangeTarget, all: Change[], can: ChangeMenuCan): ChangeMenuEntry[] {
   const entries: ChangeMenuEntry[] = [];
   if (can.stage && sectionChangesIn(section, target).length) {
-    entries.push(section.stage
-      ? { action: 'stage', label: section.key === 'merge' ? 'Stage (Mark as Resolved)' : 'Stage Changes' }
-      : { action: 'unstage', label: 'Unstage Changes' });
+    entries.push(section.stage ? { action: 'stage', label: section.key === 'merge' ? 'Stage (Mark as Resolved)' : 'Stage Changes' } : { action: 'unstage', label: 'Unstage Changes' });
   }
   if (section.key === 'changes' && can.discard && discardTargets(all, target, can.folded).length) {
     entries.push({ action: 'discard', label: 'Discard Changes…', destructive: true });

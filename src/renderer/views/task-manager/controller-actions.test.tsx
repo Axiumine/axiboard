@@ -59,7 +59,11 @@ describe('stopOwner', () => {
   test('the owner is marked as being stopped while main works, and an error is said', async () => {
     const controller = makeController(hostOf({}, true));
     let finish: (value: { ok: boolean; error: string }) => void = () => {};
-    api.stopOwner.mockReturnValueOnce(new Promise((done) => { finish = done; }));
+    api.stopOwner.mockReturnValueOnce(
+      new Promise((done) => {
+        finish = done;
+      }),
+    );
     const stopping = controller.stopOwner(sessionOwner('s1'));
     expect([...controller.getSnapshot().stopInFlight]).toEqual(['session:s1']);
     finish({ ok: false, error: 'Permission denied' });
@@ -156,7 +160,7 @@ describe('the rows and the legend', () => {
     expect(host.calls.openOwner).toHaveBeenCalledWith({ kind: 'task', projectPath: '/work/a', label: 'build' });
   });
 
-  test('toggle opens and closes an owner\'s processes', () => {
+  test("toggle opens and closes an owner's processes", () => {
     const controller = makeController();
     controller.toggle(sessionOwner('s1'));
     expect([...controller.getSnapshot().expanded]).toEqual(['session:s1']);
@@ -314,7 +318,7 @@ describe('the viewer of the main window', () => {
     expect(display('placeholder')).toBe('none');
   });
 
-  test('closing brings back the active session\'s terminal', () => {
+  test("closing brings back the active session's terminal", () => {
     page.globals.activeSessionId = 's1';
     page.globals.openSessions = new Map([['s1', {}]]);
     makeController().closeViewer();
@@ -354,5 +358,5 @@ test('a measurement with owners keeps the order the page gave', async () => {
   const controller = makeController(hostOf({}, true));
   api.getProcessUsage.mockResolvedValue(usage([sessionOwner('b'), sessionOwner('a')]));
   await controller.refresh();
-  expect(controller.data?.owners.map(o => o.id)).toEqual(['b', 'a']);
+  expect(controller.data?.owners.map((o) => o.id)).toEqual(['b', 'a']);
 });

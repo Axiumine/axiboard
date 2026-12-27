@@ -3,7 +3,11 @@
 import type { Answers, ConfirmationDetail } from './confirmations-api';
 
 /** A session a step starts: all it was approved with, and, once it started, what it does. */
-export interface VoicePlanSession { details: readonly ConfirmationDetail[]; sessionId: string | null; state: string | null }
+export interface VoicePlanSession {
+  details: readonly ConfirmationDetail[];
+  sessionId: string | null;
+  state: string | null;
+}
 
 export interface VoicePlanStep {
   id: string;
@@ -66,7 +70,12 @@ export interface VoicePlan {
 
 export type VoicePlanMode = 'do-it' | 'guide';
 
-export interface VoiceThinker { provider: string; label: string; model: string; effort: string }
+export interface VoiceThinker {
+  provider: string;
+  label: string;
+  model: string;
+  effort: string;
+}
 
 /** A CLI that the user let think about their tasks, with any model and account of it. */
 export type AllowedThinker = Pick<VoiceThinker, 'provider' | 'label'>;

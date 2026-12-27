@@ -10,7 +10,11 @@ import { readTuiPrompt, rowsFromXterm } from './tui-prompt-reader';
 type Screen = NonNullable<Parameters<typeof rowsFromXterm>[0]>;
 const isScreen = (terminal: object | undefined): terminal is Screen => typeof fieldsIn(terminal).rows === 'number';
 
-interface Entry { session?: { type?: string }; terminal?: object; shadow?: boolean }
+interface Entry {
+  session?: { type?: string };
+  terminal?: object;
+  shadow?: boolean;
+}
 
 /** 'none': something else is in its place. 'unread': this window has no screen to read, so nobody knows. */
 type AtPrompt = 'empty' | 'draft' | 'none' | 'unread';

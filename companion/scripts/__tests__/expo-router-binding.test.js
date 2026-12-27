@@ -18,17 +18,27 @@ const bridge = (enqueue) => React.createElement(ImperativeRoutingQueueBridge, { 
 
 describe('the imperative router', () => {
   // Expo Router says in development that two containers share the router: that is what these tests do on purpose.
-  beforeEach(() => { jest.spyOn(console, 'error').mockImplementation(() => {}); });
-  afterEach(() => { jest.restoreAllMocks(); });
+  beforeEach(() => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
   it('stays bound to the container on screen when the one it replaced is taken away after it', async () => {
     const enqueueOld = jest.fn();
     const enqueueNew = jest.fn();
     const old = createRoot();
     const current = createRoot();
-    await act(async () => { old.render(bridge(enqueueOld)); });
-    await act(async () => { current.render(bridge(enqueueNew)); });
-    await act(async () => { old.unmount(); });
+    await act(async () => {
+      old.render(bridge(enqueueOld));
+    });
+    await act(async () => {
+      current.render(bridge(enqueueNew));
+    });
+    await act(async () => {
+      old.unmount();
+    });
     expect(() => router.push('/project/1')).not.toThrow();
     expect(enqueueNew).toHaveBeenCalledTimes(1);
     expect(enqueueOld).not.toHaveBeenCalled();
@@ -36,8 +46,12 @@ describe('the imperative router', () => {
 
   it('is unbound again when the container on screen is taken away and none is left', async () => {
     const only = createRoot();
-    await act(async () => { only.render(bridge(jest.fn())); });
-    await act(async () => { only.unmount(); });
+    await act(async () => {
+      only.render(bridge(jest.fn()));
+    });
+    await act(async () => {
+      only.unmount();
+    });
     expect(() => router.push('/project/1')).toThrow('imperative router is unavailable');
   });
 });

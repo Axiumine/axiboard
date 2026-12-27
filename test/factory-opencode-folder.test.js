@@ -26,22 +26,28 @@ function fakeIo(tree, links = {}, unreadable = []) {
 }
 
 test('secret-like names: env files, keys and token files, but not a template', () => {
-  for (const name of ['.env', '.env.local', 'prod.env', 'server.pem', 'a.p12', 'b.pfx', 'id_rsa', 'id_ed25519', 'id_rsa.pub', '.npmrc', '.netrc', '.pypirc', '.git-credentials', 'credentials.json',
-    '.ENV', 'Prod.Env', 'server.PEM', 'Credentials.json', 'server.key', 'app.keystore', 'release.JKS', '.envrc']) {
+  for (const name of ['.env', '.env.local', 'prod.env', 'server.pem', 'a.p12', 'b.pfx', 'id_rsa', 'id_ed25519', 'id_rsa.pub', '.npmrc', '.netrc', '.pypirc', '.git-credentials', 'credentials.json', '.ENV', 'Prod.Env', 'server.PEM', 'Credentials.json', 'server.key', 'app.keystore', 'release.JKS', '.envrc']) {
     assert.equal(isSecretName(name), true, name);
   }
   for (const name of ['.env.example', '.env.sample', 'x.env.template', '.ENV.EXAMPLE', 'keys.ts', 'key', 'main.ts', 'environment.md', 'envelope']) assert.equal(isSecretName(name), false, name);
 });
 
 test('links that leave the folder are found, in any depth; links that stay, or go to a folder the judge was given, are not', () => {
-  const io = fakeIo({
-    '/work': ['f:a.txt', 'l:out', 'l:in', 'd:sub', 'l:job', 'l:dangling'],
-    '/work/sub': ['l:deep', 'f:.env', 'f:.env.example', 'd:node_modules', 'd:.git'],
-    '/work/sub/node_modules': ['l:never'],
-  }, {
-    '/work/out': '/elsewhere/secret', '/work/in': '/work/a.txt', '/work/sub/deep': '/home/me/.ssh', '/work/job': '/jobs/j1/item.md',
-    '/work/dangling': null, '/work/sub/node_modules/never': '/x',
-  });
+  const io = fakeIo(
+    {
+      '/work': ['f:a.txt', 'l:out', 'l:in', 'd:sub', 'l:job', 'l:dangling'],
+      '/work/sub': ['l:deep', 'f:.env', 'f:.env.example', 'd:node_modules', 'd:.git'],
+      '/work/sub/node_modules': ['l:never'],
+    },
+    {
+      '/work/out': '/elsewhere/secret',
+      '/work/in': '/work/a.txt',
+      '/work/sub/deep': '/home/me/.ssh',
+      '/work/job': '/jobs/j1/item.md',
+      '/work/dangling': null,
+      '/work/sub/node_modules/never': '/x',
+    },
+  );
   const scan = scanFolder('/work', ['/jobs/j1'], io);
   assert.deepEqual(scan, { links: ['out', 'sub/deep'], secrets: ['sub/.env'], tooBig: false });
 });

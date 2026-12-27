@@ -51,7 +51,7 @@ function linesOf(bytes: Buffer): number | null {
 export async function untrackedLineCounts(dir: string, relatives: readonly string[]): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
   if (relatives.length > MAX_FILES) return counts;
-  const sizes = await mapLimit(relatives, AT_ONCE, relative => countableSize(dir, relative));
+  const sizes = await mapLimit(relatives, AT_ONCE, (relative) => countableSize(dir, relative));
   const total = sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0);
   if (total > MAX_TOTAL_BYTES) return counts;
   await mapLimit(relatives, AT_ONCE, async (relative, index) => {
@@ -59,7 +59,9 @@ export async function untrackedLineCounts(dir: string, relatives: readonly strin
     try {
       const lines = linesOf(await fs.promises.readFile(path.resolve(dir, relative)));
       if (lines !== null) counts.set(relative, lines);
-    } catch { /* gone since it was measured: no count */ }
+    } catch {
+      /* gone since it was measured: no count */
+    }
   });
   return counts;
 }

@@ -70,10 +70,7 @@ export default function NewSessionScreen() {
     }
     if (!worktree) return list;
     // The worktree first; a folder target for the same path would only repeat it.
-    return [
-      { key: `w:${worktree}`, label: shortProjectPath(worktree), hint: 'worktree', projectPath: worktree, projectId: worktreeProject },
-      ...list.filter((t) => t.projectPath !== worktree || t.projectId),
-    ];
+    return [{ key: `w:${worktree}`, label: shortProjectPath(worktree), hint: 'worktree', projectPath: worktree, projectId: worktreeProject }, ...list.filter((t) => t.projectPath !== worktree || t.projectId)];
   }, [tree.data, projects.data, worktree, folder, worktreeProject]);
   // Where each place was first shown, once the lists are read. The computer
   // sends projects newest first, so the one a session just started in would
@@ -114,9 +111,13 @@ export default function NewSessionScreen() {
       const spec = resume
         ? { mode: 'resume', sessionId: params.sessionId, options }
         : {
-          mode: 'new', projectPath, projectId: target?.projectId, trackId: target?.trackId, runtime,
-          ...(runtime === 'terminal' ? {} : { options, ...(prompt.trim() ? { initialPrompt: prompt.trim() } : {}) }),
-        };
+            mode: 'new',
+            projectPath,
+            projectId: target?.projectId,
+            trackId: target?.trackId,
+            runtime,
+            ...(runtime === 'terminal' ? {} : { options, ...(prompt.trim() ? { initialPrompt: prompt.trim() } : {}) }),
+          };
       const result = await request<{ sessionId?: string; error?: string }>('launch-session', [spec]);
       if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
       await refreshLive();
@@ -146,8 +147,12 @@ export default function NewSessionScreen() {
           <View style={styles.list}>
             {shownTargets.map((t) => (
               <Pressable key={t.key} onPress={() => setTargetKey(t.key)} style={[styles.target, target?.key === t.key && styles.targetOn]} accessibilityRole="radio" accessibilityState={{ selected: target?.key === t.key }}>
-                <Text style={styles.targetLabel} numberOfLines={1}>{t.label}</Text>
-                <Text style={styles.targetHint} numberOfLines={1}>{t.hint}</Text>
+                <Text style={styles.targetLabel} numberOfLines={1}>
+                  {t.label}
+                </Text>
+                <Text style={styles.targetHint} numberOfLines={1}>
+                  {t.hint}
+                </Text>
               </Pressable>
             ))}
           </View>

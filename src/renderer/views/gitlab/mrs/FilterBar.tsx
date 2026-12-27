@@ -12,7 +12,14 @@ import type { FilterKey } from './filters';
 import type { MrsData } from './model';
 
 const BUTTONS: readonly [key: FilterKey, label: string][] = [
-  ['author', 'Author'], ['assignee', 'Assignee'], ['reviewer', 'Reviewer'], ['labels', 'Labels'], ['milestone', 'Milestone'], ['target', 'Target branch'], ['draft', 'Draft'], ['sort', 'Sort'],
+  ['author', 'Author'],
+  ['assignee', 'Assignee'],
+  ['reviewer', 'Reviewer'],
+  ['labels', 'Labels'],
+  ['milestone', 'Milestone'],
+  ['target', 'Target branch'],
+  ['draft', 'Draft'],
+  ['sort', 'Sort'],
 ];
 
 function SearchBox({ ctl, search }: Readonly<{ ctl: MrsController; search: string }>): ReactElement {
@@ -21,8 +28,20 @@ function SearchBox({ ctl, search }: Readonly<{ ctl: MrsController; search: strin
       <Icon name="search" size={12} />
       <input
         // A search that was cleared is a new box, with the new text.
-        key={search} type="search" id="mr-search" defaultValue={search} placeholder="Search merge requests" autoComplete="off" spellCheck={false} aria-label="Search merge requests"
-        onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); ctl.setFilters({ search: event.currentTarget.value.trim() }); } }}
+        key={search}
+        type="search"
+        id="mr-search"
+        defaultValue={search}
+        placeholder="Search merge requests"
+        autoComplete="off"
+        spellCheck={false}
+        aria-label="Search merge requests"
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            ctl.setFilters({ search: event.currentTarget.value.trim() });
+          }
+        }}
       />
     </label>
   );
@@ -37,16 +56,22 @@ export function FilterBar({ ctl, data }: Readonly<{ ctl: MrsController; data: Mr
       <div className="iss-filters">
         <SearchBox ctl={ctl} search={filters.search} />
         {BUTTONS.map(([key, label]) => (
-          <button key={key} type="button" className={`ws-btn ws-btn--sm pr-filter-btn${isOn(filters, key) ? ' is-on' : ''}`} id={`mr-filter-${key}`} aria-haspopup="menu" onClick={event => openFilter(ctl, key, event.currentTarget)}>
-            <span>{label}</span><Icon name="chevronDown" size={10} />
+          <button key={key} type="button" className={`ws-btn ws-btn--sm pr-filter-btn${isOn(filters, key) ? ' is-on' : ''}`} id={`mr-filter-${key}`} aria-haspopup="menu" onClick={(event) => openFilter(ctl, key, event.currentTarget)}>
+            <span>{label}</span>
+            <Icon name="chevronDown" size={10} />
           </button>
         ))}
-        {anyOn(filters) ? <button type="button" className="pr-link-btn" id="mr-clear" onClick={() => ctl.clear()}>Clear filters</button> : null}
+        {anyOn(filters) ? (
+          <button type="button" className="pr-link-btn" id="mr-clear" onClick={() => ctl.clear()}>
+            Clear filters
+          </button>
+        ) : null}
       </div>
       <div className="iss-state-tabs">
         {STATE_TABS.map(([state, label]) => (
           <button key={state} type="button" className={`iss-state-tab${filters.state === state ? ' on' : ''}`} id={`mr-tab-${state}`} onClick={() => ctl.setState(state)}>
-            <Svg className="iss-icon" html={PICONS.merge(12)} />{`${countText(data.counts[state])}${label}`}
+            <Svg className="iss-icon" html={PICONS.merge(12)} />
+            {`${countText(data.counts[state])}${label}`}
           </button>
         ))}
       </div>

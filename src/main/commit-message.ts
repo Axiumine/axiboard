@@ -119,7 +119,12 @@ const ADDITIONS_FOR_FEAT = 3;
 
 const STATUS_BY_LETTER: Record<string, FileStatus | undefined> = { A: 'added', C: 'added', D: 'deleted', R: 'renamed', M: 'modified', T: 'modified', U: 'modified' };
 const VERBS: Record<FileStatus, string> = { added: 'add', modified: 'update', deleted: 'remove', renamed: 'rename' };
-const BODY_GROUPS: [FileStatus, string][] = [['added', 'Added'], ['modified', 'Modified'], ['deleted', 'Deleted'], ['renamed', 'Renamed']];
+const BODY_GROUPS: [FileStatus, string][] = [
+  ['added', 'Added'],
+  ['modified', 'Modified'],
+  ['deleted', 'Deleted'],
+  ['renamed', 'Renamed'],
+];
 
 // --- Reading git's records -------------------------------------------------
 
@@ -162,12 +167,14 @@ function parseNumstat(output: string | null | undefined): Map<string, LineCounts
 export function parseStagedChanges(nameStatus: string | null | undefined, numstat: string | null | undefined): StagedFile[] {
   const counts = parseNumstat(numstat);
   return parseNameStatus(nameStatus)
-    .map(file => ({ ...file, added: 0, deleted: 0, binary: false, ...counts.get(file.path) }))
+    .map((file) => ({ ...file, added: 0, deleted: 0, binary: false, ...counts.get(file.path) }))
     .sort((a, b) => compare(a.path, b.path));
 }
 
 // Code-point order, so the message does not depend on the machine's language.
-function compare(a: string, b: string): number { return a < b ? -1 : a > b ? 1 : 0; }
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
 
 // --- Categories ------------------------------------------------------------
 
@@ -178,12 +185,47 @@ const DOCS_DIR_RE = /(^|\/)docs?\//;
 const DOCS_EXT_RE = /\.(md|mdx|markdown|rst|adoc)$/i;
 const DOCS_NAME_RE = /^(readme|license|licence|notice|copying|authors|contributors|changelog)(\.txt)?$/i;
 const BUILD_NAMES = new Set([
-  'package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'pnpm-workspace.yaml',
-  'bun.lock', 'bun.lockb', 'cargo.toml', 'cargo.lock', 'go.mod', 'go.sum', 'gemfile', 'gemfile.lock',
-  'composer.json', 'composer.lock', 'pyproject.toml', 'poetry.lock', 'uv.lock', 'pipfile', 'pipfile.lock',
-  'setup.py', 'setup.cfg', 'build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts',
-  'gradle.properties', 'gradle-wrapper.properties', 'pom.xml', 'makefile', 'gnumakefile', 'cmakelists.txt',
-  'meson.build', 'flake.nix', 'flake.lock', 'app.json', 'eas.json', 'jsconfig.json', '.dockerignore', '.babelrc',
+  'package.json',
+  'package-lock.json',
+  'npm-shrinkwrap.json',
+  'yarn.lock',
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
+  'bun.lock',
+  'bun.lockb',
+  'cargo.toml',
+  'cargo.lock',
+  'go.mod',
+  'go.sum',
+  'gemfile',
+  'gemfile.lock',
+  'composer.json',
+  'composer.lock',
+  'pyproject.toml',
+  'poetry.lock',
+  'uv.lock',
+  'pipfile',
+  'pipfile.lock',
+  'setup.py',
+  'setup.cfg',
+  'build.gradle',
+  'build.gradle.kts',
+  'settings.gradle',
+  'settings.gradle.kts',
+  'gradle.properties',
+  'gradle-wrapper.properties',
+  'pom.xml',
+  'makefile',
+  'gnumakefile',
+  'cmakelists.txt',
+  'meson.build',
+  'flake.nix',
+  'flake.lock',
+  'app.json',
+  'eas.json',
+  'jsconfig.json',
+  '.dockerignore',
+  '.babelrc',
 ]);
 const BUILD_NAME_RE = /^(requirements[^/]*\.txt|dockerfile(\..+)?|(docker-)?compose([-.].+)?\.ya?ml|tsconfig([-.].+)?\.json|(webpack|vite|rollup|esbuild|babel|metro|turbo)(\.[\w-]+)?\.config\.([cm]?[jt]s|json)|babel\.config\.js|electron-builder([-.][\w-]+)?\.(yml|yaml|json|json5|toml|[cm]?js))$/i;
 const BUILD_PATH_RE = /(^|\/)build\/|(^|\/)scripts\/(build|bundle|pack|package|release|after-pack|before-pack|notarize|dist|sign)([-_.][^/]*)?$/;
@@ -191,8 +233,12 @@ const STYLE_RE = /\.(css|scss|sass|less|styl)$/i;
 const CONFIG_RE = /(^|\/)\.[^/]+|\.(yml|yaml|toml|ini|cfg|conf|properties)$|\.config\.[cm]?[jt]s$/i;
 const ASSET_RE = /\.(png|jpe?g|gif|webp|avif|svg|ico|icns|bmp|tiff?|woff2?|ttf|otf|eot|mp3|mp4|webm|wav|ogg|pdf)$/i;
 
-function baseName(path: string): string { return path.slice(path.lastIndexOf('/') + 1); }
-function dirName(path: string): string { return path.slice(0, Math.max(0, path.lastIndexOf('/'))); }
+function baseName(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1);
+}
+function dirName(path: string): string {
+  return path.slice(0, Math.max(0, path.lastIndexOf('/')));
+}
 
 export function categorize(path: string, binary = false): FileCategory {
   const name = baseName(path);
@@ -241,9 +287,9 @@ function isWhitespaceOnlyDiff(diff: string | null | undefined): boolean {
 
 /** The type of a change to code files (source, and the style sheets with it). */
 function codeType(code: CategorizedFile[], files: CategorizedFile[], diff: string | null | undefined): CommitType {
-  if (code.some(file => file.status === 'added')) return 'feat';
-  if (code.some(file => file.status !== 'modified')) return 'refactor';
-  const reformat = files.every(file => file.status === 'modified' && !file.binary && !INDENTED_RE.test(file.path));
+  if (code.some((file) => file.status === 'added')) return 'feat';
+  if (code.some((file) => file.status !== 'modified')) return 'refactor';
+  const reformat = files.every((file) => file.status === 'modified' && !file.binary && !INDENTED_RE.test(file.path));
   if (reformat && isWhitespaceOnlyDiff(diff)) return 'style';
   const added = code.reduce((sum, file) => sum + file.added, 0);
   const deleted = code.reduce((sum, file) => sum + file.deleted, 0);
@@ -254,13 +300,13 @@ function codeType(code: CategorizedFile[], files: CategorizedFile[], diff: strin
 
 /** The type, and the files that decided it. */
 function decideType(files: CategorizedFile[], diff: string | null | undefined): TypeDecision {
-  const categories = new Set(files.map(file => file.category));
+  const categories = new Set(files.map((file) => file.category));
   // With no source file among them, the first group of WITHOUT_SOURCE that has one of the files decides.
-  const winner = categories.has('source') ? undefined : WITHOUT_SOURCE.find(group => group.some(category => categories.has(category)));
-  if (winner) return { type: TYPE_OF_CATEGORY[winner[0]], deciding: files.filter(file => winner.some(category => category === file.category)) };
-  const code = files.filter(file => file.category === 'source' || file.category === 'style');
+  const winner = categories.has('source') ? undefined : WITHOUT_SOURCE.find((group) => group.some((category) => categories.has(category)));
+  if (winner) return { type: TYPE_OF_CATEGORY[winner[0]], deciding: files.filter((file) => winner.some((category) => category === file.category)) };
+  const code = files.filter((file) => file.category === 'source' || file.category === 'style');
   const type = codeType(code, files, diff);
-  const added = code.filter(file => file.status === 'added');
+  const added = code.filter((file) => file.status === 'added');
   return { type, deciding: type === 'feat' && added.length ? added : code };
 }
 
@@ -268,13 +314,41 @@ function decideType(files: CategorizedFile[], diff: string | null | undefined): 
 
 const WORKSPACE_RE = /^(?:apps|packages)\/([^/]+)\//;
 const GENERIC_NAMES = new Set([
-  'index', 'main', 'app', 'readme', 'license', 'licence', 'changelog', 'notice', 'authors', 'contributing',
-  'agents', 'claude', 'package', 'package-lock', 'config', 'types', 'utils', 'util', 'helpers', 'constants',
-  'setup', '__init__', 'mod', 'lib', 'style', 'styles', '_layout', 'page', 'layout',
+  'index',
+  'main',
+  'app',
+  'readme',
+  'license',
+  'licence',
+  'changelog',
+  'notice',
+  'authors',
+  'contributing',
+  'agents',
+  'claude',
+  'package',
+  'package-lock',
+  'config',
+  'types',
+  'utils',
+  'util',
+  'helpers',
+  'constants',
+  'setup',
+  '__init__',
+  'mod',
+  'lib',
+  'style',
+  'styles',
+  '_layout',
+  'page',
+  'layout',
 ]);
 const GENERIC_DIRS = new Set(['src', 'lib', 'app', 'apps', 'packages', 'public', 'source', 'sources', 'dist']);
 
-function workspaceOf(path: string): string | null { return WORKSPACE_RE.exec(path)?.[1] || null; }
+function workspaceOf(path: string): string | null {
+  return WORKSPACE_RE.exec(path)?.[1] || null;
+}
 
 /** The folder all the paths are in ('' for none). */
 function commonDir(paths: string[]): string {
@@ -292,7 +366,11 @@ function commonDir(paths: string[]): string {
 }
 
 function cleanScope(name: string | null | undefined): string | null {
-  const scope = String(name || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9._-]/g, '').replace(/^[._-]+|[._-]+$/g, '');
+  const scope = String(name || '')
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9._-]/g, '')
+    .replace(/^[._-]+|[._-]+$/g, '');
   return scope && scope.length <= MAX_SCOPE ? scope : null;
 }
 
@@ -302,28 +380,30 @@ function scopeOf(files: CategorizedFile[]): string | null {
     if (stem && !GENERIC_NAMES.has(stem.toLowerCase())) return cleanScope(stem);
     return cleanScope(workspaceOf(files[0].path));
   }
-  const others = files.filter(file => file.category !== 'docs');
-  const paths = (others.length ? others : files).flatMap(file => (file.oldPath ? [file.oldPath, file.path] : [file.path]));
+  const others = files.filter((file) => file.category !== 'docs');
+  const paths = (others.length ? others : files).flatMap((file) => (file.oldPath ? [file.oldPath, file.path] : [file.path]));
   const workspaces = new Set(paths.map(workspaceOf));
   if (workspaces.size > 1) return null;
   const [workspace] = workspaces;
   if (workspace) return cleanScope(workspace);
   const folders = commonDir(paths).split('/').filter(Boolean);
-  if (folders.some(part => part.startsWith('.'))) return null;
-  return cleanScope(folders.reverse().find(part => !GENERIC_DIRS.has(part.toLowerCase())));
+  if (folders.some((part) => part.startsWith('.'))) return null;
+  return cleanScope(folders.reverse().find((part) => !GENERIC_DIRS.has(part.toLowerCase())));
 }
 
 // --- Subject ---------------------------------------------------------------
 
 // A file name may hold a line break or another control character.
-function printable(path: string): string { return path.replace(/[\x00-\x1f\x7f]/g, '?'); }
+function printable(path: string): string {
+  return path.replace(/[\x00-\x1f\x7f]/g, '?');
+}
 
 /** How to name a few files: their names, with as much of the folder as tells them apart. */
 function shortNames(paths: string[]): string[] {
   const depth = (path: string, parts: number): string => path.split('/').slice(-parts).join('/');
   return paths.map((path) => {
     let parts = 1;
-    while (parts < path.split('/').length && paths.some(other => other !== path && depth(other, parts) === depth(path, parts))) parts += 1;
+    while (parts < path.split('/').length && paths.some((other) => other !== path && depth(other, parts) === depth(path, parts))) parts += 1;
     return printable(depth(path, parts));
   });
 }
@@ -338,7 +418,7 @@ function renamePhrase(file: CategorizedFile): string {
 
 /** One or two files by name; null for two renames, which would not fit and are counted. */
 function namedSummary(deciding: CategorizedFile[]): string | null {
-  const names = shortNames(deciding.map(file => file.path));
+  const names = shortNames(deciding.map((file) => file.path));
   const phrase = (file: CategorizedFile, i: number): string => (file.oldPath ? renamePhrase(file) : `${VERBS[file.status]} ${names[i]}`);
   if (deciding.length === 1) return phrase(deciding[0], 0);
   const [first, second] = deciding;
@@ -349,11 +429,11 @@ function namedSummary(deciding: CategorizedFile[]): string | null {
 
 /** "add 3 files" for those that were all added (removed, renamed), else "update N files" for all of them. */
 function countedSummary(deciding: CategorizedFile[], files: CategorizedFile[], scope: string | null): { long: string; short: string } {
-  const statuses = new Set(deciding.map(file => file.status));
+  const statuses = new Set(deciding.map((file) => file.status));
   const verb = statuses.size === 1 ? VERBS[deciding[0].status] : 'update';
   const counted = verb === 'update' ? files : deciding;
   const count = `${verb} ${counted.length} files`;
-  let dir = commonDir(counted.map(file => file.path));
+  let dir = commonDir(counted.map((file) => file.path));
   // Say only what the scope does not: src/public → public.
   const workspace = /^(?:apps|packages)\/([^/]+)(?:\/|$)/.exec(dir);
   if (workspace && cleanScope(workspace[1]) === scope) dir = dir.slice(workspace[0].length);
@@ -371,7 +451,7 @@ function subjectOf(type: CommitType, scope: string | null, deciding: Categorized
   if (deciding.length === 1) candidates = [scoped + named, bare + named];
   else if (named) candidates = [scoped + named, scoped + counted.long, scoped + counted.short];
   else candidates = [scoped + counted.long, scoped + counted.short, bare + counted.short];
-  const fitting = candidates.find(subject => [...subject].length <= MAX_SUBJECT);
+  const fitting = candidates.find((subject) => [...subject].length <= MAX_SUBJECT);
   const subject = fitting || [...candidates[candidates.length - 1]].slice(0, MAX_SUBJECT - 1).join('') + '…';
   return { subject, scope: subject.startsWith(scoped) ? shownScope : null };
 }
@@ -385,9 +465,7 @@ function bodyLine(file: CategorizedFile): string {
 
 function bodyOf(files: CategorizedFile[]): string {
   if (files.length < 2) return '';
-  const groups = BODY_GROUPS
-    .map(([status, title]) => ({ title, files: files.filter(file => file.status === status), shown: 0 }))
-    .filter(group => group.files.length);
+  const groups = BODY_GROUPS.map(([status, title]) => ({ title, files: files.filter((file) => file.status === status), shown: 0 })).filter((group) => group.files.length);
   // One file of each group in turn, so a long group does not hide the others.
   for (let left = Math.min(MAX_BODY_FILES, files.length); left > 0;) {
     for (const group of groups) {
@@ -411,8 +489,7 @@ function bodyOf(files: CategorizedFile[]): string {
 
 /** The commit message for staged changes, or null when nothing is staged. */
 export function generateCommitMessage({ nameStatus, numstat, diff }: StagedInput = {}): CommitMessage | null {
-  const files = parseStagedChanges(nameStatus, numstat)
-    .map(file => ({ ...file, category: categorize(file.path, file.binary) }));
+  const files = parseStagedChanges(nameStatus, numstat).map((file) => ({ ...file, category: categorize(file.path, file.binary) }));
   if (!files.length) return null;
   const { type, deciding } = decideType(files, diff);
   const { subject, scope } = subjectOf(type, scopeOf(files), deciding, files);

@@ -25,8 +25,8 @@ export function normalizeCwdWithinProject(project: ProjectRow, cwd: unknown): Cw
   const resolved = path.resolve(cwd);
   if (!isDirectory(resolved)) return { error: `Not a directory: ${resolved}` };
   const real = realOrResolved(resolved);
-  const allowed = [project.root, ...state.db.listProjectFolders(project.id).map(f => f.path)];
-  if (!allowed.some(p => isInside(real, realOrResolved(p)))) {
+  const allowed = [project.root, ...state.db.listProjectFolders(project.id).map((f) => f.path)];
+  if (!allowed.some((p) => isInside(real, realOrResolved(p)))) {
     return { error: 'Folder must be the project folder, an attached folder, or inside one of them' };
   }
   return { cwd: resolved };
@@ -50,8 +50,14 @@ export function createTrack(projectId: string, spec?: { name?: unknown; cwd?: un
   const existing = state.db.listTracks(projectId);
   const sortOrder = existing.reduce((max, t) => Math.max(max, t.sortOrder || 0), -1) + 1;
   const row: TrackRow = {
-    id: crypto.randomUUID(), projectId, name, cwd: cwd.cwd, cli: cli.cli,
-    status: 'active', sortOrder, created: new Date().toISOString(),
+    id: crypto.randomUUID(),
+    projectId,
+    name,
+    cwd: cwd.cwd,
+    cli: cli.cli,
+    status: 'active',
+    sortOrder,
+    created: new Date().toISOString(),
   };
   state.db.insertTrack(row);
   state.db.updateProject(projectId, { modified: row.created });
@@ -59,7 +65,13 @@ export function createTrack(projectId: string, spec?: { name?: unknown; cwd?: un
   return { ok: true, track: trackNode(row), project: loadProjectNode(projectId) };
 }
 
-interface TrackPatch { name?: unknown; cwd?: unknown; cli?: unknown; status?: unknown; sortOrder?: unknown }
+interface TrackPatch {
+  name?: unknown;
+  cwd?: unknown;
+  cli?: unknown;
+  status?: unknown;
+  sortOrder?: unknown;
+}
 
 /** One field of a track's patch into the row's: why it is refused, or undefined. */
 type TrackStep = (project: ProjectRow, patch: TrackPatch, clean: Patch) => string | undefined;

@@ -61,7 +61,7 @@ export function createQueueSessions(deps: QueueSessionDeps): QueueSessions {
       return folder !== undefined && (await placeOfFolder(deps, folder)) !== null;
     },
     async call(callerId, name, args, signal) {
-      const tool = QUEUE_TOOLS.find(one => one.name === name);
+      const tool = QUEUE_TOOLS.find((one) => one.name === name);
       if (!tool) return { ok: false, error: `Unknown tool: ${name}.` };
       try {
         return await run(tool, callerId, args, signal);
@@ -80,17 +80,17 @@ export function withQueueTools(control: SessionControl, queue: () => QueueSessio
   // Over the core itself, not a copy of it: what it has not of its own is read from it when asked.
   return Object.assign(Object.create(control) as SessionControl, {
     async call(callerId: string, name: string, args: unknown, context?: { signal?: AbortSignal }): Promise<CallOutcome> {
-      const sessions = QUEUE_TOOLS.some(tool => tool.name === name) ? queue() : null;
+      const sessions = QUEUE_TOOLS.some((tool) => tool.name === name) ? queue() : null;
       if (!sessions) return control.call(callerId, name, args, context);
       const caller = control.checkCaller(callerId);
       return caller.ok ? sessions.call(caller.callerId, name, args, context?.signal) : caller;
     },
     async toolsFor(asker: Asker): Promise<Tool[]> {
-      return await isFor(asker) ? [...control.tools(), ...QUEUE_TOOLS] : control.tools();
+      return (await isFor(asker)) ? [...control.tools(), ...QUEUE_TOOLS] : control.tools();
     },
     /** What the server's instructions say besides, '' for nothing. */
     async instructionsFor(asker: Asker): Promise<string> {
-      return await isFor(asker) ? QUEUE_INSTRUCTION : '';
+      return (await isFor(asker)) ? QUEUE_INSTRUCTION : '';
     },
   });
 }

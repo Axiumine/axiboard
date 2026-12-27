@@ -9,7 +9,10 @@ import { linkFor, realOrNull, tooOld, type Link, type OpencodeOwn, type ToolsCon
 const TAKE_AWAY_EVERY_MS = 500;
 const TAKE_AWAY_FOR_MS = 30_000;
 
-const sleep = (ctx: ToolsContext, ms: number): Promise<void> => new Promise<void>((resolve) => { ctx.timers.setTimeout(resolve, ms); });
+const sleep = (ctx: ToolsContext, ms: number): Promise<void> =>
+  new Promise<void>((resolve) => {
+    ctx.timers.setTimeout(resolve, ms);
+  });
 
 /** Its end has come, or another start of the session holds what it needs now. */
 export const isOver = (session: ToolsSession, own: OpencodeOwn): boolean => own.ended.signal.aborted || session.opencode !== own;
@@ -73,7 +76,7 @@ export async function attachLater(ctx: ToolsContext, session: ToolsSession, own:
   const isReady = await link.host.ready(folder);
   if (session.opencode !== own || !own.tools) return;
   if (!isReady) {
-    if (await link.service.supportsClientMcp() === 'no') tooOld(ctx, link, session);
+    if ((await link.service.supportsClientMcp()) === 'no') tooOld(ctx, link, session);
     return;
   }
   // A new session has no row in OpenCode yet: its text comes at its re-key (rekey).
@@ -127,9 +130,21 @@ export function makeOwn(ctx: ToolsContext, key: string, openCodeId: string, star
   const { stateHome = ctx.defaultStateHome, launchFolder = null, canHaveTools = ctx.platform !== 'win32', usesModel = false, graph = null } = start;
   ctx.holders += 1;
   return {
-    openCodeId, key, holder: `opencode-${ctx.holders}`, stateHome, folders: [], tools: false, hasText: false,
-    launchFolder, canHaveTools, isMoving: false, isTooOld: false, ended: new AbortController(), usesModel,
-    graph: canHaveTools ? graph : null, graphFolder: null,
+    openCodeId,
+    key,
+    holder: `opencode-${ctx.holders}`,
+    stateHome,
+    folders: [],
+    tools: false,
+    hasText: false,
+    launchFolder,
+    canHaveTools,
+    isMoving: false,
+    isTooOld: false,
+    ended: new AbortController(),
+    usesModel,
+    graph: canHaveTools ? graph : null,
+    graphFolder: null,
   };
 }
 

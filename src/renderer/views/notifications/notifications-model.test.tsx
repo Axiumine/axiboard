@@ -3,27 +3,21 @@
 // The rules of the notification center both apps follow (shared/src/notifications-model.ts):
 // its three boxes, what can be done in each, and the words for it.
 import { expect, test } from 'vitest';
-import {
-  BOXES, aboutText, actionsFor, countText, deleteAllQuestion, isAutomatic, isBox, kindLabel, mayMove, unreadText,
-} from '../../../../shared/src/notifications-model';
+import { BOXES, aboutText, actionsFor, countText, deleteAllQuestion, isAutomatic, isBox, kindLabel, mayMove, unreadText } from '../../../../shared/src/notifications-model';
 import type { NotificationAction, NotificationBox, NotificationKind } from '../../../../shared/src/notifications-model';
 
 const KEYS: NotificationBox[] = ['unread', 'read', 'archived'];
 const KINDS: NotificationKind[] = ['attention', 'finished', 'agent', 'message', 'sent'];
-const said = (actions: readonly NotificationAction[]): string[] => actions.map(action => `${action.to}: ${action.label}`);
+const said = (actions: readonly NotificationAction[]): string[] => actions.map((action) => `${action.to}: ${action.label}`);
 
 test('the boxes, in the order they show', () => {
-  expect(BOXES.map(box => `${box.key}: ${box.label}`)).toEqual(['unread: Unread', 'read: Read', 'archived: Archived']);
-  expect(BOXES.every(box => box.empty !== '')).toBe(true);
+  expect(BOXES.map((box) => `${box.key}: ${box.label}`)).toEqual(['unread: Unread', 'read: Read', 'archived: Archived']);
+  expect(BOXES.every((box) => box.empty !== '')).toBe(true);
 });
 
 test('what each box offers for one notification, and for all of them', () => {
-  expect(KEYS.map(box => said(actionsFor(box).one))).toEqual([
-    ['read: Mark as read'],
-    ['unread: Mark as unread', 'archived: Archive'],
-    ['read: Mark as read', 'deleted: Delete'],
-  ]);
-  expect(KEYS.map(box => said(actionsFor(box).all))).toEqual([
+  expect(KEYS.map((box) => said(actionsFor(box).one))).toEqual([['read: Mark as read'], ['unread: Mark as unread', 'archived: Archive'], ['read: Mark as read', 'deleted: Delete']]);
+  expect(KEYS.map((box) => said(actionsFor(box).all))).toEqual([
     ['read: Mark all as read', 'archived: Archive all', 'deleted: Delete all'],
     ['unread: Mark all as unread', 'archived: Archive all', 'deleted: Delete all'],
     ['read: Mark all as read', 'deleted: Delete all'],
@@ -31,7 +25,7 @@ test('what each box offers for one notification, and for all of them', () => {
 });
 
 test('a move is allowed only where its button is', () => {
-  const allowed = KEYS.flatMap(from => KEYS.filter(to => mayMove(from, to)).map(to => `${from} → ${to}`));
+  const allowed = KEYS.flatMap((from) => KEYS.filter((to) => mayMove(from, to)).map((to) => `${from} → ${to}`));
   expect(allowed).toEqual(['unread → read', 'read → unread', 'read → archived', 'archived → read']);
 });
 

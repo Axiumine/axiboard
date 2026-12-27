@@ -33,19 +33,23 @@ beforeEach(() => {
 describe('startItemRows', () => {
   test('has one row for each CLI, named and with its icon', () => {
     const rows = startItemRows(project, null, 'prompt', planItem);
-    expect(rows.map(row => row.label)).toEqual(LAUNCH_CLIS.map(harnessLabel));
-    expect(rows.every(row => row.icon.length > 0)).toBe(true);
+    expect(rows.map((row) => row.label)).toEqual(LAUNCH_CLIS.map(harnessLabel));
+    expect(rows.every((row) => row.icon.length > 0)).toBe(true);
     expect(more.launchTargetFor).toHaveBeenCalledWith(project, null);
   });
 
   test('leaves out a CLI switched off in Settings', async () => {
     Object.assign(window, { api: { getHarnesses: () => Promise.resolve([{ id: 'codex', enabled: false }]), onHarnessesChanged: () => {} } });
     followMenuClis();
-    await new Promise(resolve => { setTimeout(resolve, 0); });
-    expect(startItemRows(project, null, 'prompt', planItem).map(row => row.label)).toEqual(['claude', 'opencode'].map(harnessLabel));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(startItemRows(project, null, 'prompt', planItem).map((row) => row.label)).toEqual(['claude', 'opencode'].map(harnessLabel));
     Object.assign(window, { api: { getHarnesses: () => Promise.resolve([]), onHarnessesChanged: () => {} } });
     followMenuClis();
-    await new Promise(resolve => { setTimeout(resolve, 0); });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
   });
 
   test('a row starts a session of its CLI, with the prompt and the plan item, on the target', async () => {
@@ -70,7 +74,7 @@ describe('showStartItemMenu', () => {
     const [items, position] = must(call.showContextMenu.mock.calls[0]);
     expect(position).toEqual({ anchor });
     expect(own.startItemRows).toHaveBeenCalledWith(project, null, 'prompt', planItem);
-    expect(items.map(item => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Start a session on this', 'plain', '-', 'In a track', 'Alpha', 'Gamma']);
+    expect(items.map((item) => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Start a session on this', 'plain', '-', 'In a track', 'Alpha', 'Gamma']);
     expect(items[4]?.submenu).toEqual([{ label: 'in Alpha' }]);
     expect(own.startItemRows).toHaveBeenCalledWith(project, project.tracks?.[0], 'prompt', planItem);
   });
@@ -105,7 +109,7 @@ describe('Build with the factory', () => {
     factory.actOnFactory.mockClear();
     showStartItemMenu(project, { kind: 'plan', itemText: 'Build', prompt: 'prompt' }, rowWith('plan:i1'));
     const items = itemsOf();
-    expect(items.map(item => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Build with the factory', '-', 'Start a session on this', '-', 'In a track', 'Alpha', 'Gamma']);
+    expect(items.map((item) => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Build with the factory', '-', 'Start a session on this', '-', 'In a track', 'Alpha', 'Gamma']);
     await items[0]?.onClick?.();
     expect(factory.actOnFactory).toHaveBeenCalledWith('p1', { op: 'enqueue', keys: ['plan:i1'] });
   });
@@ -129,7 +133,7 @@ describe('Build with the factory', () => {
       const start = rowWith('issue:7');
       start.setAttribute('data-factory-key', 'issue:7');
       showStartItemMenu(project, { kind: kind, itemText: 'group/project#7', prompt: 'prompt' }, start);
-      expect(itemsOf().map(item => item.label ?? item.head)).not.toContain('Build with the factory');
+      expect(itemsOf().map((item) => item.label ?? item.head)).not.toContain('Build with the factory');
     }
   });
 

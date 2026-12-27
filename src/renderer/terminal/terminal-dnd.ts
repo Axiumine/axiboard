@@ -28,7 +28,7 @@ export function setupDragAndDrop(container: HTMLElement, getSessionId: () => str
     container.classList.remove('drag-over');
     const { files } = present(e.dataTransfer, 'drag data');
     if (!files.length) return;
-    const paths = Array.from(files).map(f => shellEscape(window.api.getPathForFile(f)));
+    const paths = Array.from(files).map((f) => shellEscape(window.api.getPathForFile(f)));
     window.api.sendInput(getSessionId(), paths.join(' '));
   });
 }

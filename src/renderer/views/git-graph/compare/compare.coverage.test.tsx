@@ -6,34 +6,55 @@
 // Run: npx vitest run src/renderer/views/git-graph/compare/compare.coverage.test.tsx
 import { afterEach, beforeEach, expect, test, vi, type Mock } from 'vitest';
 import {
-  gitGraphCloseComparePopup, gitGraphShowComparePopup, gitGraphCompareStepTitle, gitGraphCompareSubject, gitGraphCompareFirstPath, gitGraphCompareMatrix, gitGraphCompareOrder, gitGraphCompareSteps,
-  gitGraphCompareTitleCommits, gitGraphRenderCompareDiffs, gitGraphRenderCompareView, gitGraphSelectAllHashes,
+  gitGraphCloseComparePopup,
+  gitGraphShowComparePopup,
+  gitGraphCompareStepTitle,
+  gitGraphCompareSubject,
+  gitGraphCompareFirstPath,
+  gitGraphCompareMatrix,
+  gitGraphCompareOrder,
+  gitGraphCompareSteps,
+  gitGraphCompareTitleCommits,
+  gitGraphRenderCompareDiffs,
+  gitGraphRenderCompareView,
+  gitGraphSelectAllHashes,
 } from './compare';
 import type { CompareFile, MatrixRow } from './compare';
 import { first } from '../../../../../testing/must';
 import { answerWith, callLoosely } from '../../../../../testing/git-graph/kit';
 
-const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+};
 let n = 0;
 let calls: unknown[][];
 
 const file = (path: string, extra: Partial<CompareFile> = {}): CompareFile => ({ path, status: 'modified', insertions: 1, deletions: 0, ...extra });
 const spec = (extra: Record<string, unknown> = {}) => ({
-  projectId: `cmp-cov-${++n}`, repoPath: '/r', hashes: ['a1', 'b2'], labels: ['A', 'B'], subjects: ['one', 'two'], ...extra,
+  projectId: `cmp-cov-${++n}`,
+  repoPath: '/r',
+  hashes: ['a1', 'b2'],
+  labels: ['A', 'B'],
+  subjects: ['one', 'two'],
+  ...extra,
 });
 
 function setApi(answers: Record<string, unknown> = {}): void {
   calls = [];
-  const method = (name: string, otherwise: unknown) => (...args: unknown[]) => {
-    calls.push([name, ...args]);
-    const answer = name in answers ? answers[name] : otherwise;
-    return typeof answer === 'function' ? answerWith(answer, args) : Promise.resolve(answer);
-  };
-  Object.assign(window, { api: {
-    getGitGraphCompareDetail: method('detail', { ok: true, files: [file('src/a.ts'), file('src/b.ts')] }),
-    getGitGraphFileDiffBetween: method('diff', { ok: true, oldContent: 'old', newContent: 'new' }),
-    getGitGraphFileAtRevision: method('at', { ok: true, content: 'was' }),
-  } });
+  const method =
+    (name: string, otherwise: unknown) =>
+    (...args: unknown[]) => {
+      calls.push([name, ...args]);
+      const answer = name in answers ? answers[name] : otherwise;
+      return typeof answer === 'function' ? answerWith(answer, args) : Promise.resolve(answer);
+    };
+  Object.assign(window, {
+    api: {
+      getGitGraphCompareDetail: method('detail', { ok: true, files: [file('src/a.ts'), file('src/b.ts')] }),
+      getGitGraphFileDiffBetween: method('diff', { ok: true, oldContent: 'old', newContent: 'new' }),
+      getGitGraphFileAtRevision: method('at', { ok: true, content: 'was' }),
+    },
+  });
 }
 
 beforeEach(() => {
@@ -68,7 +89,10 @@ test('select all ticks the commits found while the search shows results, else ev
 });
 
 test('the first file of the table is the first one shown, else the first of the matrix, else none', () => {
-  const rows: MatrixRow[] = [{ path: 'src/a.ts', cells: [file('src/a.ts')] }, { path: 'z.ts', cells: [file('z.ts')] }];
+  const rows: MatrixRow[] = [
+    { path: 'src/a.ts', cells: [file('src/a.ts')] },
+    { path: 'z.ts', cells: [file('z.ts')] },
+  ];
   expect(gitGraphCompareFirstPath([], {})).toBeNull();
   expect(gitGraphCompareFirstPath(rows, { fileView: 'list' })).toBe('src/a.ts');
   expect(gitGraphCompareFirstPath(rows, { fileView: 'tree' })).toBe('src/a.ts');
@@ -117,7 +141,7 @@ test('the table is drawn again, keeping the view, when the comparison was alread
   const view = gitGraphRenderCompareView(again, same, {});
   expect(again.querySelector('.gg-cmp-row')).not.toBeNull();
   expect(view).toBe(first.view);
-  expect(calls.filter(call => call[0] === 'detail')).toHaveLength(1);
+  expect(calls.filter((call) => call[0] === 'detail')).toHaveLength(1);
 });
 
 test('the diffs area is emptied when no file is picked, and left alone when the host has none', () => {
@@ -139,7 +163,12 @@ test('a file that cannot be read in a step says why, or says it could not be loa
 
 test('a column that left the page before its diff arrived is let be', async () => {
   const gate: { release: (value: unknown) => void } = { release: () => undefined };
-  setApi({ diff: () => new Promise((resolve) => { gate.release = resolve; }) });
+  setApi({
+    diff: () =>
+      new Promise((resolve) => {
+        gate.release = resolve;
+      }),
+  });
   const { host } = await drawn(spec());
   host.remove();
   gate.release({ ok: true, oldContent: 'a', newContent: 'b' });
@@ -158,19 +187,22 @@ test('a diff is shown in the editor when the page has it, with an empty side whe
 
 test('a step that did not change the file says so, and a renamed file is read under its old name', async () => {
   setApi({
-    detail: vi.fn()
+    detail: vi
+      .fn()
       .mockResolvedValueOnce({ ok: true, files: [file('new.ts', { oldPath: 'old.ts' })] })
       .mockResolvedValueOnce({ ok: true, files: [] }),
   });
   const { host } = await drawn(spec({ hashes: ['a1', 'b2', 'c3'], labels: ['A', 'B', 'C'] }));
   expect(host.querySelector('.gg-cmp-diff-none')?.textContent).toBe('No change in this step');
-  expect(calls.some(call => call[0] === 'at' && call[4] === 'old.ts')).toBe(true);
+  expect(calls.some((call) => call[0] === 'at' && call[4] === 'old.ts')).toBe(true);
   expect(host.querySelector('.gg-cmp-row')?.getAttribute('title') ?? host.querySelector('.gg-cmp-file')?.getAttribute('title')).toBe('old.ts → new.ts');
 });
 
 test('closing the popup of a page with no document does nothing', () => {
   vi.stubGlobal('document', undefined);
-  expect(() => { gitGraphCloseComparePopup(); }).not.toThrow();
+  expect(() => {
+    gitGraphCloseComparePopup();
+  }).not.toThrow();
 });
 
 test('a commit with no row to read it in has no title, and a step of a comparison with no titles is named by the commits', () => {
@@ -181,7 +213,12 @@ test('a commit with no row to read it in has no title, and a step of a compariso
 
 test('a Tree or List press before the files have come only changes the button', async () => {
   const gate: { release: (value: unknown) => void } = { release: () => undefined };
-  setApi({ detail: () => new Promise((resolve) => { gate.release = resolve; }) });
+  setApi({
+    detail: () =>
+      new Promise((resolve) => {
+        gate.release = resolve;
+      }),
+  });
   const host = document.createElement('div');
   document.body.appendChild(host);
   const view = gitGraphRenderCompareView(host, spec(), {});
@@ -197,14 +234,16 @@ test('a Tree or List press before the files have come only changes the button', 
 /** Viewers that can be destroyed, as the editor's own are, in the order they were made. */
 function destroyableViewers(): { destroy: Mock<() => void> }[] {
   const made: { destroy: Mock<() => void> }[] = [];
-  Object.assign(window, { createUnifiedMergeViewer: vi.fn(() => {
-    const viewer = { destroy: vi.fn<() => void>() };
-    made.push(viewer);
-    return viewer;
-  }) });
+  Object.assign(window, {
+    createUnifiedMergeViewer: vi.fn(() => {
+      const viewer = { destroy: vi.fn<() => void>() };
+      made.push(viewer);
+      return viewer;
+    }),
+  });
   return made;
 }
-const destroyed = (made: { destroy: Mock<() => void> }[]): number[] => made.map(viewer => viewer.destroy.mock.calls.length);
+const destroyed = (made: { destroy: Mock<() => void> }[]): number[] => made.map((viewer) => viewer.destroy.mock.calls.length);
 
 test('the viewers of the diff columns are destroyed when another file is picked, and when the popup is closed', async () => {
   const made = destroyableViewers();
@@ -218,6 +257,5 @@ test('the viewers of the diff columns are destroyed when another file is picked,
   await flush();
   expect(made.length).toBeGreaterThan(0);
   gitGraphCloseComparePopup();
-  expect(destroyed(made).every(count => count === 1)).toBe(true);
+  expect(destroyed(made).every((count) => count === 1)).toBe(true);
 });
-

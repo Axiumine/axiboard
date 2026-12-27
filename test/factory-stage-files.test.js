@@ -32,19 +32,8 @@ const intake = (extra = {}) => ({
 
 test('intakeFile: the verdict first, then risk, surfaces, rescoped and the item', () => {
   const text = S.intakeFile(intake(), ITEM);
-  assert.deepEqual(lines(text).slice(0, 7), [
-    'DECISION: ACCEPT',
-    'RISK: medium',
-    'SURFACES: ui, security',
-    'RESCOPED: yes',
-    'ITEM: Add CSV export',
-    'URL: https://example.test/o/r/issues/42',
-    '',
-  ]);
-  assert.match(
-    text,
-    /\n\n## Summary\n\n- First point\n- Second point\n\n## Scope\n\nExport the list as CSV\.\n\n## Why\n\nUsers ask for it\.\n\n## Questions\n\nNone\.\n$/,
-  );
+  assert.deepEqual(lines(text).slice(0, 7), ['DECISION: ACCEPT', 'RISK: medium', 'SURFACES: ui, security', 'RESCOPED: yes', 'ITEM: Add CSV export', 'URL: https://example.test/o/r/issues/42', '']);
+  assert.match(text, /\n\n## Summary\n\n- First point\n- Second point\n\n## Scope\n\nExport the list as CSV\.\n\n## Why\n\nUsers ask for it\.\n\n## Questions\n\nNone\.\n$/);
 });
 
 test('intakeFile: needs-info lists numbered questions, no surface and no url', () => {
@@ -60,14 +49,7 @@ test('intakeFile: needs-info lists numbered questions, no surface and no url', (
     }),
     item,
   );
-  assert.deepEqual(lines(text).slice(0, 6), [
-    'DECISION: NEEDS-INFO',
-    'RISK: medium',
-    'SURFACES: none',
-    'RESCOPED: no',
-    'ITEM: Add CSV export',
-    '',
-  ]);
+  assert.deepEqual(lines(text).slice(0, 6), ['DECISION: NEEDS-INFO', 'RISK: medium', 'SURFACES: none', 'RESCOPED: no', 'ITEM: Add CSV export', '']);
   assert.match(text, /## Scope\n\nNone\.\n/);
   assert.match(text, /## Questions\n\n1\. Which list\?\n2\. Which columns\?\n$/);
 });
@@ -89,21 +71,9 @@ const spec = (extra = {}) => ({
 
 test('specFile: status, titles, then the numbered requirements and criteria with how to check', () => {
   const text = S.specFile(spec(), ITEM);
-  assert.deepEqual(lines(text).slice(0, 5), [
-    'STATUS: READY',
-    'TITLE: CSV export',
-    'ITEM: Add CSV export',
-    'URL: https://example.test/o/r/issues/42',
-    '',
-  ]);
-  assert.match(
-    text,
-    /## Context\n\nLives in src\/list\.ts\.\n\n## Requirements\n\n1\. Add a button\n2\. Write the file\n\n/,
-  );
-  assert.match(
-    text,
-    /## Acceptance criteria\n\n1\. The button exists\n {3}How to check: Open the list page\n2\. The file is valid\n {3}How to check: npm test\n\n/,
-  );
+  assert.deepEqual(lines(text).slice(0, 5), ['STATUS: READY', 'TITLE: CSV export', 'ITEM: Add CSV export', 'URL: https://example.test/o/r/issues/42', '']);
+  assert.match(text, /## Context\n\nLives in src\/list\.ts\.\n\n## Requirements\n\n1\. Add a button\n2\. Write the file\n\n/);
+  assert.match(text, /## Acceptance criteria\n\n1\. The button exists\n {3}How to check: Open the list page\n2\. The file is valid\n {3}How to check: npm test\n\n/);
   assert.match(text, /## Out of scope\n\n- Excel\n\n## Assumptions\n\nNone\.\n$/);
 });
 
@@ -131,24 +101,15 @@ test('buildFile: status, changes, the checklist with evidence, validation and th
   const text = S.buildFile(build(), 2);
   assert.equal(lines(text)[0], 'STATUS: READY');
   assert.match(text, /## Changes\n\n- src\/list\.ts: button\n\n/);
-  assert.match(
-    text,
-    /## Acceptance criteria\n\n- \[x] The button exists\n {2}Evidence: test\/list\.test\.js\n- \[ ] The file is valid\n {2}Evidence: not run\n\n/,
-  );
+  assert.match(text, /## Acceptance criteria\n\n- \[x] The button exists\n {2}Evidence: test\/list\.test\.js\n- \[ ] The file is valid\n {2}Evidence: not run\n\n/);
   assert.match(text, /## Validation\n\n- npm test: passed\n\n## Log\n\n### Round 2\n\nAdded the button\.\n$/);
   assert.doesNotMatch(text, /## Blocked/);
 });
 
 test('buildFile: a blocked build says what blocks it; empty lists read None.', () => {
-  const text = S.buildFile(
-    build({ status: 'BLOCKED', blocked: 'No API key', changes: [], acceptance: [], validation: [] }),
-    1,
-  );
+  const text = S.buildFile(build({ status: 'BLOCKED', blocked: 'No API key', changes: [], acceptance: [], validation: [] }), 1);
   assert.equal(lines(text)[0], 'STATUS: BLOCKED');
-  assert.match(
-    text,
-    /## Changes\n\nNone\.\n\n## Acceptance criteria\n\nNone\.\n\n## Validation\n\nNone\.\n\n## Blocked\n\nNo API key\n\n## Log\n\n### Round 1/,
-  );
+  assert.match(text, /## Changes\n\nNone\.\n\n## Acceptance criteria\n\nNone\.\n\n## Validation\n\nNone\.\n\n## Blocked\n\nNo API key\n\n## Log\n\n### Round 1/);
 });
 
 test('reviewFile: verdict and role, numbered findings with the fix, notes', () => {
@@ -162,10 +123,7 @@ test('reviewFile: verdict and role, numbered findings with the fix, notes', () =
     notes: ['Looks fine otherwise'],
   });
   assert.deepEqual(lines(text).slice(0, 3), ['VERDICT: CHANGES', 'ROLE: security', '']);
-  assert.match(
-    text,
-    /## Findings\n\n1\. src\/a\.ts:3: Unescaped input\n {3}Fix: Escape it\n2\. src\/b\.ts:9: No check\n {3}Fix: Add one\n\n## Notes\n\n- Looks fine otherwise\n$/,
-  );
+  assert.match(text, /## Findings\n\n1\. src\/a\.ts:3: Unescaped input\n {3}Fix: Escape it\n2\. src\/b\.ts:9: No check\n {3}Fix: Add one\n\n## Notes\n\n- Looks fine otherwise\n$/);
 });
 
 test('reviewFile: a pass with no finding or note reads None.', () => {
@@ -191,17 +149,12 @@ test('decisionFile: an approval starts with APPROVE, no kind line, an empty sect
   const text = S.decisionFile(approve());
   assert.deepEqual(lines(text).slice(0, 3), ['APPROVE', '', '## Summary']);
   assert.match(text, /## Why\n\nIt meets the spec\.\n\n/);
-  assert.match(
-    text,
-    /## Acceptance criteria\n\n- \[x] The button exists\n {2}How: Ran the page\n- \[ ] The file is valid\n {2}How: Not checked\n\n/,
-  );
+  assert.match(text, /## Acceptance criteria\n\n- \[x] The button exists\n {2}How: Ran the page\n- \[ ] The file is valid\n {2}How: Not checked\n\n/);
   assert.match(text, /## For the person\n\nNone\.\n$/);
 });
 
 test('decisionFile: an escalation starts with ESCALATE, names the kind and asks the person', () => {
-  const text = S.decisionFile(
-    approve({ decision: 'ESCALATE', kind: 'rule', acceptance: [], forHuman: 'Look at .github/ci.yml' }),
-  );
+  const text = S.decisionFile(approve({ decision: 'ESCALATE', kind: 'rule', acceptance: [], forHuman: 'Look at .github/ci.yml' }));
   assert.deepEqual(lines(text).slice(0, 3), ['ESCALATE', 'KIND: rule', '']);
   assert.match(text, /## Acceptance criteria\n\nNone\.\n\n## For the person\n\nLook at \.github\/ci\.yml\n$/);
 });
@@ -219,31 +172,14 @@ const report = (extra = {}) => ({
 
 test('checksFile: a pass, with its facts, no protected path and the output fenced', () => {
   const text = S.checksFile(report(), 2);
-  assert.deepEqual(lines(text).slice(0, 7), [
-    'GATE: PASS',
-    'ROUND: 2',
-    'COMMIT: abc1234',
-    'EXIT: 0',
-    'SECONDS: 42',
-    '',
-    '## Summary',
-  ]);
-  assert.match(
-    text,
-    /- The checks passed \(exit code 0\) in 42 seconds\.\n\n## Protected paths\n\nNone\.\n\n## Output\n\n```\nall green\n```\n$/,
-  );
+  assert.deepEqual(lines(text).slice(0, 7), ['GATE: PASS', 'ROUND: 2', 'COMMIT: abc1234', 'EXIT: 0', 'SECONDS: 42', '', '## Summary']);
+  assert.match(text, /- The checks passed \(exit code 0\) in 42 seconds\.\n\n## Protected paths\n\nNone\.\n\n## Output\n\n```\nall green\n```\n$/);
 });
 
 test('checksFile: a failure lists the protected paths and the changed scripts', () => {
-  const text = S.checksFile(
-    report({ pass: false, exitCode: 1, protected: ['local.sh', '.github/ci.yml'], scriptsChanged: true }),
-    1,
-  );
+  const text = S.checksFile(report({ pass: false, exitCode: 1, protected: ['local.sh', '.github/ci.yml'], scriptsChanged: true }), 1);
   assert.equal(lines(text)[0], 'GATE: FAIL');
-  assert.match(
-    text,
-    /- The checks failed \(exit code 1\) in 42 seconds\.\n- The branch changed protected paths\.\n- The branch changed the scripts of package\.json\.\n/,
-  );
+  assert.match(text, /- The checks failed \(exit code 1\) in 42 seconds\.\n- The branch changed protected paths\.\n- The branch changed the scripts of package\.json\.\n/);
   assert.match(text, /## Protected paths\n\n- local\.sh\n- \.github\/ci\.yml\n/);
 });
 

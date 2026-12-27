@@ -39,13 +39,21 @@ export function onProjectDeleted(fn: (event: { projectId: string; root: string }
 
 export function projectDeleted(projectId: string, root: string): void {
   for (const fn of deletedListeners) {
-    try { fn({ projectId, root }); } catch (err) { state.log.error?.('[projects] a project listener failed', err); }
+    try {
+      fn({ projectId, root });
+    } catch (err) {
+      state.log.error?.('[projects] a project listener failed', err);
+    }
   }
 }
 
 export function projectCreated(projectId: string): void {
   for (const fn of createdListeners) {
-    try { fn({ projectId }); } catch (err) { state.log.error?.('[projects] a project listener failed', err); }
+    try {
+      fn({ projectId });
+    } catch (err) {
+      state.log.error?.('[projects] a project listener failed', err);
+    }
   }
 }
 
@@ -56,6 +64,10 @@ export function folderChanged(projectId: string, folder: { path: string; mode?: 
     change,
   };
   for (const fn of folderListeners) {
-    try { fn(event); } catch (err) { state.log.error?.('[projects] a folder listener failed', err); }
+    try {
+      fn(event);
+    } catch (err) {
+      state.log.error?.('[projects] a folder listener failed', err);
+    }
   }
 }

@@ -50,7 +50,7 @@ vi.mock('./projects', () => ({ loadProjects: doubles.loadProjects }));
 vi.mock('../../views/split/session-split', () => ({ rememberLaunchSpec: doubles.rememberLaunchSpec, readLaunchSpecs: doubles.readLaunchSpecs }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: doubles.alertOnTarget, confirmOnTarget: doubles.confirmOnTarget }));
-vi.mock('../../views/sidebar/page-lookups', async importOriginal => ({
+vi.mock('../../views/sidebar/page-lookups', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../views/sidebar/page-lookups')>()),
   listenOnBothWindows: doubles.listenOnBothWindows,
 }));

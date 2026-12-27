@@ -64,7 +64,12 @@ function Board({ store, home, preview, held, onScreen, drag, added, onPick, onTo
   const placed = new Map(preview.items.map((item) => [item.id, item]));
   const height = Math.max(heightOf(preview.frames), heightOf(home.frames)) + (held ? SPARE : 0);
   return (
-    <View style={{ height }} onLayout={({ nativeEvent: { layout } }) => { if (layout.height) onTop(layout.y); }}>
+    <View
+      style={{ height }}
+      onLayout={({ nativeEvent: { layout } }) => {
+        if (layout.height) onTop(layout.y);
+      }}
+    >
       {landing ? <View style={[styles.landing, { left: landing.left, top: landing.top, width: landing.width, height: landing.height }]} /> : null}
       {/* In one order while one is held: moved in the page, it would lose the finger. */}
       {home.items.map((item) => {
@@ -119,7 +124,11 @@ export function EditGrid({ store, items, project, inView, now, area, added, aim,
     view.current.content = height;
     if (content) setInside(content - 2 * GAP);
   };
-  const onScroll = ({ nativeEvent: { contentOffset: { y } } }: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const onScroll = ({
+    nativeEvent: {
+      contentOffset: { y },
+    },
+  }: NativeSyntheticEvent<NativeScrollEvent>) => {
     view.current.offset = y;
     sight.scrolled(y);
   };

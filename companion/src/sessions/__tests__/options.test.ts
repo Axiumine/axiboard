@@ -29,7 +29,7 @@ test('only shown fields count as behind More options', () => {
   }
 });
 
-test("an OpenCode session offers its model and effort, new or resumed, behind More options until they have a value", () => {
+test('an OpenCode session offers its model and effort, new or resumed, behind More options until they have a value', () => {
   for (const resume of [false, true]) {
     const { fields, behindMore } = optionFields('opencode', {}, { resume });
     expect(keys(fields)).toEqual(['dangerouslySkipPermissions', 'opencodeModel', 'opencodeEffort', 'preLaunchCmd']);

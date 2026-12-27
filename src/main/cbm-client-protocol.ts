@@ -21,7 +21,11 @@ export class CbmError extends Error {
 /** A tool result as data: structuredContent, else the text as JSON, else { text }. */
 export function toolResult(result: unknown): unknown {
   const { content, isError, structuredContent } = fieldsOf(result);
-  const text = (isList(content) ? content : []).map(fieldsOf).filter(c => c.type === 'text').map(c => c.text).join('\n');
+  const text = (isList(content) ? content : [])
+    .map(fieldsOf)
+    .filter((c) => c.type === 'text')
+    .map((c) => c.text)
+    .join('\n');
   if (isError) throw new CbmError(text.trim() || 'codebase-memory-mcp reported an error', 'cbm-tool-error');
   if (structuredContent && typeof structuredContent === 'object') return structuredContent;
   try {
@@ -58,6 +62,9 @@ export function schemasOf(listed: unknown): Map<string, Set<string>> {
 /** The words of a prompt's answer: the text of its messages. */
 export function promptText(result: unknown): string {
   const { messages } = fieldsOf(result);
-  const contents = (isList(messages) ? messages : []).map(m => fieldsOf(fieldsOf(m).content));
-  return contents.map(c => (c.type === 'text' ? c.text : '')).filter(Boolean).join('\n\n');
+  const contents = (isList(messages) ? messages : []).map((m) => fieldsOf(fieldsOf(m).content));
+  return contents
+    .map((c) => (c.type === 'text' ? c.text : ''))
+    .filter(Boolean)
+    .join('\n\n');
 }

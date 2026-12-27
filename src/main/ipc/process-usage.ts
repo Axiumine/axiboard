@@ -31,7 +31,12 @@ export function register(ipcMain: IpcMainLike, get: () => ProcessUsageDeps): voi
     const most = typeof maxAge === 'number' ? maxAge : JUST_NOW_MS;
     if (processUsage && (processUsage.pending || Date.now() - processUsage.at < most)) return processUsage.promise;
     const current: Measurement = { pending: true, at: 0, promise: null };
-    current.promise = get().measureProcessUsage().finally(() => { current.pending = false; current.at = Date.now(); });
+    current.promise = get()
+      .measureProcessUsage()
+      .finally(() => {
+        current.pending = false;
+        current.at = Date.now();
+      });
     processUsage = current;
     return current.promise;
   });

@@ -16,14 +16,17 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitlab-glab-'));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const saved = process.env.AXIBOARD_GLAB;
 after(() => {
-  if (saved === undefined) delete process.env.AXIBOARD_GLAB; else process.env.AXIBOARD_GLAB = saved;
+  if (saved === undefined) delete process.env.AXIBOARD_GLAB;
+  else process.env.AXIBOARD_GLAB = saved;
   glab.init({});
 });
 
 /** A `glab` for the runner: a script that does what its first argument says. */
 function writeFakeGlab() {
   const file = path.join(dir, 'glab');
-  fs.writeFileSync(file, `#!${process.execPath}
+  fs.writeFileSync(
+    file,
+    `#!${process.execPath}
 const mode = process.argv[2];
 if (mode === 'echo') {
   let input = '';
@@ -44,7 +47,9 @@ if (mode === 'echo') {
 } else if (mode === 'hang') {
   setInterval(() => {}, 1000);
 }
-`, { mode: 0o755 });
+`,
+    { mode: 0o755 },
+  );
   return file;
 }
 
@@ -109,7 +114,7 @@ test('the real runner says so when glab cannot be started, or is not installed',
   }
 });
 
-test('a test\'s runner takes the place of the real one, and init({}) puts the real one back', async () => {
+test("a test's runner takes the place of the real one, and init({}) puts the real one back", async () => {
   glab.init({ runGlab: async (args) => ({ stdout: args.join(' '), stderr: '', code: 0 }) });
   assert.equal((await glab.runGlab(['api', 'version'])).stdout, 'api version');
   process.env.AXIBOARD_GLAB = path.join(dir, 'not-there');
@@ -134,7 +139,7 @@ test('locateGlab takes the override, then the installed glab, then the one in th
   assert.equal(glab.locateGlab({ override: undefined, finder: finder(null), resourcesPath: undefined, exists: exists([]) }), null);
 });
 
-test('glab runs with no prompt, update check, telemetry or colour, and the PATH has Homebrew\'s folders', () => {
+test("glab runs with no prompt, update check, telemetry or colour, and the PATH has Homebrew's folders", () => {
   const env = glab.glabEnv({ PATH: '/usr/bin', HOME: '/home/a', GLAB_CONFIG_DIR: '/kept' });
   assert.equal(env.GLAB_NO_PROMPT, '1');
   assert.equal(env.GLAB_CHECK_UPDATE, 'false');
@@ -170,7 +175,7 @@ test('a 403, a 404 and a 429 each have their own words and code', () => {
   assert.equal(glab.glabFailure(run('Retry later', '')).code, 'rate-limited');
 });
 
-test('a host that cannot be reached says which line told so, and anything else keeps glab\'s first line', () => {
+test("a host that cannot be reached says which line told so, and anything else keeps glab's first line", () => {
   const dns = glab.glabFailure(run('', '\x1b[31m ERROR \x1b[0m\n Get "https://nonexistent.invalid/api/v4/version": dial tcp: lookup nonexistent.invalid: no such host.\n'));
   assert.equal(dns.code, 'network');
   assert.match(dns.error, /^GitLab could not be reached: Get "https:\/\/nonexistent\.invalid\/api\/v4\/version": dial tcp/);

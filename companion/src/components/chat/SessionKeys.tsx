@@ -30,44 +30,47 @@ export function useSendAnswer(): { sent: boolean; failed: string | null; send: (
   const type = useContext(SessionKeysContext);
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
-  const send = useCallback((keys: string[]) => {
-    setSent(true);
-    setFailed(null);
-    type?.(keys).catch((err: unknown) => {
-      setSent(false);
-      setFailed(err instanceof Error && !(err instanceof ConnectionError) ? err.message : UNREACHED);
-    });
-  }, [type]);
+  const send = useCallback(
+    (keys: string[]) => {
+      setSent(true);
+      setFailed(null);
+      type?.(keys).catch((err: unknown) => {
+        setSent(false);
+        setFailed(err instanceof Error && !(err instanceof ConnectionError) ? err.message : UNREACHED);
+      });
+    },
+    [type],
+  );
   return { sent, failed, send };
 }
 
 export function NotSent({ why }: { why: string }) {
-  return <Text style={styles.failed} accessibilityLiveRegion="polite">Not sent: {why}</Text>;
+  return (
+    <Text style={styles.failed} accessibilityLiveRegion="polite">
+      Not sent: {why}
+    </Text>
+  );
 }
 
 /** Where an answer is written by hand. */
-export function AnswerField({ label, placeholder, value, onChange, disabled = false, tall = false }: {
-  label: string; placeholder: string; value: string; onChange: (text: string) => void; disabled?: boolean; tall?: boolean;
-}) {
-  return (
-    <TextInput
-      style={[styles.field, tall && styles.tall]}
-      value={value}
-      onChangeText={onChange}
-      editable={!disabled}
-      multiline
-      autoFocus={tall}
-      placeholder={placeholder}
-      placeholderTextColor={colors.textFaint}
-      accessibilityLabel={label}
-    />
-  );
+export function AnswerField({ label, placeholder, value, onChange, disabled = false, tall = false }: { label: string; placeholder: string; value: string; onChange: (text: string) => void; disabled?: boolean; tall?: boolean }) {
+  return <TextInput style={[styles.field, tall && styles.tall]} value={value} onChangeText={onChange} editable={!disabled} multiline autoFocus={tall} placeholder={placeholder} placeholderTextColor={colors.textFaint} accessibilityLabel={label} />;
 }
 
 const styles = StyleSheet.create({
   field: {
-    minHeight: 40, maxHeight: 160, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, borderRadius: 8, color: colors.text, fontSize: 14, lineHeight: 20,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(255,255,255,0.06)', textAlignVertical: 'top',
+    minHeight: 40,
+    maxHeight: 160,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderRadius: 8,
+    color: colors.text,
+    fontSize: 14,
+    lineHeight: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    textAlignVertical: 'top',
   },
   tall: { minHeight: 80 },
   failed: { color: colors.attention, fontSize: 12.5, lineHeight: 17 },

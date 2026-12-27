@@ -28,9 +28,19 @@ export default function PromptImproverTemplateScreen() {
 
   const save = async () => {
     let text = '';
-    try { text = (await editor.current?.getText()) ?? ''; } catch { return; }
-    if (!text.trim()) { Alert.alert('The improver prompt is empty', 'Reset it to the default to start again.'); return; }
-    if (text.length > MAX_TEMPLATE) { Alert.alert('Too long', `At most ${MAX_TEMPLATE} characters.`); return; }
+    try {
+      text = (await editor.current?.getText()) ?? '';
+    } catch {
+      return;
+    }
+    if (!text.trim()) {
+      Alert.alert('The improver prompt is empty', 'Reset it to the default to start again.');
+      return;
+    }
+    if (text.length > MAX_TEMPLATE) {
+      Alert.alert('Too long', `At most ${MAX_TEMPLATE} characters.`);
+      return;
+    }
     setSaving(true);
     try {
       await savePromptImproverSettings({ template: text === defaultTemplate ? null : text });
@@ -42,10 +52,17 @@ export default function PromptImproverTemplateScreen() {
       setSaving(false);
     }
   };
-  const reset = () => { setDoc(defaultTemplate); setVersion((v) => v + 1); };
+  const reset = () => {
+    setDoc(defaultTemplate);
+    setVersion((v) => v + 1);
+  };
 
   if (!info.data) {
-    return <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>;
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
   }
   return (
     <View style={styles.fill}>
@@ -62,9 +79,11 @@ export default function PromptImproverTemplateScreen() {
       </View>
       <View style={styles.placeholders}>
         {PLACEHOLDERS.map((p) => (
-          <Text key={p.name} style={styles.placeholder}><Text style={styles.code}>{p.name}</Text> {p.description}</Text>
+          <Text key={p.name} style={styles.placeholder}>
+            <Text style={styles.code}>{p.name}</Text> {p.description}
+          </Text>
         ))}
-        <Text style={styles.placeholder}>{'After the prompt the computer adds, out of sight, the session\'s last turns and the commands, skills and MCP servers it has, with the instruction to use one when it clearly fits the task.'}</Text>
+        <Text style={styles.placeholder}>{"After the prompt the computer adds, out of sight, the session's last turns and the commands, skills and MCP servers it has, with the instruction to use one when it clearly fits the task."}</Text>
       </View>
     </View>
   );

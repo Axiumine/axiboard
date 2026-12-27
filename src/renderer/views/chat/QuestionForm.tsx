@@ -7,7 +7,12 @@ import { NO_ANSWER, answerKeys, isAnswered, pickOption, writeAnswer } from '../.
 import type { Answer, Question } from '../../../../shared/src/chat/questions';
 import type { TypeAnswer } from './session-keys';
 
-function Asking({ question, answer, disabled, onAnswer }: Readonly<{
+function Asking({
+  question,
+  answer,
+  disabled,
+  onAnswer,
+}: Readonly<{
   question: Question;
   answer: Answer;
   disabled: boolean;
@@ -22,16 +27,10 @@ function Asking({ question, answer, disabled, onAnswer }: Readonly<{
         {question.options.map((option, index) => {
           const chosen = answer.chosen.includes(index);
           return (
-            <button
-              key={index}
-              type="button"
-              role={question.multiSelect ? 'checkbox' : 'radio'}
-              aria-checked={chosen}
-              disabled={disabled}
-              className={'chat-question-option chat-question-pick' + (chosen ? ' chat-question-chosen' : '')}
-              onClick={() => onAnswer(pickOption(question, answer, index))}
-            >
-              <span className="chat-question-number" aria-hidden>{index + 1}.</span>
+            <button key={index} type="button" role={question.multiSelect ? 'checkbox' : 'radio'} aria-checked={chosen} disabled={disabled} className={'chat-question-option chat-question-pick' + (chosen ? ' chat-question-chosen' : '')} onClick={() => onAnswer(pickOption(question, answer, index))}>
+              <span className="chat-question-number" aria-hidden>
+                {index + 1}.
+              </span>
               <span className="chat-question-choice">
                 <span>{option.label}</span>
                 {option.description ? <span className="chat-question-description">{option.description}</span> : null}
@@ -40,20 +39,16 @@ function Asking({ question, answer, disabled, onAnswer }: Readonly<{
           );
         })}
       </div>
-      <input
-        type="text"
-        className="chat-answer-field"
-        placeholder="Or write your answer"
-        aria-label={`Write your answer: ${question.text}`}
-        value={answer.written}
-        disabled={disabled}
-        onChange={(event) => onAnswer(writeAnswer(question, answer, event.target.value))}
-      />
+      <input type="text" className="chat-answer-field" placeholder="Or write your answer" aria-label={`Write your answer: ${question.text}`} value={answer.written} disabled={disabled} onChange={(event) => onAnswer(writeAnswer(question, answer, event.target.value))} />
     </div>
   );
 }
 
-export function QuestionForm({ questions, type, onOpenTerminal }: Readonly<{
+export function QuestionForm({
+  questions,
+  type,
+  onOpenTerminal,
+}: Readonly<{
   questions: Question[];
   type: TypeAnswer;
   onOpenTerminal: () => void;
@@ -66,21 +61,24 @@ export function QuestionForm({ questions, type, onOpenTerminal }: Readonly<{
       onSubmit={(event) => {
         event.preventDefault();
         setSent(true);
-        type(answerKeys(questions, asked.map(({ answer }) => answer)));
+        type(
+          answerKeys(
+            questions,
+            asked.map(({ answer }) => answer),
+          ),
+        );
       }}
     >
       {asked.map(({ question, answer }, index) => (
-        <Asking
-          key={index}
-          question={question}
-          answer={answer}
-          disabled={sent}
-          onAnswer={(changed) => setAsked((all) => all.with(index, { question, answer: changed }))}
-        />
+        <Asking key={index} question={question} answer={answer} disabled={sent} onAnswer={(changed) => setAsked((all) => all.with(index, { question, answer: changed }))} />
       ))}
       <div className="chat-question-actions">
-        <button type="submit" className="chat-btn chat-btn-primary" disabled={sent || !asked.every((one) => isAnswered(one.answer))}>{sent ? 'Sent' : 'Submit'}</button>
-        <button type="button" className="chat-btn" onClick={onOpenTerminal}>Answer in terminal</button>
+        <button type="submit" className="chat-btn chat-btn-primary" disabled={sent || !asked.every((one) => isAnswered(one.answer))}>
+          {sent ? 'Sent' : 'Submit'}
+        </button>
+        <button type="button" className="chat-btn" onClick={onOpenTerminal}>
+          Answer in terminal
+        </button>
       </div>
     </form>
   );

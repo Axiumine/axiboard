@@ -27,7 +27,28 @@ import { app, openSessions, setProjectWindowInfo } from '../../app/shell/state';
 import type { TerminalEntry } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
 import { addSession, entryOf, fns, gpu, helperTable, pickFirst, resetWorld } from './tile-view.scenarios';
-import { drawTileLayout, newTileLayoutId, paintTilePanes, refreshTileView, runTileAction, saveTileRatio, syncTileLayout, tileButton, tileCurrentId, tileLayoutFor, tilePaneFor, tilePaneMenuItems, tileSessionName, tileSessionOf, tileSplitKindItems, tileState, tileStore, tileViewBlocked, tileViewOnScreen, tileViewState } from './tile-view';
+import {
+  drawTileLayout,
+  newTileLayoutId,
+  paintTilePanes,
+  refreshTileView,
+  runTileAction,
+  saveTileRatio,
+  syncTileLayout,
+  tileButton,
+  tileCurrentId,
+  tileLayoutFor,
+  tilePaneFor,
+  tilePaneMenuItems,
+  tileSessionName,
+  tileSessionOf,
+  tileSplitKindItems,
+  tileState,
+  tileStore,
+  tileViewBlocked,
+  tileViewOnScreen,
+  tileViewState,
+} from './tile-view';
 import * as view from './tile-view';
 import type { FakeEntry } from './tile-view.scenarios';
 import type { TileNode } from './tile-layout-model';
@@ -41,7 +62,7 @@ const row = (a: TileNode, b: TileNode, ratio = 0.5): TileNode => ({ split: 'row'
 function drawn(ids: string[], tree: TileNode, { visible }: { visible?: string } = {}): Record<string, FakeEntry> {
   const [first = ''] = ids;
   const shown = visible ?? first;
-  const entries = Object.fromEntries(ids.map(id => [id, addSession(id, { visible: id === shown })]));
+  const entries = Object.fromEntries(ids.map((id) => [id, addSession(id, { visible: id === shown })]));
   tileStore().set('L1', tree, 'main');
   app.activeSessionId = first;
   syncTileLayout(first);
@@ -58,8 +79,13 @@ const shownPane = (made: HTMLElement, name: string): HTMLButtonElement => {
   return found;
 };
 
-beforeEach(() => { resetWorld(view); });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+beforeEach(() => {
+  resetWorld(view);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('what the view knows of the page', () => {
   it('gives the state, the store and graftTile to a window that has the tile view', () => {
@@ -153,7 +179,9 @@ describe('buttons, actions and menus', () => {
     runTileAction('Fine', done);
     expect(done).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(done).toHaveBeenCalledTimes(1));
-    runTileAction('Split', () => { throw new Error('boom'); });
+    runTileAction('Split', () => {
+      throw new Error('boom');
+    });
     await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
     expect(warn).toHaveBeenNthCalledWith(1, '[tiles] Split failed:', expect.any(Error));
     warn.mockRestore();
@@ -165,16 +193,16 @@ describe('buttons, actions and menus', () => {
     const start = vi.fn();
     fns.splitKindItems.mockImplementation((_session, begin) => [{ label: 'Like this one', onClick: () => begin({ runtime: 'claude' }) }]);
     const items = tileSplitKindItems('S1', start);
-    expect(items.map(item => item.label)).toEqual(['Like this one']);
+    expect(items.map((item) => item.label)).toEqual(['Like this one']);
     items[0]?.onClick?.();
     await vi.waitFor(() => expect(start).toHaveBeenCalledWith({ runtime: 'claude' }));
   });
 
-  it('the menu of a pane: Maximize, Remove from split, then the session\'s own items', () => {
+  it("the menu of a pane: Maximize, Remove from split, then the session's own items", () => {
     addSession('S1');
     const items = tilePaneMenuItems('S1');
-    expect(items.map(item => item.label ?? (item.sep ? '-' : ''))).toEqual(['Maximize', 'Remove from split', '-', 'Menu item']);
-    expect(tilePaneMenuItems('Nobody').map(item => item.label ?? '-')).toEqual(['Maximize', 'Remove from split', '-']);
+    expect(items.map((item) => item.label ?? (item.sep ? '-' : ''))).toEqual(['Maximize', 'Remove from split', '-', 'Menu item']);
+    expect(tilePaneMenuItems('Nobody').map((item) => item.label ?? '-')).toEqual(['Maximize', 'Remove from split', '-']);
     expect(items[0]?.onClick?.()).toBe(false);
     expect(items[1]?.onClick?.()).toBe(false);
   });

@@ -11,7 +11,10 @@ const page: { project: { id: string } | null; viewer: HTMLElement | null } = { p
 let visit: typeof import('./project-visit');
 /** What main was told since the last look. */
 const told = (): string[] => api.seeProject.mock.calls.splice(0).map(([id, isInView]) => `${id} ${isInView ? 'seen' : 'left'}`);
-const drawn = async (): Promise<void> => { visit.followVisit(); await Promise.resolve(); };
+const drawn = async (): Promise<void> => {
+  visit.followVisit();
+  await Promise.resolve();
+};
 
 /** What the module of a test listens to: it ends with the test, as the page does. */
 const listening: (() => void)[] = [];
@@ -19,7 +22,9 @@ function followListeners(target: Document | Window): void {
   const add = target.addEventListener.bind(target);
   vi.spyOn(target, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject) => {
     add(type, listener);
-    listening.push(() => { target.removeEventListener(type, listener); });
+    listening.push(() => {
+      target.removeEventListener(type, listener);
+    });
   });
 }
 
@@ -101,7 +106,10 @@ test('a window that is hidden or closed ends the visit; one that comes back begi
   visit.installProjectVisit({ project: () => page.project, viewer: () => page.viewer });
   await drawn();
   told();
-  for (const [next, says] of [['hidden', 'p1 left'], ['visible', 'p1 seen']] as const) {
+  for (const [next, says] of [
+    ['hidden', 'p1 left'],
+    ['visible', 'p1 seen'],
+  ] as const) {
     state = next;
     document.dispatchEvent(new Event('visibilitychange'));
     await Promise.resolve();

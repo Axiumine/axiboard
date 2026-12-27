@@ -29,5 +29,7 @@ test('an added-files that is a file, not a folder, is reported for each upload a
     assert.equal(dropped.errors.length, 1);
     assert.match(dropped.errors[0], /^source\.txt: /);
     assert.equal(fs.readFileSync(dir, 'utf8'), 'a file where the folder should be');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });

@@ -29,7 +29,12 @@ function rig() {
 function holdOn(h, name, value) {
   const { promise, release } = h.gate();
   const entered = h.gate();
-  const call = async (...args) => { h.calls.push([name, ...args]); entered.release(); await promise; return typeof value === 'function' ? value(...args) : value; };
+  const call = async (...args) => {
+    h.calls.push([name, ...args]);
+    entered.release();
+    await promise;
+    return typeof value === 'function' ? value(...args) : value;
+  };
   return { call, release, entered: entered.promise };
 }
 
@@ -57,7 +62,10 @@ test('GitHub is asked five times, two seconds apart, before the pushed commit is
   slow.job(MERGING);
   await slow.settle();
   assert.equal(slow.stage('001-job'), 'merged');
-  assert.deepEqual(slow.names('sleep'), [['sleep', 2000], ['sleep', 2000]]);
+  assert.deepEqual(slow.names('sleep'), [
+    ['sleep', 2000],
+    ['sleep', 2000],
+  ]);
   slow.cleanup();
 
   const never = rig();
@@ -65,7 +73,12 @@ test('GitHub is asked five times, two seconds apart, before the pushed commit is
   never.job(MERGING);
   await never.settle();
   assert.equal(never.stage('001-job'), 'needs-human');
-  assert.deepEqual(never.names('sleep'), [['sleep', 2000], ['sleep', 2000], ['sleep', 2000], ['sleep', 2000]]);
+  assert.deepEqual(never.names('sleep'), [
+    ['sleep', 2000],
+    ['sleep', 2000],
+    ['sleep', 2000],
+    ['sleep', 2000],
+  ]);
   assert.deepEqual(never.names('mergePr'), []);
   never.cleanup();
 });
@@ -94,7 +107,10 @@ test('a base branch that moved while the checks ran is taken in once more, and o
   const once = rig();
   views(once, view('OPEN'), view('OPEN'), view('MERGED'));
   const heads = ['r2', 'r1'];
-  once.deps.gitOps.remoteHead = async (...args) => { once.calls.push(['remoteHead', ...args]); return heads.shift() ?? 'r1'; };
+  once.deps.gitOps.remoteHead = async (...args) => {
+    once.calls.push(['remoteHead', ...args]);
+    return heads.shift() ?? 'r1';
+  };
   once.job(MERGING);
   await once.settle();
   assert.equal(once.stage('001-job'), 'merged');
@@ -159,15 +175,37 @@ test('a merging job whose parent was rejected goes to a person and no longer cou
 
 test('a stop while the checks run, the commit is pushed, the pull request is made ready or GitHub is polled ends every effect', async () => {
   const points = [
-    ['the checks', (h, hold) => {
-      h.deps.runGate = async (job, purpose, opts) => {
-        opts.onKill(() => h.calls.push(['killed']));
-        await hold.call();
-        return { report: { pass: true, exitCode: 0, seconds: 1, commit: HEAD, protected: [], scriptsChanged: false, logTail: '' }, log: 'ok\n' };
-      };
-    }, ['push', 'markReady', 'mergePr']],
-    ['the push', (h, hold) => { h.deps.gitOps.push = hold.call; }, ['markReady', 'mergePr']],
-    ['the poll', (h, hold) => { views(h, view('OPEN', { isDraft: true }), view('OPEN')); const original = h.deps.github.prView; let n = 0; h.deps.github.prView = async (...args) => { n += 1; return n === 3 ? hold.call() : original(...args); }; }, ['mergePr']],
+    [
+      'the checks',
+      (h, hold) => {
+        h.deps.runGate = async (job, purpose, opts) => {
+          opts.onKill(() => h.calls.push(['killed']));
+          await hold.call();
+          return { report: { pass: true, exitCode: 0, seconds: 1, commit: HEAD, protected: [], scriptsChanged: false, logTail: '' }, log: 'ok\n' };
+        };
+      },
+      ['push', 'markReady', 'mergePr'],
+    ],
+    [
+      'the push',
+      (h, hold) => {
+        h.deps.gitOps.push = hold.call;
+      },
+      ['markReady', 'mergePr'],
+    ],
+    [
+      'the poll',
+      (h, hold) => {
+        views(h, view('OPEN', { isDraft: true }), view('OPEN'));
+        const original = h.deps.github.prView;
+        let n = 0;
+        h.deps.github.prView = async (...args) => {
+          n += 1;
+          return n === 3 ? hold.call() : original(...args);
+        };
+      },
+      ['mergePr'],
+    ],
   ];
   for (const [name, hook, never] of points) {
     const h = rig();
@@ -208,7 +246,10 @@ test('a stop right before the merge call keeps the pull request open', async () 
   const hold = holdOn(h, 'prView', view('OPEN'));
   const original = h.deps.github.prView;
   let looks = 0;
-  h.deps.github.prView = async (...args) => { looks += 1; return looks === 3 ? hold.call(...args) : original(...args); };
+  h.deps.github.prView = async (...args) => {
+    looks += 1;
+    return looks === 3 ? hold.call(...args) : original(...args);
+  };
   h.job(MERGING);
   await h.engine.tick();
   await hold.entered;
@@ -241,10 +282,16 @@ test('a child that is stopped while the engine looks at its repository is not mo
   SEVEN(h);
   let armed = false;
   let done = false;
-  h.deps.gitOps.removeWorktree = async () => { armed = true; return { branchError: null }; };
+  h.deps.gitOps.removeWorktree = async () => {
+    armed = true;
+    return { branchError: null };
+  };
   const repoOf = h.deps.repoOf;
   h.deps.repoOf = async (...args) => {
-    if (armed && !done) { done = true; await h.engine.act(h.P, '002-job', { op: 'stop' }); }
+    if (armed && !done) {
+      done = true;
+      await h.engine.act(h.P, '002-job', { op: 'stop' });
+    }
     return repoOf(...args);
   };
   h.job({ seq: 1, ...MERGING });

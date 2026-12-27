@@ -33,24 +33,32 @@ module.exports = defineConfig([
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/layout/**'],
     rules: {
-      'no-restricted-imports': ['error', {
-        paths: [{
-          name: 'react-native',
-          importNames: ['useWindowDimensions', 'Dimensions'],
-          message: 'Read widths with the hooks in @/layout/size (useAreaWidth, useWorkspaceWidth, useLayoutClass): on a Surface Duo the app has one screen, not the window.',
-        }],
-      }],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['useWindowDimensions', 'Dimensions'],
+              message: 'Read widths with the hooks in @/layout/size (useAreaWidth, useWorkspaceWidth, useLayoutClass): on a Surface Duo the app has one screen, not the window.',
+            },
+          ],
+        },
+      ],
     },
   },
   {
     // On a Surface Duo the screen in front is the right one: router.setParams would change it from the left screen too.
     files: ['src/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-properties': ['error', {
-        object: 'router',
-        property: 'setParams',
-        message: "Use the screen's own useNavigation().setParams: router.setParams changes the screen in front, which on a Surface Duo is the right screen even when the left one asks.",
-      }],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'router',
+          property: 'setParams',
+          message: "Use the screen's own useNavigation().setParams: router.setParams changes the screen in front, which on a Surface Duo is the right screen even when the left one asks.",
+        },
+      ],
     },
   },
   {
@@ -58,10 +66,13 @@ module.exports = defineConfig([
     // over it has no width (or height) on a phone, `flex: 0` has none on a computer.
     files: ['src/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': ['error', {
-        selector: "Property[key.name='flexBasis'][value.value='auto'], Property[key.name='flex'][value.value=0]",
-        message: 'Over a `flex: 1` this is a size of nothing on a phone or on a computer. Give the element no `flex` at all, and the `flex: 1` a style of its own.',
-      }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "Property[key.name='flexBasis'][value.value='auto'], Property[key.name='flex'][value.value=0]",
+          message: 'Over a `flex: 1` this is a size of nothing on a phone or on a computer. Give the element no `flex` at all, and the `flex: 1` a style of its own.',
+        },
+      ],
     },
   },
 ]);

@@ -17,7 +17,11 @@ import { act } from '@/projects/queries';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
-interface Template { kind: string; name: string; description?: string }
+interface Template {
+  kind: string;
+  name: string;
+  description?: string;
+}
 
 /**
  * New project, with what the desktop's dialog has: a name, the folders it works
@@ -58,7 +62,11 @@ export default function NewProjectScreen() {
   const blocked = undecided ? 'Choose how to work in each repository first.' : scanning ? 'Still looking for repositories.' : '';
 
   const chooseIcon = () => {
-    pickIcon().then((made) => { if (made) setIcon(made); }).catch((err: Error) => Alert.alert('Could not use the picture', err.message));
+    pickIcon()
+      .then((made) => {
+        if (made) setIcon(made);
+      })
+      .catch((err: Error) => Alert.alert('Could not use the picture', err.message));
   };
 
   const create = async () => {
@@ -106,9 +114,11 @@ export default function NewProjectScreen() {
             <Text style={styles.text}>Same branch in every repo</Text>
             <Switch value={shared} onValueChange={setShared} />
           </View>
-          {shared
-            ? <TextInput value={branch} onChangeText={setBranch} placeholder="Empty: the project name" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} />
-            : <Text style={styles.note}>Each worktree names its own branch above; empty means the project name.</Text>}
+          {shared ? (
+            <TextInput value={branch} onChangeText={setBranch} placeholder="Empty: the project name" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} />
+          ) : (
+            <Text style={styles.note}>Each worktree names its own branch above; empty means the project name.</Text>
+          )}
         </Section>
       ) : null}
       {templates.data?.templates?.length ? (
@@ -126,12 +136,7 @@ export default function NewProjectScreen() {
         {blocked ? <Text style={styles.note}>{blocked}</Text> : null}
         <FactoryButton label={busy ? (worktrees ? 'Creating worktrees…' : 'Creating…') : 'Create project'} disabled={busy || !online || !!blocked} onPress={create} />
       </View>
-      <Sheet
-        visible={picking}
-        title="Template"
-        options={[{ kind: '', name: 'None' }, ...(templates.data?.templates || [])].map((t: Template) => ({ label: t.name, hint: t.description, onPress: () => setTemplate(t.kind ? t : null) }))}
-        onClose={() => setPicking(false)}
-      />
+      <Sheet visible={picking} title="Template" options={[{ kind: '', name: 'None' }, ...(templates.data?.templates || [])].map((t: Template) => ({ label: t.name, hint: t.description, onPress: () => setTemplate(t.kind ? t : null) }))} onClose={() => setPicking(false)} />
     </ScrollView>
   );
 }

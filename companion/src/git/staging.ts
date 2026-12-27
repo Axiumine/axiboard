@@ -95,7 +95,14 @@ export function sideLetter(change: Change, side: Side | null): string {
 }
 
 const LETTER_COLORS: Record<string, string> = {
-  M: colors.attention, T: colors.attention, A: colors.running, U: colors.running, D: colors.danger, R: colors.accent, C: colors.accent, '!': colors.danger,
+  M: colors.attention,
+  T: colors.attention,
+  A: colors.running,
+  U: colors.running,
+  D: colors.danger,
+  R: colors.accent,
+  C: colors.accent,
+  '!': colors.danger,
 };
 
 export const letterColor = (letter: string) => LETTER_COLORS[letter] ?? colors.textDim;
@@ -136,10 +143,7 @@ export function pickedLines(parsed: ParsedDiff, picked: Picked): number[] {
   return changedLineIndices(parsed).filter((index) => picked.has(index));
 }
 
-export type DiffRow =
-  | { kind: 'meta'; key: string; text: string }
-  | { kind: 'hunk'; key: string; /** Position in `parsed.hunks`. */ hunk: number; text: string }
-  | { kind: 'line'; key: string; hunk: number; /** Index in diff.split('\n'). */ index: number; lineKind: 'context' | 'add' | 'remove' | 'eof'; text: string };
+export type DiffRow = { kind: 'meta'; key: string; text: string } | { kind: 'hunk'; key: string; /** Position in `parsed.hunks`. */ hunk: number; text: string } | { kind: 'line'; key: string; hunk: number; /** Index in diff.split('\n'). */ index: number; lineKind: 'context' | 'add' | 'remove' | 'eof'; text: string };
 
 /** The diff's lines in order, each as what it is: a header line, a hunk's `@@` line or a line of a hunk. */
 export function diffRows(parsed: ParsedDiff): DiffRow[] {
@@ -153,7 +157,10 @@ export function diffRows(parsed: ParsedDiff): DiffRow[] {
   parsed.lines.forEach((text, index) => {
     if (index === parsed.lines.length - 1 && text === '') return; // what follows the last newline
     const hunk = hunkAt.get(index);
-    if (hunk !== undefined) { rows.push({ kind: 'hunk', key: `h${index}`, hunk, text }); return; }
+    if (hunk !== undefined) {
+      rows.push({ kind: 'hunk', key: `h${index}`, hunk, text });
+      return;
+    }
     const line = lineAt.get(index);
     if (line) rows.push({ kind: 'line', key: `l${index}`, hunk: line.hunk, index, lineKind: line.kind, text });
     else rows.push({ kind: 'meta', key: `m${index}`, text });
@@ -175,10 +182,7 @@ export function wholeFileOnlyReason(parsed: ParsedDiff, truncated: boolean): str
 export const stageVerb = (side: Side) => (side === 'unstaged' ? 'Stage' : 'Unstage');
 
 /** What a long press on a changed line of a diff offers. */
-export type LineMenuEntry =
-  | { key: 'selection'; label: string; hint: string; lines: number[] }
-  | { key: 'hunk'; label: string; hint: string; lines: number[] }
-  | { key: 'clear'; label: string };
+export type LineMenuEntry = { key: 'selection'; label: string; hint: string; lines: number[] } | { key: 'hunk'; label: string; hint: string; lines: number[] } | { key: 'clear'; label: string };
 
 /**
  * The entries of the sheet a long press on line `index` (of hunk `hunk`) opens:

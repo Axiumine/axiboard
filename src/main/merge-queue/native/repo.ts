@@ -27,7 +27,7 @@ export async function openRepo(git: RunGit, folder: string): Promise<Repo> {
 /** What a command that has to succeed prints. */
 export async function say(git: RunGit, folder: string, args: string[]): Promise<string> {
   const { code, stdout, stderr } = await git(args, folder);
-  if (code !== 0) throw new QueueError('failed', `git ${args.find(arg => !arg.startsWith('-') && !arg.includes('='))} failed: ${stderr.trim().slice(0, 500)}`);
+  if (code !== 0) throw new QueueError('failed', `git ${args.find((arg) => !arg.startsWith('-') && !arg.includes('='))} failed: ${stderr.trim().slice(0, 500)}`);
   return stdout;
 }
 

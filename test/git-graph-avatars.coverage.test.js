@@ -28,11 +28,20 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-const lookupAnswers = answer => mock.method(dns, 'lookup', (host, options, callback) => { callback(...answer); });
+const lookupAnswers = (answer) =>
+  mock.method(dns, 'lookup', (host, options, callback) => {
+    callback(...answer);
+  });
 
 test('a host is resolved through the system, and a failure or an empty answer is an error', async () => {
   avatars.init({ dataDir: tmpDir() });
-  const lookup = lookupAnswers([null, [{ address: '93.184.216.34', family: 4 }, { address: '10.0.0.1', family: 4 }]]);
+  const lookup = lookupAnswers([
+    null,
+    [
+      { address: '93.184.216.34', family: 4 },
+      { address: '10.0.0.1', family: 4 },
+    ],
+  ]);
   await assert.rejects(avatars.resolvePinnedAddress('mixed.example'), /resolves to a private\/reserved address \(10\.0\.0\.1\)/);
   assert.deepEqual(lookup.mock.calls[0].arguments.slice(0, 2), ['mixed.example', { all: true, order: 'verbatim' }]);
   lookup.mock.restore();
@@ -57,8 +66,14 @@ function fakeRequest(reply) {
   mock.method(https, 'request', (options, callback) => {
     const req = Object.assign(new EventEmitter(), {
       ended: false,
-      end() { this.ended = true; setImmediate(() => reply(this, options, callback)); },
-      destroy(error) { this.destroyed = error; setImmediate(() => this.emit('error', error)); },
+      end() {
+        this.ended = true;
+        setImmediate(() => reply(this, options, callback));
+      },
+      destroy(error) {
+        this.destroyed = error;
+        setImmediate(() => this.emit('error', error));
+      },
     });
     requests.push({ req, options });
     return req;
@@ -111,13 +126,18 @@ test('the file type of a cached avatar follows its content type, and an unknown 
   let n = 0;
   for (const [type, extension] of Object.entries(types)) {
     avatars.init({
-      dataDir, resolve: publicAddress,
+      dataDir,
+      resolve: publicAddress,
       httpsGet: async () => ({ statusCode: 200, headers: type === 'undefined' ? {} : { 'content-type': type }, body: Buffer.from('bytes') }),
     });
     const email = `user${n++}@example.com`;
     assert.match(await avatars.getAvatarUrl(email, { originUrl: null, repoConfig: null }), /^axiboard-preview:\/\//);
     const key = avatars.cacheKeyFor(email);
-    assert.deepEqual(fs.readdirSync(dataDir).filter(name => name.startsWith(`${key}.`)), [`${key}${extension}`], type);
+    assert.deepEqual(
+      fs.readdirSync(dataDir).filter((name) => name.startsWith(`${key}.`)),
+      [`${key}${extension}`],
+      type,
+    );
   }
 });
 
@@ -134,7 +154,7 @@ test('a GitLab avatar on the allowed gravatar host is fetched and cached; a fail
   const url = await avatars.getAvatarUrl('gl@example.com', { originUrl: 'https://gitlab.com/o/r.git', repoConfig: null });
   assert.match(url, /^axiboard-preview:\/\//);
   assert.deepEqual(hosts, ['gitlab.com', 'secure.gravatar.com']);
-  assert.ok(fs.readdirSync(dataDir).some(name => name.endsWith('.png')));
+  assert.ok(fs.readdirSync(dataDir).some((name) => name.endsWith('.png')));
   avatars.init({ dataDir: tmpDir(), resolve: publicAddress, httpsGet: respond(404) });
   assert.equal(await avatars.getAvatarUrl('other@example.com', { originUrl: 'https://gitlab.com/o/r.git', repoConfig: null }), null);
 });
@@ -165,10 +185,9 @@ test('a GitHub answer that is not usable gives no avatar', async () => {
     assert.equal(await avatars.getAvatarUrl('x@example.com', { originUrl: 'https://github.com/o/r.git', repoConfig: null }), null, body);
   }
   avatars.init({
-    dataDir: tmpDir(), resolve: publicAddress,
-    httpsGet: async (host) => (host === 'api.github.com'
-      ? { statusCode: 200, headers: {}, body: Buffer.from(JSON.stringify({ items: [{ avatar_url: 'https://avatars.githubusercontent.com/u/1' }] })) }
-      : { statusCode: 404, headers: {}, body: Buffer.alloc(0) }),
+    dataDir: tmpDir(),
+    resolve: publicAddress,
+    httpsGet: async (host) => (host === 'api.github.com' ? { statusCode: 200, headers: {}, body: Buffer.from(JSON.stringify({ items: [{ avatar_url: 'https://avatars.githubusercontent.com/u/1' }] })) } : { statusCode: 404, headers: {}, body: Buffer.alloc(0) }),
   });
   assert.equal(await avatars.getAvatarUrl('y@example.com', { originUrl: 'https://github.com/o/r.git', repoConfig: null }), null);
 });
@@ -191,7 +210,14 @@ test('a response with no status counts as 0 and is handed back, and redirects th
   avatars.init({ dataDir: tmpDir(), resolve: publicAddress, httpsGet: async () => bare });
   assert.equal(await avatars.fetchSafely('gravatar.com', '/a'), bare);
   let asked = 0;
-  avatars.init({ dataDir: tmpDir(), resolve: publicAddress, httpsGet: async () => { asked += 1; return { statusCode: 302, headers: { location: '/again' }, body: Buffer.alloc(0) }; } });
+  avatars.init({
+    dataDir: tmpDir(),
+    resolve: publicAddress,
+    httpsGet: async () => {
+      asked += 1;
+      return { statusCode: 302, headers: { location: '/again' }, body: Buffer.alloc(0) };
+    },
+  });
   await assert.rejects(avatars.fetchSafely('gravatar.com', '/a'), /Too many redirects/);
   assert.equal(asked, 4);
 });
@@ -207,7 +233,9 @@ test('clearCache leaves what it cannot remove and removes the rest; a cache fold
   avatars.init({ dataDir });
   fs.mkdirSync(path.join(dataDir, 'kept-folder'));
   fs.writeFileSync(path.join(dataDir, 'gone.png'), 'x');
-  const mkdir = mock.method(fs, 'mkdirSync', () => { throw Object.assign(new Error('read-only'), { code: 'EROFS' }); });
+  const mkdir = mock.method(fs, 'mkdirSync', () => {
+    throw Object.assign(new Error('read-only'), { code: 'EROFS' });
+  });
   assert.doesNotThrow(() => avatars.init({ dataDir }));
   assert.deepEqual(avatars.clearCache(), { ok: true });
   assert.ok(mkdir.mock.calls.length >= 2);
@@ -221,7 +249,14 @@ test('without a data folder there is no cache to read or clear', () => {
 
 test('a self-hosted GitLab host written with capitals is not the one that was confirmed, so no request is made', async () => {
   let asked = 0;
-  avatars.init({ dataDir: tmpDir(), resolve: publicAddress, httpsGet: async () => { asked += 1; return { statusCode: 200, headers: {}, body: Buffer.alloc(0) }; } });
+  avatars.init({
+    dataDir: tmpDir(),
+    resolve: publicAddress,
+    httpsGet: async () => {
+      asked += 1;
+      return { statusCode: 200, headers: {}, body: Buffer.alloc(0) };
+    },
+  });
   const repoConfig = { avatarsSelfHostedGitLabHost: 'Git.Example.Com' };
   assert.equal(await avatars.getAvatarUrl('x@example.com', { originUrl: 'https://git.example.com/o/r.git', repoConfig }), null);
   assert.equal(asked, 0);
@@ -230,12 +265,11 @@ test('a self-hosted GitLab host written with capitals is not the one that was co
 test('a GitLab avatar address with no query string is fetched by its path alone', async () => {
   const paths = [];
   avatars.init({
-    dataDir: tmpDir(), resolve: publicAddress,
+    dataDir: tmpDir(),
+    resolve: publicAddress,
     httpsGet: async (host, requestPath) => {
       paths.push(requestPath);
-      return host === 'gitlab.com'
-        ? { statusCode: 200, headers: {}, body: Buffer.from(JSON.stringify({ avatar_url: 'https://secure.gravatar.com/avatar/abc.png' })) }
-        : { statusCode: 200, headers: { 'content-type': 'image/png' }, body: Buffer.from('png') };
+      return host === 'gitlab.com' ? { statusCode: 200, headers: {}, body: Buffer.from(JSON.stringify({ avatar_url: 'https://secure.gravatar.com/avatar/abc.png' })) } : { statusCode: 200, headers: { 'content-type': 'image/png' }, body: Buffer.from('png') };
     },
   });
   assert.match(await avatars.getAvatarUrl('q@example.com', { originUrl: 'https://gitlab.com/o/r.git', repoConfig: null }), /^axiboard-preview:\/\//);

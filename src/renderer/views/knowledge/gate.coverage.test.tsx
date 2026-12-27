@@ -50,7 +50,7 @@ describe('the gate', () => {
     expect(moderate?.querySelector<HTMLSelectElement>('[data-kn-field="mode"]')?.value).toBe('fast');
   });
 
-  test('an indexed folder is the view\'s to draw', () => {
+  test("an indexed folder is the view's to draw", () => {
     expect(gate({ binary: BIN, folders: [ready('/work/api', 'api')] })).toBeNull();
   });
 });

@@ -28,10 +28,15 @@ const NO_COLOR = ['-c', 'color.ui=never'];
 export function createGitRunner(exec: typeof execGit): (args: string[], cwd: string) => Promise<GitOutput> {
   return (args, cwd) =>
     new Promise((resolve) => {
-      exec([...NO_COLOR, ...args], cwd, (err, stdout, stderr) => {
-        if (err === null) resolve({ code: 0, stdout, stderr });
-        else resolve({ code: typeof err.code === 'number' ? err.code : NO_CODE, stdout, stderr: stderr === '' ? err.message : stderr });
-      }, { maxBuffer: MAX_BUFFER });
+      exec(
+        [...NO_COLOR, ...args],
+        cwd,
+        (err, stdout, stderr) => {
+          if (err === null) resolve({ code: 0, stdout, stderr });
+          else resolve({ code: typeof err.code === 'number' ? err.code : NO_CODE, stdout, stderr: stderr === '' ? err.message : stderr });
+        },
+        { maxBuffer: MAX_BUFFER },
+      );
     });
 }
 

@@ -8,11 +8,13 @@ const { pathToFileURL } = require('node:url');
 const stored = new Map();
 globalThis.window = globalThis.window || new EventTarget();
 globalThis.localStorage = {
-  getItem: key => (stored.has(key) ? stored.get(key) : null),
-  setItem: (key, value) => { stored.set(key, String(value)); },
+  getItem: (key) => (stored.has(key) ? stored.get(key) : null),
+  setItem: (key, value) => {
+    stored.set(key, String(value));
+  },
 };
 
-const editorModule = name => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
 
 /** A real editor state for `filename`, fully parsed, and the sticky lines for the line holding `marker`. */
 async function sticky(filename, doc, marker, options = {}) {
@@ -27,21 +29,11 @@ async function sticky(filename, doc, marker, options = {}) {
   ensureSyntaxTree(created, created.doc.length, 5000);
   const state = created.update({}).state;
   const top = state.doc.lineAt(doc.indexOf(marker)).number;
-  return stickyScopeLines(state, top).map(n => state.doc.line(n).text.trim());
+  return stickyScopeLines(state, top).map((n) => state.doc.line(n).text.trim());
 }
 
 test('JavaScript: the class, then the method, around a line in the method', async () => {
-  const doc = [
-    'const x = 1;',
-    'class Shop {',
-    '  constructor() {}',
-    '  checkout(cart) {',
-    '    for (const item of cart) {',
-    '      pay(item); // here',
-    '    }',
-    '  }',
-    '}',
-  ].join('\n');
+  const doc = ['const x = 1;', 'class Shop {', '  constructor() {}', '  checkout(cart) {', '    for (const item of cart) {', '      pay(item); // here', '    }', '  }', '}'].join('\n');
   assert.deepEqual(await sticky('shop.js', doc, 'pay(item)'), ['class Shop {', 'checkout(cart) {', 'for (const item of cart) {']);
   assert.deepEqual(await sticky('shop.js', doc, 'const x'), [], 'nothing above the first block');
 });
@@ -73,8 +65,7 @@ test('without a syntax tree (shell, TOML: legacy modes) the indentation decides'
 });
 
 test('at most five lines, the outermost', async () => {
-  const doc = Array.from({ length: 7 }, (_, i) => `${'  '.repeat(i)}function f${i}() {`).join('\n')
-    + `\n${'  '.repeat(7)}deep();\n${Array.from({ length: 7 }, (_, i) => `${'  '.repeat(6 - i)}}`).join('\n')}`;
+  const doc = Array.from({ length: 7 }, (_, i) => `${'  '.repeat(i)}function f${i}() {`).join('\n') + `\n${'  '.repeat(7)}deep();\n${Array.from({ length: 7 }, (_, i) => `${'  '.repeat(6 - i)}}`).join('\n')}`;
   const lines = await sticky('deep.js', doc, 'deep()');
   assert.equal(lines.length, 5);
   assert.equal(lines[0], 'function f0() {');
@@ -84,7 +75,7 @@ test('sticky scroll is on by default, never in a compact editor', async () => {
   const { editorExtensions } = await editorModule('core');
   const { prefActive } = await editorModule('prefs');
   const { EditorState } = await import('@codemirror/state');
-  const make = options => EditorState.create({ extensions: editorExtensions(options).extensions });
+  const make = (options) => EditorState.create({ extensions: editorExtensions(options).extensions });
   assert.equal(prefActive(make({ filename: 'a.js' }), 'stickyScroll'), true);
   assert.equal(prefActive(make({ filename: 'q.cypher', statusBar: false }), 'stickyScroll'), false);
 });

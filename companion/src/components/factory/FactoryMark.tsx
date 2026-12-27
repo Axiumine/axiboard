@@ -15,17 +15,14 @@ import type { FactoryRemoteAction } from '@axiboard/shared/remote/dto-factory';
 export function FactoryMark({ factory, itemKey, busy, onSend }: { factory: FactoryMarks | null; itemKey: string | null; busy: boolean; onSend: (action: FactoryRemoteAction) => void }) {
   const view = markView(factory, itemKey);
   if (view === null) return null;
-  if (view.kind === 'chip') return <Text style={styles.chip} accessibilityLabel={view.title} numberOfLines={1}>{view.text}</Text>;
+  if (view.kind === 'chip')
+    return (
+      <Text style={styles.chip} accessibilityLabel={view.title} numberOfLines={1}>
+        {view.text}
+      </Text>
+    );
   return (
-    <Pressable
-      onPress={() => onSend(view.request)}
-      disabled={busy}
-      hitSlop={11}
-      style={[styles.mark, view.on && styles.markOn]}
-      accessibilityRole="button"
-      accessibilityLabel={view.title}
-      accessibilityState={{ selected: view.on }}
-    >
+    <Pressable onPress={() => onSend(view.request)} disabled={busy} hitSlop={11} style={[styles.mark, view.on && styles.markOn]} accessibilityRole="button" accessibilityLabel={view.title} accessibilityState={{ selected: view.on }}>
       <Ionicons name={view.on ? 'sparkles' : 'sparkles-outline'} size={14} color={view.on ? colors.accent : colors.textFaint} />
     </Pressable>
   );

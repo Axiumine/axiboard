@@ -26,23 +26,54 @@ test('a network failure is told from a refusal', () => {
 
 test('a question is asked again while the network fails, after longer waits and at most twice', async () => {
   const waits = [];
-  const sleep = async (ms) => { waits.push(ms); };
+  const sleep = async (ms) => {
+    waits.push(ms);
+  };
   const answers = ['connection reset', 'connection reset', 'fine'];
-  assert.equal(await askAgain(async () => answers.shift(), (answer) => (answer === 'fine' ? null : answer), sleep), 'fine');
+  assert.equal(
+    await askAgain(
+      async () => answers.shift(),
+      (answer) => (answer === 'fine' ? null : answer),
+      sleep,
+    ),
+    'fine',
+  );
   assert.deepEqual(waits, [2000, 8000]);
   let asked = 0;
-  assert.equal(await askAgain(async () => { asked += 1; return 'connection reset'; }, (answer) => answer, sleep), 'connection reset');
+  assert.equal(
+    await askAgain(
+      async () => {
+        asked += 1;
+        return 'connection reset';
+      },
+      (answer) => answer,
+      sleep,
+    ),
+    'connection reset',
+  );
   assert.equal(asked, 3);
   asked = 0;
-  await askAgain(async () => { asked += 1; return 'no such branch'; }, (answer) => answer, sleep);
+  await askAgain(
+    async () => {
+      asked += 1;
+      return 'no such branch';
+    },
+    (answer) => answer,
+    sleep,
+  );
   assert.equal(asked, 1, 'a refusal is an answer');
 });
 
 test('with no sleep given the wait is a timer', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const answers = ['connection reset', 'fine'];
-  const asked = askAgain(async () => answers.shift(), (answer) => (answer === 'fine' ? null : answer));
-  await new Promise((resolve) => { setImmediate(resolve); });
+  const asked = askAgain(
+    async () => answers.shift(),
+    (answer) => (answer === 'fine' ? null : answer),
+  );
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   t.mock.timers.tick(2000);
   assert.equal(await asked, 'fine');
 });
@@ -111,10 +142,18 @@ test('the log of a failed check is its end, and only a job of GitHub Actions has
 });
 
 const roots = [];
-after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });
+});
 const ENV = {
-  PATH: process.env.PATH, HOME: os.tmpdir(), GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_SYSTEM: os.devNull,
-  GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@example.invalid',
+  PATH: process.env.PATH,
+  HOME: os.tmpdir(),
+  GIT_CONFIG_GLOBAL: os.devNull,
+  GIT_CONFIG_SYSTEM: os.devNull,
+  GIT_AUTHOR_NAME: 'T',
+  GIT_AUTHOR_EMAIL: 't@example.invalid',
+  GIT_COMMITTER_NAME: 'T',
+  GIT_COMMITTER_EMAIL: 't@example.invalid',
 };
 // eslint-disable-next-line sonarjs/no-os-command-from-path -- the tests run the git on PATH, in a temporary repository
 const sh = (cwd, ...args) => cp.execFileSync('git', args, { cwd, env: ENV, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -128,7 +167,11 @@ const git = async (args, cwd) => {
 function conflicting() {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-keep-'));
   roots.push(repo);
-  const save = (text, message) => { fs.writeFileSync(path.join(repo, 'a.txt'), text); sh(repo, 'add', '-A'); sh(repo, 'commit', '-q', '-m', message); };
+  const save = (text, message) => {
+    fs.writeFileSync(path.join(repo, 'a.txt'), text);
+    sh(repo, 'add', '-A');
+    sh(repo, 'commit', '-q', '-m', message);
+  };
   sh(repo, 'init', '-q', '-b', 'main');
   save('one\n', 'first');
   sh(repo, 'checkout', '-q', '-b', 'job');
@@ -165,7 +208,10 @@ test('a merge that fails for another reason than a conflict leaves nothing open'
 
 test('a fetch and a look at the remote are asked again when the network fails, a push is not', async () => {
   const asked = [];
-  const down = async (args) => { asked.push(args[0]); return { code: 128, stdout: '', stderr: 'fatal: unable to access: Could not resolve host: x' }; };
+  const down = async (args) => {
+    asked.push(args[0]);
+    return { code: 128, stdout: '', stderr: 'fatal: unable to access: Could not resolve host: x' };
+  };
   const ops = createGitOps(down, async () => {});
   await assert.rejects(ops.fetch('/r', ['main']));
   await assert.rejects(ops.remoteHead('/r', 'main'));
@@ -176,7 +222,15 @@ test('a fetch and a look at the remote are asked again when the network fails, a
 
 test('the computer is held awake once while something is under way, and let go at zero', () => {
   const asked = [];
-  const awake = createAwake(() => ({ start: (type) => { asked.push(type); return 3; }, stop: (id) => { asked.push(id); } }));
+  const awake = createAwake(() => ({
+    start: (type) => {
+      asked.push(type);
+      return 3;
+    },
+    stop: (id) => {
+      asked.push(id);
+    },
+  }));
   for (const underWay of [0, 1, 2, 1, 0, 0]) awake(underWay);
   assert.deepEqual(asked, ['prevent-app-suspension', 3]);
 });

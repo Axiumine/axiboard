@@ -34,14 +34,26 @@ export default function NewSquadScreen() {
   const tracks = (project?.tracks ?? []).filter((track) => track.status !== 'done');
 
   const start = async () => {
-    if (!goal.trim()) { setError('Write the goal of the squad.'); return; }
+    if (!goal.trim()) {
+      setError('Write the goal of the squad.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
-      const result = await request('start-squad', [{
-        projectId, trackId: trackId || null, presetId, goal,
-        clis: Object.fromEntries(members.map((member) => [member.name, chosen[member.name] ?? member.cli])),
-      }], { timeoutMs: START_TIMEOUT_MS }).catch((err: Error) => ({ error: err.message, sessions: undefined }));
+      const result = await request(
+        'start-squad',
+        [
+          {
+            projectId,
+            trackId: trackId || null,
+            presetId,
+            goal,
+            clis: Object.fromEntries(members.map((member) => [member.name, chosen[member.name] ?? member.cli])),
+          },
+        ],
+        { timeoutMs: START_TIMEOUT_MS },
+      ).catch((err: Error) => ({ error: err.message, sessions: undefined }));
       // Sessions that started keep running: the screen closes, and says what did not start.
       if (result.sessions?.length || !result.error) {
         queryClient.invalidateQueries({ queryKey: ['project-tree'] });
@@ -59,7 +71,9 @@ export default function NewSquadScreen() {
   return (
     <KeyboardAvoidingView style={formStyles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
       <Stack.Screen options={{ title: project ? `New squad — ${project.name}` : 'New squad' }} />
-      {squads.isLoading ? <ActivityIndicator color={colors.accent} /> : (
+      {squads.isLoading ? (
+        <ActivityIndicator color={colors.accent} />
+      ) : (
         <ScrollView contentContainerStyle={formStyles.content} keyboardShouldPersistTaps="handled">
           {squads.error ? <ErrorText>{squads.error.message}</ErrorText> : null}
           <Label>Preset</Label>

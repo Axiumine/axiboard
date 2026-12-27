@@ -20,7 +20,10 @@ export abstract class ViewerDrafts extends ViewerActions {
    */
   async confirmLeave(): Promise<boolean> {
     if (!this.isDirty()) return true;
-    if (this.opts.autosaveMs) { await this.flush(); return true; }
+    if (this.opts.autosaveMs) {
+      await this.flush();
+      return true;
+    }
     if (!this.opts.onSave || !api().confirmUnsavedChanges) return true;
     const name = this.toolbar.titleEl.textContent || this.filePath.split(/[\\/]/).pop();
     const choice = await api().confirmUnsavedChanges?.(name);
@@ -239,7 +242,10 @@ export abstract class ViewerDrafts extends ViewerActions {
 
   /** Compare: the file on disk (as the original) and the editor's text, in one column; again to go back. */
   _toggleCompare(refresh = false): void {
-    if (this._compareView && !refresh) { this._closeCompare(); return; }
+    if (this._compareView && !refresh) {
+      this._closeCompare();
+      return;
+    }
     this._closeCompare();
     if (!editorGlobal('createUnifiedMergeViewer')) return;
     if (this.previewMode) this._setPreview(false);
@@ -254,7 +260,8 @@ export abstract class ViewerDrafts extends ViewerActions {
     this._compareView.destroy();
     this._compareView = null;
     this._setUi({
-      compareHost: false, comparing: false,
+      compareHost: false,
+      comparing: false,
       editorHidden: !this.previewMode && !this._isMedia() ? false : this._ui.editorHidden,
     });
     this._compareHost = null;

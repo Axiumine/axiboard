@@ -14,7 +14,9 @@ export function createAppLink() {
     },
     isConnected: (): boolean => !!app,
     seenAt: (): number => seenAt,
-    seen: (): void => { seenAt = Date.now(); },
+    seen: (): void => {
+      seenAt = Date.now();
+    },
     /** Axiboard is on `socket` from now on; a former connection is dropped. */
     take(socket: net.Socket): void {
       if (app && app !== socket) app.destroy();

@@ -26,7 +26,9 @@ const h = vi.hoisted(() => ({
     projectTab: vi.fn(() => 'git'),
   },
   own: { openProjectTabWindow: vi.fn(), showProjectTab: vi.fn(), renderOverview: vi.fn() },
-  afterOverview: vi.fn<(go: () => void, to?: object) => void>((go) => { go(); }),
+  afterOverview: vi.fn<(go: () => void, to?: object) => void>((go) => {
+    go();
+  }),
 }));
 
 vi.mock('./shell-page', () => ({ call: h.call }));
@@ -42,9 +44,25 @@ import type { ShellProject, ShellSession } from './shell-state';
 import { pick } from '../../../../testing/dom-query';
 import { partly } from '../../../../testing/stand-in';
 
-const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', hasNote: true, folders: [{ path: '/demo/alpha', mode: 'direct' }, { path: '/demo/beta', mode: 'direct' }] });
+const project = partly<ShellProject>({
+  id: 'p1',
+  name: 'Alpha',
+  root: '/demo/alpha',
+  hasNote: true,
+  folders: [
+    { path: '/demo/alpha', mode: 'direct' },
+    { path: '/demo/beta', mode: 'direct' },
+  ],
+});
 const base = (over: Partial<ProjectHeaderProps> = {}): ProjectHeaderProps => ({
-  project, tabName: 'overview', tabSession: null, showSessionTab: false, running: 0, state: '', tabsScroll: 0, ...over,
+  project,
+  tabName: 'overview',
+  tabSession: null,
+  showSessionTab: false,
+  running: 0,
+  state: '',
+  tabsScroll: 0,
+  ...over,
 });
 
 beforeEach(() => {
@@ -52,7 +70,7 @@ beforeEach(() => {
 });
 
 describe('ProjectHeader', () => {
-  test('a project with Mercurial only has its tab in place of Git\'s, and the page on Git is drawn again', async () => {
+  test("a project with Mercurial only has its tab in place of Git's, and the page on Git is drawn again", async () => {
     resetVcs();
     const getProjectVcs = vi.fn().mockResolvedValue({ ok: true, git: false, hg: true });
     window.api = partly<typeof window.api>({ getProjectVcs });
@@ -93,7 +111,7 @@ describe('ProjectHeader', () => {
     expect(view.container.querySelector('.ws-title')?.getAttribute('title')).toBe('Alpha');
     expect(view.container.querySelector('.mark.m38.proj-mark--lg')).not.toBeNull();
     expect(view.container.querySelector('.chip-status')?.textContent).toBe('idle');
-    expect([...view.container.querySelectorAll('.stub-chip')].map(chip => chip.textContent)).toEqual(['/demo/alpha', '/demo/beta']);
+    expect([...view.container.querySelectorAll('.stub-chip')].map((chip) => chip.textContent)).toEqual(['/demo/alpha', '/demo/beta']);
     expect(pick(view.container, '.ws-note-dot').hasAttribute('hidden')).toBe(false);
     expect(pick(view.container, '.ws-title-status').innerHTML).toBe('');
     expect(view.container.querySelector('#ws-schedules')?.textContent).toBe('Schedules');
@@ -140,7 +158,7 @@ describe('ProjectHeader', () => {
 
   test('the tabs: the open one is active, a click shows it, the window button opens it apart', () => {
     const view = render(<ProjectHeader {...base({ tabName: 'plan' })} />);
-    const tabs = [...view.container.querySelectorAll<HTMLElement>('.ws-tab')].map(tab => tab.dataset.tab);
+    const tabs = [...view.container.querySelectorAll<HTMLElement>('.ws-tab')].map((tab) => tab.dataset.tab);
     expect(tabs).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
     expect(pick(view.container, '[data-tab="git"]').textContent).toBe('Git');
     expect(view.container.querySelector('.ws-tab.active')?.getAttribute('data-tab')).toBe('plan');
@@ -167,14 +185,23 @@ describe('ProjectHeader', () => {
 
   test('an Overview that is not saved is asked about before another tab shows; its own tab is where it is', () => {
     const go: (() => void)[] = [];
-    h.afterOverview.mockImplementationOnce((then) => { go.push(then); }).mockImplementationOnce((then) => { go.push(then); });
+    h.afterOverview
+      .mockImplementationOnce((then) => {
+        go.push(then);
+      })
+      .mockImplementationOnce((then) => {
+        go.push(then);
+      });
     const view = render(<ProjectHeader {...base({ showSessionTab: true })} />);
     fireEvent.click(pick(view.container, '[data-tab="overview"]'));
     fireEvent.click(pick(view.container, '[data-tab="session"]'));
     expect(h.afterOverview.mock.calls.map(([, to]) => to)).toEqual([{ projectId: 'p1', tab: 'overview' }, undefined]);
     expect(h.own.showProjectTab).not.toHaveBeenCalled();
     for (const then of go) then();
-    expect(callsOf(h.own.showProjectTab)).toEqual([[project, 'overview'], [project, 'session']]);
+    expect(callsOf(h.own.showProjectTab)).toEqual([
+      [project, 'overview'],
+      [project, 'session'],
+    ]);
   });
 
   test('the Sessions tab without a session in focus, not active', () => {
@@ -187,7 +214,11 @@ describe('ProjectHeader', () => {
 
 describe('TabGroup', () => {
   test('a tab with its window button; the button works without a handler too', () => {
-    const view = render(<TabGroup tab="files"><button type="button">Files</button></TabGroup>);
+    const view = render(
+      <TabGroup tab="files">
+        <button type="button">Files</button>
+      </TabGroup>,
+    );
     const button = pick(view.container, '.ws-tab-window');
     expect(button.title).toBe('Open Files in a window of its own');
     expect(() => fireEvent.click(button)).not.toThrow();

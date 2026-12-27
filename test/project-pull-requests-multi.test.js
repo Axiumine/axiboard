@@ -14,9 +14,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 
-
 function loadContext(api = {}) {
-  const icon = name => () => `<svg data-icon="${name}"></svg>`;
+  const icon = (name) => () => `<svg data-icon="${name}"></svg>`;
   const stored = new Map();
   const context = vm.createContext({
     window: { api },
@@ -33,8 +32,8 @@ function loadContext(api = {}) {
   return loadPullRequests(context);
 }
 
-const plain = value => JSON.parse(JSON.stringify(value));
-const tick = () => new Promise(resolve => setImmediate(resolve));
+const plain = (value) => JSON.parse(JSON.stringify(value));
+const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 const API = '/code/api';
 const WEB = '/code/web';
@@ -43,9 +42,27 @@ const REPO_OF = (name) => ({ nameWithOwner: `acme/${name}`, url: '', canWrite: t
 
 function pr(number, createdAt, extra = {}) {
   return {
-    number, title: `Change ${number}`, url: '', state: 'OPEN', isDraft: false, createdAt, closedAt: null, mergedAt: null,
-    author: 'dev-one', head: `feature-${number}`, headOid: 'c'.repeat(40), base: 'main', crossRepository: false,
-    additions: 1, deletions: 1, changedFiles: 1, mergeable: 'MERGEABLE', reviewDecision: null, checks: null, viewerDidAuthor: false, ...extra,
+    number,
+    title: `Change ${number}`,
+    url: '',
+    state: 'OPEN',
+    isDraft: false,
+    createdAt,
+    closedAt: null,
+    mergedAt: null,
+    author: 'dev-one',
+    head: `feature-${number}`,
+    headOid: 'c'.repeat(40),
+    base: 'main',
+    crossRepository: false,
+    additions: 1,
+    deletions: 1,
+    changedFiles: 1,
+    mergeable: 'MERGEABLE',
+    reviewDecision: null,
+    checks: null,
+    viewerDidAuthor: false,
+    ...extra,
   };
 }
 
@@ -55,9 +72,9 @@ const merged = (number, createdAt) => pr(number, createdAt, { state: 'MERGED', m
 function setup(ctx, repoSpecs, { filter = ['open', 'draft'], selected } = {}) {
   const state = ctx.prTabState('p1');
   state.filter = filter;
-  state.repositories = repoSpecs.map(spec => ({ path: spec.path }));
+  state.repositories = repoSpecs.map((spec) => ({ path: spec.path }));
   state.selectedRepo = selected ? selected[0] : repoSpecs[0].path;
-  state.selectedRepos = selected || repoSpecs.map(spec => spec.path);
+  state.selectedRepos = selected || repoSpecs.map((spec) => spec.path);
   for (const spec of repoSpecs) {
     const data = ctx.prRepoState('p1', state, spec.path);
     data.open = { repo: REPO_OF(spec.path.split('/').pop()), items: spec.open || [], totalCount: (spec.open || []).length, truncated: false };
@@ -69,28 +86,28 @@ function setup(ctx, repoSpecs, { filter = ['open', 'draft'], selected } = {}) {
   return state;
 }
 
-const numbers = (rows) => plain(rows.map(row => `${row.entry.path.split('/').pop()}#${row.pr.number}`));
+const numbers = (rows) => plain(rows.map((row) => `${row.entry.path.split('/').pop()}#${row.pr.number}`));
 
-test('the repositories shown are the tabs\' selection, in the tabs\' order', () => {
+test("the repositories shown are the tabs' selection, in the tabs' order", () => {
   const ctx = loadContext();
   const state = setup(ctx, [{ path: API }, { path: WEB }, { path: DOCS }], { selected: [DOCS, API] });
-  assert.deepEqual(plain(ctx.prShownRepos(state).map(r => r.path)), [API, DOCS]);
+  assert.deepEqual(plain(ctx.prShownRepos(state).map((r) => r.path)), [API, DOCS]);
   assert.equal(ctx.prIsShown(state, DOCS), true);
   assert.equal(ctx.prIsShown(state, WEB), false);
   // One repository selected: the same as before there were checkboxes.
   state.selectedRepos = [WEB];
   state.selectedRepo = WEB;
-  assert.deepEqual(plain(ctx.prShownRepos(state).map(r => r.path)), [WEB]);
+  assert.deepEqual(plain(ctx.prShownRepos(state).map((r) => r.path)), [WEB]);
 });
 
 test('a folder that is not a Git repository is not shown among several', () => {
   const ctx = loadContext();
   const state = setup(ctx, [{ path: API }, { path: WEB }]);
   state.repositories[1].git = false;
-  assert.deepEqual(plain(ctx.prShownRepos(state).map(r => r.path)), [API]);
+  assert.deepEqual(plain(ctx.prShownRepos(state).map((r) => r.path)), [API]);
 });
 
-test('open pull requests of every repository show, newest first, then in the tabs\' order, then by number', () => {
+test("open pull requests of every repository show, newest first, then in the tabs' order, then by number", () => {
   const ctx = loadContext();
   const state = setup(ctx, [
     { path: API, open: [pr(3, '2026-03-05T09:00:00Z'), pr(2, '2026-03-01T09:00:00Z')] },
@@ -104,10 +121,14 @@ test('open pull requests of every repository show, newest first, then in the tab
 
 test('closed and merged pages merge by date only as far as every repository has read', () => {
   const ctx = loadContext();
-  const state = setup(ctx, [
-    { path: API, open: [], page: [merged(20, '2026-03-20T00:00:00Z'), merged(10, '2026-03-10T00:00:00Z')], more: true, total: 30 },
-    { path: WEB, open: [], page: [merged(15, '2026-03-15T00:00:00Z'), merged(5, '2026-03-05T00:00:00Z')], more: false, total: 2 },
-  ], { filter: ['merged'] });
+  const state = setup(
+    ctx,
+    [
+      { path: API, open: [], page: [merged(20, '2026-03-20T00:00:00Z'), merged(10, '2026-03-10T00:00:00Z')], more: true, total: 30 },
+      { path: WEB, open: [], page: [merged(15, '2026-03-15T00:00:00Z'), merged(5, '2026-03-05T00:00:00Z')], more: false, total: 2 },
+    ],
+    { filter: ['merged'] },
+  );
   const project = { id: 'p1', folders: [{ path: API }, { path: WEB }] };
   const view = ctx.prMergeRepoViews(ctx.prMultiEntries(project, state), state);
   // api's page ends at its #10: what api has not read could sit between web's #5 and #15, so web's #5 waits.
@@ -130,10 +151,14 @@ test('Load more reads the next page of the repositories that need it, and the he
   const ctx = loadContext(api);
   // web has read a page's worth (10) older than anything api has read: it holds them, so only api is asked.
   const older = Array.from({ length: 10 }, (_, i) => merged(100 + i, `2026-02-${String(20 - i).padStart(2, '0')}T00:00:00Z`));
-  const state = setup(ctx, [
-    { path: API, open: [], page: [merged(20, '2026-03-20T00:00:00Z'), merged(10, '2026-03-10T00:00:00Z')], more: true, total: 30 },
-    { path: WEB, open: [], page: [merged(15, '2026-03-15T00:00:00Z'), ...older], more: true, total: 40 },
-  ], { filter: ['merged'] });
+  const state = setup(
+    ctx,
+    [
+      { path: API, open: [], page: [merged(20, '2026-03-20T00:00:00Z'), merged(10, '2026-03-10T00:00:00Z')], more: true, total: 30 },
+      { path: WEB, open: [], page: [merged(15, '2026-03-15T00:00:00Z'), ...older], more: true, total: 40 },
+    ],
+    { filter: ['merged'] },
+  );
   const project = { id: 'p1', folders: [{ path: API }, { path: WEB }] };
   const before = ctx.prMergeRepoViews(ctx.prMultiEntries(project, state), state);
   assert.deepEqual(numbers(before.rows), ['api#20', 'web#15', 'api#10']);
@@ -149,10 +174,14 @@ test('Load more reads the next page of the repositories that need it, and the he
 
 test('a repository that holds less than a page is asked too, so every Load more moves on', () => {
   const ctx = loadContext();
-  const state = setup(ctx, [
-    { path: API, open: [], page: [merged(20, '2026-03-20T00:00:00Z'), merged(10, '2026-03-10T00:00:00Z')], more: true },
-    { path: WEB, open: [], page: [merged(15, '2026-03-15T00:00:00Z'), merged(5, '2026-03-05T00:00:00Z')], more: true },
-  ], { filter: ['merged'] });
+  const state = setup(
+    ctx,
+    [
+      { path: API, open: [], page: [merged(20, '2026-03-20T00:00:00Z'), merged(10, '2026-03-10T00:00:00Z')], more: true },
+      { path: WEB, open: [], page: [merged(15, '2026-03-15T00:00:00Z'), merged(5, '2026-03-05T00:00:00Z')], more: true },
+    ],
+    { filter: ['merged'] },
+  );
   const project = { id: 'p1', folders: [{ path: API }, { path: WEB }] };
   const view = ctx.prMergeRepoViews(ctx.prMultiEntries(project, state), state);
   assert.deepEqual(plain(ctx.prLoadMorePages(project, state)), [API, WEB]);
@@ -161,10 +190,14 @@ test('a repository that holds less than a page is asked too, so every Load more 
 
 test('the page size of Load more is 100 with the search or People on', () => {
   const ctx = loadContext();
-  const state = setup(ctx, [
-    { path: API, open: [], page: [merged(10, '2026-03-10T00:00:00Z')], more: true },
-    { path: WEB, open: [], page: [], more: true },
-  ], { filter: ['merged'] });
+  const state = setup(
+    ctx,
+    [
+      { path: API, open: [], page: [merged(10, '2026-03-10T00:00:00Z')], more: true },
+      { path: WEB, open: [], page: [], more: true },
+    ],
+    { filter: ['merged'] },
+  );
   state.people = ['dev-one'];
   const project = { id: 'p1', folders: [{ path: API }, { path: WEB }] };
   const view = ctx.prMergeRepoViews(ctx.prMultiEntries(project, state), state);
@@ -182,10 +215,19 @@ test('each row names its repository in its color right after the number, and say
   const entries = ctx.prMultiEntries(project, state);
   const html = ctx.prMultiListHtml(entries, ctx.prMergeRepoViews(entries, state), state, new Date('2026-04-01T00:00:00Z'));
   const rows = [...html.matchAll(/<div class="pr-item[^"]*" data-pr="(\d+)" data-repo="(\d+)">[\s\S]*?<span class="pr-number">#\d+<\/span><span class="pr-repo" style="--repo-color:([^"]+)" title="([^"]+)">([^<]+)<\/span>/g)];
-  assert.deepEqual(rows.map(m => [m[1], m[2], m[4], m[5]]), [['3', '0', API, 'api'], ['3', '1', WEB, 'web']]);
+  assert.deepEqual(
+    rows.map((m) => [m[1], m[2], m[4], m[5]]),
+    [
+      ['3', '0', API, 'api'],
+      ['3', '1', WEB, 'web'],
+    ],
+  );
   // A color per repository, the one the tabs paint its name with.
   const colors = ctx.gitRepoColors(project, state.repositories);
-  assert.deepEqual(rows.map(m => m[3]), [colors[API], colors[WEB]]);
+  assert.deepEqual(
+    rows.map((m) => m[3]),
+    [colors[API], colors[WEB]],
+  );
   assert.notEqual(rows[0][3], rows[1][3]);
 });
 
@@ -221,8 +263,11 @@ test('the same number in two repositories keeps its own state per repository', (
   const project = { id: 'p1', folders: [{ path: API }, { path: WEB }] };
   const entries = ctx.prMultiEntries(project, state);
   const html = ctx.prMultiListHtml(entries, ctx.prMergeRepoViews(entries, state), state);
-  const items = [...html.matchAll(/<div class="pr-item( open)?" data-pr="3" data-repo="(\d)"/g)].map(m => [m[2], !!m[1]]);
-  assert.deepEqual(items, [['0', false], ['1', true]]);
+  const items = [...html.matchAll(/<div class="pr-item( open)?" data-pr="3" data-repo="(\d)"/g)].map((m) => [m[2], !!m[1]]);
+  assert.deepEqual(items, [
+    ['0', false],
+    ['1', true],
+  ]);
 });
 
 test('People and the search narrow every repository; the view key tells the rows apart by repository', () => {
@@ -240,11 +285,7 @@ test('People and the search narrow every repository; the view key tells the rows
 
 test('the summary counts the repositories, and says it is still reading', () => {
   const ctx = loadContext();
-  const state = setup(ctx, [
-    { path: API, open: [pr(3, '2026-03-05T09:00:00Z'), pr(2, '2026-03-01T09:00:00Z', { isDraft: true })] },
-    { path: WEB, open: [pr(4, '2026-03-05T09:00:00Z'), pr(5, '2026-03-06T09:00:00Z')] },
-    { path: DOCS },
-  ]);
+  const state = setup(ctx, [{ path: API, open: [pr(3, '2026-03-05T09:00:00Z'), pr(2, '2026-03-01T09:00:00Z', { isDraft: true })] }, { path: WEB, open: [pr(4, '2026-03-05T09:00:00Z'), pr(5, '2026-03-06T09:00:00Z')] }, { path: DOCS }]);
   const project = { id: 'p1', folders: [{ path: API }, { path: WEB }, { path: DOCS }] };
   state.repos.get(DOCS).open = null;
   assert.equal(ctx.prMultiSummaryText(ctx.prMultiEntries(project, state)), '3 repositories · 3 open, 1 draft');
@@ -254,10 +295,7 @@ test('the summary counts the repositories, and says it is still reading', () => 
 
 test('a repository that failed has its own line with Try again; all failing gives each its full message', () => {
   const ctx = loadContext();
-  const state = setup(ctx, [
-    { path: API, open: [pr(3, '2026-03-05T09:00:00Z')] },
-    { path: WEB },
-  ]);
+  const state = setup(ctx, [{ path: API, open: [pr(3, '2026-03-05T09:00:00Z')] }, { path: WEB }]);
   const project = { id: 'p1', folders: [{ path: API }, { path: WEB }] };
   const web = state.repos.get(WEB);
   web.open = null;
@@ -281,10 +319,14 @@ test('a repository that failed has its own line with Try again; all failing give
 
 test('a page that failed says which repository, with its Retry, and does not hold the others back', () => {
   const ctx = loadContext();
-  const state = setup(ctx, [
-    { path: API, open: [], page: [merged(10, '2026-03-10T00:00:00Z')], more: false },
-    { path: WEB, open: [] },
-  ], { filter: ['merged'] });
+  const state = setup(
+    ctx,
+    [
+      { path: API, open: [], page: [merged(10, '2026-03-10T00:00:00Z')], more: false },
+      { path: WEB, open: [] },
+    ],
+    { filter: ['merged'] },
+  );
   const project = { id: 'p1', folders: [{ path: API }, { path: WEB }] };
   state.repos.get(WEB).page = { ...ctx.prEmptyPage('MERGED'), error: 'HTTP 502' };
   const entries = ctx.prMultiEntries(project, state);
@@ -296,7 +338,14 @@ test('a page that failed says which repository, with its Retry, and does not hol
 test('Remotes is one menu, with a section for each repository that has two or more remotes', () => {
   const ctx = loadContext();
   const state = setup(ctx, [
-    { path: API, open: [], remotes: [{ name: 'origin', slug: 'acme/api' }, { name: 'upstream', slug: 'other/api' }] },
+    {
+      path: API,
+      open: [],
+      remotes: [
+        { name: 'origin', slug: 'acme/api' },
+        { name: 'upstream', slug: 'other/api' },
+      ],
+    },
     { path: WEB, open: [], remotes: [{ name: 'origin', slug: 'acme/web' }] },
   ]);
   const project = { id: 'p1', folders: [{ path: API }, { path: WEB }] };
@@ -304,7 +353,7 @@ test('Remotes is one menu, with a section for each repository that has two or mo
   assert.match(ctx.prRemotesButtonHtml(entries), /id="pr-remotes"[^>]*><span>Remotes<\/span>/);
   const picked = [];
   const items = ctx.prRemotesMenuItems(entries, (repoPath, remote) => picked.push([repoPath, remote]));
-  assert.deepEqual(plain(items.map(item => item.head || item.label)), ['api', 'origin · acme/api', 'upstream · other/api']);
+  assert.deepEqual(plain(items.map((item) => item.head || item.label)), ['api', 'origin · acme/api', 'upstream · other/api']);
   assert.match(items[1].icon, /data-icon="check"/);
   assert.equal(items[2].icon, '');
   items[2].onClick();

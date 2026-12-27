@@ -28,39 +28,69 @@ test('a signature with nothing in it has no command and no arguments, and prose 
 
 test('a slash command row whose signature has no command in it is left out', () => {
   const md = ['| Command | Purpose |', '| :- | :- |', '| `/a\\|b` | Odd one |', '| `/ok` | Fine |', '| no code here |'].join('\n');
-  assert.deepEqual(claude.parseCommands(md).map(e => e.name), ['ok']);
+  assert.deepEqual(
+    claude.parseCommands(md).map((e) => e.name),
+    ['ok'],
+  );
   assert.deepEqual(claude.parseCommands(undefined), []);
 });
 
 test('CLI commands and flags: no table, a row with no code span, a flag table before any heading', () => {
   assert.deepEqual(claude.parseCliReference(undefined), []);
   const md = [
-    '| Flag | Description | Example |', '| :- | :- | :- |',
-    '| `--alpha` | First flag | `claude --alpha` |', '| plain text | No code span | none |', '| `not-a-flag` | Not a flag | none |',
-    '## CLI commands', '| Command | Description | Example |', '| :- | :- | :- |',
-    '| no code span | Left out | none |', '| `claude status` | Show status | `claude status` |',
+    '| Flag | Description | Example |',
+    '| :- | :- | :- |',
+    '| `--alpha` | First flag | `claude --alpha` |',
+    '| plain text | No code span | none |',
+    '| `not-a-flag` | Not a flag | none |',
+    '## CLI commands',
+    '| Command | Description | Example |',
+    '| :- | :- | :- |',
+    '| no code span | Left out | none |',
+    '| `claude status` | Show status | `claude status` |',
   ].join('\n');
   const entries = claude.parseCliReference(md);
-  const flag = entries.find(e => e.kind === 'flag');
+  const flag = entries.find((e) => e.kind === 'flag');
   assert.equal(flag.name, '--alpha');
   assert.equal(flag.docUrl, 'https://code.claude.com/docs/en/cli-reference#cli-flags');
   assert.equal(flag.group, undefined);
-  assert.deepEqual(entries.filter(e => e.kind === 'flag').map(e => e.name), ['--alpha']);
-  assert.deepEqual(entries.filter(e => e.kind === 'cli').map(e => e.name), ['claude status']);
+  assert.deepEqual(
+    entries.filter((e) => e.kind === 'flag').map((e) => e.name),
+    ['--alpha'],
+  );
+  assert.deepEqual(
+    entries.filter((e) => e.kind === 'cli').map((e) => e.name),
+    ['claude status'],
+  );
 });
 
 test('shortcuts: tables with no Shortcut column, empty cells and the same keys twice; notes only where the table has them', () => {
   assert.deepEqual(claude.parseShortcuts(undefined), []);
   const md = [
-    '## Keyboard shortcuts', '### General', '| Key | Action |', '| :- | :- |', '| `Esc` | Stop |',
-    '### Editing', '| Shortcut | Description |', '| :- | :- |', '| `Ctrl+A` | Start of line |', '|  | Empty keys |', '| `Ctrl+A` | Again |',
-    '## Other', '| Shortcut | Description |', '| :- | :- |', '| `Ctrl+B` | Not under Keyboard shortcuts |',
+    '## Keyboard shortcuts',
+    '### General',
+    '| Key | Action |',
+    '| :- | :- |',
+    '| `Esc` | Stop |',
+    '### Editing',
+    '| Shortcut | Description |',
+    '| :- | :- |',
+    '| `Ctrl+A` | Start of line |',
+    '|  | Empty keys |',
+    '| `Ctrl+A` | Again |',
+    '## Other',
+    '| Shortcut | Description |',
+    '| :- | :- |',
+    '| `Ctrl+B` | Not under Keyboard shortcuts |',
   ].join('\n');
   const entries = claude.parseShortcuts(md);
-  assert.deepEqual(entries.map(e => [e.id, e.outputBehavior]), [
-    ['claude:shortcut:editing:ctrl-a', undefined],
-    ['claude:shortcut:editing:ctrl-a-2', undefined],
-  ]);
+  assert.deepEqual(
+    entries.map((e) => [e.id, e.outputBehavior]),
+    [
+      ['claude:shortcut:editing:ctrl-a', undefined],
+      ['claude:shortcut:editing:ctrl-a-2', undefined],
+    ],
+  );
   const withNotes = claude.parseShortcuts(['## Keyboard shortcuts', '| Shortcut | Description | Notes |', '| :- | :- | :- |', '| `Ctrl+C` | Interrupt | Twice to exit |'].join('\n'));
   assert.equal(withNotes[0].outputBehavior, 'Twice to exit');
 });

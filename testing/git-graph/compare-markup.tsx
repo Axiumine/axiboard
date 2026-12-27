@@ -7,9 +7,7 @@
 // their assertions through these.
 import { GitGraphCompareButtons } from '../../src/renderer/views/git-graph/compare/CompareButtons';
 import { CompareStatus, CompareTable, CompareTitle } from '../../src/renderer/views/git-graph/compare/CompareTable';
-import {
-  gitGraphCompareTableModel, gitGraphCompareTitleCommits,
-} from '../../src/renderer/views/git-graph/compare/compare';
+import { gitGraphCompareTableModel, gitGraphCompareTitleCommits } from '../../src/renderer/views/git-graph/compare/compare';
 import type { CompareDisplay, CompareFile, CompareSpec, CompareTableData } from '../../src/renderer/views/git-graph/compare/compare';
 import { staticMarkup } from './static-markup';
 

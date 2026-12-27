@@ -81,7 +81,10 @@ function nearest(cards: HTMLElement[], current: HTMLElement, direction: Directio
     const dy = r.top + r.height / 2 - curY;
     if (!lies(direction, dx, dy)) continue;
     const dist = direction === 'left' || direction === 'right' ? Math.abs(dy) * 3 + Math.abs(dx) : Math.abs(dx) * 3 + Math.abs(dy);
-    if (dist < bestDist) { bestDist = dist; best = card; }
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = card;
+    }
   }
   return best;
 }
@@ -102,7 +105,10 @@ export function navigateOverview(direction: Direction): void {
   const first = cards.at(0);
   if (!first) return;
   const current = own.overviewCurrentCard();
-  if (!current || !cards.includes(current)) { own.overviewFocus(idOfCard(first)); return; }
+  if (!current || !cards.includes(current)) {
+    own.overviewFocus(idOfCard(first));
+    return;
+  }
   const best = nearest(cards, current, direction);
   if (best) own.overviewFocus(idOfCard(best));
   else pastEdge(root, direction);

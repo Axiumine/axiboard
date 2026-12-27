@@ -19,7 +19,7 @@ export function bindTabs(body: HTMLElement): void {
   for (const tab of tabs) {
     tab.addEventListener('click', () => select(tab));
     tab.addEventListener('keydown', (e) => {
-      const shown = tabs.filter(t => !t.hidden);
+      const shown = tabs.filter((t) => !t.hidden);
       const i = shown.indexOf(tab);
       const next = ({ ArrowRight: shown[(i + 1) % shown.length], ArrowLeft: shown[(i - 1 + shown.length) % shown.length], Home: shown[0], End: shown[shown.length - 1] } as Record<string, HTMLElement | undefined>)[e.key];
       if (!next) return;

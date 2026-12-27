@@ -34,12 +34,17 @@ export function scenarios() {
         setRemoteAccessEnabled: (on: boolean) => Promise.resolve(on ? ON : OFF),
         startRemotePairing: ok({ qrSvg: '<svg class="qr"><rect width="1" height="1"/></svg>', expiresAt: NOW + 125000, addresses: ['192.0.2.10', '192.0.2.11'], port: 8787, routes: { cloudflare: 'wss://phone.example.com' } }),
         cancelRemotePairing: ok(undefined),
-        revokeRemoteDevice: () => { devices = devices.filter(d => d.id !== 'd1'); return Promise.resolve(devices); },
+        revokeRemoteDevice: () => {
+          devices = devices.filter((d) => d.id !== 'd1');
+          return Promise.resolve(devices);
+        },
         setRemoteAccessPort: (port: number) => Promise.resolve(port < 1024 ? { error: 'Port out of range.' } : { ...ON, port }),
         setupRemoteTunnel: (provider: string, values: Record<string, string>) => Promise.resolve(values.apiToken ? { status: { ...ON.tunnels, [provider]: { configured: true, url: 'wss://new.example.com' } } } : { error: 'A token is needed.' }),
         removeRemoteTunnel: ok({ status: { cloudflare: ON.tunnels.cloudflare } }),
       },
-      pair: () => { devices = [TABLET, PHONE]; },
+      pair: () => {
+        devices = [TABLET, PHONE];
+      },
     },
     failing: {
       results: {

@@ -26,14 +26,20 @@ function useModelList(): { loaded: Loaded; busy: boolean; reload: () => void } {
   useEffect(() => {
     let live = true;
     setBusy(true);
-    void factoryApi().factoryModels('openrouter', { refresh: again !== null })
-      .then((answer): Loaded => ('error' in answer ? { error: answer.error } : { models: answer }), (cause: unknown): Loaded => ({ error: errorMessage(cause) }))
+    void factoryApi()
+      .factoryModels('openrouter', { refresh: again !== null })
+      .then(
+        (answer): Loaded => ('error' in answer ? { error: answer.error } : { models: answer }),
+        (cause: unknown): Loaded => ({ error: errorMessage(cause) }),
+      )
       .then((result) => {
         if (!live) return;
         setLoaded(result);
         setBusy(false);
       });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [again]);
   return { loaded, busy, reload: () => setAgain({ refresh: true }) };
 }
@@ -44,18 +50,18 @@ function Row({ model, chosen, onPick }: Readonly<{ model: ProviderModel; chosen:
       <td>
         <div className="fx-model-name">{model.name}</div>
         <div className="fx-hint fx-model-id">{model.id}</div>
-        {model.expiresAt === undefined ? null : <div className="fx-warn" role="note">{expiresText(model.expiresAt)}</div>}
+        {model.expiresAt === undefined ? null : (
+          <div className="fx-warn" role="note">
+            {expiresText(model.expiresAt)}
+          </div>
+        )}
       </td>
       <td className="fx-num">{priceText(model.promptUsd, model.free)}</td>
       <td className="fx-num">{priceText(model.completionUsd, model.free)}</td>
       <td className="fx-num">{contextText(model.contextLength)}</td>
       <td>{model.tools ? 'yes' : 'no'}</td>
       <td>
-        <button
-          type="button" className="fx-btn" aria-label={`${PICKER_TEXT.choose} ${model.name}`} disabled={!model.tools}
-          title={model.tools ? undefined : PICKER_TEXT.noTools}
-          onClick={() => onPick(model.id)}
-        >
+        <button type="button" className="fx-btn" aria-label={`${PICKER_TEXT.choose} ${model.name}`} disabled={!model.tools} title={model.tools ? undefined : PICKER_TEXT.noTools} onClick={() => onPick(model.id)}>
           {chosen ? PICKER_TEXT.chosen : PICKER_TEXT.choose}
         </button>
       </td>
@@ -69,10 +75,17 @@ function Table({ models, current, onPick }: Readonly<{ models: readonly Provider
     <div className="fx-model-table-wrap">
       <table className="fx-model-table">
         <thead>
-          <tr>{PICKER_TEXT.columns.map(column => <th key={column}>{column}</th>)}<th /></tr>
+          <tr>
+            {PICKER_TEXT.columns.map((column) => (
+              <th key={column}>{column}</th>
+            ))}
+            <th />
+          </tr>
         </thead>
         <tbody>
-          {models.map(model => <Row key={model.id} model={model} chosen={model.id === current} onPick={onPick} />)}
+          {models.map((model) => (
+            <Row key={model.id} model={model} chosen={model.id === current} onPick={onPick} />
+          ))}
         </tbody>
       </table>
     </div>
@@ -92,11 +105,17 @@ function ModelPicker({ current, onPick, onClose }: PickerOptions & { onClose: ()
     <DialogFrame title={PICKER_TEXT.title} onClose={onClose} onSubmit={onClose}>
       <div className="fx-model-filter">
         <div className="fx-view-switch" role="group" aria-label="Which models">
-          <button type="button" className="fx-btn" aria-pressed={!freeOnly} onClick={() => setFreeOnly(false)}>{PICKER_TEXT.all}</button>
-          <button type="button" className="fx-btn" aria-pressed={freeOnly} onClick={() => setFreeOnly(true)}>{PICKER_TEXT.freeOnly}</button>
+          <button type="button" className="fx-btn" aria-pressed={!freeOnly} onClick={() => setFreeOnly(false)}>
+            {PICKER_TEXT.all}
+          </button>
+          <button type="button" className="fx-btn" aria-pressed={freeOnly} onClick={() => setFreeOnly(true)}>
+            {PICKER_TEXT.freeOnly}
+          </button>
         </div>
-        <input className="settings-input" type="text" aria-label={PICKER_TEXT.filterLabel} placeholder={PICKER_TEXT.filter} autoComplete="off" value={query} onChange={event => setQuery(event.target.value)} />
-        <button type="button" className="fx-btn" disabled={busy} onClick={reload}>{PICKER_TEXT.refresh}</button>
+        <input className="settings-input" type="text" aria-label={PICKER_TEXT.filterLabel} placeholder={PICKER_TEXT.filter} autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <button type="button" className="fx-btn" disabled={busy} onClick={reload}>
+          {PICKER_TEXT.refresh}
+        </button>
       </div>
       {busy && models === null ? <div className="fx-note">{PICKER_TEXT.loading}</div> : null}
       {loaded !== null && 'error' in loaded ? <ErrorLine error={loaded.error} /> : null}
@@ -109,7 +128,9 @@ function ModelPicker({ current, onPick, onClose }: PickerOptions & { onClose: ()
       )}
       <div className="new-session-actions">
         <span className="ws-flex"></span>
-        <button type="button" className="new-session-cancel-btn" onClick={onClose}>{PICKER_TEXT.close}</button>
+        <button type="button" className="new-session-cancel-btn" onClick={onClose}>
+          {PICKER_TEXT.close}
+        </button>
       </div>
     </DialogFrame>
   );
@@ -117,5 +138,5 @@ function ModelPicker({ current, onPick, onClose }: PickerOptions & { onClose: ()
 
 /** Open the picker; `onPick` gets the id of the model chosen (without openrouter/), and the dialog closes. */
 export function showModelPicker(options: PickerOptions): void {
-  openDialog(close => <ModelPicker {...options} onClose={close} />);
+  openDialog((close) => <ModelPicker {...options} onClose={close} />);
 }

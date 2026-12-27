@@ -5,7 +5,10 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { SettingsSearchResults, mountSettingsSearchResults } from './SearchResults';
 
-afterEach(() => { cleanup(); document.body.innerHTML = ''; });
+afterEach(() => {
+  cleanup();
+  document.body.innerHTML = '';
+});
 
 const entry = (title: string, description: string, where = 'Application') => ({ title, description, where });
 
@@ -15,17 +18,17 @@ test('both groups are drawn with their headings, the query marked and the index 
     descriptions: [entry('Accent', 'Follows the theme colours')],
   };
   const { container } = render(<SettingsSearchResults lists={lists} query="theme" />);
-  expect([...container.querySelectorAll('.settings-section-title')].map(el => el.textContent)).toEqual(['Found in titles', 'Found in descriptions']);
+  expect([...container.querySelectorAll('.settings-section-title')].map((el) => el.textContent)).toEqual(['Found in titles', 'Found in descriptions']);
   const buttons = [...container.querySelectorAll('button.settings-search-result')];
-  expect(buttons.map(b => b.getAttribute('data-index'))).toEqual(['0', '1', '2']);
+  expect(buttons.map((b) => b.getAttribute('data-index'))).toEqual(['0', '1', '2']);
   expect(buttons[1]?.querySelector('.settings-search-where')?.textContent).toBe('Fonts');
-  expect([...container.querySelectorAll('mark')].map(m => m.textContent)).toEqual(['Theme', 'Theme', 'theme']);
+  expect([...container.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['Theme', 'Theme', 'theme']);
   expect(buttons[2]?.querySelector('.settings-description')?.textContent).toBe('Follows the theme colours');
 });
 
 test('an empty or missing group is not drawn', () => {
   const { container } = render(<SettingsSearchResults lists={{ titles: [], descriptions: [entry('Only', 'one')] }} query="one" />);
-  expect([...container.querySelectorAll('.settings-section-title')].map(el => el.textContent)).toEqual(['Found in descriptions']);
+  expect([...container.querySelectorAll('.settings-section-title')].map((el) => el.textContent)).toEqual(['Found in descriptions']);
   const none = render(<SettingsSearchResults lists={{}} query="" />);
   expect(none.container.innerHTML).toBe('');
 });

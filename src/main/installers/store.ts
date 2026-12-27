@@ -73,8 +73,7 @@ class InstallerStore implements InstallerStoreLike {
     db.exec(SCHEMA);
     this.#db = db;
     this.#stmts = prepareAll(db);
-    this.#defaults = new Map(defaults.map(fields => [`default:${urlKey(fields.url)}`, fields] as const)
-      .map(([id, fields]) => [id, { id, origin: 'default', ...fields }]));
+    this.#defaults = new Map(defaults.map((fields) => [`default:${urlKey(fields.url)}`, fields] as const).map(([id, fields]) => [id, { id, origin: 'default', ...fields }]));
     this.#newId = newId;
     this.#now = now;
   }
@@ -83,7 +82,7 @@ class InstallerStore implements InstallerStoreLike {
   list(): Installer[] {
     const own = this.own();
     const taken = new Set(own.map(({ url }) => urlKey(url)));
-    const rows = new Map(this.#stmts.rows.all().map(row => [row.id, row]));
+    const rows = new Map(this.#stmts.rows.all().map((row) => [row.id, row]));
     const packed = [...this.#defaults.values()].flatMap((entry) => {
       const row = rows.get(entry.id);
       if (row?.deleted) return [];
@@ -94,11 +93,14 @@ class InstallerStore implements InstallerStoreLike {
 
   /** What the user added, and what they changed of an entry the app no longer has. */
   own(): Installer[] {
-    return this.#stmts.rows.all().filter(row => !row.deleted && !this.#defaults.has(row.id)).map(row => entryOf(row, 'own'));
+    return this.#stmts.rows
+      .all()
+      .filter((row) => !row.deleted && !this.#defaults.has(row.id))
+      .map((row) => entryOf(row, 'own'));
   }
 
   changedDefaults(): number {
-    return this.#stmts.rows.all().filter(row => this.#defaults.has(row.id)).length;
+    return this.#stmts.rows.all().filter((row) => this.#defaults.has(row.id)).length;
   }
 
   /** Adds an entry (no id) or changes one. */
@@ -106,8 +108,8 @@ class InstallerStore implements InstallerStoreLike {
     const checked = checkInstaller(fields);
     if (!checked.ok) return checked;
     const list = this.list();
-    if (id !== null && !list.some(entry => entry.id === id)) return { ok: false, error: 'This entry is not in the list any more.' };
-    const others = list.filter(entry => entry.id !== id);
+    if (id !== null && !list.some((entry) => entry.id === id)) return { ok: false, error: 'This entry is not in the list any more.' };
+    const others = list.filter((entry) => entry.id !== id);
     const key = urlKey(checked.fields.url);
     if (others.some(({ url }) => urlKey(url) === key)) return { ok: false, error: 'This link is already in the list.' };
     const saved = id ?? this.#newId();
@@ -117,12 +119,14 @@ class InstallerStore implements InstallerStoreLike {
 
   /** Adds entries already checked against the list (common/installers/list-file.ts). */
   addAll(entries: readonly InstallerFields[]): void {
-    this.#db.transaction(() => { for (const fields of entries) this.#write(this.#newId(), fields, this.list()); })();
+    this.#db.transaction(() => {
+      for (const fields of entries) this.#write(this.#newId(), fields, this.list());
+    })();
   }
 
   /** Deletes an entry and what is known of its last run. One of the app's leaves a row that says so. */
   remove(id: string): boolean {
-    const entry = this.list().find(known => known.id === id);
+    const entry = this.list().find((known) => known.id === id);
     if (!entry) return false;
     this.#db.transaction(() => {
       if (this.#defaults.has(id)) this.#stmts.save.run({ ...entry, deleted: 1, at: this.#now() });
@@ -134,7 +138,9 @@ class InstallerStore implements InstallerStoreLike {
 
   /** The app's entries are back as it brings them; the user's stay. */
   restoreDefaults(): void {
-    this.#db.transaction(() => { for (const id of this.#defaults.keys()) this.#stmts.remove.run(id); })();
+    this.#db.transaction(() => {
+      for (const id of this.#defaults.keys()) this.#stmts.remove.run(id);
+    })();
   }
 
   runs(): Record<string, InstallerRun> {

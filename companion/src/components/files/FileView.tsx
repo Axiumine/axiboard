@@ -22,7 +22,6 @@ import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { DEVICE } from '@/shell/words';
 
-
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 const CLEAN: EditorState = { dirty: false, canUndo: false, canRedo: false, cursors: 1 };
@@ -67,10 +66,11 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   const isMarkdown = /\.(md|markdown)$/i.test(name);
   // Find works where the text is in the editor (not the formatted Markdown).
   const canFind = isText && (!isMarkdown || raw);
-  const closeFind = () => { setFindOpen(false); setFound(null); };
-  const findButton = canFind ? (
-    <HeaderButton icon="search-outline" accessibilityLabel={findOpen ? 'Close find' : 'Find in file'} onPress={() => (findOpen ? closeFind() : setFindOpen(true))} />
-  ) : null;
+  const closeFind = () => {
+    setFindOpen(false);
+    setFound(null);
+  };
+  const findButton = canFind ? <HeaderButton icon="search-outline" accessibilityLabel={findOpen ? 'Close find' : 'Find in file'} onPress={() => (findOpen ? closeFind() : setFindOpen(true))} /> : null;
 
   // Markdown is edited raw.
   const startEditing = () => {
@@ -109,7 +109,13 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   const offerOverwrite = (why: string) => {
     Alert.alert('The file changed', why, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Reload', onPress: () => { cancel(); file.refetch(); } },
+      {
+        text: 'Reload',
+        onPress: () => {
+          cancel();
+          file.refetch();
+        },
+      },
       { text: 'Overwrite', style: 'destructive', onPress: () => save(true) },
     ]);
   };
@@ -133,8 +139,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   };
 
   // Text and images go as shown; any other file comes down from the computer first.
-  const known: KnownContent | undefined = isText ? { text: data?.content ?? '' }
-    : data?.previewType === 'image' && data.base64 ? { base64: data.base64 } : undefined;
+  const known: KnownContent | undefined = isText ? { text: data?.content ?? '' } : data?.previewType === 'image' && data.base64 ? { base64: data.base64 } : undefined;
   // A file of the Files tab outside the projects can only go as it is shown: the computer does not send it whole.
   const canShare = !!data && downloadSupported() && (source.kind === 'project' || !!known);
 
@@ -143,7 +148,9 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
       const canSave = edit.dirty && !saving;
       return (
         <View style={styles.textButtons}>
-          <Pressable onPress={cancel} disabled={saving} hitSlop={10} accessibilityRole="button"><Text style={styles.headerButtonDim}>Cancel</Text></Pressable>
+          <Pressable onPress={cancel} disabled={saving} hitSlop={10} accessibilityRole="button">
+            <Text style={styles.headerButtonDim}>Cancel</Text>
+          </Pressable>
           {findButton}
           <FontSizeButtons />
           <HeaderButton icon="arrow-undo-outline" accessibilityLabel="Undo" onPress={() => editor.current?.undo()} disabled={!edit.canUndo || saving} />
@@ -163,7 +170,11 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
           <HeaderButton
             icon={raw ? 'document-text-outline' : 'code-slash-outline'}
             accessibilityLabel={raw ? 'Show formatted' : 'Show raw Markdown'}
-            onPress={() => { closeFind(); rememberRaw(!raw); setRaw(!raw); }}
+            onPress={() => {
+              closeFind();
+              rememberRaw(!raw);
+              setRaw(!raw);
+            }}
           />
         ) : null}
         {canShare ? <ShareButton root={root} path={path} name={name} known={known} /> : null}
@@ -177,24 +188,18 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   if (file.isLoading || (source.kind === 'local' && !file.isFetchedAfterMount)) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
   else if (!data?.ok) body = <Text style={styles.error}>{data?.error || 'Could not open the file.'}</Text>;
   else if (data.previewType === 'image' && data.base64) {
-    body = <ScrollView maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={styles.imageBox}><Image source={{ uri: `data:${data.mimeType};base64,${data.base64}` }} style={styles.image} resizeMode="contain" /></ScrollView>;
+    body = (
+      <ScrollView maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={styles.imageBox}>
+        <Image source={{ uri: `data:${data.mimeType};base64,${data.base64}` }} style={styles.image} resizeMode="contain" />
+      </ScrollView>
+    );
   } else if (isText && isMarkdown && !raw) {
     body = <MarkdownPreview root={root} path={path} content={data.content || ''} section={section} />;
   } else if (isText) {
     body = (
       <View style={styles.editorBox}>
         {findOpen ? <FindBar target={editor} result={found} canReplace={editing} textLength={(data.content ?? '').length} onClose={closeFind} /> : null}
-        <CodeEditor
-          ref={editor}
-          text={data.content ?? ''}
-          filename={name}
-          editable={editing}
-          line={line}
-          wrap={isMarkdown}
-          onState={setEdit}
-          onFind={setFound}
-          onOpenFind={() => setFindOpen(true)}
-        />
+        <CodeEditor ref={editor} text={data.content ?? ''} filename={name} editable={editing} line={line} wrap={isMarkdown} onState={setEdit} onFind={setFound} onOpenFind={() => setFindOpen(true)} />
       </View>
     );
   } else {
@@ -203,15 +208,24 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
 
   // The original is out of reach (gone, or its permission ended): the copy kept on this phone shows instead.
   if (data?.ok && data.fromCopy) {
-    body = <View style={styles.fill}><Text style={styles.notice}>Opened from the copy kept on this {DEVICE}: the original is out of reach.</Text>{body}</View>;
+    body = (
+      <View style={styles.fill}>
+        <Text style={styles.notice}>Opened from the copy kept on this {DEVICE}: the original is out of reach.</Text>
+        {body}
+      </View>
+    );
   }
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
       {inline ? (
         <View style={styles.bar}>
           <View style={styles.barText}>
-            <Text style={styles.barName} numberOfLines={1}>{name}</Text>
-            <Text style={styles.barPath} numberOfLines={1}>{path}</Text>
+            <Text style={styles.barName} numberOfLines={1}>
+              {name}
+            </Text>
+            <Text style={styles.barPath} numberOfLines={1}>
+              {path}
+            </Text>
           </View>
           {buttons()}
         </View>

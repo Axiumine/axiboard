@@ -44,7 +44,11 @@ describe('LinkedBadge', () => {
   test('one session: the text, the title, and a click opens it without bubbling', () => {
     h.linked = [entry('s1', 'Fix login', 'started', 5)];
     const onParent = vi.fn();
-    const view = render(<div onClick={onParent}><LinkedBadge data={null} kind="plan" text="x" /></div>);
+    const view = render(
+      <div onClick={onParent}>
+        <LinkedBadge data={null} kind="plan" text="x" />
+      </div>,
+    );
     const button = pick(view.container, 'button');
     expect(button.textContent).toBe('1 session');
     expect(button.title).toBe('Fix login');

@@ -19,23 +19,25 @@ const CLICK = { act: 'click', at: { x: 1, y: 2 }, button: 'left', times: 1 };
 function world(answers = {}) {
   const mac = fakeMacProgram(({ do: asked }) => answers[asked] ?? {});
   const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {}, isDebugged: () => false });
-  const names = () => mac.asked.map(command => command.do);
+  const names = () => mac.asked.map((command) => command.do);
   return { answers, mac, names, program, hands: new MacHands({ program, name: 'Axiboard Screen' }) };
 }
-const refusal = words => (err) => { assert.ok(err instanceof Refusal); assert.match(err.message, words); return true; };
+const refusal = (words) => (err) => {
+  assert.ok(err instanceof Refusal);
+  assert.match(err.message, words);
+  return true;
+};
 
 test('the program is told what it may use, what to do and where, in its own words', async () => {
   const { hands, mac } = world({ act: { act: { done: true } } });
   await hands.begin(PERMIT);
-  const acts = [
-    CLICK, { act: 'drag', from: { x: 1, y: 2 }, to: { x: 3, y: 4 } }, { act: 'scroll', at: { x: 1, y: 2 }, by: -2 },
-    { act: 'type', text: 'ciao' }, { act: 'keys', keys: { with: ['main'], key: 'c' } },
-  ];
+  const acts = [CLICK, { act: 'drag', from: { x: 1, y: 2 }, to: { x: 3, y: 4 } }, { act: 'scroll', at: { x: 1, y: 2 }, by: -2 }, { act: 'type', text: 'ciao' }, { act: 'keys', keys: { with: ['main'], key: 'c' } }];
   for (const act of acts) assert.deepEqual(await hands.act(act, { ...ON, title: 'Budget' }), { done: true });
   await hands.raise('7');
-  assert.deepEqual(mac.asked.slice(1), [
-    { do: 'begin', ...PERMIT }, ...acts.map(act => ({ do: 'act', act, on: ON })), { do: 'raise', window: '7' },
-  ].map((command, i) => ({ id: i + 2, ...command })));
+  assert.deepEqual(
+    mac.asked.slice(1),
+    [{ do: 'begin', ...PERMIT }, ...acts.map((act) => ({ do: 'act', act, on: ON })), { do: 'raise', window: '7' }].map((command, i) => ({ id: i + 2, ...command })),
+  );
 });
 
 test('whose a window is comes without its title, and a menu is told as one', async () => {
@@ -43,7 +45,7 @@ test('whose a window is comes without its title, and a menu is told as one', asy
   assert.deepEqual(await hands.under({ x: 1, y: 2 }), { id: '7', app: 'Numbers', title: '', pid: 50, program: 'com.apple.Numbers' });
   assert.deepEqual(mac.asked.at(-1), { id: 2, do: 'under', at: { x: 1, y: 2 } });
   answers.under = { target: { id: '7', app: 'Numbers', bundle: 7, pid: 50, isMenu: false } };
-  assert.equal('program' in await hands.under({ x: 1, y: 2 }), false, 'an id that is none is not told');
+  assert.equal('program' in (await hands.under({ x: 1, y: 2 })), false, 'an id that is none is not told');
   assert.deepEqual(await hands.front(), { id: '9', app: 'Numbers', title: '', pid: 50, isMenu: true });
   for (const target of [undefined, null, 'Numbers', { id: 7, app: 'Numbers', pid: 50, isMenu: false }, { id: '7', app: null, pid: 50, isMenu: false }, { id: '7', app: 'Numbers', isMenu: false }]) {
     answers.front = { target };
@@ -75,7 +77,10 @@ test('how often something was copied is a number, or nobody knows', async () => 
 
 test('an act that ended early says why, how far it came and what was in the way, and nothing that is not known here', async () => {
   const { hands, answers } = world();
-  const told = async (act) => { answers.act = { act }; return hands.act(CLICK, ON); };
+  const told = async (act) => {
+    answers.act = { act };
+    return hands.act(CLICK, ON);
+  };
   assert.deepEqual(await told({ done: false, why: 'user', did: 3 }), { done: false, why: 'user', did: 3 });
   assert.deepEqual(await told({ done: false, why: 'never', did: 0, app: 'Terminal', never: 'commands' }), { done: false, why: 'never', did: 0, app: 'Terminal', never: 'commands' });
   for (const why of ['composing', 'silent']) assert.deepEqual(await told({ done: false, why, did: 0 }), { done: false, why, did: 0 });
@@ -88,7 +93,9 @@ test('an act has the time it may take, and one that does not come to an end is o
   const { hands, mac } = world();
   mac.answer = ({ do: asked }) => (asked === 'act' ? null : {});
   const failed = assert.rejects(hands.act(CLICK, ON));
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   t.mock.timers.tick(40_000);
   assert.equal(mac.started[0].isKilled, false);
   t.mock.timers.tick(20_000);
@@ -103,7 +110,13 @@ test('without the permission of macOS the system is asked for it, and the user t
 });
 
 test('what the program refuses is told in words', async () => {
-  for (const [why, words] of [['screen-locked', /screen is locked/], ['not-unlocked', /locked again/], ['not-allowed', /never uses/], ['debugged', /started for debugging/], ['something-new', /could not use the mouse/]]) {
+  for (const [why, words] of [
+    ['screen-locked', /screen is locked/],
+    ['not-unlocked', /locked again/],
+    ['not-allowed', /never uses/],
+    ['debugged', /started for debugging/],
+    ['something-new', /could not use the mouse/],
+  ]) {
     await assert.rejects(world({ begin: { why } }).hands.begin(PERMIT), refusal(words));
   }
   await assert.rejects(world({ raise: { why: 'not-allowed' } }).hands.raise('7'), refusal(/never uses/));
@@ -119,7 +132,9 @@ test('a stop and an end go at once, before what the program is doing is over, an
   await hands.begin(PERMIT);
   mac.answer = ({ do: asked }) => (asked === 'act' ? null : {});
   const acting = hands.act(CLICK, ON);
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   hands.stop();
   assert.equal(names().at(-1), 'end');
   mac.started[0].say({ id: 3, ok: true, act: { done: false, why: 'stopped', did: 1 } });
@@ -132,18 +147,22 @@ test('when another could not let go of what one that died had down, the user is 
   const { hands, answers, mac } = world();
   const stuck = refusal(/^A key or the mouse button may still be down\. Press and release it, then try again\.$/);
   await hands.begin(PERMIT);
-  mac.answer = ({ do: asked }) => (asked === 'act' ? null : answers[asked] ?? {});
+  mac.answer = ({ do: asked }) => (asked === 'act' ? null : (answers[asked] ?? {}));
   answers['let-go'] = { why: 'failed' };
   const acting = assert.rejects(hands.act(CLICK, ON), stuck);
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   mac.started[0].emit('exit', null);
   await acting;
   await assert.rejects(hands.begin(PERMIT), stuck);
   answers['let-go'] = {};
   await hands.begin(PERMIT);
   // One that was let go of is only an act that failed.
-  const failed = assert.rejects(hands.act(CLICK, ON), err => !(err instanceof Refusal));
-  await new Promise((resolve) => { setImmediate(resolve); });
+  const failed = assert.rejects(hands.act(CLICK, ON), (err) => !(err instanceof Refusal));
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   mac.started.at(-1).emit('exit', null);
   await failed;
 });
@@ -162,6 +181,8 @@ test('a permit that is asked for as it ends is taken back, also when the end was
 test('the permission is asked for as the user turns it on, and nobody waits for that', async () => {
   const { hands, names } = world({ 'ask-to-act': { why: 'failed' } });
   hands.askToAct();
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   assert.deepEqual(names(), ['hello', 'ask-to-act']);
 });

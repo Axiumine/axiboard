@@ -9,15 +9,20 @@ const stand = vi.hoisted(() => {
   /** A function that answers with its name and what it was given. */
   const fn = (name: string) => vi.fn((...args: unknown[]) => ({ name, args }));
   /** The functions of a module by name, one stand-in each. */
-  const module = (...names: string[]): Record<string, unknown> => Object.fromEntries(names.map(name => [name, fn(name)]));
+  const module = (...names: string[]): Record<string, unknown> => Object.fromEntries(names.map((name) => [name, fn(name)]));
   /** An object that has every function: the helpers and the flows the page installs. */
   const anything = (prefix: string): Record<string, unknown> => {
     const made = new Map<string, unknown>();
-    return new Proxy({}, { get: (_target, name) => {
-      if (typeof name !== 'string') return undefined;
-      if (!made.has(name)) made.set(name, fn(`${prefix}.${name}`));
-      return made.get(name);
-    } });
+    return new Proxy(
+      {},
+      {
+        get: (_target, name) => {
+          if (typeof name !== 'string') return undefined;
+          if (!made.has(name)) made.set(name, fn(`${prefix}.${name}`));
+          return made.get(name);
+        },
+      },
+    );
   };
   return { fn, module, anything, helpers: anything('helper'), flows: anything('flow'), ui: { grouped: true }, labels: { overview: 'Overview' }, views: { SessionRow: 'row', ArchivedSection: 'section' } };
 });
@@ -65,9 +70,13 @@ import { fieldsOf } from '../../../common/unknown-values';
 
 const SENTINEL = { sentinel: true };
 const own = Object.getOwnPropertyDescriptors(pageListEnv);
-const getters = Object.entries(own).filter(([, descriptor]) => descriptor.get).map(([name]) => name);
-const read = (name: string): unknown => (fieldsOf(pageListEnv))[name];
-const functions = Object.entries(own).filter(([name, descriptor]) => descriptor.get === undefined && typeof read(name) === 'function').map(([name]) => name);
+const getters = Object.entries(own)
+  .filter(([, descriptor]) => descriptor.get)
+  .map(([name]) => name);
+const read = (name: string): unknown => fieldsOf(pageListEnv)[name];
+const functions = Object.entries(own)
+  .filter(([name, descriptor]) => descriptor.get === undefined && typeof read(name) === 'function')
+  .map(([name]) => name);
 /** The page's element with this id, put in the document. */
 function put(id: string): HTMLElement {
   const element = document.createElement('div');
@@ -76,18 +85,22 @@ function put(id: string): HTMLElement {
   return element;
 }
 
-beforeEach(() => { document.body.replaceChildren(); });
-afterEach(() => { delete (unchecked<{ AppTheme?: unknown }>(window)).AppTheme; });
+beforeEach(() => {
+  document.body.replaceChildren();
+});
+afterEach(() => {
+  delete unchecked<{ AppTheme?: unknown }>(window).AppTheme;
+});
 
 describe('the functions of the page', () => {
   test('there are functions and values to check', () => {
     expect([functions.length > 70, getters.length > 20]).toEqual([true, true]);
   });
 
-  test.each(functions)('%s is the function of the module that defines it, called with what it was given', name => {
-    const answer = (unchecked<(...args: unknown[]) => unknown>(read(name)))(SENTINEL, 2);
+  test.each(functions)('%s is the function of the module that defines it, called with what it was given', (name) => {
+    const answer = unchecked<(...args: unknown[]) => unknown>(read(name))(SENTINEL, 2);
     expect(answer).toEqual({ name: unchecked<string>(expect.any(String)), args: [SENTINEL, 2] });
-    expect((unchecked<{ name: string }>(answer)).name.split('.').pop()).toBe(name);
+    expect(unchecked<{ name: string }>(answer).name.split('.').pop()).toBe(name);
   });
 
   test('archivedCounts asks the plan archive of the project files', () => {
@@ -96,11 +109,11 @@ describe('the functions of the page', () => {
 });
 
 describe('the values of the page', () => {
-  test.each(getters)('%s can be read', name => {
+  test.each(getters)('%s can be read', (name) => {
     expect(() => read(name)).not.toThrow();
   });
 
-  test('the elements are the page\'s, and the search input and the terminal header may be missing', () => {
+  test("the elements are the page's, and the search input and the terminal header may be missing", () => {
     expect([pageListEnv.projectsContent, pageListEnv.projectViewer, pageListEnv.terminalHeader, pageListEnv.searchInput]).toEqual([null, null, undefined, null]);
     const [content, viewer, header, input] = ['projects-content', 'project-viewer', 'terminal-header', 'search-input'].map(put);
     expect(pageListEnv.projectsContent).toBe(content);
@@ -109,7 +122,7 @@ describe('the values of the page', () => {
     expect(pageListEnv.searchInput).toBe(input);
   });
 
-  test('the state is the app shell\'s', () => {
+  test("the state is the app shell's", () => {
     const tree = { projects: [] };
     const matches = new Set(['S1']);
     Object.assign(app, { searchMatchIds: matches, cachedProjectTree: tree, cachedProjectTreeAll: tree, cachedProjects: [], cachedAllProjects: [], showArchived: true, visibleSessionCount: 12, sessionMaxAgeDays: 9, activeSessionId: 'S1' });
@@ -122,13 +135,13 @@ describe('the values of the page', () => {
     expect(pageListEnv.responseReadySessions).toBe(responseReadySessions);
   });
 
-  test('the page\'s own objects come from their modules, and the theme only when the page has one', () => {
+  test("the page's own objects come from their modules, and the theme only when the page has one", () => {
     expect([pageListEnv.projectsUi, pageListEnv.PROJECT_WINDOW_TAB_LABELS]).toEqual([stand.ui, stand.labels]);
     expect([pageListEnv.SessionRow, pageListEnv.ArchivedSection]).toEqual(['row', 'section']);
-    expect([pageListEnv.noteScreen, pageListEnv.launchMenuItems, pageListEnv.splitMenuItems]).toEqual(['note-screen', (stand.helpers).launchMenuItems, unchecked<unknown>(expect.any(Function))]);
+    expect([pageListEnv.noteScreen, pageListEnv.launchMenuItems, pageListEnv.splitMenuItems]).toEqual(['note-screen', stand.helpers.launchMenuItems, unchecked<unknown>(expect.any(Function))]);
     expect(pageListEnv.AppTheme).toBeUndefined();
     const theme = { paint: vi.fn() };
-    (unchecked<{ AppTheme: unknown }>(window)).AppTheme = theme;
+    unchecked<{ AppTheme: unknown }>(window).AppTheme = theme;
     expect(pageListEnv.AppTheme).toBe(theme);
   });
 });

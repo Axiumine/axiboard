@@ -4,7 +4,13 @@
 // read as Mercurial reads them: an indented line continues the value above it.
 
 /** A `key = value` of a section, with the lines it takes: [start, end). */
-interface Item { section: string; key: string; value: string; start: number; end: number }
+interface Item {
+  section: string;
+  key: string;
+  value: string;
+  start: number;
+  end: number;
+}
 
 interface Scan {
   items: Item[];
@@ -51,7 +57,10 @@ function scan(lines: readonly string[]): Scan {
   return { items, ends };
 }
 
-interface Text { lines: string[]; eol: string }
+interface Text {
+  lines: string[];
+  eol: string;
+}
 
 function split(text: string): Text {
   const lines = text.split(/\r?\n/);
@@ -62,8 +71,7 @@ function split(text: string): Text {
 const join = ({ lines, eol }: Text): string => (lines.length ? lines.join(eol) + eol : '');
 
 /** The key itself, or one of a path's sub-options (name:pushurl). */
-const named = (item: Item, section: string, key: string): boolean =>
-  item.section === section && (item.key === key || item.key.startsWith(`${key}:`));
+const named = (item: Item, section: string, key: string): boolean => item.section === section && (item.key === key || item.key.startsWith(`${key}:`));
 
 function without(lines: readonly string[], items: readonly Item[]): string[] {
   return lines.filter((_, at) => !items.some((item) => at >= item.start && at < item.end));
@@ -91,7 +99,11 @@ export function setHgrcValue(text: string, section: string, key: string, value: 
 /** `text` with a key of `section`, and its sub-options, renamed. */
 export function renameHgrcKey(text: string, section: string, from: string, to: string): string {
   const file = split(text);
-  const starts = new Set(scan(file.lines).items.filter((found) => named(found, section, from)).map((item) => item.start));
+  const starts = new Set(
+    scan(file.lines)
+      .items.filter((found) => named(found, section, from))
+      .map((item) => item.start),
+  );
   return join({ ...file, lines: file.lines.map((line, at) => (starts.has(at) ? `${to}${line.slice(from.length)}` : line)) });
 }
 

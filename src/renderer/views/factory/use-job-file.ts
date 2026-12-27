@@ -13,9 +13,15 @@ export function useJobFile(projectId: string, jobId: string, name: string | null
   useEffect(() => {
     if (name === null) return undefined;
     let live = true;
-    const done = (answer: FileAnswer): void => { if (live) setGot({ name, answer }); };
-    factoryApi().readFactoryJobFile(projectId, jobId, name).then(done, (error: unknown) => done({ error: errorMessage(error) }));
-    return () => { live = false; };
+    const done = (answer: FileAnswer): void => {
+      if (live) setGot({ name, answer });
+    };
+    factoryApi()
+      .readFactoryJobFile(projectId, jobId, name)
+      .then(done, (error: unknown) => done({ error: errorMessage(error) }));
+    return () => {
+      live = false;
+    };
   }, [projectId, jobId, name, stamp]);
   return got !== null && got.name === name ? got.answer : null;
 }

@@ -8,25 +8,43 @@ import { openDictation, type OpenDictation } from '../listening/dictation';
 
 const BUTTON = 'settings-check-updates-btn';
 
-interface Try { text: string; isOpen: boolean; problem: string | null }
+interface Try {
+  text: string;
+  isOpen: boolean;
+  problem: string | null;
+}
 
 /** The one try there is, and what starts and ends it. It ends with the page. */
 function useTry(): { now: Try | null; start: () => void; stop: () => void } {
   const [now, setNow] = React.useState<Try | null>(null);
   const open = React.useRef<OpenDictation | null>(null);
-  const change = (change: (before: Try) => Partial<Try>): void => { setNow(before => before && { ...before, ...change(before) }); };
+  const change = (change: (before: Try) => Partial<Try>): void => {
+    setNow((before) => before && { ...before, ...change(before) });
+  };
   const start = (): void => {
     setNow({ text: '', isOpen: true, problem: null });
-    open.current = openDictation({ isTest: true }, {
-      onText: (text) => { change(({ text: before }) => ({ text: `${before} ${text}`.trim() })); },
-      onEnd: (problem) => {
-        open.current = null;
-        change(() => ({ isOpen: false, problem }));
+    open.current = openDictation(
+      { isTest: true },
+      {
+        onText: (text) => {
+          change(({ text: before }) => ({ text: `${before} ${text}`.trim() }));
+        },
+        onEnd: (problem) => {
+          open.current = null;
+          change(() => ({ isOpen: false, problem }));
+        },
       },
-    });
+    );
   };
-  const stop = (): void => { open.current?.finish(); };
-  React.useEffect(() => () => { open.current?.finish(); }, []);
+  const stop = (): void => {
+    open.current?.finish();
+  };
+  React.useEffect(
+    () => () => {
+      open.current?.finish();
+    },
+    [],
+  );
   return { now, start, stop };
 }
 
@@ -36,7 +54,11 @@ function TryResult({ now }: Readonly<{ now: Try }>): React.ReactElement {
   return (
     <>
       <output className="voice-try-text">{isSilent ? 'No voice was heard.' : now.text}</output>
-      {now.problem === null ? null : <div className="settings-notice" role="alert">{now.problem}</div>}
+      {now.problem === null ? null : (
+        <div className="settings-notice" role="alert">
+          {now.problem}
+        </div>
+      )}
     </>
   );
 }
@@ -52,10 +74,16 @@ export function VoiceTry({ listening }: Readonly<{ listening: ListeningNow | nul
       <div className="settings-field-control voice-try">
         {now?.isOpen ? (
           <>
-            <button type="button" className={BUTTON} onClick={stop}>Stop</button>
+            <button type="button" className={BUTTON} onClick={stop}>
+              Stop
+            </button>
             <meter min={0} max={1} value={listening?.state.level ?? 0} aria-label="How loud your voice is" />
           </>
-        ) : <button type="button" className={BUTTON} onClick={start}>Try it</button>}
+        ) : (
+          <button type="button" className={BUTTON} onClick={start}>
+            Try it
+          </button>
+        )}
         {now ? <TryResult now={now} /> : null}
       </div>
     </div>

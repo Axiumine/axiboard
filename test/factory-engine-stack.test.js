@@ -12,7 +12,7 @@ const ACCEPT = (dependsOn) => async () => ({
   output: { decision: 'ACCEPT', risk: 'low', surfaces: [], dependsOn },
   costUsd: 0,
 });
-const tick = () => new Promise(resolve => setImmediate(resolve));
+const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 function rig(patch = {}) {
   const h = createRig();
@@ -30,7 +30,9 @@ test('a job that depends on two open jobs waits, linked to none, until only one 
   const h = rig();
   parent(h, 1, { stage: 'build', round: 1 });
   parent(h, 2, { stage: 'build', round: 1 });
-  h.deps.stages.impl.build = async () => { await new Promise(() => undefined); };
+  h.deps.stages.impl.build = async () => {
+    await new Promise(() => undefined);
+  };
   h.deps.stages.impl.intake = ACCEPT(['todo:p1', 'todo:p2']);
   h.job({ seq: 3, stage: 'intake' });
   await h.engine.tick();
@@ -171,13 +173,15 @@ test('the paths the spec expects are saved on the job', async () => {
   h.job({ stage: 'spec' });
   await h.settle();
   assert.deepEqual(h.get('001-job').touches, ['src/a.ts', 'docs']);
-
 });
 
 test('a job whose paths overlap with a job that is building waits, and goes on when that job leaves the building stages', async () => {
   const h = rig();
   const hold = h.gate();
-  h.deps.stages.impl.review = async () => { await hold.promise; return { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 }; };
+  h.deps.stages.impl.review = async () => {
+    await hold.promise;
+    return { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 };
+  };
   h.deps.stages.impl.spec = async () => ({ outcome: { stage: 'spec' }, output: { touches: ['src/a'] }, costUsd: 0 });
   h.job({ seq: 1, item: h.item('todo:a'), stage: 'review', round: 1, worktree: '/wt/1', branch: 'job/001-job', touches: ['./src/a/b.ts'] });
   h.job({ seq: 2, item: h.item('todo:b'), stage: 'spec', round: 1, roundLimit: 3, worktree: '/wt/2', branch: 'job/002-job' });
@@ -269,7 +273,10 @@ test('a job that waits for the building stages and never named paths goes on', a
 test('a spec a person approves waits for the job that changes the same paths, and goes straight on when no job does', async () => {
   const h = rig();
   const hold = h.gate();
-  h.deps.stages.impl.review = async () => { await hold.promise; return { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 }; };
+  h.deps.stages.impl.review = async () => {
+    await hold.promise;
+    return { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 };
+  };
   h.job({ seq: 1, item: h.item('todo:a'), stage: 'review', round: 1, worktree: '/wt/1', branch: 'job/001-job', touches: ['src/a/b.ts'] });
   const spec = { stage: 'needs-human', humanReason: 'spec-review', question: 'Review the spec.', round: 1, roundLimit: 3 };
   h.job({ seq: 2, item: h.item('todo:b'), worktree: '/wt/2', branch: 'job/002-job', touches: ['src/a'], ...spec });
@@ -284,7 +291,10 @@ test('a spec a person approves waits for the job that changes the same paths, an
   assert.equal(h.stage('002-job'), 'queued');
   hold.release();
   await h.settle();
-  assert.deepEqual(['001-job', '002-job', '003-job'].map((id) => h.stage(id)), ['pr-ready', 'pr-ready', 'pr-ready']);
+  assert.deepEqual(
+    ['001-job', '002-job', '003-job'].map((id) => h.stage(id)),
+    ['pr-ready', 'pr-ready', 'pr-ready'],
+  );
   h.cleanup();
 });
 
@@ -299,13 +309,18 @@ test('a job is stacked only on a job of its own folder: a dependency in another 
   const going = h.get('002-job');
   assert.equal(going.parentJobId, undefined, 'its branch exists in the other repository only');
   assert.notEqual(going.stage, 'queued');
-  assert.equal(h.names('fetch').every(([, folder, refs]) => folder !== '/repo' || !refs.some((ref) => ref.startsWith('job/'))), true);
+  assert.equal(
+    h.names('fetch').every(([, folder, refs]) => folder !== '/repo' || !refs.some((ref) => ref.startsWith('job/'))),
+    true,
+  );
   h.cleanup();
 });
 
 test('a waiting job counts the open parents of its own folder only', async () => {
   const h = rig();
-  h.deps.stages.impl.build = async () => { await new Promise(() => undefined); };
+  h.deps.stages.impl.build = async () => {
+    await new Promise(() => undefined);
+  };
   parent(h, 1, { folder: '/other', stage: 'build', round: 1 });
   h.job({ seq: 2, stage: 'queued', resumeStage: 'spec', dependsOn: ['todo:p1'], folder: '/repo' });
   await h.engine.tick();
@@ -317,7 +332,10 @@ test('a waiting job counts the open parents of its own folder only', async () =>
 test('jobs on the same paths in different repositories do not wait for each other', async () => {
   const h = rig();
   const hold = h.gate();
-  h.deps.stages.impl.review = async () => { await hold.promise; return { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 }; };
+  h.deps.stages.impl.review = async () => {
+    await hold.promise;
+    return { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0 };
+  };
   h.deps.stages.impl.spec = async () => ({ outcome: { stage: 'spec' }, output: { touches: ['src/a'] }, costUsd: 0 });
   h.job({ seq: 1, item: h.item('todo:a'), stage: 'review', round: 1, worktree: '/wt/1', branch: 'job/001-job', touches: ['./src/a/b.ts'], folder: '/other' });
   h.job({ seq: 2, item: h.item('todo:b'), stage: 'spec', round: 1, roundLimit: 3, worktree: '/wt/2', branch: 'job/002-job', folder: '/repo' });

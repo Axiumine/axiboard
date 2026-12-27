@@ -22,10 +22,16 @@ function useDatabase(): DatabaseState | null {
   const [round, setRound] = React.useState(0);
   React.useEffect(() => {
     let isShown = true;
-    void api?.getDatabaseSpace?.().then((answer: Answer) => { if (isShown && answer && !('error' in answer)) setState(answer); });
-    return () => { isShown = false; };
+    void api?.getDatabaseSpace?.().then((answer: Answer) => {
+      if (isShown && answer && !('error' in answer)) setState(answer);
+    });
+    return () => {
+      isShown = false;
+    };
   }, [api, round]);
-  useIpcEvent(api?.onDatabaseChanged, () => { setRound(before => before + 1); });
+  useIpcEvent(api?.onDatabaseChanged, () => {
+    setRound((before) => before + 1);
+  });
   return state;
 }
 
@@ -44,12 +50,26 @@ export function DatabaseSection(): React.ReactElement {
       <div className="settings-field">
         <div className="settings-field-info">
           <span className="settings-label">Space on disk</span>
-          <div className="settings-description" id="sv-database-space">{state ? spaceText(state) : 'Reading…'}</div>
-          <div className="settings-description" id="sv-database-status" role="status">{said}</div>
+          <div className="settings-description" id="sv-database-space">
+            {state ? spaceText(state) : 'Reading…'}
+          </div>
+          <div className="settings-description" id="sv-database-status" role="status">
+            {said}
+          </div>
           <div className="settings-description">{COMPACT_HELP}</div>
         </div>
         <div className="settings-field-control">
-          <button type="button" className="settings-check-updates-btn" id="sv-database-compact" disabled={state === null || isCompacting} onClick={() => { void compact(); }}>{isCompacting ? 'Compacting…' : 'Compact now'}</button>
+          <button
+            type="button"
+            className="settings-check-updates-btn"
+            id="sv-database-compact"
+            disabled={state === null || isCompacting}
+            onClick={() => {
+              void compact();
+            }}
+          >
+            {isCompacting ? 'Compacting…' : 'Compact now'}
+          </button>
         </div>
       </div>
     </div>

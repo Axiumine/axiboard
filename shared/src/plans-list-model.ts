@@ -126,14 +126,20 @@ function validPlanListChoice(kind: string, value: unknown): string | undefined {
 }
 
 const isListKind = (kind: string): kind is PlanListKind => Object.hasOwn(PLAN_LIST_STORAGE_KEYS, kind);
-const STORAGE_ENTRIES = Object.keys(PLAN_LIST_STORAGE_KEYS).filter(isListKind).map((kind): [PlanListKind, string] => [kind, PLAN_LIST_STORAGE_KEYS[kind]]);
+const STORAGE_ENTRIES = Object.keys(PLAN_LIST_STORAGE_KEYS)
+  .filter(isListKind)
+  .map((kind): [PlanListKind, string] => [kind, PLAN_LIST_STORAGE_KEYS[kind]]);
 
 /** The six choices as saved in `storage` (localStorage); defaults when it throws or is empty. */
 function loadPlanListPrefs(storage: Pick<PlanStorage, 'getItem'>): PlanListPrefs {
   const prefs: PlanListPrefs = { ...PLAN_LIST_DEFAULTS };
   for (const [kind, key] of STORAGE_ENTRIES) {
     let value: string | null = null;
-    try { value = storage.getItem(key); } catch { /* no storage: the default */ }
+    try {
+      value = storage.getItem(key);
+    } catch {
+      /* no storage: the default */
+    }
     prefs[kind] = validPlanListChoice(kind, value);
   }
   return prefs;
@@ -144,16 +150,22 @@ function savePlanListPrefs(storage: Pick<PlanStorage, 'setItem'>, prefs: Partial
     for (const [kind, key] of STORAGE_ENTRIES) {
       storage.setItem(key, validPlanListChoice(kind, prefs && prefs[kind]));
     }
-  } catch { /* storage full or gone: the choices are not kept */ }
+  } catch {
+    /* storage full or gone: the choices are not kept */
+  }
 }
 
 /** How many of the four filters hide some plans. Group and sort never do. */
 function activePlanFilterCount(prefs: Partial<PlanListPrefs> | null | undefined): number {
-  return PLAN_FILTER_KINDS.filter(kind => prefs && prefs[kind] && prefs[kind] !== 'all').length;
+  return PLAN_FILTER_KINDS.filter((kind) => prefs && prefs[kind] && prefs[kind] !== 'all').length;
 }
 
-function planProjectKey(plan: Plan | null | undefined): string { return (plan && plan.projectId) || PLAN_NONE; }
-function planFolderKey(plan: Plan | null | undefined): string { return (plan && plan.projectPath) || PLAN_NONE; }
+function planProjectKey(plan: Plan | null | undefined): string {
+  return (plan && plan.projectId) || PLAN_NONE;
+}
+function planFolderKey(plan: Plan | null | undefined): string {
+  return (plan && plan.projectPath) || PLAN_NONE;
+}
 
 /** A folder's last two segments, as the sidebar shows folders (utils.js shortProjectPath). */
 function planFolderLabel(folderPath: string | null | undefined): string {
@@ -195,11 +207,7 @@ function planMatchesSession(plan: Plan, filter: string | undefined): boolean {
 /** The plans the four filters let through. The date filter looks at the last edit. */
 function filterPlans(plans: readonly Plan[] | null | undefined, prefs?: Partial<PlanListPrefs> | null, now: number = Date.now()): Plan[] {
   const p: Partial<PlanListPrefs> = prefs || PLAN_LIST_DEFAULTS;
-  return (plans || []).filter(plan =>
-    (!p.project || p.project === 'all' || planProjectKey(plan) === p.project)
-    && (!p.folder || p.folder === 'all' || planFolderKey(plan) === p.folder)
-    && planMatchesDate(planTime(plan), p.date, now)
-    && planMatchesSession(plan, p.session));
+  return (plans || []).filter((plan) => (!p.project || p.project === 'all' || planProjectKey(plan) === p.project) && (!p.folder || p.folder === 'all' || planFolderKey(plan) === p.folder) && planMatchesDate(planTime(plan), p.date, now) && planMatchesSession(plan, p.session));
 }
 
 function comparePlanTitles(a: unknown, b: unknown): number {
@@ -249,9 +257,7 @@ function groupPlans(sortedPlans: readonly Plan[] | null | undefined, mode: strin
   if (mode === 'date') {
     const field = sort === 'created' ? 'created' : 'modified';
     const buckets = sort === 'oldest' ? PLAN_DATE_BUCKETS.slice().reverse() : PLAN_DATE_BUCKETS;
-    return buckets
-      .map(([key, title]) => ({ key, title, hint: '', plans: plans.filter(plan => planDateBucket(planTime(plan, field), now) === key) }))
-      .filter(g => g.plans.length);
+    return buckets.map(([key, title]) => ({ key, title, hint: '', plans: plans.filter((plan) => planDateBucket(planTime(plan, field), now) === key) })).filter((g) => g.plans.length);
   }
   if (mode !== 'project' && mode !== 'folder') {
     return plans.length ? [{ key: 'all', title: '', hint: '', plans }] : [];
@@ -262,17 +268,15 @@ function groupPlans(sortedPlans: readonly Plan[] | null | undefined, mode: strin
     const key = keyOf(plan);
     let group = groups.get(key);
     if (!group) {
-      group = mode === 'project'
-        ? { key, title: planProjectLabel(plan), hint: '', plans: [] }
-        : { key, title: planFolderLabel(key), hint: key === PLAN_NONE ? '' : key, plans: [] };
+      group = mode === 'project' ? { key, title: planProjectLabel(plan), hint: '', plans: [] } : { key, title: planFolderLabel(key), hint: key === PLAN_NONE ? '' : key, plans: [] };
       groups.set(key, group);
     }
     group.plans.push(plan);
   }
   const list = [...groups.values()];
   if (sort === 'title') list.sort((a, b) => comparePlanTitles(a.title, b.title));
-  const none = list.filter(g => g.key === PLAN_NONE);
-  return [...list.filter(g => g.key !== PLAN_NONE), ...none];
+  const none = list.filter((g) => g.key === PLAN_NONE);
+  return [...list.filter((g) => g.key !== PLAN_NONE), ...none];
 }
 
 /**
@@ -289,10 +293,10 @@ function planFilterChoices(plans: readonly Plan[] | null | undefined): PlanFilte
       else byKey.set(key, { value: key, label: labelOf(plan, key), count: 1 });
     }
     const list = [...byKey.values()].sort((a, b) => comparePlanTitles(a.label, b.label));
-    return [...list.filter(c => c.value !== PLAN_NONE), ...list.filter(c => c.value === PLAN_NONE)];
+    return [...list.filter((c) => c.value !== PLAN_NONE), ...list.filter((c) => c.value === PLAN_NONE)];
   };
   return {
-    projects: count(planProjectKey, plan => planProjectLabel(plan)),
+    projects: count(planProjectKey, (plan) => planProjectLabel(plan)),
     folders: count(planFolderKey, (_plan, key) => planFolderLabel(key)),
   };
 }
@@ -305,9 +309,12 @@ function planFilterChoices(plans: readonly Plan[] | null | undefined): PlanFilte
 function prunePlanFilters(prefs: PlanListPrefs, choices: PlanFilterChoices | null | undefined): { prefs: PlanListPrefs; changed: boolean } {
   const next = { ...prefs };
   let changed = false;
-  const lists: ['project' | 'folder', PlanFilterChoice[] | null | undefined][] = [['project', choices && choices.projects], ['folder', choices && choices.folders]];
+  const lists: ['project' | 'folder', PlanFilterChoice[] | null | undefined][] = [
+    ['project', choices && choices.projects],
+    ['folder', choices && choices.folders],
+  ];
   for (const [kind, list] of lists) {
-    if (next[kind] && next[kind] !== 'all' && !(list || []).some(c => c.value === next[kind])) {
+    if (next[kind] && next[kind] !== 'all' && !(list || []).some((c) => c.value === next[kind])) {
       next[kind] = 'all';
       changed = true;
     }

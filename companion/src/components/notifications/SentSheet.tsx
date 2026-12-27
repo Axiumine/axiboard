@@ -17,9 +17,13 @@ import { DialogButton, DialogFrame } from './DialogFrame';
 type Take = { label: string; take: (source: Source, name: string) => Promise<unknown> };
 
 /** Android saves in a folder and shares apart; iOS does both from its share sheet, a computer from its Save dialog. */
-const TAKES: Take[] = Platform.OS === 'android'
-  ? [{ label: 'Save', take: downloadFrom }, { label: 'Share', take: shareFrom }]
-  : [{ label: Platform.OS === 'ios' ? 'Save or share' : 'Save…', take: downloadFrom }];
+const TAKES: Take[] =
+  Platform.OS === 'android'
+    ? [
+        { label: 'Save', take: downloadFrom },
+        { label: 'Share', take: shareFrom },
+      ]
+    : [{ label: Platform.OS === 'ios' ? 'Save or share' : 'Save…', take: downloadFrom }];
 
 function FileRow({ file }: { file: SentFile }) {
   const take = (how: Take) => {
@@ -28,7 +32,9 @@ function FileRow({ file }: { file: SentFile }) {
   return (
     <View style={styles.file}>
       <View style={styles.words}>
-        <Text style={[styles.name, file.gone && styles.gone]} numberOfLines={2}>{file.name}</Text>
+        <Text style={[styles.name, file.gone && styles.gone]} numberOfLines={2}>
+          {file.name}
+        </Text>
         <Text style={styles.size}>{file.gone ? 'No longer available' : byteSize(file.size)}</Text>
       </View>
       {file.gone ? null : TAKES.map((how) => <DialogButton key={how.label} label={how.label} accessibilityLabel={`${how.label}: ${file.name}`} onPress={() => take(how)} />)}
@@ -45,17 +51,30 @@ export function SentSheet({ item }: { item: UserNotification }) {
   const close = useCenterDialogs((s) => s.close);
   const downloading = useDownload((s) => !!s.current);
   const [copied, setCopied] = useState(false);
-  const copy = () => { void Clipboard.setStringAsync(item.body).then(() => setCopied(true)); };
+  const copy = () => {
+    void Clipboard.setStringAsync(item.body).then(() => setCopied(true));
+  };
   return (
     <DialogFrame
       title={item.title}
       onClose={close}
-      actions={<>{item.body ? <DialogButton label={copied ? 'Copied' : 'Copy text'} onPress={copy} /> : null}<DialogButton main label="Close" onPress={close} /></>}
+      actions={
+        <>
+          {item.body ? <DialogButton label={copied ? 'Copied' : 'Copy text'} onPress={copy} /> : null}
+          <DialogButton main label="Close" onPress={close} />
+        </>
+      }
     >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Text style={styles.size}>{new Date(item.lastAt).toLocaleString()}</Text>
-        {item.body ? <Text style={styles.text} selectable>{item.body}</Text> : null}
-        {item.files?.map((file) => <FileRow key={file.id} file={file} />)}
+        {item.body ? (
+          <Text style={styles.text} selectable>
+            {item.body}
+          </Text>
+        ) : null}
+        {item.files?.map((file) => (
+          <FileRow key={file.id} file={file} />
+        ))}
       </ScrollView>
       {downloading ? <DownloadBar /> : null}
     </DialogFrame>

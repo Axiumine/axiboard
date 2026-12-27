@@ -23,14 +23,25 @@ function shapes(markup: string): Shape[] {
 
 export type IconFn = (size?: number) => React.ReactElement;
 
-interface IconOpts { fill?: string; spin?: boolean; stroke?: string; strokeWidth?: string; linecap?: boolean; linejoin?: boolean; ariaHidden?: boolean }
+interface IconOpts {
+  fill?: string;
+  spin?: boolean;
+  stroke?: string;
+  strokeWidth?: string;
+  linecap?: boolean;
+  linejoin?: boolean;
+  ariaHidden?: boolean;
+}
 
 export function icon(markup: string, defaultSize: number, opts: IconOpts = {}): IconFn {
   const list = shapes(markup);
   const { fill = 'none', spin = false, strokeWidth = '2', linecap = true, linejoin = true, ariaHidden = true } = opts;
   return (size = defaultSize) => {
     const props: Record<string, string | number> = { width: size, height: size, viewBox: '0 0 24 24', fill };
-    if (fill !== 'currentColor' || opts.stroke) { props.stroke = 'currentColor'; props.strokeWidth = strokeWidth; }
+    if (fill !== 'currentColor' || opts.stroke) {
+      props.stroke = 'currentColor';
+      props.strokeWidth = strokeWidth;
+    }
     if (linecap) props.strokeLinecap = 'round';
     if (linejoin) props.strokeLinejoin = 'round';
     if (ariaHidden) props['aria-hidden'] = 'true';
@@ -60,7 +71,9 @@ export const ACT_ICONS = {
   timer: act('<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>'),
   globe: act('<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>'),
   database: act('<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>'),
-  rocket: act('<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>'),
+  rocket: act(
+    '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+  ),
   server: act('<rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>'),
   shield: act('<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'),
   chart: act('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>'),

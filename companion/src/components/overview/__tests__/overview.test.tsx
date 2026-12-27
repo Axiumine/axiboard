@@ -26,8 +26,18 @@ const THREE = [item('issues', 6, 0), item('prs', 0, 0), item('runs', 0, 4, 12)];
 const titles = () => page.texts().filter((text) => ['Pull requests', 'Issues', 'Actions'].includes(text));
 
 const pull = (number: number, title: string, updatedAt = NOW - 60_000) => ({
-  service: 'github', repoPath: '/work/shop', number, title, author: 'ada', draft: false, review: null, checks: null, additions: null, deletions: null,
-  createdAt: null, updatedAt: new Date(updatedAt).toISOString(),
+  service: 'github',
+  repoPath: '/work/shop',
+  number,
+  title,
+  author: 'ada',
+  draft: false,
+  review: null,
+  checks: null,
+  additions: null,
+  deletions: null,
+  createdAt: null,
+  updatedAt: new Date(updatedAt).toISOString(),
 });
 const part = (...items: unknown[]) => ({ key: 'shop', name: 'shop', service: 'github', repoPath: '/work/shop', remote: 'origin', items, total: items.length, readAt: NOW });
 
@@ -83,7 +93,11 @@ describe('the shape of the Overview', () => {
     expect(page.texts().join()).not.toMatch(/from-the-future|does not have/);
   });
 
-  it.each([[900, true], [899, false], [400, false]])('has the button to compose it over the grid only: %i dp wide', async (width, isThere) => {
+  it.each([
+    [900, true],
+    [899, false],
+    [400, false],
+  ])('has the button to compose it over the grid only: %i dp wide', async (width, isThere) => {
     keepsLayouts();
     page = newOverview({ width });
     await page.draw();
@@ -158,7 +172,9 @@ describe('what the Overview asks the computer', () => {
     await page.draw({ active: false });
     await page.pass(60 * 60_000);
     expect(page.asked()).toEqual(['pulls']);
-    await act(async () => { computer.lost(); });
+    await act(async () => {
+      computer.lost();
+    });
     await page.draw({ active: true });
     await page.pass(60 * 60_000);
     expect(page.asked()).toEqual(['pulls']);
@@ -203,7 +219,12 @@ describe('a press on a widget', () => {
     const plan = (done: boolean) => ready({ plan: { phases: [], done: 0, total: 0, next: null }, todos: [{ id: 'a', line: 1, text: 'Write the guide', done }], store: 'db', closers: {}, weeks: [], since: null });
     page = newOverview({ project: projectOf({ id: 'other' }) });
     page.reads({ plan: plan(false) });
-    computer.answers({ 'apply-plan-ops': () => { page.reads({ plan: plan(true) }); return { ok: true }; } });
+    computer.answers({
+      'apply-plan-ops': () => {
+        page.reads({ plan: plan(true) });
+        return { ok: true };
+      },
+    });
     await page.draw();
     await page.isHigh(800);
     await page.tap('Write the guide');
@@ -227,7 +248,9 @@ describe('a press on a widget', () => {
     const plan = { plan: { phases: [], done: 0, total: 0, next: null }, todos: [todo], hasPlan: true, hasTracker: true, hasTodos: true, store: 'db', closers: {}, weeks: [], since: null };
     page.reads({ plan: ready(plan) });
     computer.answers({
-      'get-harnesses': () => [{ id: 'claude', label: 'Claude Code', enabled: true }], 'get-project-plan': () => plan, 'launch-session': () => ({ sessionId: 'new' }),
+      'get-harnesses': () => [{ id: 'claude', label: 'Claude Code', enabled: true }],
+      'get-project-plan': () => plan,
+      'launch-session': () => ({ sessionId: 'new' }),
     });
     await page.draw();
     await page.isHigh(800);
@@ -244,7 +267,14 @@ describe('a press on a widget', () => {
     keepsLayouts(shown([item('actions', 0, 0)]));
     page = newOverview();
     computer.offers('read-overview-source', 'get-overview-layout', 'get-project-forges', 'edit-pull-request');
-    computer.answers({ 'get-project-forges': () => ({ repositories: [{ path: '/work/shop', github: true, gitlab: false }, { path: '/work/api', github: false, gitlab: true }] }) });
+    computer.answers({
+      'get-project-forges': () => ({
+        repositories: [
+          { path: '/work/shop', github: true, gitlab: false },
+          { path: '/work/api', github: false, gitlab: true },
+        ],
+      }),
+    });
     await page.draw();
     await page.isHigh(800);
     await page.tap('Open a pull request');
@@ -272,7 +302,9 @@ describe('the Overview tab of a project', () => {
     expect(page.has('Cart')).toBe(true);
     expect(page.has('Nothing scheduled.')).toBe(true);
     expect(computer.callsOf('get-overview-layout')).toEqual([]);
-    await act(async () => { computer.offers('read-overview-source', 'get-overview-layout'); });
+    await act(async () => {
+      computer.offers('read-overview-source', 'get-overview-layout');
+    });
     await page.pass(0);
     expect(page.has('Plan')).toBe(true);
     expect(page.has('Nothing scheduled.')).toBe(false);

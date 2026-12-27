@@ -13,19 +13,28 @@ const { SETTING_DEFAULTS } = require(srcPaths.file('src/main/app/setting-default
 
 const SECTION = 'Who does the work';
 const KEYS = ['workReasoningProvider', 'workReasoningModel', 'workReasoningEffort', 'workSessionsProvider', 'workSessionsModel', 'workSessionsEffort'];
-const field = key => M.FIELDS.find(f => f.key === key);
+const field = (key) => M.FIELDS.find((f) => f.key === key);
 
 test('the catalog has the two roles, right after the CLIs, each with a provider, a model and an effort', () => {
-  const agents = M.FIELDS.filter(f => f.tab === 'agents');
-  assert.deepEqual(agents.slice(1, 7).map(f => [f.key, f.section]), KEYS.map(key => [key, SECTION]));
+  const agents = M.FIELDS.filter((f) => f.tab === 'agents');
+  assert.deepEqual(
+    agents.slice(1, 7).map((f) => [f.key, f.section]),
+    KEYS.map((key) => [key, SECTION]),
+  );
   assert.equal(agents[0].key, 'disabledHarnesses');
   for (const key of KEYS) assert.deepEqual([field(key).folder, SETTING_DEFAULTS[key]], [false, field(key).default], key);
 });
 
 test('reasoning starts on the local model, the started sessions on the settings of the folder', () => {
   assert.deepEqual([field('workReasoningProvider').default, field('workSessionsProvider').default], ['local', '']);
-  assert.deepEqual(field('workReasoningProvider').choices.map(c => c.value), ['local', 'claude', 'codex', 'opencode']);
-  assert.deepEqual(field('workSessionsProvider').choices.map(c => c.value), ['', 'claude', 'codex', 'opencode']);
+  assert.deepEqual(
+    field('workReasoningProvider').choices.map((c) => c.value),
+    ['local', 'claude', 'codex', 'opencode'],
+  );
+  assert.deepEqual(
+    field('workSessionsProvider').choices.map((c) => c.value),
+    ['', 'claude', 'codex', 'opencode'],
+  );
   for (const value of ['', 'gemini', null]) assert.equal(M.validateGlobalPatch({ workReasoningProvider: value }).ok, false, String(value));
   for (const value of ['local', null]) assert.equal(M.validateGlobalPatch({ workSessionsProvider: value }).ok, false, String(value));
   assert.equal(M.validateFolderPatch({ workSessionsProvider: 'codex' }).ok, false, 'a folder has none of its own');
@@ -63,7 +72,13 @@ test('an effort of OpenCode belongs to its model, and goes with it', () => {
 
 test('a model written by hand is taken, when it can be the name of one', () => {
   const save = (provider, model) => Work.workPatch({ workReasoningProvider: provider }, { workReasoningModel: model });
-  for (const [provider, model] of [['local', 'qwen3.5:4b'], ['claude', 'claude-next-9[1m]'], ['codex', 'gpt-of-tomorrow'], ['opencode', 'some/model'], ['claude', '']]) {
+  for (const [provider, model] of [
+    ['local', 'qwen3.5:4b'],
+    ['claude', 'claude-next-9[1m]'],
+    ['codex', 'gpt-of-tomorrow'],
+    ['opencode', 'some/model'],
+    ['claude', ''],
+  ]) {
     assert.equal(save(provider, model).ok, true, `${provider} ${model}`);
   }
   assert.deepEqual(save('claude', 'two words'), { ok: false, error: '“two words” cannot be the name of a model.' });
@@ -71,7 +86,7 @@ test('a model written by hand is taken, when it can be the name of one', () => {
   assert.deepEqual(save('opencode', 'sonnet'), { ok: false, error: 'OpenCode names a model as provider/model.' });
 });
 
-test('an effort must be one of the provider\'s', () => {
+test("an effort must be one of the provider's", () => {
   const save = (now, effort) => Work.workPatch(now, { workSessionsEffort: effort });
   assert.equal(save(CODEX, 'ultra').ok, true);
   assert.deepEqual(save({ workSessionsProvider: 'claude' }, 'ultra'), { ok: false, error: 'The effort of Claude Code is one of low, medium, high, xhigh, max.' });

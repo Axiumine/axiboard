@@ -26,7 +26,10 @@ test('an engine that is downloaded is the one in use when there was none, and a 
   assert.deepEqual(await ask('delete-speech-engine', 'one'), { error: null });
   assert.equal(settings.global.voiceEngine, '');
   assert.deepEqual(await ask('delete-speech-engine', 'broken'), { error: 'It is in use' });
-  assert.deepEqual((await ask('get-speech')).engines.map(({ state }) => state), ['missing', 'missing']);
+  assert.deepEqual(
+    (await ask('get-speech')).engines.map(({ state }) => state),
+    ['missing', 'missing'],
+  );
 });
 
 test('a download that fails says why, and one that is cancelled says nothing', async (t) => {
@@ -43,7 +46,11 @@ test('a download that fails says why, and one that is cancelled says nothing', a
 test('the engines that change are told to the main window and to the phones, and looked at again', async (t) => {
   const { listening, speech, now, keys } = await setUp(t, { downloaded: [] });
   const told = [];
-  t.after(broadcast.addSink((channel) => { told.push(channel); }));
+  t.after(
+    broadcast.addSink((channel) => {
+      told.push(channel);
+    }),
+  );
   speech.ready.add('one');
   listening.enginesChanged();
   await settled();
@@ -53,7 +60,10 @@ test('the engines that change are told to the main window and to the phones, and
 test('a phone downloads an engine as the settings do, and the microphone that waited for one stays closed', async (t) => {
   const { speech, settings, now } = await setUp(t, { downloaded: [], global: { voiceAlwaysListening: true } });
   const phone = phoneOf();
-  assert.deepEqual((await phone('get-speech')).engines.map(({ state }) => state), ['missing', 'missing']);
+  assert.deepEqual(
+    (await phone('get-speech')).engines.map(({ state }) => state),
+    ['missing', 'missing'],
+  );
   assert.deepEqual(await phone('download-speech-engine', 'two'), { error: null });
   speech.waiting.get('two').finish();
   await settled();
@@ -109,7 +119,9 @@ test('while no one can tell which engine there is, always listening stays on and
 const LATER = {
   'the language, which a phone may change': ({ saveSettings }) => saveSettings({ voiceLanguage: 'it' }),
   'the model for commands, which a phone may change': ({ saveSettings }) => saveSettings({ voiceModel: 'one' }),
-  'the list of the engines': ({ listening }) => { listening.enginesChanged(); },
+  'the list of the engines': ({ listening }) => {
+    listening.enginesChanged();
+  },
 };
 for (const [what, change] of Object.entries(LATER)) {
   test(`no change but the user's own opens the microphone that did not hear until then: ${what}`, async (t) => {
@@ -147,7 +159,11 @@ test('a phone that asks as the app starts turns off what has no engine yet', asy
   assert.deepEqual([settings.global.voiceAlwaysListening, now().state.mode, notified.length], [false, 'off', 1]);
 });
 
-for (const [method, id] of [['download-speech-engine', 'two'], ['use-speech-engine', 'one'], ['delete-speech-engine', 'two']]) {
+for (const [method, id] of [
+  ['download-speech-engine', 'two'],
+  ['use-speech-engine', 'one'],
+  ['delete-speech-engine', 'two'],
+]) {
   test(`always listening that does not hear yet is off before a phone changes the engines: ${method}`, async (t) => {
     const { listening, speech, settings, now, notified } = await setUp(t, { isUnknown: true, global: { voiceAlwaysListening: true } });
     speech.isUnknown = false;
@@ -170,7 +186,9 @@ test('a setting that cannot be saved is said in the log, and the microphone stay
 test('an engine that goes is told once, however often the list changes before the setting is saved', async (t) => {
   const { listening, speech, saves, settings, notified } = await setUp(t, { global: { voiceAlwaysListening: true } });
   let save;
-  saves.until = new Promise((resolve) => { save = resolve; });
+  saves.until = new Promise((resolve) => {
+    save = resolve;
+  });
   speech.ready.clear();
   for (let change = 0; change < 3; change += 1) {
     listening.enginesChanged();
@@ -181,13 +199,15 @@ test('an engine that goes is told once, however often the list changes before th
   assert.deepEqual([settings.global.voiceAlwaysListening, notified.length], [false, 1]);
 });
 
-test('a model of another app is asked for to be used, and is not this app\'s to delete', async (t) => {
+test("a model of another app is asked for to be used, and is not this app's to delete", async (t) => {
   const { ask, speech, settings } = await setUp(t, { global: { voiceEngine: 'one' } });
   speech.shared.add('two');
   const done = ask('download-speech-engine', 'two');
   speech.waiting.get('two').finish();
   assert.deepEqual([await done, settings.global.voiceEngine], [{ error: null }, 'two']);
-  speech.remove = async () => { throw new Error('Another app keeps this model'); };
+  speech.remove = async () => {
+    throw new Error('Another app keeps this model');
+  };
   assert.deepEqual(await ask('delete-speech-engine', 'two'), { error: 'Another app keeps this model' });
   assert.equal(settings.global.voiceEngine, 'two', 'the choice stays');
 });

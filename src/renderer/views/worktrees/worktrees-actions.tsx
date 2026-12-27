@@ -160,7 +160,9 @@ export const defaultEnv: WtActionsEnv = {
   paintTab: () => {},
   paintList: () => {},
   formDialog: (options) => wtFormDialog(options),
-  setHomeDir: (dir) => { homeDirValue = dir; },
+  setHomeDir: (dir) => {
+    homeDirValue = dir;
+  },
 };
 
 // --- Reading the list ---
@@ -214,12 +216,14 @@ export interface WtActions {
 function showReadError({ project, state, body, text }: { project: WtActionProject; state: WtTabState; body: HTMLElement | null; text: string }, setNotice: WtActions['setNotice']): void {
   if (!state.repositories) {
     if (body) {
-      mountIsland(body, (
+      mountIsland(
+        body,
         <div className="git-empty-state">
           <div className="git-empty-title">Worktrees unavailable</div>
           <div>{text}</div>
-        </div>
-      ), { sync: true });
+        </div>,
+        { sync: true },
+      );
     }
   } else setNotice(project, { kind: 'error', text });
 }
@@ -351,7 +355,8 @@ function viewActions(env: WtActionsEnv): Pick<WtActions, 'openInGitTab' | 'openI
   function toggleGroup(project: WtActionProject, repo: WorktreeRepo): void {
     const state = env.tabState(project.id);
     const collapsed = new Set(state.settings?.collapsedGroups || []);
-    if (collapsed.has(repo.id)) collapsed.delete(repo.id); else collapsed.add(repo.id);
+    if (collapsed.has(repo.id)) collapsed.delete(repo.id);
+    else collapsed.add(repo.id);
     state.settings = { ...(state.settings || {}), collapsedGroups: [...collapsed] };
     const body = env.activeBody(project);
     if (body) env.paintList(project, state, body);
@@ -363,12 +368,7 @@ function viewActions(env: WtActionsEnv): Pick<WtActions, 'openInGitTab' | 'openI
 
 function actionRunner({ setNotice, reload }: Pick<WtActions, 'setNotice' | 'reload'>): WtActions['run'] {
   /** Run an action, show what happened, refresh. */
-  async function run(
-    project: WtActionProject,
-    busyText: string,
-    doCall: () => Promise<WtApiResult | null | undefined>,
-    okText: string | ((result: WtApiResult) => string),
-  ): Promise<WtApiResult | null> {
+  async function run(project: WtActionProject, busyText: string, doCall: () => Promise<WtApiResult | null | undefined>, okText: string | ((result: WtApiResult) => string)): Promise<WtApiResult | null> {
     setNotice(project, { kind: 'busy', text: busyText });
     const result = await doCall();
     if (!result?.ok) {
@@ -409,16 +409,23 @@ function changeActions(env: WtActionsEnv, run: WtActions['run']): Pick<WtActions
   }
 
   function repair(project: WtActionProject, repo: WorktreeRepo, paths: string[]): Promise<WtApiResult | null> {
-    return run(project, `Repairing ${paths.length ? wtLabel({ path: paths[0], branch: '' }) : repo.name}…`,
+    return run(
+      project,
+      `Repairing ${paths.length ? wtLabel({ path: paths[0], branch: '' }) : repo.name}…`,
       () => wtApi('repairWorktrees', project.id, repo.mainPath, paths),
-      result => (result.output ? 'Repaired' : 'Nothing to repair'));
+      (result) => (result.output ? 'Repaired' : 'Nothing to repair'),
+    );
   }
 
   async function repairMoved(project: WtActionProject, repo: WorktreeRepo): Promise<WtApiResult | null> {
     const folder: unknown = await wtApi('browseFolder');
     if (!folder || typeof folder !== 'string') return null;
-    return run(project, `Repairing ${folder}…`, () => wtApi('repairWorktrees', project.id, repo.mainPath, [folder]),
-      result => (result.output ? `Reconnected ${folder}` : 'Nothing to repair'));
+    return run(
+      project,
+      `Repairing ${folder}…`,
+      () => wtApi('repairWorktrees', project.id, repo.mainPath, [folder]),
+      (result) => (result.output ? `Reconnected ${folder}` : 'Nothing to repair'),
+    );
   }
 
   return { attach, detach, unlock, repair, repairMoved };

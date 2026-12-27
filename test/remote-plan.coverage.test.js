@@ -21,9 +21,17 @@ const ROOT = path.resolve('/work/demo');
 /** The phone's file methods over a recorded set of disk methods, and a project whose plan file `fails` or reads. */
 function build({ fails = false } = {}) {
   const seen = [];
-  const record = (name) => (...args) => { seen.push([name, ...args.slice(1)]); return { ok: true, from: 'disk' }; };
+  const record =
+    (name) =>
+    (...args) => {
+      seen.push([name, ...args.slice(1)]);
+      return { ok: true, from: 'disk' };
+    };
   const files = {
-    'read-project-file': record('read'), 'read-project-file-chunk': record('chunk'), 'save-project-file': record('save'), 'locate-file': record('locate'),
+    'read-project-file': record('read'),
+    'read-project-file-chunk': record('chunk'),
+    'save-project-file': record('save'),
+    'locate-file': record('locate'),
   };
   const projects = {
     planFileAt: (filePath) => (path.dirname(filePath) === ROOT && path.basename(filePath) === 'plan.md' ? { projectId: 'p1', name: 'plan.md' } : null),
@@ -48,16 +56,21 @@ test('a chunk is read from the start by default, and from an offset that is not 
   }
 });
 
-test('a file that is not a plan file, or whose folder is not a path, is left to the phone\'s files', () => {
+test("a file that is not a plan file, or whose folder is not a path, is left to the phone's files", () => {
   const { methods, seen } = build();
   methods['read-project-file-chunk'](null, ROOT, 'notes.md');
   methods['read-project-file'](null, 5, 'plan.md');
   methods['read-project-file'](null, ROOT, 5);
   methods['read-project-file'](null, 'relative/folder', 'plan.md');
-  assert.deepEqual(seen, [['chunk', ROOT, 'notes.md', 0], ['read', 5, 'plan.md'], ['read', ROOT, 5], ['read', 'relative/folder', 'plan.md']]);
+  assert.deepEqual(seen, [
+    ['chunk', ROOT, 'notes.md', 0],
+    ['read', 5, 'plan.md'],
+    ['read', ROOT, 5],
+    ['read', 'relative/folder', 'plan.md'],
+  ]);
 });
 
-test('a path to locate that is not text is left to the phone\'s files', () => {
+test("a path to locate that is not text is left to the phone's files", () => {
   const { methods, seen } = build();
   methods['locate-file'](null, 5, ROOT);
   assert.deepEqual(seen, [['locate', 5, ROOT]]);

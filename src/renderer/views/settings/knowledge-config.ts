@@ -18,7 +18,7 @@ function knShowValue(input: HTMLInputElement, values: Record<string, string>): v
  * A switch or a choice follows even with the focus: it is not being typed in.
  */
 export function knShowConfigValues(el: Pick<Element, 'querySelectorAll'>, values: Record<string, string>, focused: Element | null): void {
-  el.querySelectorAll<HTMLInputElement>('[data-kn-key]').forEach(input => {
+  el.querySelectorAll<HTMLInputElement>('[data-kn-key]').forEach((input) => {
     if (input === focused && input.type === 'text') input.onblur = () => knShowValue(input, values);
     else knShowValue(input, values);
   });

@@ -13,8 +13,14 @@ const candidates = require(srcPaths.file('src/main/gitlab/merge-request-candidat
 const ipc = require(srcPaths.file('src/main/ipc/gitlab'));
 
 let current = null;
-afterEach(() => { current?.stop(); current = null; });
-const setup = (routes, options) => { current = rig(routes, options); return current; };
+afterEach(() => {
+  current?.stop();
+  current = null;
+});
+const setup = (routes, options) => {
+  current = rig(routes, options);
+  return current;
+};
 const MR = 'projects/acme%2Fwidgets/merge_requests';
 const SHA = 'c'.repeat(40);
 const DISC = 'aa11bb22cc33dd44';
@@ -67,16 +73,34 @@ test('a merge says whether it is done or waits for the pipeline, and sends the n
   assert.equal((await edits.edit('/code/w', { kind: 'merge', iid: 12, whenPipelineSucceeds: true, sha: SHA })).message, 'Merged.');
 });
 
-test('a new merge request takes its branches, its title, the draft mark and the pickers\' choices, and gives back its number', async () => {
+test("a new merge request takes its branches, its title, the draft mark and the pickers' choices, and gives back its number", async () => {
   const { calls } = setup([[/merge_requests$/, ok({ iid: 33, web_url: 'https://gitlab.com/acme/widgets/-/merge_requests/33' })]]);
   const answer = await edits.edit('/code/w', {
-    kind: 'create', sourceBranch: 'feat/x', targetBranch: 'main', title: ' Add x ', description: 'why', draft: true, labels: ['bug'],
-    assigneeIds: [7], reviewerIds: [8], milestoneId: 4, removeSourceBranch: true, squash: false,
+    kind: 'create',
+    sourceBranch: 'feat/x',
+    targetBranch: 'main',
+    title: ' Add x ',
+    description: 'why',
+    draft: true,
+    labels: ['bug'],
+    assigneeIds: [7],
+    reviewerIds: [8],
+    milestoneId: 4,
+    removeSourceBranch: true,
+    squash: false,
   });
   assert.deepEqual([answer.ok, answer.message, answer.result], [true, 'Merge request created.', { iid: 33, url: 'https://gitlab.com/acme/widgets/-/merge_requests/33' }]);
   assert.deepEqual(calls[0].input, {
-    source_branch: 'feat/x', target_branch: 'main', title: 'Draft: Add x', description: 'why', labels: 'bug', assignee_ids: [7], reviewer_ids: [8],
-    milestone_id: 4, remove_source_branch: true, squash: false,
+    source_branch: 'feat/x',
+    target_branch: 'main',
+    title: 'Draft: Add x',
+    description: 'why',
+    labels: 'bug',
+    assignee_ids: [7],
+    reviewer_ids: [8],
+    milestone_id: 4,
+    remove_source_branch: true,
+    squash: false,
   });
   assert.deepEqual([calls[0].method, calls[0].endpoint], ['POST', MR]);
   await edits.edit('/code/w', { kind: 'create', sourceBranch: 'feat/x', targetBranch: 'main', title: 'Plain' });
@@ -86,7 +110,7 @@ test('a new merge request takes its branches, its title, the draft mark and the 
 
 test('a change is refused before anything is asked of GitLab when its kind or a field is wrong', async () => {
   const { calls } = setup([[/./, ok({})]]);
-  const bad = (params, error) => edits.edit('/code/w', params).then(answer => assert.deepEqual(answer, { error, code: 'bad-request' }, JSON.stringify(params)));
+  const bad = (params, error) => edits.edit('/code/w', params).then((answer) => assert.deepEqual(answer, { error, code: 'bad-request' }, JSON.stringify(params)));
   await bad([], 'Nothing to change');
   await bad({ kind: 'explode', iid: 1 }, 'Unknown merge request change: explode');
   await bad({ kind: 'comment', iid: 0, body: 'x' }, 'Not a valid iid');
@@ -109,7 +133,11 @@ test('a change is refused before anything is asked of GitLab when its kind or a 
 });
 
 test('GitLab refusing a change says why in plainer words, and a project that is not there is an error', async () => {
-  const cases = [[405, 'Method Not Allowed', 'not-allowed', /cannot do that right now/], [406, 'Branch cannot be merged', 'conflict', /conflicts/], [409, 'SHA does not match HEAD of source branch', 'stale', /New commits/]];
+  const cases = [
+    [405, 'Method Not Allowed', 'not-allowed', /cannot do that right now/],
+    [406, 'Branch cannot be merged', 'conflict', /conflicts/],
+    [409, 'SHA does not match HEAD of source branch', 'stale', /New commits/],
+  ];
   for (const [status, message, code, words] of cases) {
     setup([[/./, refused(status, message)]]);
     const answer = await edits.edit('/code/w', { kind: 'merge', iid: 12 });
@@ -149,7 +177,14 @@ test('each picker reads its list of the project, with the search word encoded', 
 test('the templates are the .md files of the templates folder, read on the default branch, and one is read as text', async () => {
   setup([
     [/^GET projects\/acme%2Fwidgets$/, ok({ default_branch: 'main' })],
-    [/repository\/tree\?path=\.gitlab%2Fmerge_request_templates&per_page=100&ref=main$/, ok([{ type: 'blob', name: 'Bug.md', path: '.gitlab/merge_request_templates/Bug.md' }, { type: 'tree', name: 'sub' }, { type: 'blob', name: 'notes.txt', path: 'x' }])],
+    [
+      /repository\/tree\?path=\.gitlab%2Fmerge_request_templates&per_page=100&ref=main$/,
+      ok([
+        { type: 'blob', name: 'Bug.md', path: '.gitlab/merge_request_templates/Bug.md' },
+        { type: 'tree', name: 'sub' },
+        { type: 'blob', name: 'notes.txt', path: 'x' },
+      ]),
+    ],
     [/repository\/files\/\.gitlab%2Fmerge_request_templates%2FBug\.md\?ref=main$/, ok({ content: Buffer.from('## What\n\nwhy', 'utf8').toString('base64'), encoding: 'base64' })],
   ]);
   const list = await candidates.candidates('/code/w', { kind: 'templates' });
@@ -157,13 +192,22 @@ test('the templates are the .md files of the templates folder, read on the defau
   const one = await candidates.candidates('/code/w', { kind: 'template', path: '.gitlab/merge_request_templates/Bug.md', ref: 'main' });
   assert.deepEqual([one.ok, one.text], [true, '## What\n\nwhy']);
   current.stop();
-  setup([[/^GET projects\/acme%2Fwidgets$/, ok({})], [/repository\/tree\?path=\.gitlab%2Fmerge_request_templates&per_page=100$/, refused(404, '404 Tree Not Found')]]);
+  setup([
+    [/^GET projects\/acme%2Fwidgets$/, ok({})],
+    [/repository\/tree\?path=\.gitlab%2Fmerge_request_templates&per_page=100$/, refused(404, '404 Tree Not Found')],
+  ]);
   assert.deepEqual((await candidates.candidates('/code/w', { kind: 'templates' })).items, []);
   current.stop();
-  setup([[/^GET projects\/acme%2Fwidgets$/, ok({})], [/repository\/tree/, refused(500, '500 Server Error')]]);
+  setup([
+    [/^GET projects\/acme%2Fwidgets$/, ok({})],
+    [/repository\/tree/, refused(500, '500 Server Error')],
+  ]);
   assert.equal((await candidates.candidates('/code/w', { kind: 'templates' })).code, 'glab-failed');
   current.stop();
-  setup([[/^GET projects\/acme%2Fwidgets$/, refused(403, '403 Forbidden')], [/repository\/files/, refused(404, '404 File Not Found')]]);
+  setup([
+    [/^GET projects\/acme%2Fwidgets$/, refused(403, '403 Forbidden')],
+    [/repository\/files/, refused(404, '404 File Not Found')],
+  ]);
   assert.equal((await candidates.candidates('/code/w', { kind: 'templates' })).code, 'forbidden');
   assert.equal((await candidates.candidates('/code/w', { kind: 'template', path: '.gitlab/merge_request_templates/x.md', ref: 'main' })).code, 'not-found');
   current.stop();
@@ -171,9 +215,9 @@ test('the templates are the .md files of the templates folder, read on the defau
   assert.equal((await candidates.candidates('/code/w', { kind: 'template', path: '.gitlab/merge_request_templates/x.md', ref: 'main' })).text, '');
 });
 
-test('what the pickers may be asked is checked: the kind, the search and the template\'s path and branch', async () => {
+test("what the pickers may be asked is checked: the kind, the search and the template's path and branch", async () => {
   const { calls } = setup([[/./, ok([])]]);
-  const bad = (opts, error) => candidates.candidates('/code/w', opts).then(answer => assert.deepEqual(answer, { error, code: 'bad-request' }, JSON.stringify(opts)));
+  const bad = (opts, error) => candidates.candidates('/code/w', opts).then((answer) => assert.deepEqual(answer, { error, code: 'bad-request' }, JSON.stringify(opts)));
   // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the name of a list that does not exist, not a secret
   await bad({ kind: 'secrets' }, 'Not something to choose from');
   await bad(undefined, 'Not something to choose from');
@@ -193,22 +237,41 @@ test('what the pickers may be asked is checked: the kind, the search and the tem
 function channels() {
   const handlers = new Map();
   const checked = [];
-  ipc.register({ handle: (channel, listener) => handlers.set(channel, listener) }, { guarded: (fn) => async (_event, ...args) => fn(...args), guardedEvent: (fn) => async (event, ...args) => fn(event, ...args) }, () => ({
-    projects: {
-      requireGitFolder: (id, folder) => {
-        checked.push([id, folder]);
-        if (id === 'other') throw new Error('Not a folder of this project');
-        return { path: folder || '/code/w' };
-      },
+  ipc.register(
+    { handle: (channel, listener) => handlers.set(channel, listener) },
+    {
+      guarded:
+        (fn) =>
+        async (_event, ...args) =>
+          fn(...args),
+      guardedEvent:
+        (fn) =>
+        async (event, ...args) =>
+          fn(event, ...args),
     },
-  }));
+    () => ({
+      projects: {
+        requireGitFolder: (id, folder) => {
+          checked.push([id, folder]);
+          if (id === 'other') throw new Error('Not a folder of this project');
+          return { path: folder || '/code/w' };
+        },
+      },
+    }),
+  );
   return { handlers, checked };
 }
 
 test('the four channels check the folder first and pass the remote only when it is a plain name', async () => {
   const { calls } = setup([
-    [/merge_requests\?/, ok([], { 'X-Total': '0' })], [/\/merge_requests\/12$/, ok({ iid: 12 })], [/discussions/, ok([])], [/approvals/, ok({})], [/iids/, ok([])],
-    [/labels/, ok([])], [/notes$/, ok({ id: 3 })], [/^POST graphql/, ok(undefined)],
+    [/merge_requests\?/, ok([], { 'X-Total': '0' })],
+    [/\/merge_requests\/12$/, ok({ iid: 12 })],
+    [/discussions/, ok([])],
+    [/approvals/, ok({})],
+    [/iids/, ok([])],
+    [/labels/, ok([])],
+    [/notes$/, ok({ id: 3 })],
+    [/^POST graphql/, ok(undefined)],
   ]);
   const { handlers, checked } = channels();
   const list = await handlers.get('get-gitlab-merge-requests')({}, 'p1', '/code/w', { state: 'merged', remote: 'origin' });
@@ -219,6 +282,9 @@ test('the four channels check the folder first and pass the remote only when it 
   assert.equal((await handlers.get('get-gitlab-merge-requests')({}, 'p1', '/code/w', null)).ok, true, 'no options is the default list');
   assert.equal((await handlers.get('get-gitlab-merge-requests')({}, 'p1', '/code/w', ['x'])).ok, true);
   assert.equal(checked.length, 6);
-  assert.equal(calls.some(call => call.args.includes('--evil')), false);
+  assert.equal(
+    calls.some((call) => call.args.includes('--evil')),
+    false,
+  );
   await assert.rejects(handlers.get('get-gitlab-merge-requests')({}, 'other', '/elsewhere', {}), /Not a folder of this project/);
 });

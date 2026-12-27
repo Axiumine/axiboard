@@ -13,7 +13,7 @@ export interface AccessDeps {
 export async function mayHear({ platform, systemPreferences }: AccessDeps): Promise<boolean> {
   if (platform !== 'darwin') return true;
   const status = systemPreferences.getMediaAccessStatus('microphone');
-  return status === 'granted' || (status === 'not-determined' && await systemPreferences.askForMediaAccess('microphone'));
+  return status === 'granted' || (status === 'not-determined' && (await systemPreferences.askForMediaAccess('microphone')));
 }
 
 const WHERE: Readonly<Record<string, string>> = {

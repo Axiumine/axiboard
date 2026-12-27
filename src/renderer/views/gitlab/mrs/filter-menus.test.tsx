@@ -31,8 +31,15 @@ afterEach(tearDownWorld);
 
 const anchor = (): HTMLButtonElement => document.createElement('button');
 const labels = (): string[] => menuOf(menuMock).map(menuText);
-const ticked = (): string[] => menuOf(menuMock).filter(item => item.icon).map(item => item.label ?? '');
-const choose = (label: string): void => { menuOf(menuMock).find(item => item.label === label)?.onClick?.(); };
+const ticked = (): string[] =>
+  menuOf(menuMock)
+    .filter((item) => item.icon)
+    .map((item) => item.label ?? '');
+const choose = (label: string): void => {
+  menuOf(menuMock)
+    .find((item) => item.label === label)
+    ?.onClick?.();
+};
 
 describe('static menus', () => {
   test('Sort offers the sorts, the current ticked, and a choice sets it', () => {

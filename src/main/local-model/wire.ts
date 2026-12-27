@@ -26,10 +26,18 @@ const agent = new http.Agent({ keepAlive: false });
 function connect({ host, port }: Endpoint, { path, body, signal }: Asked): Promise<http.IncomingMessage> {
   return new Promise((resolve, reject) => {
     const sent = body && JSON.stringify(body);
-    const request = http.request({
-      host, port, path, agent, signal, method: sent ? 'POST' : 'GET',
-      headers: sent ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(sent) } : {},
-    }, resolve);
+    const request = http.request(
+      {
+        host,
+        port,
+        path,
+        agent,
+        signal,
+        method: sent ? 'POST' : 'GET',
+        headers: sent ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(sent) } : {},
+      },
+      resolve,
+    );
     request.on('error', reject);
     request.end(sent);
   });

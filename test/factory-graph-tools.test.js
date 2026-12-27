@@ -26,9 +26,7 @@ const schemaOf = (tool) => ({ type: 'object', properties: SCHEMAS[tool], require
 const check = (tool, args) => checkArguments(tool, args, schemaOf(tool));
 
 test('the tools offered all read: nothing that indexes, deletes, edits, lists every project or reads two of them', () => {
-  assert.deepEqual(GRAPH_TOOL_NAMES, [
-    'search_graph', 'trace_path', 'get_architecture', 'get_file_outline', 'check_index_coverage', 'get_code_snippet', 'search_code', 'query_graph', 'get_graph_schema',
-  ]);
+  assert.deepEqual(GRAPH_TOOL_NAMES, ['search_graph', 'trace_path', 'get_architecture', 'get_file_outline', 'check_index_coverage', 'get_code_snippet', 'search_code', 'query_graph', 'get_graph_schema']);
   for (const tool of ['index_repository', 'delete_project', 'manage_adr', 'ingest_traces', 'list_projects', 'compare_graphs', 'detect_changes', 'index_status']) {
     assert.ok(!GRAPH_TOOL_NAMES.includes(tool), tool);
     assert.deepEqual(checkArguments(tool, {}, { properties: {} }), { error: `The tool ${tool} is not offered.` });
@@ -72,7 +70,11 @@ test('a node id is a whole number up to 2147483647: a real graph has far more th
 
 test('the values are checked by the type CBM declares: short texts, whole numbers up to 10000, booleans, lists of at most 50 texts', () => {
   assert.deepEqual(check('search_graph', { query: 'parse', limit: 20, exclude_entry_points: true, semantic_query: ['a', 'b'] }).args, {
-    query: 'parse', limit: 20, exclude_entry_points: true, semantic_query: ['a', 'b'], max_output_tokens: MAX_OUTPUT_TOKENS,
+    query: 'parse',
+    limit: 20,
+    exclude_entry_points: true,
+    semantic_query: ['a', 'b'],
+    max_output_tokens: MAX_OUTPUT_TOKENS,
   });
   assert.match(check('search_graph', { query: 5 }).error, /"query" must be a text/);
   assert.match(check('search_graph', { query: 'x'.repeat(4001) }).error, /"query" must be a text/);
@@ -143,9 +145,10 @@ test('the answer is never asked to be longer than the cap, and the cap is set wh
   assert.ok(!('max_output_tokens' in check('get_graph_schema', {}).args));
 });
 
-test('a tool as the run sees it: CBM\'s description and schema, without project and without the arguments that are not offered', () => {
+test("a tool as the run sees it: CBM's description and schema, without project and without the arguments that are not offered", () => {
   const listed = {
-    name: 'search_graph', description: 'Find symbols.',
+    name: 'search_graph',
+    description: 'Find symbols.',
     inputSchema: { type: 'object', properties: SCHEMAS.search_graph, required: ['project', 'query', 'kind'] },
   };
   const tool = offeredTool(listed);

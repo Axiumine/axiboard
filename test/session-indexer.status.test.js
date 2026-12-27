@@ -14,7 +14,9 @@ const { SessionIndexer } = require(srcPaths.file('session-indexer'));
 class FakeWorker extends EventEmitter {
   postMessage() {}
   unref() {}
-  terminate() { return Promise.resolve(0); }
+  terminate() {
+    return Promise.resolve(0);
+  }
 }
 
 function setup(t) {
@@ -25,7 +27,9 @@ function setup(t) {
   const indexer = new SessionIndexer({
     projectsDir: '/projects',
     onStatus: (text, state) => seen.status.push([text, state]),
-    onChanged: () => { seen.changed++; },
+    onChanged: () => {
+      seen.changed++;
+    },
     onError: () => {},
   });
   t.after(async () => {
@@ -62,7 +66,10 @@ test('the first pass says what it reads and how it ended; the same pass later is
   assert.deepEqual(seen.status, [], 'nothing to say before a folder has to be read');
   send({ type: 'progress', text: 'Indexing folders (1/9)…' });
   send({ type: 'done', count: 12, changed: true });
-  const told = [['Indexing folders (1/9)…', 'active'], ['Indexed 12 sessions', 'done']];
+  const told = [
+    ['Indexing folders (1/9)…', 'active'],
+    ['Indexed 12 sessions', 'done'],
+  ];
   assert.deepEqual(seen.status, told);
   void indexer.reconcile();
   send({ type: 'progress', text: 'Indexing folders (2/9)…' });
@@ -81,7 +88,10 @@ test('a job that takes two seconds says what it was doing, then every step and i
   assert.deepEqual(rig.seen.status, [['Indexing folders (1/2)…', 'active']]);
   rig.send({ type: 'progress', text: 'Indexing folders (2/2)…' });
   rig.send({ type: 'done', count: 1, changed: true });
-  assert.deepEqual(rig.seen.status.slice(1), [['Indexing folders (2/2)…', 'active'], ['Indexed 1 session', 'done']]);
+  assert.deepEqual(rig.seen.status.slice(1), [
+    ['Indexing folders (2/2)…', 'active'],
+    ['Indexed 1 session', 'done'],
+  ]);
 });
 
 test('a long job that reports no step stays quiet to its end', (t) => {
@@ -96,7 +106,10 @@ test('a long job that reports no step stays quiet to its end', (t) => {
 test('a failure is always told, and stays until a job goes well half a minute later', (t) => {
   const rig = setup(t);
   firstPass(rig);
-  const refresh = (result) => { void rig.indexer.folder('a'); rig.send({ type: 'done', count: 1, changed: true, ...result }); };
+  const refresh = (result) => {
+    void rig.indexer.folder('a');
+    rig.send({ type: 'done', count: 1, changed: true, ...result });
+  };
   refresh({ error: 'the database is locked' });
   const failure = ['Indexing failed: the database is locked', 'error'];
   assert.deepEqual(rig.seen.status, [failure]);

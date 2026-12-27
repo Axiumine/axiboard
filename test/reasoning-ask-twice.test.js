@@ -13,9 +13,18 @@ const { Refusal, refuse } = require(srcPaths.file('session-control-messages'));
 const asking = { who: { provider: 'claude', model: '', effort: '' }, signal: new AbortController().signal, sent: () => {} };
 const question = { system: 's', user: 'Where?', schema: { type: 'object' }, images: [Buffer.from('p')], maxTokens: 9 };
 /** Reads a number; the thinker gives `answers`, one at a time. */
-const ask = async (answers, read = answer => (answer === '7' ? 7 : refuse(`"${answer}" is no number.`))) => {
+const ask = async (answers, read = (answer) => (answer === '7' ? 7 : refuse(`"${answer}" is no number.`))) => {
   const asked = [];
-  const is = await askTwice({ ask: async (what, how) => { asked.push([what, how]); return answers.shift(); } }, { ...question, read }, asking).catch(err => err);
+  const is = await askTwice(
+    {
+      ask: async (what, how) => {
+        asked.push([what, how]);
+        return answers.shift();
+      },
+    },
+    { ...question, read },
+    asking,
+  ).catch((err) => err);
   return { is, asked };
 };
 
@@ -34,7 +43,9 @@ test('one that cannot is asked for once more, with what was wrong', async () => 
 });
 
 test('a bug is no wrong answer', async () => {
-  const { is, asked } = await ask(['7'], () => { throw new TypeError('no'); });
+  const { is, asked } = await ask(['7'], () => {
+    throw new TypeError('no');
+  });
   assert.deepEqual([is instanceof TypeError, asked.length], [true, 1]);
 });
 

@@ -73,7 +73,7 @@ describe('saveOutcome', () => {
     expect(saveOutcome({ ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'v3' })).toEqual({ kind: 'changed', version: 'v3' });
   });
 
-  it('is failed with the computer\'s reason, or a plain one', () => {
+  it("is failed with the computer's reason, or a plain one", () => {
     expect(saveOutcome({ ok: false, error: 'Disk full' })).toEqual({ kind: 'failed', message: 'Disk full' });
     expect(saveOutcome(undefined)).toEqual({ kind: 'failed', message: 'That did not work' });
     expect(saveOutcome({ ok: false })).toEqual({ kind: 'failed', message: 'That did not work' });

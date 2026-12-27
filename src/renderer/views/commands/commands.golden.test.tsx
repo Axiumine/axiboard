@@ -48,13 +48,19 @@ const AGENT_ENTRIES = [
 ];
 
 const agentCatalog = {
-  cli: 'claude', target: 'agent', version: { session: '2.1.0' },
+  cli: 'claude',
+  target: 'agent',
+  version: { session: '2.1.0' },
   docs: { generatedAt: '2025-11-02T10:00:00Z', refreshedAt: '2025-12-20T08:00:00Z', origin: 'refreshed' },
-  entries: AGENT_ENTRIES, notes: ['Some commands need a <newer> CLI.', 'Plugins are listed by name.'],
+  entries: AGENT_ENTRIES,
+  notes: ['Some commands need a <newer> CLI.', 'Plugins are listed by name.'],
 };
 
 const codexCatalog = {
-  cli: 'codex', target: 'terminal', version: { installed: '0.9.1' }, docs: { origin: 'bundled' },
+  cli: 'codex',
+  target: 'terminal',
+  version: { installed: '0.9.1' },
+  docs: { origin: 'bundled' },
   entries: [
     { id: 'codex:cli:exec', cli: 'codex', kind: 'cli', command: 'codex exec', name: 'exec', description: 'Run once', source: 'cli-source' },
     { id: 'codex:flag:json', cli: 'codex', kind: 'flag', command: '--json', name: '--json', description: 'JSON lines', source: 'cli-source' },
@@ -122,7 +128,7 @@ export function shot(view: View) {
     title: doc.title,
     focus: active && active !== doc.body ? `${active.tagName.toLowerCase()}.${active.className}` : null,
     storage: view.localStorage.dump(),
-    calls: view.fake.take().filter(call => !TOOL_WINDOW.has(call.method)),
+    calls: view.fake.take().filter((call) => !TOOL_WINDOW.has(call.method)),
   };
 }
 
@@ -212,7 +218,9 @@ for (const [name, { url, results }] of Object.entries(WINDOW_SCENARIOS)) {
   test(`commands window React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
     const { renderCommandsWindow } = await import('../../../../testing/page-names/views/commands/CommandPalette');
     const react = await renderCommandsWindow(golden, { url, results, time: NOW });
-    react.window.close = () => { must(react.fake.api.windowClose)(); };
+    react.window.close = () => {
+      must(react.fake.api.windowClose)();
+    };
     const out = await windowScenario(react, name);
     await react.unmount();
     golden.matchGolden(`commands-window-${name}`, out, { dir: GOLDENS });
@@ -225,7 +233,11 @@ for (const [name, { url, results }] of Object.entries(WINDOW_SCENARIOS)) {
 const MAIN_SCRIPTS = ['icons.js', 'session-config.js', 'utils.js', 'command-catalog-model.js'];
 
 export function mainGlobals(log: unknown[][]) {
-  const terminal = (id: string) => ({ focus: () => { log.push(['focus', id]); } });
+  const terminal = (id: string) => ({
+    focus: () => {
+      log.push(['focus', id]);
+    },
+  });
   return {
     isMac: false,
     activeSessionId: 's1',
@@ -263,7 +275,7 @@ function mainShot(view: View, log: unknown[][]) {
 
 export async function mainScenario(view: View, log: unknown[][]) {
   const out: Record<string, unknown> = {};
-  await view.run(win => invoke(win, 'initCommandCatalog'));
+  await view.run((win) => invoke(win, 'initCommandCatalog'));
   out.init = mainShot(view, log);
   await view.click('#command-catalog-btn');
   out.opened = mainShot(view, log);
@@ -280,10 +292,10 @@ export async function mainScenario(view: View, log: unknown[][]) {
   await view.keydown('.cmdp-search', 'Enter');
   out.pinnedStays = mainShot(view, log);
   app.activeSessionId = 's2';
-  await view.run(win => invoke(win, 'updateCommandCatalogButton'));
+  await view.run((win) => invoke(win, 'updateCommandCatalogButton'));
   out.otherSession = mainShot(view, log);
   app.activeSessionId = 's1';
-  await view.run(win => invoke(win, 'updateCommandCatalogButton'));
+  await view.run((win) => invoke(win, 'updateCommandCatalogButton'));
   await view.click('#command-catalog-btn');
   out.reopenedPinned = mainShot(view, log);
   await view.click('[data-tool="pin"]');

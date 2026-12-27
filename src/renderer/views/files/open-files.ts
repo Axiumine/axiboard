@@ -13,7 +13,10 @@ export interface OpenEditorFile {
 
 /** The same for the same open files, in whatever order. */
 export function openFilesSignature(files: readonly OpenEditorFile[]): string {
-  return files.map(file => `${file.projectId}\t${file.filePath}`).sort((a, b) => a.localeCompare(b)).join('\n');
+  return files
+    .map((file) => `${file.projectId}\t${file.filePath}`)
+    .sort((a, b) => a.localeCompare(b))
+    .join('\n');
 }
 
 let readEditorFiles = (): readonly OpenEditorFile[] => [];
@@ -27,5 +30,5 @@ export function followEditorFiles(read: () => readonly OpenEditorFile[]): void {
 /** Count them again, each once; `paths` are the dropped ones, when they were just heard from main. */
 export function countOpenFiles(paths: readonly string[] = dropped): void {
   dropped = paths;
-  setTabFigure('files', new Set([...paths, ...readEditorFiles().map(file => file.filePath)]).size);
+  setTabFigure('files', new Set([...paths, ...readEditorFiles().map((file) => file.filePath)]).size);
 }

@@ -20,7 +20,7 @@ const { gateCommand } = require('../src/main/merge-queue/config-file');
 const { createNativeEngine } = require('../src/main/merge-queue/native/native-engine');
 
 const PACKAGE = { 'package.json': JSON.stringify({ scripts: { test: 'node check.js' } }) };
-const read = file => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
+const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
 const hook = (repo, name) => path.join(repo.root, '.git', 'hooks', name);
 
 function deps(projects, extra = {}) {
@@ -28,7 +28,7 @@ function deps(projects, extra = {}) {
   return { calls, store: memoryStore(), git: runGit, run: fakeProgram(calls), program: () => null, projects: () => projects, checkCommand: () => '', platform: 'linux', env: {}, ...extra };
 }
 
-test('Windows gets the app\'s engine, and every system when it is asked for', () => {
+test("Windows gets the app's engine, and every system when it is asked for", () => {
   assert.equal(defaultEngine('win32', {}), 'native');
   assert.equal(defaultEngine('darwin', {}), 'git-mq');
   assert.equal(defaultEngine('linux', { AXIBOARD_MERGE_QUEUE_ENGINE: 'native' }), 'native');
@@ -38,7 +38,10 @@ test('Windows gets the app\'s engine, and every system when it is asked for', ()
 
 test('the engine is chosen when the queue is turned on, kept until it is off, and shared', async () => {
   const repo = makeRepo(PACKAGE);
-  const projects = [{ id: 'a', folders: [repo.root] }, { id: 'b', folders: [repo.root] }];
+  const projects = [
+    { id: 'a', folders: [repo.root] },
+    { id: 'b', folders: [repo.root] },
+  ];
   const forced = { AXIBOARD_MERGE_QUEUE_ENGINE: 'native' };
   const on = deps(projects, { env: forced });
   // git-mq is not needed for it.
@@ -56,7 +59,10 @@ test('the engine is chosen when the queue is turned on, kept until it is off, an
   saveSettings(on.store, 'b', { ...readSettings(on.store, 'b'), written: null });
   let asked = 0;
   const leaving = { store: on.store, projects: () => (asked++ === 0 ? [] : projects) };
-  assert.deepEqual(sharing(leaving, 'a', repo.root).map(other => [other.name, other.config]), [['b', null]]);
+  assert.deepEqual(
+    sharing(leaving, 'a', repo.root).map((other) => [other.name, other.config]),
+    [['b', null]],
+  );
 
   await deactivate(on, 'a');
   await deactivate(on, 'b');
@@ -79,17 +85,31 @@ test('every operation on a repository goes to the engine its queue was turned on
   saveSettings(store, 'b', { ...settings, repository: other.root });
   const asked = [];
   const operations = ['status', 'submit', 'claim', 'cancel', 'retry', 'sync', 'pause', 'resume', 'drain', 'failures', 'events'];
-  const named = name => Object.fromEntries(operations.map(operation => [operation, async () => { asked.push([name, operation]); }]));
+  const named = (name) =>
+    Object.fromEntries(
+      operations.map((operation) => [
+        operation,
+        async () => {
+          asked.push([name, operation]);
+        },
+      ]),
+    );
   const engines = { 'git-mq': named('git-mq'), native: { ...named('native'), watched: ['x'] } };
   const routed = createRoutedEngine({ engines, git: runGit, store, projects: () => [{ id: 'a' }, { id: 'b' }], platform: 'linux', env: {} });
   assert.deepEqual(routed.watched, ['x']);
   for (const operation of operations) await routed[operation](native.root, 'arg');
-  assert.deepEqual(asked, operations.map(operation => ['native', operation]));
+  assert.deepEqual(
+    asked,
+    operations.map((operation) => ['native', operation]),
+  );
   asked.length = 0;
   await routed.status(worktree(other, 'w'));
   await routed.status(makeRepo().root);
   await routed.status(os.tmpdir());
-  assert.deepEqual(asked.map(row => row[0]), ['git-mq', 'git-mq', 'git-mq']);
+  assert.deepEqual(
+    asked.map((row) => row[0]),
+    ['git-mq', 'git-mq', 'git-mq'],
+  );
 });
 
 /** git in `folder` with the variables of an agent, or without any. */
@@ -128,7 +148,7 @@ test('the hooks stop an agent on the target branch and a direct push, and let th
   assert.equal((await engine.drain(repo.root)).landed.length, 1);
 });
 
-test('the native hooks are taken back, and one of the user\'s is left', async () => {
+test("the native hooks are taken back, and one of the user's is left", async () => {
   const forced = { AXIBOARD_MERGE_QUEUE_ENGINE: 'native' };
   const repo = makeRepo(PACKAGE);
   const on = deps([{ id: 'p', folders: [repo.root] }], { env: forced });
@@ -155,8 +175,6 @@ test('for Windows the check is written for its command processor', () => {
   assert.ok(!plain.includes('export'));
   fs.writeFileSync(path.join(dir, 'package-lock.json'), '{}');
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts: { test: 'jest' } }));
-  assert.ok(gateCommand(dir, 'npm test', 'win32').endsWith(
-    ' && (fc /b package-lock.json node_modules\\.merge-queue-lock >nul 2>&1 || (npm ci && (if not exist node_modules mkdir node_modules)'
-    + ' && copy /y package-lock.json node_modules\\.merge-queue-lock >nul)) && (npm test -- --maxWorkers=4)'));
+  assert.ok(gateCommand(dir, 'npm test', 'win32').endsWith(' && (fc /b package-lock.json node_modules\\.merge-queue-lock >nul 2>&1 || (npm ci && (if not exist node_modules mkdir node_modules)' + ' && copy /y package-lock.json node_modules\\.merge-queue-lock >nul)) && (npm test -- --maxWorkers=4)'));
   fs.rmSync(dir, { recursive: true });
 });

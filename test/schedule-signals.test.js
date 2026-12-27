@@ -100,9 +100,7 @@ test('what git cannot compare has no answer', async () => {
 test('branches that cannot be listed leave the local side unread, and the remote one is read', async (t) => {
   const dir = await repo();
   const real = cp.execFile;
-  t.mock.method(cp, 'execFile', (file, args, options, done) => (args[0] === 'for-each-ref'
-    ? done(Object.assign(new Error('broken'), { code: 128 }), '', 'fatal: broken')
-    : real(file, args, options, done)));
+  t.mock.method(cp, 'execFile', (file, args, options, done) => (args[0] === 'for-each-ref' ? done(Object.assign(new Error('broken'), { code: 128 }), '', 'fatal: broken') : real(file, args, options, done)));
   const { state, failures } = await readSignals(COMMITS, at(dir), ENV);
   assert.deepEqual(state, { [dir]: { remote: [] } });
   assert.deepEqual(failures, ['Git could not read the repository']);
@@ -172,12 +170,17 @@ test('ls-remote gets no way to ask for a password, and a limit', async (t) => {
     return real(file, args, options);
   });
   await readSignals(COMMITS, at(dir), ENV);
-  const { env } = calls.find(call => call.args[0] === 'ls-remote');
+  const { env } = calls.find((call) => call.args[0] === 'ls-remote');
   assert.deepEqual([env.GCM_INTERACTIVE, env.GIT_ASKPASS, env.SSH_ASKPASS, env.SSH_ASKPASS_REQUIRE, env.GIT_TERMINAL_PROMPT], ['never', '', '', 'never', '0']);
 });
 
 const alive = (pid) => {
-  try { process.kill(pid, 0); return true; } catch { return false; }
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
 };
 /** Waits for the process whose id is in `file` to be gone. */
 async function gone(file) {

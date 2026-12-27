@@ -6,10 +6,7 @@
 
 const MAX_COMMIT_LENGTH = 150;
 // <type>: <subject> and <type>(<scope>): <subject>
-const CONVENTIONAL: readonly RegExp[] = [
-  /^(?:feat|fix|chore|docs|refactor|ci|test|perf|style|build): \S/,
-  /^(?:feat|fix|chore|docs|refactor|ci|test|perf|style|build)\([^()\n]+\): \S/,
-];
+const CONVENTIONAL: readonly RegExp[] = [/^(?:feat|fix|chore|docs|refactor|ci|test|perf|style|build): \S/, /^(?:feat|fix|chore|docs|refactor|ci|test|perf|style|build)\([^()\n]+\): \S/];
 const MERGE_OR_REVERT = /^(?:Merge|Revert) /;
 
 const ATTRIBUTION_RULES: readonly { problem: string; found: RegExp }[] = [
@@ -40,9 +37,7 @@ function commitProblems(message: string, style: 'conventional' | 'free'): string
   if (style === 'free') return problems;
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed, anchored patterns with no nested quantifier
   if (!MERGE_OR_REVERT.test(message) && !CONVENTIONAL.some((format) => format.test(message))) {
-    problems.push(
-      'The subject is not <type>(<scope>): <subject>, with a type of feat, fix, chore, docs, refactor, ci, test, perf, style or build.',
-    );
+    problems.push('The subject is not <type>(<scope>): <subject>, with a type of feat, fix, chore, docs, refactor, ci, test, perf, style or build.');
   }
   if (message.trimEnd().length > MAX_COMMIT_LENGTH) {
     problems.push(`The message is longer than ${MAX_COMMIT_LENGTH} characters.`);

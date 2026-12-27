@@ -10,10 +10,18 @@ const { createTerminalFanout, RING_BYTES, MAX_BUFFERED_BYTES } = require(srcPath
 function setup() {
   const timers = [];
   const fanout = createTerminalFanout({
-    setTimer: (fn) => { timers.push(fn); return fn; },
-    clearTimer: (fn) => { const i = timers.indexOf(fn); if (i >= 0) timers.splice(i, 1); },
+    setTimer: (fn) => {
+      timers.push(fn);
+      return fn;
+    },
+    clearTimer: (fn) => {
+      const i = timers.indexOf(fn);
+      if (i >= 0) timers.splice(i, 1);
+    },
   });
-  const fire = () => { while (timers.length) timers.shift()(); };
+  const fire = () => {
+    while (timers.length) timers.shift()();
+  };
   return { fanout, fire };
 }
 
@@ -47,7 +55,7 @@ test('a first attach gets the window replay, then live output in batches', () =>
   assert.deepEqual(phone.sent[1], { event: 'terminal-data', args: ['s1', 'abc', 14] });
 });
 
-test('the replay turns the program\'s mouse modes on again, which the buffer may have lost', () => {
+test("the replay turns the program's mouse modes on again, which the buffer may have lost", () => {
   const { fanout } = setup();
   const s = session({ altScreen: true, mouse: { tracking: '1003', encoding: '1006' } });
   output(fanout, s, 'screen');
@@ -188,13 +196,22 @@ test('a session without a buffer replays as an empty screen', () => {
 
 test('a batch timer that fires after a resize has sent its data sends nothing', () => {
   const timers = [];
-  const fanout = createTerminalFanout({ setTimer: (fn) => { timers.push(fn); return fn; }, clearTimer: () => {} });
+  const fanout = createTerminalFanout({
+    setTimer: (fn) => {
+      timers.push(fn);
+      return fn;
+    },
+    clearTimer: () => {},
+  });
   const s = session();
   const phone = client();
   fanout.attach(s, 's1', phone);
   output(fanout, s, 'abc');
   fanout.resized(s, 80, 24);
-  assert.deepEqual(phone.sent.map((m) => m.event), ['terminal-reset', 'terminal-data', 'terminal-size']);
+  assert.deepEqual(
+    phone.sent.map((m) => m.event),
+    ['terminal-reset', 'terminal-data', 'terminal-size'],
+  );
   for (const fire of timers) fire();
   assert.equal(phone.sent.length, 3);
 });

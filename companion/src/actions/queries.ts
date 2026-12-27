@@ -8,9 +8,23 @@ import { queryClient } from '@/remote/query';
 import { useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
 import {
-  isActive, pollDelay, runStillGoing,
-  type CachesAnswer, type DeploymentsAnswer, type DispatchAnswer, type EditAnswer, type EditParams, type FileAnswer, type JobAnswer,
-  type LogAnswer, type PendingJobsAnswer, type RefsAnswer, type RunAnswer, type RunnersAnswer, type RunsAnswer, type WorkflowsAnswer,
+  isActive,
+  pollDelay,
+  runStillGoing,
+  type CachesAnswer,
+  type DeploymentsAnswer,
+  type DispatchAnswer,
+  type EditAnswer,
+  type EditParams,
+  type FileAnswer,
+  type JobAnswer,
+  type LogAnswer,
+  type PendingJobsAnswer,
+  type RefsAnswer,
+  type RunAnswer,
+  type RunnersAnswer,
+  type RunsAnswer,
+  type WorkflowsAnswer,
 } from './model';
 
 // GitHub through gh on the computer: a run with its jobs, artifacts and annotations is a few requests.
@@ -190,7 +204,10 @@ export async function editActions(ref: ActionsRef, params: EditParams): Promise<
   const answer = await ask<EditAnswer>('edit-actions', [ref.projectId, ref.folder, opts(ref, params as Record<string, unknown>)], ACTION_TIMEOUT_MS);
   reloadActions(ref).catch(() => {});
   // GitHub's copies catch up in a few seconds: a read soon after can still give the old state.
-  for (const ms of AFTER_CHANGE_MS) setTimeout(() => { reloadActions(ref).catch(() => {}); }, ms);
+  for (const ms of AFTER_CHANGE_MS)
+    setTimeout(() => {
+      reloadActions(ref).catch(() => {});
+    }, ms);
   return answer;
 }
 

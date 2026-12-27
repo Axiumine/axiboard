@@ -71,7 +71,8 @@ export function GitlabLink({ url, label = 'Open in GitLab' }: { url: string | nu
   if (!webAddress(url)) return null;
   return (
     <Pressable onPress={() => openGitlabPage(url)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
-      <Ionicons name="globe-outline" size={14} color={colors.textDim} /><Text style={s.buttonText}>{label}</Text>
+      <Ionicons name="globe-outline" size={14} color={colors.textDim} />
+      <Text style={s.buttonText}>{label}</Text>
     </Pressable>
   );
 }

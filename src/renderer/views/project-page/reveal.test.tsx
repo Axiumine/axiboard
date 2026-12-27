@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag('groupSessions', 'paneGroupMode', 'projectForSession', 'refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'saveProjectsUi', 'sessionEventTime', 'sessionsWithoutProject', 'setSessionGroupMode'), state: spyBag('projectsContent', 'visibleSessionCount'), own: spyBag('trackGroupIndex') };
+  return {
+    call: spyBag('groupSessions', 'paneGroupMode', 'projectForSession', 'refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'saveProjectsUi', 'sessionEventTime', 'sessionsWithoutProject', 'setSessionGroupMode'),
+    state: spyBag('projectsContent', 'visibleSessionCount'),
+    own: spyBag('trackGroupIndex'),
+  };
 });
 const mocks = vi.hoisted(() => ({
   ui: Object.create(null) as Record<string, unknown>,
@@ -29,8 +33,7 @@ const project = partly<ShellProject>({ id: 'p1' });
 const scroll = vi.fn();
 let content: HTMLElement;
 
-const group = (key: string, ids: string[], unlimited = false): { key: string; unlimited: boolean; sessions: Array<{ sessionId: string }> } =>
-  ({ key, unlimited, sessions: ids.map(sessionId => ({ sessionId })) });
+const group = (key: string, ids: string[], unlimited = false): { key: string; unlimited: boolean; sessions: Array<{ sessionId: string }> } => ({ key, unlimited, sessions: ids.map((sessionId) => ({ sessionId })) });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -172,7 +175,10 @@ describe('revealSessionInProjects', () => {
     mocks.sessions.set('s9', { sessionId: 's9', projectPath: '/demo/loose' });
     sessionsLater.set({ isOn: true, bySession: { s9: { until: '2027-01-05T09:00:00.000Z', note: '' } } });
     call.projectForSession.mockReturnValue(null);
-    call.sessionsWithoutProject.mockReturnValue([{ folder: { projectPath: '/demo/loose' }, sessions: [{ sessionId: 'a' }] }, { folder: { projectPath: 'later' }, sessions: [{ sessionId: 'b' }, { sessionId: 'c' }, { sessionId: 's9' }] }]);
+    call.sessionsWithoutProject.mockReturnValue([
+      { folder: { projectPath: '/demo/loose' }, sessions: [{ sessionId: 'a' }] },
+      { folder: { projectPath: 'later' }, sessions: [{ sessionId: 'b' }, { sessionId: 'c' }, { sessionId: 's9' }] },
+    ]);
     revealSessionInProjects('s9');
     sessionsLater.set({ isOn: false, bySession: {} });
     expect(mocks.ui.otherFolders).toEqual({ later: true });

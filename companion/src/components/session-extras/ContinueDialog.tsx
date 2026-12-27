@@ -44,12 +44,16 @@ function Form({ sessionId, plan, first, onClose }: { sessionId: string; plan: Co
   const defaults = useQuery({ queryKey: ['effective-settings', plan.projectPath], queryFn: () => request<Options>('get-effective-settings', [plan.projectPath]) });
   const clis = (harnesses.data ?? []).filter((h) => h.enabled).map((h) => ({ key: h.id, label: h.label }));
   const [picked, setPicked] = useState(first);
-  const runtime = clis.some((c) => c.key === picked) ? picked : clis[0]?.key ?? plan.cli;
+  const runtime = clis.some((c) => c.key === picked) ? picked : (clis[0]?.key ?? plan.cli);
   const [instructions, setInstructions] = useState(plan.instructions);
   const [edits, setEdits] = useState<Options>({});
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
-  const keys = new Set(fieldsFor(runtime).map((f) => f.key).filter((key) => !WITHOUT.includes(key)));
+  const keys = new Set(
+    fieldsFor(runtime)
+      .map((f) => f.key)
+      .filter((key) => !WITHOUT.includes(key)),
+  );
   const options = Object.fromEntries(Object.entries({ ...(defaults.data ?? {}), ...edits }).filter(([key]) => keys.has(key)));
 
   const start = async () => {
@@ -70,7 +74,14 @@ function Form({ sessionId, plan, first, onClose }: { sessionId: string; plan: Co
   return (
     <>
       <Label>Agent</Label>
-      <Chips items={clis} selected={runtime} onSelect={(key) => { setPicked(key); setEdits({}); }} />
+      <Chips
+        items={clis}
+        selected={runtime}
+        onSelect={(key) => {
+          setPicked(key);
+          setEdits({});
+        }}
+      />
       <Label>Instructions</Label>
       <Field value={instructions} onChangeText={setInstructions} multiline maxLength={4000} accessibilityLabel="Instructions" autoCapitalize="sentences" />
       {plan.running ? <ErrorText>The old session is still running in this folder. Stop it first so two agents do not edit the same files.</ErrorText> : null}

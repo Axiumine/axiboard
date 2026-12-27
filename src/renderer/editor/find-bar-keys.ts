@@ -13,12 +13,20 @@ function insertNewline(textarea: HTMLTextAreaElement) {
   textarea.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-function caretOnFirstLine(textarea: HTMLTextAreaElement) { return !textarea.value.slice(0, textarea.selectionStart).includes('\n'); }
-function caretOnLastLine(textarea: HTMLTextAreaElement) { return !textarea.value.slice(textarea.selectionEnd).includes('\n'); }
+function caretOnFirstLine(textarea: HTMLTextAreaElement) {
+  return !textarea.value.slice(0, textarea.selectionStart).includes('\n');
+}
+function caretOnLastLine(textarea: HTMLTextAreaElement) {
+  return !textarea.value.slice(textarea.selectionEnd).includes('\n');
+}
 
 /** The options Alt (on macOS, Option+Command) and a letter switch. */
 const OPTION_KEYS: Partial<Record<string, FindOption>> = {
-  KeyC: 'matchCase', KeyW: 'wholeWord', KeyR: 'isRegex', KeyL: 'inSelection', KeyP: 'preserveCase',
+  KeyC: 'matchCase',
+  KeyW: 'wholeWord',
+  KeyR: 'isRegex',
+  KeyL: 'inSelection',
+  KeyP: 'preserveCase',
 };
 
 /** Whether the target has this option: not every text has a selection to search in, or can be replaced. */
@@ -31,7 +39,7 @@ function hasOption(s: BarState, option: FindOption): boolean {
 const modKey = (s: BarState, e: KeyboardEvent) => (s.mac ? e.metaKey : e.ctrlKey);
 
 function optionKey(s: BarState, e: KeyboardEvent): boolean {
-  const optKey = s.mac ? (e.altKey && e.metaKey && !e.ctrlKey) : (e.altKey && !e.ctrlKey && !e.metaKey);
+  const optKey = s.mac ? e.altKey && e.metaKey && !e.ctrlKey : e.altKey && !e.ctrlKey && !e.metaKey;
   const option = optKey ? OPTION_KEYS[e.code] : undefined;
   if (!option || !hasOption(s, option)) return false;
   setOption(s, option);
@@ -69,21 +77,27 @@ function isReplaceKey(s: BarState, e: KeyboardEvent): boolean {
 }
 
 function openReplace(s: BarState): void {
-  if (s.target.canReplace()) { s.showReplace(true); s.replaceInput.focus(); s.replaceInput.select(); } else if (s.onReplaceInSource) s.onReplaceInSource();
+  if (s.target.canReplace()) {
+    s.showReplace(true);
+    s.replaceInput.focus();
+    s.replaceInput.select();
+  } else if (s.onReplaceInSource) s.onReplaceInSource();
 }
 
 /** Replace and find again, pressed in the bar. */
 function barShortcut(s: BarState, e: KeyboardEvent): boolean {
   if (isReplaceKey(s, e)) openReplace(s);
-  else if (e.key === 'f' && modKey(s, e) && !e.altKey) { s.input.focus(); s.input.select(); }
-  else return false;
+  else if (e.key === 'f' && modKey(s, e) && !e.altKey) {
+    s.input.focus();
+    s.input.select();
+  } else return false;
   e.preventDefault();
   return true;
 }
 
 /** Enter in the replace field: all with Cmd (macOS) or Ctrl+Alt, else one. */
 function replaceEnter(s: BarState, e: KeyboardEvent): void {
-  if (s.mac ? e.metaKey : (e.ctrlKey && e.altKey)) replaceAll(s);
+  if (s.mac ? e.metaKey : e.ctrlKey && e.altKey) replaceAll(s);
   else if (!e.shiftKey && !e.altKey) replaceOne(s);
 }
 
@@ -108,8 +122,13 @@ function fieldKey(s: BarState, e: KeyboardEvent, field: HTMLTextAreaElement): vo
 }
 
 export function onKey(s: BarState, e: KeyboardEvent): void {
-  const field = [s.input, s.replaceInput].find(box => box === e.target) ?? null;
-  if (e.key === 'Escape') { close(s); e.preventDefault(); e.stopPropagation(); return; }
+  const field = [s.input, s.replaceInput].find((box) => box === e.target) ?? null;
+  if (e.key === 'Escape') {
+    close(s);
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
   if (optionKey(s, e) || editorKey(s, e) || barShortcut(s, e)) return;
   if (field) fieldKey(s, e, field);
 }

@@ -21,14 +21,20 @@ test('it shows from when the session is set aside to when it is back', () => {
   expect(container.innerHTML).toBe('');
   id = 'a';
   const until = new Date(2027, 0, 5, 9).toISOString();
-  act(() => { sessionsLater.set({ isOn: true, bySession: { a: { until, note: 'after the release' } } }); });
+  act(() => {
+    sessionsLater.set({ isOn: true, bySession: { a: { until, note: 'after the release' } } });
+  });
   const mark = container.querySelector('.later-mark');
   expect(mark?.textContent).toMatch(/^tomorrow 9:00\sAM$/);
   expect(mark?.getAttribute('title')).toMatch(/^Set aside until tomorrow 9:00\sAM · after the release$/);
   expect(mark?.querySelector('svg')).not.toBeNull();
-  act(() => { sessionsLater.set({ isOn: true, bySession: { a: { until, note: '' } } }); });
+  act(() => {
+    sessionsLater.set({ isOn: true, bySession: { a: { until, note: '' } } });
+  });
   expect(mark?.getAttribute('title')).toMatch(/AM$/);
-  act(() => { sessionsLater.set({ isOn: true, bySession: {} }); });
+  act(() => {
+    sessionsLater.set({ isOn: true, bySession: {} });
+  });
   expect(container.innerHTML).toBe('');
 });
 

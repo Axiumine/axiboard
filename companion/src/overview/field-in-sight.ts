@@ -10,7 +10,10 @@ const SETTLED_MS = 120;
 
 type Measured = { measureInWindow: (done: (x: number, y: number, width: number, height: number) => void) => void };
 type Place = { top: number; height: number };
-const placeOf = (view: Measured) => new Promise<Place>((resolve) => { view.measureInWindow((_x, top, _width, height) => resolve({ top, height })); });
+const placeOf = (view: Measured) =>
+  new Promise<Place>((resolve) => {
+    view.measureInWindow((_x, top, _width, height) => resolve({ top, height }));
+  });
 
 async function bringBack(scroller: ScrollViewInstance | null): Promise<void> {
   const [field, edges, content] = [TextInput.State.currentlyFocusedInput(), scroller?.getNativeScrollRef(), scroller?.getInnerViewRef()];
@@ -33,6 +36,8 @@ export function useFieldInSight(page: RefObject<ScrollViewInstance | null>): (he
     before.current = height;
     if (Platform.OS !== 'android' || !isShorter) return;
     clearTimeout(settled.current);
-    settled.current = setTimeout(() => { void bringBack(page.current); }, SETTLED_MS);
+    settled.current = setTimeout(() => {
+      void bringBack(page.current);
+    }, SETTLED_MS);
   };
 }

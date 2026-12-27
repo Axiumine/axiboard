@@ -20,9 +20,15 @@ export function useSessionChanges(sessionId: string): SessionChanges {
   const [rows, setRows] = useState<SessionChangeRow[] | null>(null);
   const [refusal, setRefusal] = useState<SessionChanges['refusal']>(null);
   const [busy, setBusy] = useState(false);
-  const load = useCallback(async (): Promise<void> => { setRows(await window.api.getSessionChanges(sessionId)); }, [sessionId]);
-  useEffect(() => { void load(); }, [load]);
-  useIpcEvent(window.api.onSessionChangesChanged, () => { void load(); });
+  const load = useCallback(async (): Promise<void> => {
+    setRows(await window.api.getSessionChanges(sessionId));
+  }, [sessionId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  useIpcEvent(window.api.onSessionChangesChanged, () => {
+    void load();
+  });
   const undo = async (id: number): Promise<void> => {
     setBusy(true);
     const answer = await window.api.undoSessionChange(sessionId, id);

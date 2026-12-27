@@ -15,12 +15,25 @@ function setup(over = {}) {
   const controls = [];
   register({ on: (channel, fn) => handlers.set(channel, fn) }, () => ({
     activeSessions: sessions,
-    sessionWindows: { mayControl: (session, sender) => { controls.push(sender); return over.allowed !== false; } },
+    sessionWindows: {
+      mayControl: (session, sender) => {
+        controls.push(sender);
+        return over.allowed !== false;
+      },
+    },
     terminalFanout: { resized: (session, cols, rows) => fanned.push([cols, rows]) },
     setTimeout: (fn, ms) => timers.push({ fn, ms }),
   }));
   const add = (id, extra = {}) => {
-    const session = { pty: { resize: (cols, rows) => { resizes.push([id, cols, rows]); if (extra.failOn === resizes.length) throw new Error('pty closed'); } }, ...extra };
+    const session = {
+      pty: {
+        resize: (cols, rows) => {
+          resizes.push([id, cols, rows]);
+          if (extra.failOn === resizes.length) throw new Error('pty closed');
+        },
+      },
+      ...extra,
+    };
     sessions.set(id, session);
     return session;
   };

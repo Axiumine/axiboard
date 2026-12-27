@@ -29,24 +29,30 @@ const functions = unchecked<Record<string, (...args: unknown[]) => unknown>>(PRO
 
 type Env = Awaited<ReturnType<typeof golden.renderReact>>;
 
-const fire = (type: string, init: Record<string, unknown> = {}) => (w: Window & typeof globalThis, el: Element): Event => {
-  const event = new w.Event(type, { bubbles: true, cancelable: true });
-  for (const [key, value] of Object.entries(init)) Object.defineProperty(event, key, { value, configurable: true });
-  el.dispatchEvent(event);
-  return event;
-};
+const fire =
+  (type: string, init: Record<string, unknown> = {}) =>
+  (w: Window & typeof globalThis, el: Element): Event => {
+    const event = new w.Event(type, { bubbles: true, cancelable: true });
+    for (const [key, value] of Object.entries(init)) Object.defineProperty(event, key, { value, configurable: true });
+    el.dispatchEvent(event);
+    return event;
+  };
 
 /** The calls of the list's functions, by their names. */
 function functionCalls(env: Env): Pick<Driver, 'call' | 'start'> {
   return {
     async call(fn, ...args) {
       let out: unknown;
-      await env.run(() => { out = must(functions[fn], fn)(...args); });
+      await env.run(() => {
+        out = must(functions[fn], fn)(...args);
+      });
       return await out;
     },
     async start(fn, ...args) {
       const box: { done: Promise<unknown> } = { done: Promise.resolve() };
-      await env.run(() => { box.done = Promise.resolve(must(functions[fn], fn)(...args)); });
+      await env.run(() => {
+        box.done = Promise.resolve(must(functions[fn], fn)(...args));
+      });
       return box;
     },
   };
@@ -55,19 +61,33 @@ function functionCalls(env: Env): Pick<Driver, 'call' | 'start'> {
 /** What the pointer and the keys do to the list. */
 function inputCalls(env: Env): Pick<Driver, 'click' | 'contextmenu' | 'keydown' | 'change' | 'drag'> {
   return {
-    click: async (sel) => { await env.click(sel); },
+    click: async (sel) => {
+      await env.click(sel);
+    },
     async contextmenu(sel) {
       let prevented = false;
-      await env.run((w: Window & typeof globalThis) => { prevented = fire('contextmenu', { clientX: 11, clientY: 22 })(w, first(w.document, sel)).defaultPrevented; });
+      await env.run((w: Window & typeof globalThis) => {
+        prevented = fire('contextmenu', { clientX: 11, clientY: 22 })(w, first(w.document, sel)).defaultPrevented;
+      });
       return { prevented };
     },
-    keydown: async (sel, key) => { await env.keydown(sel, key); },
-    change: async (sel, value) => { await env.change(sel, value); },
+    keydown: async (sel, key) => {
+      await env.keydown(sel, key);
+    },
+    change: async (sel, value) => {
+      await env.change(sel, value);
+    },
     async drag(sel, type, options = {}) {
       let prevented = false;
       const data: Record<string, unknown> = {};
       await env.run((w: Window & typeof globalThis) => {
-        const transfer = { setData: (key: string, value: string) => { data[key] = value; }, effectAllowed: '', dropEffect: '' };
+        const transfer = {
+          setData: (key: string, value: string) => {
+            data[key] = value;
+          },
+          effectAllowed: '',
+          dropEffect: '',
+        };
         const related = options.related ? w.document.querySelector(options.related) : null;
         const event = fire(type, { dataTransfer: transfer, clientY: options.clientY ?? 0, relatedTarget: related })(w, first(w.document, sel));
         prevented = event.defaultPrevented;
@@ -98,7 +118,7 @@ export async function runTwin(name: string, scenario: Scenario, prefix: string):
     snap(label, extra, selector = '#projects-content') {
       steps.push({
         label,
-        html: Array.from(env.document.querySelectorAll(selector)).map(el => golden.normalizeHtml(el)),
+        html: Array.from(env.document.querySelectorAll(selector)).map((el) => golden.normalizeHtml(el)),
         calls: env.fake.take(),
         effects: world.effects.splice(0),
         dialogs: env.dialogs.splice(0),

@@ -39,10 +39,7 @@ function graphFolder(folder: KnFolderStatus): GraphFolder {
 }
 
 /** The folders of a project that never had a graph, in the order of the tab. */
-const unusedFolders = ({ root, folders }: OverviewProject): GraphFolder[] => [
-  { path: root, name: PROJECT_FOLDER, graph: null, job: null },
-  ...folders.filter(folder => folder !== root).map(folder => ({ path: folder, name: path.basename(folder), graph: null, job: null })),
-];
+const unusedFolders = ({ root, folders }: OverviewProject): GraphFolder[] => [{ path: root, name: PROJECT_FOLDER, graph: null, job: null }, ...folders.filter((folder) => folder !== root).map((folder) => ({ path: folder, name: path.basename(folder), graph: null, job: null }))];
 
 export function graphsReader(statusOf: GraphStatus['of']): SourceReader<GraphsSource, 'heavy'> {
   return {
@@ -61,8 +58,7 @@ export function graphsReader(statusOf: GraphStatus['of']): SourceReader<GraphsSo
 /** The folders whose graph is read: each graph once, and no worktree of a folder that has its graph too. */
 function readFolders({ folders = [] }: KnStatus): KnFolderStatus[] {
   const withGraph = folders.filter(({ indexed }) => indexed);
-  const isCopy = ({ path: own, mode, sourcePath }: KnFolderStatus): boolean =>
-    mode === 'worktree' && !!sourcePath && withGraph.some(folder => folder.path !== own && path.resolve(folder.path) === path.resolve(sourcePath));
+  const isCopy = ({ path: own, mode, sourcePath }: KnFolderStatus): boolean => mode === 'worktree' && !!sourcePath && withGraph.some((folder) => folder.path !== own && path.resolve(folder.path) === path.resolve(sourcePath));
   return withGraph.filter((folder, index) => !isCopy(folder) && withGraph.findIndex(({ name }) => name === folder.name) === index);
 }
 
@@ -71,7 +67,9 @@ const countIn = (value: unknown): number => Number(value) || 0;
 function folderCode(folder: KnFolderStatus, of: string, answer: unknown): FolderCode {
   const rowsOf = (section: string): Record<string, unknown>[] => architectureModel(answer).sections.find(({ id }) => id === section)?.rows ?? [];
   return {
-    path: folder.path, name: nameOf(folder), of,
+    path: folder.path,
+    name: nameOf(folder),
+    of,
     languages: rowsOf('languages').map(({ language, files }) => ({ language: String(language), files: countIn(files) })),
     called: rowsOf('hotspots').map(({ qn, fan_in: callers }) => ({ name: String(qn), callers: countIn(callers) })),
   };
@@ -98,8 +96,9 @@ export function architectureReader(statusOf: GraphStatus['of']): SourceReader<Ar
       if (!status) return { value: { folders: [], unread: [] } };
       const missing = missingIn(status);
       if (missing) return missing;
-      const read = await mapLimit(readFolders(status), AT_ONCE, async folder => ({
-        folder, ...await readCode(project, folder, { ask, before: last?.value.folders.find(({ path: one }) => one === folder.path) }),
+      const read = await mapLimit(readFolders(status), AT_ONCE, async (folder) => ({
+        folder,
+        ...(await readCode(project, folder, { ask, before: last?.value.folders.find(({ path: one }) => one === folder.path) })),
       }));
       const failed = read.filter(({ failure }) => failure);
       const first = failed.at(0);

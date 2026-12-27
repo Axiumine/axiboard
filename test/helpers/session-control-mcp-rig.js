@@ -44,13 +44,16 @@ function closeEverything() {
 
 after(() => {
   closeEverything();
-  http.createServer = () => { throw new Error('The tests are over.'); };
+  http.createServer = () => {
+    throw new Error('The tests are over.');
+  };
 });
 
-const test = (name, fn) => plainTest(name, { timeout: 30_000 }, (t) => {
-  t.after(closeEverything);
-  return fn(t);
-});
+const test = (name, fn) =>
+  plainTest(name, { timeout: 30_000 }, (t) => {
+    t.after(closeEverything);
+    return fn(t);
+  });
 
 /** A promise that rejects when it takes too long. */
 function within(promise, what) {
@@ -66,7 +69,7 @@ function newServer(deps = {}) {
   const server = createMcpHttpServer({ control: fakeControl(), tokens: fakeTokens, log: createLog(), appVersion: '1.2.3', ...deps });
   return {
     ...server,
-    start: port => within(server.start(port), 'the server starts'),
+    start: (port) => within(server.start(port), 'the server starts'),
     stop: () => within(server.stop(), 'the server stops'),
   };
 }
@@ -75,7 +78,7 @@ const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
 
 const request = (id, method, params) => ({ jsonrpc: '2.0', id, method, ...(params === undefined ? {} : { params }) });
 const toolCall = (id, name, args) => request(id, 'tools/call', { name, ...(args === undefined ? {} : { arguments: args }) });
-const cancelOf = requestId => ({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId, reason: 'No longer needed' } });
+const cancelOf = (requestId) => ({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId, reason: 'No longer needed' } });
 const toolResult = (id, text, isError = false) => ({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text }], isError } });
 
 /** A core that only records its calls. */
@@ -84,8 +87,14 @@ function fakeControl(overrides = {}) {
     calls: [],
     checked: [],
     tools: () => TOOLS,
-    checkCaller(id) { control.checked.push(id); return { ok: true, callerId: id }; },
-    async call(...args) { control.calls.push(args); return { ok: true, value: ['done'] }; },
+    checkCaller(id) {
+      control.checked.push(id);
+      return { ok: true, callerId: id };
+    },
+    async call(...args) {
+      control.calls.push(args);
+      return { ok: true, value: ['done'] };
+    },
     ...overrides,
   };
   return control;
@@ -94,7 +103,9 @@ function fakeControl(overrides = {}) {
 /** Everything that is logged, at any level. */
 function createLog() {
   const entries = [];
-  const add = (...args) => { entries.push(args); };
+  const add = (...args) => {
+    entries.push(args);
+  };
   return { entries, error: add, warn: add, info: add, debug: add };
 }
 
@@ -110,8 +121,11 @@ async function until(condition, what) {
 
 // --- The server, over HTTP ---
 
-const SESSIONS = new Map([['token-1', 's1'], ['token-2', 's2']]);
-const fakeTokens = { resolve: token => SESSIONS.get(token) ?? null };
+const SESSIONS = new Map([
+  ['token-1', 's1'],
+  ['token-2', 's2'],
+]);
+const fakeTokens = { resolve: (token) => SESSIONS.get(token) ?? null };
 
 /** A server on a free port. */
 async function serve({ control = fakeControl(), tokens = fakeTokens, log = createLog() } = {}) {
@@ -129,18 +143,24 @@ function connect(port) {
   opened.add(socket);
   socket.on('error', () => {}); // the server may reset it
   let isClosed = false;
-  socket.on('close', () => { isClosed = true; });
+  socket.on('close', () => {
+    isClosed = true;
+  });
   let received = Buffer.alloc(0);
-  socket.on('data', (chunk) => { received = Buffer.concat([received, chunk]); });
+  socket.on('data', (chunk) => {
+    received = Buffer.concat([received, chunk]);
+  });
 
   function takeAnswer() {
     const headEnd = received.indexOf('\r\n\r\n');
     if (headEnd < 0) return null;
     const [statusLine, ...lines] = received.subarray(0, headEnd).toString('latin1').split('\r\n');
-    const headers = Object.fromEntries(lines.map((line) => {
-      const colon = line.indexOf(':');
-      return [line.slice(0, colon).toLowerCase(), line.slice(colon + 1).trim()];
-    }));
+    const headers = Object.fromEntries(
+      lines.map((line) => {
+        const colon = line.indexOf(':');
+        return [line.slice(0, colon).toLowerCase(), line.slice(colon + 1).trim()];
+      }),
+    );
     const end = headEnd + 4 + Number(headers['content-length'] ?? 0);
     if (received.length < end) return null;
     const body = received.subarray(headEnd + 4, end).toString('utf8');
@@ -151,7 +171,9 @@ function connect(port) {
 
   return {
     socket,
-    write: (data) => { socket.write(data); },
+    write: (data) => {
+      socket.write(data);
+    },
     answer: () => until(takeAnswer, 'an answer'),
     hasAnswer: () => received.length > 0,
     closed: () => until(() => isClosed, 'the connection closes'),
@@ -160,13 +182,14 @@ function connect(port) {
 }
 
 /** The text of a request that the server accepts, with the parts a test changes. `null` leaves one out. */
-function rawRequest(port, {
-  method = 'POST', target = '/mcp', version = '1.1', host = `127.0.0.1:${port}`, token = 'token-1', headers = [], body = '',
-} = {}) {
-  const sized = headers.some(header => /^(content-length|transfer-encoding):/i.test(header));
+function rawRequest(port, { method = 'POST', target = '/mcp', version = '1.1', host = `127.0.0.1:${port}`, token = 'token-1', headers = [], body = '' } = {}) {
+  const sized = headers.some((header) => /^(content-length|transfer-encoding):/i.test(header));
   return [
     `${method} ${target} HTTP/${version}`,
-    ...[host].flat().filter(value => value !== null).map(value => `Host: ${value}`),
+    ...[host]
+      .flat()
+      .filter((value) => value !== null)
+      .map((value) => `Host: ${value}`),
     ...(token === null ? [] : [`Authorization: Bearer ${token}`]),
     ...(sized ? [] : [`Content-Length: ${Buffer.byteLength(body)}`]),
     ...headers,
@@ -245,15 +268,19 @@ async function startApp() {
     if (!rows.has(id)) rows.set(id, { sessionId: id, launchedBy: null, squadId: null, squadName: null, controlTokenHash: null });
     return rows.get(id);
   };
-  const find = matches => [...rows.values()].filter(matches);
+  const find = (matches) => [...rows.values()].filter(matches);
   const db = {
-    getMeta: id => rows.get(id) ?? null,
+    getMeta: (id) => rows.get(id) ?? null,
     getCachedSessionInfo: () => null,
-    setSessionLaunch: (id, launch) => { Object.assign(row(id), launch); },
-    countLaunchedBy: id => find(r => r.launchedBy === id).length,
-    squadMembers: squadId => find(r => r.squadId === squadId),
-    setControlTokenHash: (id, hash) => { row(id).controlTokenHash = hash; },
-    sessionIdForTokenHash: hash => find(r => r.controlTokenHash === hash)[0]?.sessionId ?? null,
+    setSessionLaunch: (id, launch) => {
+      Object.assign(row(id), launch);
+    },
+    countLaunchedBy: (id) => find((r) => r.launchedBy === id).length,
+    squadMembers: (squadId) => find((r) => r.squadId === squadId),
+    setControlTokenHash: (id, hash) => {
+      row(id).controlTokenHash = hash;
+    },
+    sessionIdForTokenHash: (hash) => find((r) => r.controlTokenHash === hash)[0]?.sessionId ?? null,
   };
   const log = createLog();
   const timers = new Set();
@@ -262,26 +289,50 @@ async function startApp() {
   const foldersOff = new Set();
   const app = { row, log, timers, launches, signals, foldersOff, launch: async () => ({ error: 'Not here.' }), readTail: async () => ({ messages: [] }) };
   const core = createSessionControl({
-    launcher: { launch: (spec) => { launches.push(spec); return app.launch(spec); } },
+    launcher: {
+      launch: (spec) => {
+        launches.push(spec);
+        return app.launch(spec);
+      },
+    },
     db,
     projects: {
-      listProjects: () => [], listProjectFolders: () => [], listTracks: () => [], listProjectSessions: () => [],
-      hasSessions: () => false, isInside,
+      listProjects: () => [],
+      listProjectFolders: () => [],
+      listTracks: () => [],
+      listProjectSessions: () => [],
+      hasSessions: () => false,
+      isInside,
     },
     liveStates: () => sessionStates(active),
-    liveState: id => sessionStates(active).find(session => session.sessionId === id) || null,
+    liveState: (id) => sessionStates(active).find((session) => session.sessionId === id) || null,
     readTail: (...args) => app.readTail(...args),
     stopSession: async () => ({ ok: false }),
-    settingsFor: folder => ({
-      agentSessions: !foldersOff.has(folder), agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10,
+    settingsFor: (folder) => ({
+      agentSessions: !foldersOff.has(folder),
+      agentSessionsMaxChildren: 6,
+      agentSessionsMaxDepth: 2,
+      agentSessionsMaxRunning: 10,
     }),
     isCliEnabled: () => true,
     newId: () => 'new-squad',
     log,
-    setTimer: (fn) => { const timer = { fn }; timers.add(timer); return timer; },
-    clearTimer: (timer) => { timers.delete(timer); },
+    setTimer: (fn) => {
+      const timer = { fn };
+      timers.add(timer);
+      return timer;
+    },
+    clearTimer: (timer) => {
+      timers.delete(timer);
+    },
   });
-  const control = { ...core, call: (...args) => { signals.push(args[3].signal); return core.call(...args); } };
+  const control = {
+    ...core,
+    call: (...args) => {
+      signals.push(args[3].signal);
+      return core.call(...args);
+    },
+  };
   const tokens = createControlTokens({ db });
 
   Object.assign(app, {
@@ -291,7 +342,9 @@ async function startApp() {
       active.set(id, { runtime: 'claude', projectPath: FOLDER, exited: false, isPlainTerminal: false, ...state });
       return tokens.issue(id);
     },
-    close: (id) => { active.delete(id); },
+    close: (id) => {
+      active.delete(id);
+    },
     exit(id) {
       active.get(id).exited = true;
       core.onLiveEvent('process-exited', [id, 0, null, false]);
@@ -306,8 +359,10 @@ async function startApp() {
       Object.assign(row(from), { launchedBy: null, squadId: null, squadName: null, controlTokenHash: null });
       core.onLiveEvent('session-forked', [from, to]);
     },
-    squad: (...ids) => { for (const id of ids) Object.assign(row(id), { squadId: 'squad', squadName: id }); },
-    ...await serve({ control, tokens, log }),
+    squad: (...ids) => {
+      for (const id of ids) Object.assign(row(id), { squadId: 'squad', squadName: id });
+    },
+    ...(await serve({ control, tokens, log })),
     /** The result of a tool, as { text, isError }. */
     async use(token, tool, args, options = {}) {
       const { status, json } = await post(app.port, toolCall(1, tool, args), { token, ...options });
@@ -342,5 +397,33 @@ function captureServers(t, options = {}, prepare = () => {}) {
 }
 
 module.exports = {
-  LIMIT, opened, test, within, newServer, NOT_OPEN, TOOLS_OFF, request, toolCall, cancelOf, toolResult, fakeControl, createLog, until, fakeTokens, serve, connect, rawRequest, rawMessage, exchange, post, PING, PONG, assertRefused, chunked, CHUNKED, FOLDER, startApp, captureServers,
+  LIMIT,
+  opened,
+  test,
+  within,
+  newServer,
+  NOT_OPEN,
+  TOOLS_OFF,
+  request,
+  toolCall,
+  cancelOf,
+  toolResult,
+  fakeControl,
+  createLog,
+  until,
+  fakeTokens,
+  serve,
+  connect,
+  rawRequest,
+  rawMessage,
+  exchange,
+  post,
+  PING,
+  PONG,
+  assertRefused,
+  chunked,
+  CHUNKED,
+  FOLDER,
+  startApp,
+  captureServers,
 };

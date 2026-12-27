@@ -17,7 +17,10 @@ export interface PresenceWindow {
 }
 
 /** What there is to see: the last thing said, and the question or the plan that waits, by an id that changes with it. */
-export interface ToSee { last: VoiceTurn | undefined; waits: string | null }
+export interface ToSee {
+  last: VoiceTurn | undefined;
+  waits: string | null;
+}
 
 /** "Done." is read in this time. */
 const DONE_MS = 4000;

@@ -55,7 +55,9 @@ export const factories = {
     refreshTileView: stubs.refreshTileView,
     syncTileLayout: stubs.syncTileLayout,
     tileCurrentId: (id: string) => `cur:${id}`,
-    get tileState() { return stubs.tileState; },
+    get tileState() {
+      return stubs.tileState;
+    },
     tileViewState: stubs.tileViewState,
   }),
   sessionWindow: () => ({
@@ -70,8 +72,12 @@ export const factories = {
 export type Fn = ReturnType<typeof vi.fn>;
 export type HostApi = Record<'openSessionWindow' | 'focusSessionWindow' | 'closeSessionWindow' | 'openTerminal' | 'resizeTerminal' | 'moveSessionToWindow', Fn> & Record<string, Fn | undefined>;
 const w = {
-  get api(): HostApi | undefined { return unchecked<HostApi | undefined>(Reflect.get(window, 'api')); },
-  set api(value: HostApi | undefined) { Reflect.set(window, 'api', value); },
+  get api(): HostApi | undefined {
+    return unchecked<HostApi | undefined>(Reflect.get(window, 'api'));
+  },
+  set api(value: HostApi | undefined) {
+    Reflect.set(window, 'api', value);
+  },
 };
 export const api = (): HostApi => must(w.api);
 export type HostEntry = Parameters<typeof Host.markPoppedOut>[0];

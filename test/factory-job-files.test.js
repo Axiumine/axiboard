@@ -20,7 +20,9 @@ beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'factory-job-files-'));
   files = createJobFiles(root);
 });
-afterEach(() => { fs.rmSync(root, { recursive: true, force: true }); });
+afterEach(() => {
+  fs.rmSync(root, { recursive: true, force: true });
+});
 
 test('a job has its own folder under the root', () => {
   assert.equal(files.dir(PROJECT, JOB), path.join(root, PROJECT, JOB));
@@ -66,9 +68,7 @@ test('the list has files only, sorted, with the round folders', () => {
   fs.writeFileSync(path.join(dir, 'round-1', 'deeper', 'too-deep.md'), 'x');
   fs.writeFileSync(path.join(dir, 'Stray.TXT'), 'x');
   fs.writeFileSync(path.join(dir, 'spec.md.123.tmp'), 'x');
-  assert.deepEqual(files.list(PROJECT, JOB), [
-    'build.json', 'item.md', 'round-1/checks.log', 'round-1/checks.md', 'round-2/diff.patch', 'spec.md',
-  ]);
+  assert.deepEqual(files.list(PROJECT, JOB), ['build.json', 'item.md', 'round-1/checks.log', 'round-1/checks.md', 'round-2/diff.patch', 'spec.md']);
 });
 
 test('an id that is not a plain word is refused everywhere', () => {

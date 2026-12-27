@@ -62,11 +62,7 @@ describe('the buttons', () => {
   });
 
   test('a refused action shows its error, a thrown one its message, and the next success clears it', async () => {
-    const factoryAction = vi.fn()
-      .mockResolvedValueOnce({ error: 'Not now.' })
-      .mockRejectedValueOnce(new Error('IPC gone'))
-      .mockRejectedValueOnce('plain text')
-      .mockResolvedValue({ ok: true });
+    const factoryAction = vi.fn().mockResolvedValueOnce({ error: 'Not now.' }).mockRejectedValueOnce(new Error('IPC gone')).mockRejectedValueOnce('plain text').mockResolvedValue({ ok: true });
     setup(stateOf(), { factoryAction });
     fireEvent.click(screen.getByText('Pause'));
     expect(await screen.findByText('Not now.')).toBeInTheDocument();
@@ -80,16 +76,14 @@ describe('the buttons', () => {
 });
 
 describe('the figures', () => {
-  test('slots and the day\'s jobs', () => {
+  test("slots and the day's jobs", () => {
     setup(stateOf({ running: 1, startedToday: 2 }, { concurrency: 2, dailyJobs: 5 }));
     expect(screen.getByText('Slots 1/2')).toBeInTheDocument();
     expect(screen.getByText('Today 2/5 jobs')).toBeInTheDocument();
   });
 
   test('the quota: unknown, read, half read, and why it pauses', () => {
-    const quota = (sessionPercent: number | null, weekPercent: number | null, pausedBy: 'quota' | 'unreadable' | null) => (
-      { sessionPercent, weekPercent, resetsAt: null, pausedBy }
-    );
+    const quota = (sessionPercent: number | null, weekPercent: number | null, pausedBy: 'quota' | 'unreadable' | null) => ({ sessionPercent, weekPercent, resetsAt: null, pausedBy });
     const shows = (state: FactoryState): string => {
       document.body.innerHTML = '';
       return render(<RunBar projectId="p1" projectName="Demo" state={state} onPick={vi.fn()} />).container.querySelector('.fx-quota')?.textContent ?? '';
@@ -105,7 +99,7 @@ describe('the figures', () => {
     const quota = (pausedBy: 'quota' | 'unreadable' | null) => ({ sessionPercent: 80, weekPercent: null, resetsAt: null, pausedBy });
     const chips = (state: FactoryState): string[] => {
       document.body.innerHTML = '';
-      return [...render(<RunBar projectId="p1" projectName="Demo" state={state} onPick={vi.fn()} />).container.querySelectorAll('.fx-paused-chip')].map(chip => chip.textContent);
+      return [...render(<RunBar projectId="p1" projectName="Demo" state={state} onPick={vi.fn()} />).container.querySelectorAll('.fx-paused-chip')].map((chip) => chip.textContent);
     };
     installApi({});
     expect(chips(stateOf())).toEqual([]);
@@ -137,8 +131,7 @@ describe('the machine', () => {
     installApi({});
     expect(chip(stateOf())).toBeNull();
     expect(chip(stateOf({ waitingFor: 'resources' }))?.title).toBe('The machine is busy: a new stage starts when it has room.');
-    expect(chip(stateOf({ waitingFor: 'resources', resources: { load: 7.46, cpus: 8, freeMb: 812 } }))?.title)
-      .toBe('Load 7.5 on 8 CPUs, 812 MB of memory free. A new stage starts when the machine has room.');
+    expect(chip(stateOf({ waitingFor: 'resources', resources: { load: 7.46, cpus: 8, freeMb: 812 } }))?.title).toBe('Load 7.5 on 8 CPUs, 812 MB of memory free. A new stage starts when the machine has room.');
   });
 });
 

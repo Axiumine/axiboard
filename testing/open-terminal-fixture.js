@@ -38,38 +38,91 @@ function fixture(/** @type {Partial<Over>} */ over = {}) {
   /** @type {Map<string, unknown>} */
   const sessions = new Map();
   const accounts = {
-    has: (/** @type {string} */ id) => id === 'acc', configDir: (/** @type {string} */ id) => (id === 'acc' ? '/acc/dir' : null), configFile: (/** @type {string} */ id) => `/cfg/${id}.json`,
-    folderKey: (/** @type {string} */ id, /** @type {string} */ encoded) => encoded, idOfFolder: () => 'acc', lastUsedIn: () => null, fallback: () => 'default', ...over.accounts,
+    has: (/** @type {string} */ id) => id === 'acc',
+    configDir: (/** @type {string} */ id) => (id === 'acc' ? '/acc/dir' : null),
+    configFile: (/** @type {string} */ id) => `/cfg/${id}.json`,
+    folderKey: (/** @type {string} */ id, /** @type {string} */ encoded) => encoded,
+    idOfFolder: () => 'acc',
+    lastUsedIn: () => null,
+    fallback: () => 'default',
+    ...over.accounts,
   };
   const harness = {
-    id: 'claude', label: 'Claude', binary: 'claude',
-    buildLaunchArgs: (/** @type {unknown} */ input) => { calls.launchInput = input; return []; }, ...over.harness,
+    id: 'claude',
+    label: 'Claude',
+    binary: 'claude',
+    buildLaunchArgs: (/** @type {unknown} */ input) => {
+      calls.launchInput = input;
+      return [];
+    },
+    ...over.harness,
   };
   /** @type {Set<string>} */
   const withTools = new Set();
   /** @type {Fn | undefined} */
   let handler;
   const deps = {
-    ...shells, fs, os, path, process: { platform: 'linux' }, accounts, accountWatch: { watch: nothing },
-    withoutWindowLaunch: (/** @type {unknown} */ event, /** @type {unknown} */ options) => options, withForkProject: (/** @type {unknown} */ options) => options, mainWindow: { main: true },
-    sessionsReady: null, sessionControlReady: null, reattachSession: nothing, shouldBlockArchivedSession: () => false,
-    shouldStartFresh: (/** @type {{ isNew: boolean, hasCachedSession: boolean }} */ { isNew, hasCachedSession }) => isNew || !hasCachedSession, findOpenSession: () => null,
-    getMeta: () => null, getCachedSession: () => null, activeSessions: sessions,
+    ...shells,
+    fs,
+    os,
+    path,
+    process: { platform: 'linux' },
+    accounts,
+    accountWatch: { watch: nothing },
+    withoutWindowLaunch: (/** @type {unknown} */ event, /** @type {unknown} */ options) => options,
+    withForkProject: (/** @type {unknown} */ options) => options,
+    mainWindow: { main: true },
+    sessionsReady: null,
+    sessionControlReady: null,
+    reattachSession: nothing,
+    shouldBlockArchivedSession: () => false,
+    shouldStartFresh: (/** @type {{ isNew: boolean, hasCachedSession: boolean }} */ { isNew, hasCachedSession }) => isNew || !hasCachedSession,
+    findOpenSession: () => null,
+    getMeta: () => null,
+    getCachedSession: () => null,
+    activeSessions: sessions,
     projects: {
-      launchContext: () => null, mergeAddDirs: (/** @type {unknown} */ current, /** @type {unknown[]} */ add) => [current, ...add].filter(Boolean).join(','), envFilesFor: async () => [],
-      claudeAccountOf: () => null, recordLaunchAssignment: () => null, recordPlanLink: (/** @type {unknown[]} */ ...args) => calls.link.push(args),
-      recordScheduleRun: (/** @type {unknown[]} */ ...args) => calls.schedule.push(args), ...over.projects,
+      launchContext: () => null,
+      mergeAddDirs: (/** @type {unknown} */ current, /** @type {unknown[]} */ add) => [current, ...add].filter(Boolean).join(','),
+      envFilesFor: async () => [],
+      claudeAccountOf: () => null,
+      recordLaunchAssignment: () => null,
+      recordPlanLink: (/** @type {unknown[]} */ ...args) => calls.link.push(args),
+      recordScheduleRun: (/** @type {unknown[]} */ ...args) => calls.schedule.push(args),
+      ...over.projects,
     },
-    DEFAULT_HARNESS: 'claude', getHarness: () => harness, BrowserWindow: { fromWebContents: () => null },
-    confirmFolderTrust: async (/** @type {unknown} */ win, /** @type {unknown} */ dirs) => { calls.trust.push([win, dirs]); },
-    effectiveShellProfileId: () => 'bash', encodeProjectPath: (/** @type {string} */ p) => p.replace(/[\\/]/g, '-'), readHead: () => '',
-    PROJECTS_DIR: path.join(os.tmpdir(), 'axiboard-no-projects'), endTools: nothing, closeMcpServer: nothing,
-    cleanPtyEnv: { PATH: '/usr/bin:/bin' }, shellEnv: { ensureAccountFile: () => '/wrap/account.sh', terminalEnvLaunch: (/** @type {string} */ shell, /** @type {string[]} */ files, /** @type {{ args: string[], env: Record<string, string | undefined> }} */ o) => ({ args: o.args, env: o.env, files }) },
-    shellEnvWrapperDir: () => '/wrap', CLIS_WITH_TOOLS: withTools, launchedSessionError: () => null, giveTools: () => null,
-    launchedSessionSettings: () => null, guardAgain: () => '', isTokenVar: () => false, withoutToken: (/** @type {unknown} */ text) => String(text), bypassLoopbackProxy: (/** @type {unknown} */ env, /** @type {unknown} */ address) => calls.bypass.push([env, address]),
-    createTerminalActivity: () => null, startTerminalActivitySweep: nothing, claimKnownClaudeId: nothing,
-    sessionWindows: { takeOwnership: nothing }, wireSessionPty: nothing, recordLaunchLink: nothing, endFailedStart: nothing,
-    knowledge: { sessionLaunch: () => ({}) }, startMcpServer: async () => null,
+    DEFAULT_HARNESS: 'claude',
+    getHarness: () => harness,
+    BrowserWindow: { fromWebContents: () => null },
+    confirmFolderTrust: async (/** @type {unknown} */ win, /** @type {unknown} */ dirs) => {
+      calls.trust.push([win, dirs]);
+    },
+    effectiveShellProfileId: () => 'bash',
+    encodeProjectPath: (/** @type {string} */ p) => p.replace(/[\\/]/g, '-'),
+    readHead: () => '',
+    PROJECTS_DIR: path.join(os.tmpdir(), 'axiboard-no-projects'),
+    endTools: nothing,
+    closeMcpServer: nothing,
+    cleanPtyEnv: { PATH: '/usr/bin:/bin' },
+    shellEnv: { ensureAccountFile: () => '/wrap/account.sh', terminalEnvLaunch: (/** @type {string} */ shell, /** @type {string[]} */ files, /** @type {{ args: string[], env: Record<string, string | undefined> }} */ o) => ({ args: o.args, env: o.env, files }) },
+    shellEnvWrapperDir: () => '/wrap',
+    CLIS_WITH_TOOLS: withTools,
+    launchedSessionError: () => null,
+    giveTools: () => null,
+    launchedSessionSettings: () => null,
+    guardAgain: () => '',
+    isTokenVar: () => false,
+    withoutToken: (/** @type {unknown} */ text) => String(text),
+    bypassLoopbackProxy: (/** @type {unknown} */ env, /** @type {unknown} */ address) => calls.bypass.push([env, address]),
+    createTerminalActivity: () => null,
+    startTerminalActivitySweep: nothing,
+    claimKnownClaudeId: nothing,
+    sessionWindows: { takeOwnership: nothing },
+    wireSessionPty: nothing,
+    recordLaunchLink: nothing,
+    endFailedStart: nothing,
+    knowledge: { sessionLaunch: () => ({}) },
+    startMcpServer: async () => null,
     opencodeTools: { checkChoice: async () => null, plan: () => ({}), command: () => '', started: () => null, discard: nothing },
     log: { info: (/** @type {unknown[]} */ ...a) => calls.logs.info.push(a.join(' ')), warn: (/** @type {unknown[]} */ ...a) => calls.logs.warn.push(a.join(' ')), error: (/** @type {unknown[]} */ ...a) => calls.logs.error.push(a.map(String).join(' ')) },
     spawnSessionPty: (/** @type {unknown[]} */ ...spawned) => {
@@ -79,7 +132,14 @@ function fixture(/** @type {Partial<Over>} */ over = {}) {
     },
     ...over.deps,
   };
-  register({ handle: (channel, fn) => { handler = fn; } }, () => deps);
+  register(
+    {
+      handle: (channel, fn) => {
+        handler = fn;
+      },
+    },
+    () => deps,
+  );
   /** `where`: the `event` of the window that asks (none: a remote call) and the `projectPath` it starts in. */
   const launch = (/** @type {string} */ id, /** @type {boolean} */ isNew, options = {}, /** @type {{ event?: unknown, projectPath?: string }} */ where = {}) => {
     if (!handler) throw new TypeError('the module registered no handler');

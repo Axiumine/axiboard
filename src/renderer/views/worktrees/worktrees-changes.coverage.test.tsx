@@ -25,7 +25,7 @@ test('a changed file with no path has no name, no folder and the icon of an empt
   vi.restoreAllMocks();
 });
 
-test('the project folder\'s own worktree is its root, or its own path when the project has none', () => {
+test("the project folder's own worktree is its root, or its own path when the project has none", () => {
   const wt = { path: '/code/app', projectFolder: true };
   expect(wtFolderFor({ id: 'p', root: '/home/u/proj', folders: [] }, wt)).toEqual({ path: '/home/u/proj' });
   expect(wtFolderFor({ id: 'p', folders: [] }, wt)).toEqual({ path: '/code/app' });

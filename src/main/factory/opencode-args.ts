@@ -38,10 +38,7 @@ const SEGMENT = /^[\w.~+@:-]+$/;
 const VARIANT = /^[\w.-]+$/;
 
 /** Where secrets live in a project: a judge may not read them (a deny of `read` is matched on the path relative to the folder). */
-const SECRET_READS = [
-  '*.env', '*.env.*', '*.pem', '*.p12', '*.pfx', '*.key', '*.keystore', '*.jks', '*.envrc', '*id_rsa', '*id_dsa', '*id_ecdsa', '*id_ed25519',
-  '*.npmrc', '*.netrc', '*.pypirc', '*.git-credentials', '*credentials.json',
-];
+const SECRET_READS = ['*.env', '*.env.*', '*.pem', '*.p12', '*.pfx', '*.key', '*.keystore', '*.jks', '*.envrc', '*id_rsa', '*id_dsa', '*id_ecdsa', '*id_ed25519', '*.npmrc', '*.netrc', '*.pypirc', '*.git-credentials', '*credentials.json'];
 
 /** The variables that may hold a credential: none of them goes to the run, whatever the app's own environment has. */
 const SECRET_VARIABLE = /TOKEN|SECRET|PASSWORD|API_?KEY|CREDENTIAL|^GH_|^GITHUB_|^OPENROUTER_|^OPENCODE_/i;
@@ -69,8 +66,7 @@ interface Rule {
 function isOpenRouterModel(model: string): boolean {
   const [id = '', ...variants] = model.split('#');
   const [provider, first = '', ...rest] = id.split('/');
-  return provider === 'openrouter' && variants.length <= 1 && /^[A-Za-z0-9~]/.test(first)
-    && [first, ...rest].every((part) => SEGMENT.test(part)) && variants.every((variant) => VARIANT.test(variant));
+  return provider === 'openrouter' && variants.length <= 1 && /^[A-Za-z0-9~]/.test(first) && [first, ...rest].every((part) => SEGMENT.test(part)) && variants.every((variant) => VARIANT.test(variant));
 }
 
 /** The reason a model cannot be used, or null. */
@@ -102,10 +98,7 @@ function judgeRules(addDirs: string[], folder: FolderScan): Rule[] {
 }
 
 /** Shell commands a builder may not run; `*` stands for any text, spaces and slashes included. */
-const SHELL_DENIES = [
-  'git push', 'git push *', 'gh', 'gh *', 'git remote *', 'git config *', 'ssh *',
-  '*git*push*', '*git*send-pack*', '*git*remote*', '*git*config*', '*ssh *', '*/gh *', `*'gh *`, '*"gh *', '* gh *',
-];
+const SHELL_DENIES = ['git push', 'git push *', 'gh', 'gh *', 'git remote *', 'git config *', 'ssh *', '*git*push*', '*git*send-pack*', '*git*remote*', '*git*config*', '*ssh *', '*/gh *', `*'gh *`, '*"gh *', '* gh *'];
 
 /**
  * Paths a builder may not edit with the file tools: git's data, the folders that configure the checks and the agents, and a whole
@@ -200,10 +193,7 @@ function builderEnv(base: NodeJS.ProcessEnv, run: OpenCodeRun, config: string, t
 }
 
 /** The variables of a builder's environment that must reach OpenCode as they are, whatever the shell's files say. */
-const RESTORED = [
-  'OPENROUTER_API_KEY', 'OPENCODE_CONFIG_CONTENT', 'OPENCODE_DB', 'OPENCODE_DISABLE_PROJECT_CONFIG', 'OPENCODE_DISABLE_AUTOUPDATE',
-  'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'GIT_ALLOW_PROTOCOL', 'GIT_TERMINAL_PROMPT', 'GH_CONFIG_DIR', 'NO_PROXY', 'no_proxy',
-];
+const RESTORED = ['OPENROUTER_API_KEY', 'OPENCODE_CONFIG_CONTENT', 'OPENCODE_DB', 'OPENCODE_DISABLE_PROJECT_CONFIG', 'OPENCODE_DISABLE_AUTOUPDATE', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'GIT_ALLOW_PROTOCOL', 'GIT_TERMINAL_PROMPT', 'GH_CONFIG_DIR', 'NO_PROXY', 'no_proxy'];
 
 /** Unsets every variable that may hold a credential, whatever set it. */
 const UNSET_SECRETS = `for v in $(command awk 'BEGIN { for (n in ENVIRON) if (n ~ /^[A-Za-z_][A-Za-z0-9_]*$/ && toupper(n) ~ /${SECRET_VARIABLE.source}/) print n }'); do unset "$v"; done; `;

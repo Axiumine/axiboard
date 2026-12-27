@@ -32,7 +32,10 @@ function twins(prefix: string, scenarios: Record<string, () => Scenario>, roots:
         vi.resetModules();
         const scenario = make();
         const env = await golden.renderReact(React.createElement('div'), {
-          html: pageHtml(), results: scenario.results, localStorage: scenario.localStorage, time: NOW,
+          html: pageHtml(),
+          results: scenario.results,
+          localStorage: scenario.localStorage,
+          time: NOW,
           dialogs: { confirm: scenario.confirm ?? true },
           lexical: PAGE_NAMES,
         });
@@ -43,7 +46,7 @@ function twins(prefix: string, scenarios: Record<string, () => Scenario>, roots:
         const names = await import('../../../../testing/page-names/views/files/install');
         names.installFiles();
         names.installNotePanel();
-        const steps = await playScenario(unchecked<Env>(env), scenario, value => golden.cloneArg(value), roots);
+        const steps = await playScenario(unchecked<Env>(env), scenario, (value) => golden.cloneArg(value), roots);
         golden.matchGolden(`${prefix}-${name}`, { steps }, { dir: GOLDENS });
         expect(true).toBe(true);
         await env.unmount();

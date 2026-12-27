@@ -29,6 +29,4 @@ const inSettings = ({ place }: Missing, name: string): string => `"${name}" in S
 export const turnOn = (missing: Missing, name: string, next = 'press Try again'): string => `${yetTo(missing)} Turn on ${inSettings(missing, name)}, then ${next}.`;
 
 /** The same for who looks: an agent, which tells the user, and the user themselves. */
-export const haveTurnedOn = (missing: Missing, name: string): WhyNotSeen => [
-  `${yetTo(missing)} The user has to turn on ${inSettings(missing, name)}. To look again after that, call look_at_screen.`, turnOn(missing, name, 'ask again'),
-];
+export const haveTurnedOn = (missing: Missing, name: string): WhyNotSeen => [`${yetTo(missing)} The user has to turn on ${inSettings(missing, name)}. To look again after that, call look_at_screen.`, turnOn(missing, name, 'ask again')];

@@ -43,7 +43,11 @@ export function init(ctx: WorktreeInitContext): void {
 // --- Paths ---
 
 export function isDirectory(p: string): boolean {
-  try { return fs.statSync(p).isDirectory(); } catch { return false; }
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 export function samePath(a: string, b: string): boolean {

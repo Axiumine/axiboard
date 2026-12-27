@@ -25,10 +25,10 @@ const HEADER_BUTTONS = `<button id="command-catalog-btn" title="Commands">C</but
 /** @typedef {import('./types').SessionsTabPageOptions} SessionsTabPageOptions */
 
 /** @param {import('./types').OverviewPage} page @returns {page is import('./types').OverviewPage<import('./types').SessionsTabWindow>} */
-const hasSessionsTab = page => 'sessionsTabMode' in page.w;
+const hasSessionsTab = (page) => 'sessionsTabMode' in page.w;
 
 /** @param {import('./types').StandInWindow} w @returns {Map<string, string>} */
-const rememberedMap = w => new w.Map();
+const rememberedMap = (w) => new w.Map();
 
 /**
  * The page.
@@ -45,14 +45,17 @@ async function loadSessionsTabPage(golden, opts = {}) {
     /** what tab and session the project remembers */ remembered: null,
   };
   /** @type {import('./types').OverviewPage} */ const page = await loadOverviewPage(golden, {
-    sessions: 8, ready: true, state: () => 'running', ...opts,
+    sessions: 8,
+    ready: true,
+    state: () => 'running',
+    ...opts,
     sessionsTab: true,
     pageHtml: (/** @type {string} */ html) => (opts.headerButtons === false ? html : html.replace('<button id="terminal-stop-btn">Stop</button>', HEADER_BUTTONS)),
     extra: (/** @type {import('./types').StandInWindow} */ w, /** @type {import('./types').StandInTools} */ { log, short, doc }) => ({
       // projects-view.js's reads a missing session as no project.
       projectForSession: ((/** @type {import('./types').OverviewWindow['projectForSession']} */ original) => (/** @type {import('../r18a/types').PageSession | null} */ session) => (session ? original(session) : null))(w.projectForSession),
       projectsUi: { selectedProjectId: 'p1', remembered: rememberedMap(w), working: false },
-      selectedProject: () => w.cachedProjectTreeAll.projects.find(p => p.id === w.projectsUi.selectedProjectId) || null,
+      selectedProject: () => w.cachedProjectTreeAll.projects.find((p) => p.id === w.projectsUi.selectedProjectId) || null,
       projectTabSession: () => (config.remembered ? w.sessionMap.get(config.remembered) || null : null),
       setProjectTab: (/** @type {import('./types').PageProject} */ project, /** @type {string} */ tab) => log.push(`setProjectTab ${project.id} ${tab}`),
       showProjectOverview: () => log.push('showProjectOverview'),
@@ -66,16 +69,18 @@ async function loadSessionsTabPage(golden, opts = {}) {
       runningWorkInProject: (/** @type {import('./types').PageProject} */ project) => {
         log.push(`runningWorkInProject ${project.id}`);
         return {
-          sessions: config.running.map(id => w.sessionMap.get(id)).filter(Boolean),
+          sessions: config.running.map((id) => w.sessionMap.get(id)).filter(Boolean),
           tasks: [{ label: 'dev' }],
-          busy: config.busy.map(id => w.sessionMap.get(id)).filter(Boolean),
+          busy: config.busy.map((id) => w.sessionMap.get(id)).filter(Boolean),
         };
       },
       confirmStopWork: async (/** @type {import('./types').PageProject} */ project, /** @type {import('./types').RunningWork} */ running) => {
-        log.push(`confirmStopWork ${project.id} [${running.sessions.map(s => short(s.sessionId)).join(',')}] busy [${running.busy.map(s => short(s.sessionId)).join(',')}]`);
+        log.push(`confirmStopWork ${project.id} [${running.sessions.map((s) => short(s.sessionId)).join(',')}] busy [${running.busy.map((s) => short(s.sessionId)).join(',')}]`);
         return config.confirm;
       },
-      stopRunningWork: async (/** @type {import('./types').RunningWork} */ running) => { log.push(`stopRunningWork [${running.sessions.map(s => short(s.sessionId)).join(',')}]`); },
+      stopRunningWork: async (/** @type {import('./types').RunningWork} */ running) => {
+        log.push(`stopRunningWork [${running.sessions.map((s) => short(s.sessionId)).join(',')}]`);
+      },
       refreshSidebar: () => log.push('refreshSidebar'),
     }),
   });
@@ -102,18 +107,25 @@ async function loadSessionsTabPage(golden, opts = {}) {
       const row = doc.createElement('div');
       row.className = 'pane-session';
       row.dataset.sessionId = id;
-      if (pinned.includes(id)) { row.dataset.orderGroup = 'pinned'; row.draggable = true; }
+      if (pinned.includes(id)) {
+        row.dataset.orderGroup = 'pinned';
+        row.draggable = true;
+      }
       row.innerHTML = '<span class="pane-title">Row</span><button class="pane-btn" type="button">x</button>';
       content.appendChild(row);
     }
-    return /** @type {import('./types').RowLookup} */ (id => content.querySelector(`.pane-session[data-session-id="${id}"]`));
+    return /** @type {import('./types').RowLookup} */ ((id) => content.querySelector(`.pane-session[data-session-id="${id}"]`));
   };
 
   /** The tile layouts the Session tab saved. */
   const layouts = () => {
     const text = env.localStorage.getItem('tileLayouts.v1');
     if (!text) return null;
-    try { return JSON.stringify(JSON.parse(text)); } catch { return text; }
+    try {
+      return JSON.stringify(JSON.parse(text));
+    } catch {
+      return text;
+    }
   };
 
   /** The project p1 and p2. */

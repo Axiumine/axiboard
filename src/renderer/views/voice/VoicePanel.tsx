@@ -31,7 +31,9 @@ function useTurns(): readonly VoiceTurn[] {
     setTurns(next);
   });
   useEffect(() => {
-    void window.api.getVoiceTurns().then((first) => { if (!heard.current) setTurns(first); });
+    void window.api.getVoiceTurns().then((first) => {
+      if (!heard.current) setTurns(first);
+    });
   }, []);
   return turns;
 }
@@ -40,7 +42,18 @@ function Examples({ onSay }: Readonly<{ onSay: (text: string) => void }>): React
   return (
     <p className="voice-examples">
       <span>Try:</span>
-      {examples().map(example => <button key={example} type="button" className="voice-example" onClick={() => { onSay(example); }}>{example}</button>)}
+      {examples().map((example) => (
+        <button
+          key={example}
+          type="button"
+          className="voice-example"
+          onClick={() => {
+            onSay(example);
+          }}
+        >
+          {example}
+        </button>
+      ))}
     </p>
   );
 }
@@ -50,7 +63,9 @@ export function VoicePanel(): ReactElement {
   const board = useBoard();
   const last = turns.at(-1);
   const listed = turns.find(({ card }) => card?.isChoice);
-  const say = (text: string, startedAt = Date.now()): void => { void window.api.sayToVoice(text, startedAt); };
+  const say = (text: string, startedAt = Date.now()): void => {
+    void window.api.sayToVoice(text, startedAt);
+  };
   return (
     <div className="voice-panel" ref={keepFocus}>
       <SayField onSay={say} />
@@ -58,10 +73,12 @@ export function VoicePanel(): ReactElement {
       <TurnView turn={last} />
       {listed?.card ? <OpenList key={listed.id} of={listed} card={listed.card} isLast={listed === last} /> : null}
       {/* The plan takes all the room there is: what was said before can wait. */}
-      {board ? <Board board={board} /> : (
+      {board ? (
+        <Board board={board} />
+      ) : (
         <>
           {!last || last.state === 'unknown' ? <Examples onSay={say} /> : null}
-          <EarlierTurns turns={turns.filter(turn => turn !== last && turn !== listed).reverse()} />
+          <EarlierTurns turns={turns.filter((turn) => turn !== last && turn !== listed).reverse()} />
           <ChangesByVoice />
         </>
       )}

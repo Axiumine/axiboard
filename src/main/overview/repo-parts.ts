@@ -38,7 +38,11 @@ const SIGNED_OUT = new Set(['gh-missing', 'gh-auth', 'glab-missing', 'glab-auth'
  * What one repository gives: `total` is how many there are, more than the items when they are too many to list; with `isCut`
  * nobody counted them, and there may be more.
  */
-export interface PartRead<T> { items: T[]; total: number; isCut?: boolean }
+export interface PartRead<T> {
+  items: T[];
+  total: number;
+  isCut?: boolean;
+}
 
 /**
  * How a source reads a repository of one service: with the `ask` it is given, which ends with its time, or with programs it
@@ -61,19 +65,23 @@ export interface PartsPlan<T> {
   order?: (a: T, b: T) => number;
 }
 
-export interface PartsValue<T> { parts: RepoPart<T>[] }
+export interface PartsValue<T> {
+  parts: RepoPart<T>[];
+}
 
 /** A repository to read; `service` is null for a folder nobody knows the service of. */
-interface Place { repo: OverviewRepo; service: Service | null }
+interface Place {
+  repo: OverviewRepo;
+  service: Service | null;
+}
 type Outcome<T> = Place & ({ part: RepoPart<T> } | { error: unknown });
 type Failed = Place & { error: unknown };
 
 /** The repositories on the services of the plan, each once: a folder that could never be read is in the list of each. */
 async function placesOf<T>({ repos }: ReadTools<PartsValue<T>>, { services }: PartsPlan<T>): Promise<Place[]> {
-  const wanted = SERVICES.filter(service => services[service]);
-  const lists = await Promise.all(wanted.map(async service =>
-    (await repos(services[service]?.isByCheckout ? 'checkout' : service)).map((repo): Place => ({ repo, service: repo.unread?.isKnown === false ? null : service }))));
-  const places = [...new Map(lists.flat().map(place => [place.repo.key, place])).values()];
+  const wanted = SERVICES.filter((service) => services[service]);
+  const lists = await Promise.all(wanted.map(async (service) => (await repos(services[service]?.isByCheckout ? 'checkout' : service)).map((repo): Place => ({ repo, service: repo.unread?.isKnown === false ? null : service }))));
+  const places = [...new Map(lists.flat().map((place) => [place.repo.key, place])).values()];
   // Beside the repositories there are, a guess is not one that is missing.
   const sure = places.filter(({ repo }) => !repo.unread?.isGuess);
   return sure.length ? sure : places;
@@ -81,7 +89,7 @@ async function placesOf<T>({ repos }: ReadTools<PartsValue<T>>, { services }: Pa
 
 /** Reads each place, those read longest ago first, and gives what came of them in the order of the places. */
 async function readInTurn<T>(places: readonly Place[], last: PartsValue<T> | undefined, read: (place: Place) => Promise<Outcome<T>>): Promise<Outcome<T>[]> {
-  const readAt = new Map(last?.parts.map(part => [part.key, part.readAt ?? 0]));
+  const readAt = new Map(last?.parts.map((part) => [part.key, part.readAt ?? 0]));
   const timeOf = ({ repo }: Place): number => readAt.get(repo.key) ?? 0;
   const turns = places.map((place, at) => ({ place, at })).sort((a, b) => timeOf(a.place) - timeOf(b.place));
   const outcomes = await mapLimit(turns, AT_ONCE, async ({ place, at }) => ({ at, outcome: await read(place) }));
@@ -94,7 +102,7 @@ function firstOf<T>(parts: RepoPart<T>[], order: PartsPlan<T>['order']): RepoPar
   if (!order || all.length <= MOST_ITEMS) return parts;
   all.sort(order);
   const first = new Set(all.slice(0, MOST_ITEMS));
-  return parts.map(part => ({ ...part, items: part.items.filter(item => first.has(item)) }));
+  return parts.map((part) => ({ ...part, items: part.items.filter((item) => first.has(item)) }));
 }
 
 const lateAfter = (ms: number): string => `It did not answer within ${ms / 1000} seconds.`;
@@ -102,15 +110,14 @@ const lateAfter = (ms: number): string => `It did not answer within ${ms / 1000}
 const isLocal = (service: Service | null): service is 'git' | 'hg' => service === 'git' || service === 'hg';
 const isForge = (service: Service | null): service is 'github' | 'gitlab' => service === 'github' || service === 'gitlab';
 
-const partOf = <T>({ repo, service }: Place, { items, total, isCut }: PartRead<T>, readAt: number): RepoPart<T> =>
-  ({ key: repo.key, name: repo.name, service, repoPath: repo.path, ...(repo.on?.remote && { remote: repo.on.remote }), items, total, ...(isCut && { isCut }), readAt });
+const partOf = <T>({ repo, service }: Place, { items, total, isCut }: PartRead<T>, readAt: number): RepoPart<T> => ({ key: repo.key, name: repo.name, service, repoPath: repo.path, ...(repo.on?.remote && { remote: repo.on.remote }), items, total, ...(isCut && { isCut }), readAt });
 
 const inWords = (service: Service | null, error: unknown): unknown => (isForge(service) ? plainFailure(service, error) : error);
 
 async function readPlace<T>(place: Place, { services }: PartsPlan<T>, tools: ReadTools<PartsValue<T>>, limit: TimeLimit): Promise<Outcome<T>> {
   const { repo, service } = place;
   const own = isLocal(service) ? startTimeLimit(LOCAL_MS, lateAfter(LOCAL_MS)) : null;
-  const within: TimeLimit['within'] = work => limit.within(() => (own ? own.within(work) : work()));
+  const within: TimeLimit['within'] = (work) => limit.within(() => (own ? own.within(work) : work()));
   try {
     if (repo.unread) return { ...place, error: inWords(service, new SourceError(repo.unread.message)) };
     const how = present(service && services[service], 'way to read a repository');
@@ -140,7 +147,12 @@ function failedPart<T>({ repo, service }: Place, before: RepoPart<T> | undefined
 
 /** What to say of a service there is nothing to ask with: its program is missing, or the login is. */
 function awayText<T>(service: Service, failed: readonly Failed[], { services }: PartsPlan<T>): { text: string; canSignIn: boolean } {
-  const missing = isForge(service) ? failed.filter(one => one.service === service).map(({ error }) => missingProgram(service, codeOf(error))).find(Boolean) : null;
+  const missing = isForge(service)
+    ? failed
+        .filter((one) => one.service === service)
+        .map(({ error }) => missingProgram(service, codeOf(error)))
+        .find(Boolean)
+    : null;
   // A program that is missing is not a thing to sign in to.
   return { text: missing ?? present(services[service], 'service of the plan').signIn, canSignIn: isForge(service) && !missing };
 }
@@ -148,36 +160,48 @@ function awayText<T>(service: Service, failed: readonly Failed[], { services }: 
 /** The services whose repositories were all asked for in vain, for want of a login or of a program. */
 function signedOutOf<T>(outcomes: readonly Outcome<T>[]): Service[] {
   return SERVICES.filter((service) => {
-    const asked = outcomes.filter(one => one.service === service && !one.repo.unread);
-    return asked.length > 0 && asked.every(one => 'error' in one && isSignedOut(one));
+    const asked = outcomes.filter((one) => one.service === service && !one.repo.unread);
+    return asked.length > 0 && asked.every((one) => 'error' in one && isSignedOut(one));
   });
 }
 
 /** Puts together what was read now and, for what was not, what there was before. */
 function partsOf<T>(outcomes: readonly Outcome<T>[], plan: PartsPlan<T>, last: PartsValue<T> | undefined): RepoPart<T>[] {
-  const before = new Map(last?.parts.filter(({ readAt }) => readAt !== null).map(part => [part.key, part]));
+  const before = new Map(last?.parts.filter(({ readAt }) => readAt !== null).map((part) => [part.key, part]));
   const signedOut = signedOutOf(outcomes);
-  const away = (service: Service): string => awayText(service, outcomes.filter(one => 'error' in one), plan).text;
+  const away = (service: Service): string =>
+    awayText(
+      service,
+      outcomes.filter((one) => 'error' in one),
+      plan,
+    ).text;
   // A service nobody is signed in to, and that never gave anything, is one part: its repositories have all the same to say.
-  const silent = signedOut.filter(service => !outcomes.some(one => one.service === service && !one.repo.unread && before.has(one.repo.key)));
-  const parts = outcomes.filter(({ repo, service }) => repo.unread || !service || !silent.includes(service)).map((one) => {
-    if ('part' in one) return one.part;
-    const { repo, service, error } = one;
-    const signIn = !repo.unread && service && signedOut.includes(service) ? away(service) : undefined;
-    const until = error instanceof SourceError ? error.resetAt : null;
-    return failedPart(one, before.get(repo.key), signIn === undefined ? { message: messageOf(error), until } : { message: signIn });
-  });
-  return [...parts, ...silent.map(service =>
-    failedPart<T>({ repo: { key: service, name: SERVICE_NAMES[service], path: '' }, service }, undefined, { message: away(service) }))];
+  const silent = signedOut.filter((service) => !outcomes.some((one) => one.service === service && !one.repo.unread && before.has(one.repo.key)));
+  const parts = outcomes
+    .filter(({ repo, service }) => repo.unread || !service || !silent.includes(service))
+    .map((one) => {
+      if ('part' in one) return one.part;
+      const { repo, service, error } = one;
+      const signIn = !repo.unread && service && signedOut.includes(service) ? away(service) : undefined;
+      const until = error instanceof SourceError ? error.resetAt : null;
+      return failedPart(one, before.get(repo.key), signIn === undefined ? { message: messageOf(error), until } : { message: signIn });
+    });
+  return [...parts, ...silent.map((service) => failedPart<T>({ repo: { key: service, name: SERVICE_NAMES[service], path: '' }, service }, undefined, { message: away(service) }))];
 }
 
 /** None could be read: a login or a program is missing, or the source fails with the error that can be tried again first. */
 function noneOf<T>(failed: readonly Failed[], plan: PartsPlan<T>, now: number): Answered<PartsValue<T>> {
   // A folder that is gone may be none of these repositories: what keeps the known ones from being read comes before it.
   const known = failed.filter(({ service }) => service);
-  const first = (known.length ? known : failed).filter(one => !isSignedOut(one)).sort((a, b) => retryIn(a.error, now) - retryIn(b.error, now)).at(0);
+  const first = (known.length ? known : failed)
+    .filter((one) => !isSignedOut(one))
+    .sort((a, b) => retryIn(a.error, now) - retryIn(b.error, now))
+    .at(0);
   if (first) throw first.error;
-  const service = present(SERVICES.find(name => failed.some(one => one.service === name)), 'service nobody is signed in to');
+  const service = present(
+    SERVICES.find((name) => failed.some((one) => one.service === name)),
+    'service nobody is signed in to',
+  );
   const { text: missing, canSignIn } = awayText(service, failed, plan);
   return { missing, ...(canSignIn && { act: { label: 'Sign in', action: { op: 'sign-in' as const, service } } }), isSignedOut: true };
 }
@@ -192,19 +216,25 @@ export function withoutRepo(value: unknown, service: unknown, path: unknown): un
   return left.length ? { parts: left } : null;
 }
 
-interface Early<T> { add: (outcome: Outcome<T>) => Outcome<T>; end: () => void }
+interface Early<T> {
+  add: (outcome: Outcome<T>) => Outcome<T>;
+  end: () => void;
+}
 
 /** Gives those that were read, once, when the others have had their time; the source is read to its end all the same. */
 function startEarly<T>(places: readonly Place[], plan: PartsPlan<T>, tools: ReadTools<PartsValue<T>>): Early<T> {
   const done = new Map<string, Outcome<T>>();
   let isDue = false;
   const give = (): void => {
-    if (!isDue || ![...done.values()].some(one => 'part' in one)) return;
+    if (!isDue || ![...done.values()].some((one) => 'part' in one)) return;
     isDue = false;
     const outcomes = places.map((place): Outcome<T> => done.get(place.repo.key) ?? { ...place, error: new SourceError('It has not answered yet.') });
     tools.soFar({ parts: firstOf(partsOf(outcomes, plan, undefined), plan.order) });
   };
-  const timer = setTimeout(() => { isDue = true; give(); }, SOON_MS);
+  const timer = setTimeout(() => {
+    isDue = true;
+    give();
+  }, SOON_MS);
   timer.unref();
   return {
     add(outcome) {
@@ -212,7 +242,9 @@ function startEarly<T>(places: readonly Place[], plan: PartsPlan<T>, tools: Read
       give();
       return outcome;
     },
-    end: () => { clearTimeout(timer); },
+    end: () => {
+      clearTimeout(timer);
+    },
   };
 }
 
@@ -226,11 +258,11 @@ export async function readParts<T>(tools: ReadTools<PartsValue<T>>, plan: PartsP
     // Only guesses: that nobody can say is not a failure, and not that there is none.
     const guess = places.every(({ repo }) => repo.unread?.isGuess) ? places[0]?.repo.unread : undefined;
     if (guess) return { missing: guess.message, isSignedOut: true };
-    const { add } = early = startEarly(places, plan, tools);
-    const outcomes = await readInTurn(places, tools.last?.value, async place => add(await readPlace(place, plan, tools, limit)));
-    const failed = outcomes.filter(one => 'error' in one);
+    const { add } = (early = startEarly(places, plan, tools));
+    const outcomes = await readInTurn(places, tools.last?.value, async (place) => add(await readPlace(place, plan, tools, limit)));
+    const failed = outcomes.filter((one) => 'error' in one);
     if (failed.length === outcomes.length) return noneOf(failed, plan, tools.now());
-    const failures = failed.filter(one => !isSignedOut(one)).map(({ error }) => error);
+    const failures = failed.filter((one) => !isSignedOut(one)).map(({ error }) => error);
     return { value: { parts: firstOf(partsOf(outcomes, plan, tools.last?.value), plan.order) }, failures };
   } finally {
     early?.end();

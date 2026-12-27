@@ -20,7 +20,10 @@ function runWorker(projectsDir, execArgv) {
     const worker = new Worker(appPaths.worker('scan-projects'), { workerData: { projectsDir }, execArgv });
     worker.on('message', (msg) => {
       messages.push(msg);
-      if (msg.type !== 'progress') { void worker.terminate(); resolve(messages); }
+      if (msg.type !== 'progress') {
+        void worker.terminate();
+        resolve(messages);
+      }
     });
     worker.on('error', reject);
   });
@@ -76,20 +79,26 @@ test('the scan-projects worker leaves out a folder that goes away while it is re
     writeSession(path.join(projectsDir, '-tmp-gone'), '/tmp/gone', 'sess-g');
     // Its project is read from a listing with file types; the plain listing of its sessions fails, as when the folder was removed after that.
     const preload = path.join(projectsDir, 'vanish.cjs');
-    fs.writeFileSync(preload, `
+    fs.writeFileSync(
+      preload,
+      `
 const fs = require('fs');
 const list = fs.readdirSync;
 fs.readdirSync = (dir, ...rest) => {
   if (String(dir).endsWith('-tmp-gone') && !rest[0]?.withFileTypes) throw Object.assign(new Error('ENOENT: gone'), { code: 'ENOENT' });
   return list.call(fs, dir, ...rest);
 };
-`);
+`,
+    );
     const messages = await runWorker(projectsDir, ['--require', preload]);
     const last = messages[messages.length - 1];
     assert.equal(last.ok, true);
     const gone = last.results.find((r) => r.folder === '-tmp-gone');
     assert.deepEqual(gone && gone.sessions, [], 'its project is known, its sessions are not');
-    assert.deepEqual(last.results.find((r) => r.folder === '-tmp-alpha').sessions.map((x) => x.sessionId), ['sess-a']);
+    assert.deepEqual(
+      last.results.find((r) => r.folder === '-tmp-alpha').sessions.map((x) => x.sessionId),
+      ['sess-a'],
+    );
   } finally {
     fs.rmSync(projectsDir, { recursive: true, force: true });
   }

@@ -23,7 +23,10 @@ export const BROWSE_SCENARIOS: Record<string, Scenario> = {
   },
   'tab-without-folders': {
     page: { project: makeProject(false) },
-    run: async (d) => { await d.draw(); d.snap('drawn'); },
+    run: async (d) => {
+      await d.draw();
+      d.snap('drawn');
+    },
   },
   'tab-folder-detached': {
     run: async (d) => {

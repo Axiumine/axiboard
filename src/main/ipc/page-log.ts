@@ -52,7 +52,11 @@ function withoutJsonSource(text: string): string {
 
 /** The lines of a stack that are calls: its first lines are the error's message, which can hold what the log does not keep. */
 function framesOf(stack: string): string {
-  return withoutJsonSource(stack).split('\n').filter((line) => FRAME.test(line)).join('\n').slice(0, MAX_STACK);
+  return withoutJsonSource(stack)
+    .split('\n')
+    .filter((line) => FRAME.test(line))
+    .join('\n')
+    .slice(0, MAX_STACK);
 }
 
 /** The log line of an entry: its kind, where it came from, the error's name and the first line of its message, then the calls of its stack. */

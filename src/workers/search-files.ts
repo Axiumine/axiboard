@@ -21,9 +21,7 @@ interface SearchJob {
 const isAbsentOr = (value: unknown, is: (given: unknown) => boolean): boolean => value === undefined || is(value);
 
 function isSearchJob(value: unknown): value is SearchJob {
-  return isRecord(value) && typeof value.root === 'string'
-    && isAbsentOr(value.type, (type) => typeof type === 'string') && isAbsentOr(value.options, isRecord)
-    && isAbsentOr(value.deadline, (deadline) => typeof deadline === 'number') && isAbsentOr(value.gate, (gate) => gate instanceof Int32Array);
+  return isRecord(value) && typeof value.root === 'string' && isAbsentOr(value.type, (type) => typeof type === 'string') && isAbsentOr(value.options, isRecord) && isAbsentOr(value.deadline, (deadline) => typeof deadline === 'number') && isAbsentOr(value.gate, (gate) => gate instanceof Int32Array);
 }
 
 if (!threads.parentPort) throw new Error('search-files must run in a worker thread');
@@ -34,9 +32,7 @@ try {
   // What project-search.ts started the thread with. Node declares it as anything.
   const given: unknown = Reflect.get(threads, 'workerData');
   const { type, root, options, deadline, gate } = narrowed(given, isSearchJob, 'a search job');
-  result = type === 'replace'
-    ? replaceInRoot(root, options, { deadline: deadline || Infinity, gate: gate ?? createGate() })
-    : searchRoot(root, options, { deadline: deadline || Infinity });
+  result = type === 'replace' ? replaceInRoot(root, options, { deadline: deadline || Infinity, gate: gate ?? createGate() }) : searchRoot(root, options, { deadline: deadline || Infinity });
 } catch (err) {
   result = { ok: false, error: messageOf(err) };
 }

@@ -26,7 +26,15 @@ export function editPhotos(photos: PendingAttachment[], { fresh }: { fresh: bool
   if (!photos.length || usePhotoEditing.getState().job) return Promise.resolve(photos);
   return new Promise((resolve) => {
     usePhotoEditing.setState({
-      job: { id: nextId++, photos, fresh, done: (edited) => { usePhotoEditing.setState({ job: null }); resolve(edited); } },
+      job: {
+        id: nextId++,
+        photos,
+        fresh,
+        done: (edited) => {
+          usePhotoEditing.setState({ job: null });
+          resolve(edited);
+        },
+      },
     });
   });
 }
@@ -38,11 +46,7 @@ export const canEdit = ({ mimeType }: Pick<PendingAttachment, 'mimeType'>): bool
 
 export type PhotoTool = 'crop' | 'pen' | 'arrow' | 'circle' | 'box';
 
-export type PageMessage =
-  | { type: 'ready' }
-  | { type: 'shown' | 'failed' | 'saved'; key: string }
-  | { type: 'state'; key: string; canUndo: boolean; canRedo: boolean; edited: boolean; cropped: boolean }
-  | { type: 'part'; key: string; data: string };
+export type PageMessage = { type: 'ready' } | { type: 'shown' | 'failed' | 'saved'; key: string } | { type: 'state'; key: string; canUndo: boolean; canRedo: boolean; edited: boolean; cropped: boolean } | { type: 'part'; key: string; data: string };
 
 export function parseMessage(text: string): PageMessage | null {
   try {

@@ -10,7 +10,7 @@ const { addSink } = require(srcPaths.file('src/main/broadcast.ts'));
 const { registerAgentSetup } = require(srcPaths.file('src/main/ipc/agent-setup.ts'));
 
 const LINES = [{ type: 'add', text: 'export TOKEN=abc' }];
-const file = shown => ({ path: shown, file: `/home/x/${shown}`, status: 'changed', reordered: false, lines: LINES });
+const file = (shown) => ({ path: shown, file: `/home/x/${shown}`, status: 'changed', reordered: false, lines: LINES });
 
 test('a device gets the files without their place, and nothing of what local.sh says', () => {
   const ipc = fakeIpc();
@@ -19,7 +19,8 @@ test('a device gets the files without their place, and nothing of what local.sh 
   assert.equal(ipc.invoke('get-agent-setup-changes', 'p1').files[1].lines, LINES);
   const told = ipc.invoke('get-agent-setup-changes-device', 'p1');
   assert.deepEqual(told, {
-    ok: true, hash: 'h',
+    ok: true,
+    hash: 'h',
     files: [
       { path: '.mcp.json', status: 'changed', reordered: false, lines: LINES },
       { path: 'api/Local.sh', status: 'changed', reordered: false, lines: [], readOnComputer: true },
@@ -33,10 +34,22 @@ test('a device gets the files without their place, and nothing of what local.sh 
 test('the files to review are counted for the Overview, and a review is told with its project', () => {
   const ipc = fakeIpc();
   const told = [];
-  const stop = addSink((...event) => { told.push(event); });
+  const stop = addSink((...event) => {
+    told.push(event);
+  });
   const asked = [];
   let ok = false;
-  registerAgentSetup(ipc.ipcMain, { changes: () => null, waiting: (id) => { asked.push(id); return [{ folder: '/f', files: 2 }]; }, accept: (id, hash) => { asked.push(id, hash); return { ok }; } });
+  registerAgentSetup(ipc.ipcMain, {
+    changes: () => null,
+    waiting: (id) => {
+      asked.push(id);
+      return [{ folder: '/f', files: 2 }];
+    },
+    accept: (id, hash) => {
+      asked.push(id, hash);
+      return { ok };
+    },
+  });
   assert.deepEqual(ipc.invoke('count-agent-setup-changes', 'p1'), [{ folder: '/f', files: 2 }]);
   ipc.invoke('accept-agent-setup', 'p1', 'h');
   assert.deepEqual(told, [], 'one that was refused is not told');

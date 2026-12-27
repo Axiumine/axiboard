@@ -27,8 +27,12 @@ function installPage(): void {
     configurable: true,
     value: class {
       ranges: Range[];
-      constructor(...ranges: Range[]) { this.ranges = ranges; }
-      add(range: Range): void { this.ranges.push(range); }
+      constructor(...ranges: Range[]) {
+        this.ranges = ranges;
+      }
+      add(range: Range): void {
+        this.ranges.push(range);
+      }
     },
   });
   Range.prototype.getBoundingClientRect = () => new DOMRect(0, 40, 10, 10);
@@ -49,7 +53,9 @@ const field = (): HTMLInputElement => must(viewer.querySelector<HTMLInputElement
 const count = (): string => viewer.querySelector('.terminal-search-count')?.textContent ?? '';
 const type = (text: string): void => {
   fireEvent.change(field(), { target: { value: text } });
-  act(() => { vi.advanceTimersByTime(100); });
+  act(() => {
+    vi.advanceTimersByTime(100);
+  });
 };
 
 beforeEach(() => {

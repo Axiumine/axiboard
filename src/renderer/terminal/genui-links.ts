@@ -43,32 +43,46 @@ export type GenUiLinkTooltip = { showTooltip(event: LinkEvent, text: string): vo
  * the caller reads what it needs (the session) then, not now. It has to be
  * disposed with the terminal.
  */
-export function createGenUiLinkProvider(
-  terminal: XtermTerminal,
-  open: (id: string) => void,
-  { showTooltip = () => {}, hideTooltip = () => {} }: Partial<GenUiLinkTooltip> = {},
-): ILinkProvider & IDisposable {
+export function createGenUiLinkProvider(terminal: XtermTerminal, open: (id: string) => void, { showTooltip = () => {}, hideTooltip = () => {} }: Partial<GenUiLinkTooltip> = {}): ILinkProvider & IDisposable {
   let disposed = false;
   // Set by a click, cleared when the mouse leaves the link: xterm can hover the link again after the click, when a slower
   // provider (the file links) answers late, and the hint would stay over the dialog.
   let activated = false;
   return {
-    dispose() { disposed = true; hideTooltip(); },
+    dispose() {
+      disposed = true;
+      hideTooltip();
+    },
     provideLinks(y: number, callback: (links: ILink[] | undefined) => void) {
-      if (disposed) { callback(undefined); return; }
+      if (disposed) {
+        callback(undefined);
+        return;
+      }
       const context = logicalLine(terminal, y);
-      if (!context) { callback(undefined); return; }
+      if (!context) {
+        callback(undefined);
+        return;
+      }
       const cell = (at: number) => present(context.positions[at], 'cell of the link');
       const links: ILink[] = findGenUiLinks(context.text)
         // The rows of the line this request is for: xterm asks once per row.
-        .filter(match => cell(match.start).start.y <= y && cell(match.end - 1).end.y >= y)
-        .map(match => ({
+        .filter((match) => cell(match.start).start.y <= y && cell(match.end - 1).end.y >= y)
+        .map((match) => ({
           text: context.text.slice(match.start, match.end),
           range: { start: cell(match.start).start, end: cell(match.end - 1).end },
           decorations: { pointerCursor: true, underline: true },
-          activate: () => { activated = true; hideTooltip(); if (!disposed) open(match.id); },
-          hover: (event: MouseEvent) => { if (!disposed && !activated) showTooltip(event, GENUI_LINK_HINT); },
-          leave: () => { activated = false; hideTooltip(); },
+          activate: () => {
+            activated = true;
+            hideTooltip();
+            if (!disposed) open(match.id);
+          },
+          hover: (event: MouseEvent) => {
+            if (!disposed && !activated) showTooltip(event, GENUI_LINK_HINT);
+          },
+          leave: () => {
+            activated = false;
+            hideTooltip();
+          },
           dispose: () => hideTooltip(),
         }));
       callback(links.length ? links : undefined);

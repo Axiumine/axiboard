@@ -21,7 +21,10 @@ function cbmWorld({ polls = 1 } = {}) {
   world.handlers = {
     list_projects: () => ({ projects: [...graphs].map(([name, root]) => ({ name, root_path: root })) }),
     index_repository: (args) => {
-      if (args.mode === 'cross-repo-intelligence') { world.order.push(`link ${args.name}`); return { status: 'ok' }; }
+      if (args.mode === 'cross-repo-intelligence') {
+        world.order.push(`link ${args.name}`);
+        return { status: 'ok' };
+      }
       if (args.status) {
         const n = (left.get(args.name) ?? 1) - 1;
         left.set(args.name, n);
@@ -45,7 +48,13 @@ function cbmWorld({ polls = 1 } = {}) {
 }
 
 // Short waits (polls, refreshes) run at once; the wait for a job before a delete does not end by itself.
-const jobTimers = { setTimeout: (fn, ms) => { if (ms < 60_000) setImmediate(fn); return 1; }, clearTimeout() {} };
+const jobTimers = {
+  setTimeout: (fn, ms) => {
+    if (ms < 60_000) setImmediate(fn);
+    return 1;
+  },
+  clearTimeout() {},
+};
 const WT = '/work/api.worktrees/feat-login';
 
 function addWorktree(db, projectId, folderPath, sourcePath, branch) {
@@ -53,8 +62,8 @@ function addWorktree(db, projectId, folderPath, sourcePath, branch) {
 }
 
 function removeFolder(db, projectId, folderPath) {
-  const row = db.rows.folders.find(f => f.projectId === projectId && f.path === folderPath);
-  db.rows.folders = db.rows.folders.filter(f => f !== row);
+  const row = db.rows.folders.find((f) => f.projectId === projectId && f.path === folderPath);
+  db.rows.folders = db.rows.folders.filter((f) => f !== row);
   return row;
 }
 
@@ -80,8 +89,8 @@ test('a worktree is named after its repository and branch, and remembered as one
   addWorktree(db, 'p1', '/tmp/wt/detached-head', '/work/web', '');
   assert.equal(await knowledge.nameFor('p1', WT), 'billing-api-wt-feat-login', 'the name CBM has for the repository');
   assert.equal(await knowledge.nameFor('p1', '/elsewhere/login'), 'billing-api-wt-feat-login-2', 'made unique');
-  assert.equal(await knowledge.nameFor('p1', '/tmp/wt/fix'), 'web-wt-fix-the-2-bug', 'else the repository folder\'s name');
-  assert.equal(await knowledge.nameFor('p1', '/tmp/wt/detached-head'), 'web-wt-detached-head', 'no branch: the worktree folder\'s name');
+  assert.equal(await knowledge.nameFor('p1', '/tmp/wt/fix'), 'web-wt-fix-the-2-bug', "else the repository folder's name");
+  assert.equal(await knowledge.nameFor('p1', '/tmp/wt/detached-head'), 'web-wt-detached-head', "no branch: the worktree folder's name");
   assert.deepEqual(Object.keys(knowledge.settingsFor('p1').worktrees).sort(), [WT, '/elsewhere/login', '/tmp/wt/fix', '/tmp/wt/detached-head'].sort());
 });
 
@@ -93,7 +102,7 @@ test('a worktree that joins a project with the graph on is indexed on its own, o
   await knowledge.status('p1');
   const folder = { path: WT, mode: 'worktree', sourcePath: '/work/api', branch: 'feat/login' };
   addWorktree(db, 'p1', WT, '/work/api', 'feat/login');
-  const starts = () => client.calls.filter(c => c.tool === 'index_repository' && c.args.async);
+  const starts = () => client.calls.filter((c) => c.tool === 'index_repository' && c.args.async);
 
   knowledge.folderChanged({ projectId: 'p1', folder, change: 'attached' });
   for (let i = 0; i < 5; i++) await flush();
@@ -107,9 +116,12 @@ test('a worktree that joins a project with the graph on is indexed on its own, o
   client.setFound({ path: '/opt/cbm/codebase-memory-mcp', version: '0.12.1', ok: true });
 
   knowledge.folderChanged({ projectId: 'p1', folder, change: 'attached' });
-  await until(() => knowledge.settingsFor('p1').indexed[WT], 'the worktree\'s graph');
-  assert.deepEqual(starts().map(c => c.args), [{ repo_path: WT, name: 'api-wt-feat-login', mode: 'full', async: true, index_worktree: true }]);
-  assert.equal(world.order.filter(o => o.startsWith('link')).length, 0, 'a second checkout of api links nothing');
+  await until(() => knowledge.settingsFor('p1').indexed[WT], "the worktree's graph");
+  assert.deepEqual(
+    starts().map((c) => c.args),
+    [{ repo_path: WT, name: 'api-wt-feat-login', mode: 'full', async: true, index_worktree: true }],
+  );
+  assert.equal(world.order.filter((o) => o.startsWith('link')).length, 0, 'a second checkout of api links nothing');
 
   const brief = knowledge.briefSection('p1');
   assert.match(brief, /\| `\/work\/api\.worktrees\/feat-login` \(worktree of `\/work\/api`, branch `feat\/login`\) \| `api-wt-feat-login` \|/);
@@ -118,9 +130,9 @@ test('a worktree that joins a project with the graph on is indexed on its own, o
   removeFolder(db, 'p1', '/work/web');
   assert.doesNotMatch(knowledge.briefSection('p1'), /CROSS_HTTP_CALLS/, 'a repository and its worktree are not two folders to link');
 
-  const row = (await knowledge.status('p1')).folders.find(f => f.path === WT);
+  const row = (await knowledge.status('p1')).folders.find((f) => f.path === WT);
   assert.deepEqual([row.mode, row.sourcePath, row.branch, row.indexed], ['worktree', '/work/api', 'feat/login', true]);
-  assert.deepEqual((await knowledge.status('p1')).folders.find(f => f.path === '/work/api').sourcePath, null);
+  assert.deepEqual((await knowledge.status('p1')).folders.find((f) => f.path === '/work/api').sourcePath, null);
 });
 
 test('a worktree that leaves the project loses its graph, once the job reading it ends', async () => {
@@ -133,7 +145,7 @@ test('a worktree that leaves the project loses its graph, once the job reading i
   await until(() => world.order.includes('delete api-wt-feat-login'), 'the delete');
   assert.deepEqual(world.order, ['index api-wt-feat-login', 'poll api-wt-feat-login', 'poll api-wt-feat-login', 'poll api-wt-feat-login', 'delete api-wt-feat-login']);
   assert.equal(world.graphs.size, 0);
-  await until(() => events.some(e => e.reason === 'forgotten' && e.folderPath === WT), 'the event');
+  await until(() => events.some((e) => e.reason === 'forgotten' && e.folderPath === WT), 'the event');
   const s = knowledge.settingsFor('p1');
   assert.deepEqual([s.names[WT], s.indexed[WT], s.worktrees[WT]], [undefined, undefined, undefined]);
 
@@ -151,7 +163,7 @@ test('a worktree that leaves the project loses its graph, once the job reading i
   knowledge.folderChanged({ projectId: 'p1', folder: removeFolder(db, 'p1', '/wt/shared'), change: 'detached' });
   await until(() => !knowledge.settingsFor('p1').names['/wt/shared'], 'p1 forgetting it');
   assert.equal(knowledge.settingsFor('p2').names['/wt/shared'], 'api-wt-shared');
-  assert.equal(client.calls.filter(c => c.tool === 'delete_project').length, 1);
+  assert.equal(client.calls.filter((c) => c.tool === 'delete_project').length, 1);
 });
 
 test('a worktree that moves keeps its name: the old graph goes before the new one is made', async () => {
@@ -164,7 +176,7 @@ test('a worktree that moves keeps its name: the old graph goes before the new on
   addWorktree(db, 'p1', '/work/moved', '/work/api', 'feat/login');
   knowledge.folderChanged({ projectId: 'p1', folder: row, change: 'detached' });
   knowledge.folderChanged({ projectId: 'p1', folder: { ...row, path: '/work/moved' }, change: 'attached' });
-  await until(() => knowledge.settingsFor('p1').indexed['/work/moved'], 'the moved worktree\'s graph');
+  await until(() => knowledge.settingsFor('p1').indexed['/work/moved'], "the moved worktree's graph");
   assert.equal(knowledge.settingsFor('p1').names['/work/moved'], 'api-wt-feat-login');
   assert.deepEqual([...world.graphs], [['api-wt-feat-login', '/work/moved']]);
 });
@@ -218,18 +230,18 @@ test('a new project starts with the graph on, and its folders are read one after
   assert.equal(db.getSetting('knowledge:nope'), null, 'no such project: nothing saved');
   knowledge.projectCreated({ projectId: 'p1' });
   assert.equal(knowledge.settingsFor('p1').enabled, true);
-  assert.ok(events.some(e => e.projectId === 'p1' && e.reason === 'settings'));
+  assert.ok(events.some((e) => e.projectId === 'p1' && e.reason === 'settings'));
 
   knowledge.folderChanged({ projectId: 'p1', folder: { path: '/work/api', mode: 'in-place' }, change: 'attached' });
   knowledge.folderChanged({ projectId: 'p1', folder: { path: '/work/web', mode: 'in-place' }, change: 'attached' });
-  await until(() => knowledge.settingsFor('p1').indexed['/work/web'], 'web\'s graph');
-  const starts = client.calls.filter(c => c.tool === 'index_repository' && c.args.async).map(c => c.args);
+  await until(() => knowledge.settingsFor('p1').indexed['/work/web'], "web's graph");
+  const starts = client.calls.filter((c) => c.tool === 'index_repository' && c.args.async).map((c) => c.args);
   assert.deepEqual(starts, [
     { repo_path: '/work/api', name: 'api', mode: 'full', async: true },
     { repo_path: '/work/web', name: 'web', mode: 'full', async: true },
   ]);
-  assert.ok(world.order.indexOf('index web') > world.order.lastIndexOf('poll api'), 'web waits for api\'s job to end');
-  await until(() => world.order.some(o => o.startsWith('link')), 'the cross-repo link');
+  assert.ok(world.order.indexOf('index web') > world.order.lastIndexOf('poll api'), "web waits for api's job to end");
+  await until(() => world.order.some((o) => o.startsWith('link')), 'the cross-repo link');
   const brief = knowledge.briefSection('p1');
   assert.match(brief, /\| `\/work\/api` \| `api` \|/);
   assert.match(brief, /\| `\/work\/web` \| `web` \|/);
@@ -240,7 +252,7 @@ test('turning the graph on reads the folders that have none; nothing is read wit
   world.graphs.set('api', '/work/api');
   const { db, client } = setup({ handlers: world.handlers, timers: jobTimers, projects: { p1: ['/work/api', '/work/web', '/work/docs'] } });
   await knowledge.status('p1');
-  const starts = () => client.calls.filter(c => c.tool === 'index_repository' && c.args.async).map(c => c.args.repo_path);
+  const starts = () => client.calls.filter((c) => c.tool === 'index_repository' && c.args.async).map((c) => c.args.repo_path);
 
   knowledge.folderChanged({ projectId: 'p1', folder: { path: '/work/web', mode: 'in-place' }, change: 'attached' });
   client.setFound(null);
@@ -252,7 +264,7 @@ test('turning the graph on reads the folders that have none; nothing is read wit
   client.setFound({ path: '/opt/cbm/codebase-memory-mcp', version: '0.12.1', ok: true });
   knowledge.setSettings('p1', { enabled: true });
   removeFolder(db, 'p1', '/work/docs');
-  await until(() => knowledge.settingsFor('p1').indexed['/work/web'], 'web\'s graph');
+  await until(() => knowledge.settingsFor('p1').indexed['/work/web'], "web's graph");
   for (let i = 0; i < 5; i++) await flush();
   assert.deepEqual(starts(), ['/work/web'], 'api has its graph; docs left before its turn');
 
@@ -262,13 +274,22 @@ test('turning the graph on reads the folders that have none; nothing is read wit
   assert.deepEqual(starts(), ['/work/web'], 'on again: every folder has its graph');
 });
 
-test('auto_index on and auto_index_limit at the largest CBM takes: set once over CBM\'s own defaults, never over the user\'s', async () => {
+test("auto_index on and auto_index_limit at the largest CBM takes: set once over CBM's own defaults, never over the user's", async () => {
   const values = { auto_index: 'false', auto_index_limit: '50000' };
   const ran = [];
   const runConfig = async (bin, args) => {
     ran.push(args.join(' '));
-    if (args[1] === 'set') { values[args[2]] = args[3]; return 'ok\n'; }
-    return 'Configuration:\n' + Object.entries(values).map(([k, v]) => `  ${k.padEnd(25)} = ${v}`).join('\n') + '\n';
+    if (args[1] === 'set') {
+      values[args[2]] = args[3];
+      return 'ok\n';
+    }
+    return (
+      'Configuration:\n' +
+      Object.entries(values)
+        .map(([k, v]) => `  ${k.padEnd(25)} = ${v}`)
+        .join('\n') +
+      '\n'
+    );
   };
   const { db, client, events } = setup({ runConfig });
   client.setFound(null);
@@ -278,12 +299,12 @@ test('auto_index on and auto_index_limit at the largest CBM takes: set once over
   client.setFound({ path: '/opt/cbm/codebase-memory-mcp', version: '0.12.1', ok: true });
   assert.deepEqual(await knowledge.applyConfigDefaults(), { ok: true, applied: ['auto_index', 'auto_index_limit'] });
   assert.deepEqual([values.auto_index, values.auto_index_limit], ['true', '2147483647']);
-  assert.ok(events.some(e => e.reason === 'config'));
+  assert.ok(events.some((e) => e.reason === 'config'));
 
   Object.assign(values, { auto_index: 'false', auto_index_limit: '50000' });
   ran.length = 0;
   assert.deepEqual(await knowledge.applyConfigDefaults(), { ok: true, applied: [] });
-  assert.deepEqual(ran, [], 'done once: the value is the user\'s from then on, and CBM is not asked again');
+  assert.deepEqual(ran, [], "done once: the value is the user's from then on, and CBM is not asked again");
 
   db.setSetting('knowledge-config-defaults', null);
   values.auto_index_limit = '120000';

@@ -42,20 +42,31 @@ function SearchText({ value, onChange }: Readonly<{ value: string; onChange: (te
     const timer = setTimeout(() => latest.current(typed), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [typed, value]);
-  return <input type="search" className="ws-input ac-search-text" placeholder="Search the commands, files and addresses" aria-label="Search the actions" spellCheck={false} value={typed} onChange={event => setTyped(event.currentTarget.value)} />;
+  return <input type="search" className="ws-input ac-search-text" placeholder="Search the commands, files and addresses" aria-label="Search the actions" spellCheck={false} value={typed} onChange={(event) => setTyped(event.currentTarget.value)} />;
 }
 
 function SearchBar({ tools, filter, onFilter }: Readonly<Pick<SearchSectionProps, 'tools' | 'filter' | 'onFilter'>>): ReactElement {
-  const names = tools.some(one => one.tool === filter.tool) || filter.tool === '' ? tools.map(one => one.tool) : [filter.tool, ...tools.map(one => one.tool)];
+  const names = tools.some((one) => one.tool === filter.tool) || filter.tool === '' ? tools.map((one) => one.tool) : [filter.tool, ...tools.map((one) => one.tool)];
   return (
     <div className="ac-search-bar">
-      <SearchText value={filter.text} onChange={text => onFilter({ ...filter, text })} />
-      <select className="ws-select ac-search-tool" aria-label="Tool" value={filter.tool} onChange={event => onFilter({ ...filter, tool: event.currentTarget.value })}>
+      <SearchText value={filter.text} onChange={(text) => onFilter({ ...filter, text })} />
+      <select className="ws-select ac-search-tool" aria-label="Tool" value={filter.tool} onChange={(event) => onFilter({ ...filter, tool: event.currentTarget.value })}>
         <option value="">Any tool</option>
-        {names.map(name => <option key={name} value={name}>{toolLabel(name)}</option>)}
+        {names.map((name) => (
+          <option key={name} value={name}>
+            {toolLabel(name)}
+          </option>
+        ))}
       </select>
-      <label className="ws-check"><input type="checkbox" checked={filter.onlyErrors} onChange={event => onFilter({ ...filter, onlyErrors: event.currentTarget.checked })} />Only errors</label>
-      {isFiltering(filter) ? <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => onFilter(NO_FILTER)}>Clear</button> : null}
+      <label className="ws-check">
+        <input type="checkbox" checked={filter.onlyErrors} onChange={(event) => onFilter({ ...filter, onlyErrors: event.currentTarget.checked })} />
+        Only errors
+      </label>
+      {isFiltering(filter) ? (
+        <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => onFilter(NO_FILTER)}>
+          Clear
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -63,7 +74,7 @@ function SearchBar({ tools, filter, onFilter }: Readonly<Pick<SearchSectionProps
 export function SearchSection({ projectId, tools, sessions, filter, onFilter, since, onOpenSession, round }: Readonly<SearchSectionProps>): ReactElement {
   const pages = useActionPages(projectId, searchOf(filter, since === undefined ? {} : { since }), round);
   useWantedSearch(projectId, !pages.loading);
-  const titleOf = (sessionId: string): string => sessions.find(one => one.sessionId === sessionId)?.title ?? pages.titles[sessionId] ?? `Session ${sessionId.slice(0, 8)}`;
+  const titleOf = (sessionId: string): string => sessions.find((one) => one.sessionId === sessionId)?.title ?? pages.titles[sessionId] ?? `Session ${sessionId.slice(0, 8)}`;
   const sessionOf = ({ sessionId }: ActivityAction) => sessionLink({ sessionId, title: titleOf(sessionId) }, sessions, onOpenSession);
   return (
     <section className="ac-section" id="ac-search">
@@ -72,11 +83,15 @@ export function SearchSection({ projectId, tools, sessions, filter, onFilter, si
         <SearchBar tools={tools} filter={filter} onFilter={onFilter} />
         {filter.signal ? (
           <div className="ac-search-signal">
-            <span className="ac-search-signal-name" title={signalName(filter.signal)}>Signal: {signalName(filter.signal)}</span>
-            <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => onFilter({ ...filter, signal: null })}>Show every action</button>
+            <span className="ac-search-signal-name" title={signalName(filter.signal)}>
+              Signal: {signalName(filter.signal)}
+            </span>
+            <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => onFilter({ ...filter, signal: null })}>
+              Show every action
+            </button>
           </div>
         ) : null}
-        <AgentFilter agents={pages.agents} value={filter.agent} onChange={agent => onFilter({ ...filter, agent })} />
+        <AgentFilter agents={pages.agents} value={filter.agent} onChange={(agent) => onFilter({ ...filter, agent })} />
         <ActionList pages={pages} sessionOf={sessionOf} onShow={({ sessionId, callId, at }) => openConversation(sessionId, titleOf(sessionId), { id: callId, at })} empty={isFiltering(filter) ? 'No action matches.' : 'No action in this period.'} />
       </div>
     </section>

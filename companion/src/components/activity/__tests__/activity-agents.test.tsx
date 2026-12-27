@@ -25,12 +25,17 @@ const found = action({ agent: 'a1', subagent: { type: 'Explore', task: null, mod
 const asked = () => mockAct.mock.calls.map(([, [, search]]) => search);
 const mounted: ReturnType<typeof createRoot>[] = [];
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
 
 async function show(element: React.ReactElement) {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>); });
+  await act(async () => {
+    renderer.render(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>);
+  });
   await settle();
   return renderer;
 }
@@ -44,11 +49,16 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => { for (const renderer of mounted.splice(0)) renderer.unmount(); });
+  await act(async () => {
+    for (const renderer of mounted.splice(0)) renderer.unmount();
+  });
   queryClient.clear();
 });
 
-describe.each([['timeline', timeline], ['search', search]])('the filter by agent in the %s', (_name, view) => {
+describe.each([
+  ['timeline', timeline],
+  ['search', search],
+])('the filter by agent in the %s', (_name, view) => {
   it('offers the types the computer counted, asks for the one picked and goes back to everyone', async () => {
     mockAct.mockImplementation(async (_method, [, { agentType }]) => ({ actions: agentType === ':main' ? [] : [found], more: false, agents: AGENTS }));
     const renderer = await show(view());
@@ -104,7 +114,9 @@ describe('the timeline while another filter has not answered yet', () => {
     expect(await pressText(renderer, 'All')).toBe(true);
     await settle();
     expect(texts(renderer)).toContain('Explore');
-    await act(async () => { errorsSwitch(renderer)?.(true); });
+    await act(async () => {
+      errorsSwitch(renderer)?.(true);
+    });
     await settle();
     expect(texts(renderer)).not.toContain('Explore');
     expect(texts(renderer)).not.toContain('Show more');

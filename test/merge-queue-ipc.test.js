@@ -9,28 +9,63 @@ const { registerMergeQueue } = require('../src/main/merge-queue/ipc');
 function world(view = { enabled: true, repository: '/repo' }) {
   const handlers = new Map();
   const asked = [];
-  const note = name => async (...args) => { asked.push([name, ...args]); };
+  const note =
+    (name) =>
+    async (...args) => {
+      asked.push([name, ...args]);
+    };
   const service = {
     view: () => ({ landing: 'direct', strategy: 'merge', unsupported: null, ...view }),
-    repositories: async () => [], sharing: () => [],
-    activate: async (...args) => { asked.push(['activate', ...args]); return { ok: true, repository: '/repo', warnings: [] }; },
-    deactivate: note('deactivate'), pause: note('pause'), resume: note('resume'), retry: note('retry'), cancel: note('cancel'), approve: note('approve'),
+    repositories: async () => [],
+    sharing: () => [],
+    activate: async (...args) => {
+      asked.push(['activate', ...args]);
+      return { ok: true, repository: '/repo', warnings: [] };
+    },
+    deactivate: note('deactivate'),
+    pause: note('pause'),
+    resume: note('resume'),
+    retry: note('retry'),
+    cancel: note('cancel'),
+    approve: note('approve'),
   };
   const dashboards = {
-    open: (...args) => { asked.push(['open', ...args]); return { id: 'd1' }; },
-    input: (...args) => { asked.push(['input', ...args]); },
-    resize: (...args) => { asked.push(['resize', ...args]); },
-    close: (...args) => { asked.push(['close', ...args]); },
+    open: (...args) => {
+      asked.push(['open', ...args]);
+      return { id: 'd1' };
+    },
+    input: (...args) => {
+      asked.push(['input', ...args]);
+    },
+    resize: (...args) => {
+      asked.push(['resize', ...args]);
+    },
+    close: (...args) => {
+      asked.push(['close', ...args]);
+    },
   };
   const ipcMain = { handle: (channel, fn) => handlers.set(channel, fn), on: (channel, fn) => handlers.set(channel, fn) };
   const fixers = {
-    fixOf: () => null, auto: () => false, setAuto: (...args) => { asked.push(['setAuto', ...args]); }, start: note('start'),
-    forget: (...args) => { asked.push(['forget', ...args]); },
+    fixOf: () => null,
+    auto: () => false,
+    setAuto: (...args) => {
+      asked.push(['setAuto', ...args]);
+    },
+    start: note('start'),
+    forget: (...args) => {
+      asked.push(['forget', ...args]);
+    },
   };
   registerMergeQueue(ipcMain, {
     fixers,
-    projectIds: () => ['p'], service, dashboards, engine: { failures: async () => [] }, host: { squadMembers: () => [] },
-    git: async () => ({ code: 1, stdout: '', stderr: '' }), program: () => null, checkCommand: () => '',
+    projectIds: () => ['p'],
+    service,
+    dashboards,
+    engine: { failures: async () => [] },
+    host: { squadMembers: () => [] },
+    git: async () => ({ code: 1, stdout: '', stderr: '' }),
+    program: () => null,
+    checkCommand: () => '',
   });
   const call = (channel, ...args) => handlers.get(channel)({}, ...args);
   return { call, asked, service, handlers };
@@ -54,7 +89,11 @@ test('turning it on and off', async () => {
     assert.deepEqual(await call('activate-merge-queue', 'p', request), { error: 'Choose a repository and how it lands.' });
   }
   assert.deepEqual(await call('deactivate-merge-queue', 'p'), { ok: true });
-  assert.deepEqual(asked, [['activate', 'p', { repository: '/repo', landing: 'approve' }], ['deactivate', 'p'], ['forget', 'p']]);
+  assert.deepEqual(asked, [
+    ['activate', 'p', { repository: '/repo', landing: 'approve' }],
+    ['deactivate', 'p'],
+    ['forget', 'p'],
+  ]);
 });
 
 test('the actions of the tab, and nothing else; a failure is answered', async () => {
@@ -62,11 +101,19 @@ test('the actions of the tab, and nothing else; a failure is answered', async ()
   for (const action of [{ op: 'pause' }, { op: 'resume' }, { op: 'approve', entryIds: ['a'] }, { op: 'retry', entryId: 'a' }, { op: 'cancel', entryId: 'b' }]) {
     assert.deepEqual(await call('merge-queue-action', 'p', action), { ok: true });
   }
-  assert.deepEqual(asked, [['pause', 'p'], ['resume', 'p'], ['approve', 'p', ['a']], ['retry', 'p', 'a'], ['cancel', 'p', 'b']]);
+  assert.deepEqual(asked, [
+    ['pause', 'p'],
+    ['resume', 'p'],
+    ['approve', 'p', ['a']],
+    ['retry', 'p', 'a'],
+    ['cancel', 'p', 'b'],
+  ]);
   for (const action of [null, { op: 'drop' }, { op: 'drop', entryId: 'a' }, { op: 'retry' }, { op: 'constructor' }, { op: 'approve' }, { op: 'approve', entryIds: [1] }]) {
     assert.deepEqual(await call('merge-queue-action', 'p', action), { error: 'This is not an action of the merge queue.' });
   }
-  service.pause = async () => { throw new Error('busy'); };
+  service.pause = async () => {
+    throw new Error('busy');
+  };
   assert.deepEqual(await call('merge-queue-action', 'p', { op: 'pause' }), { error: 'busy' });
 });
 
@@ -76,8 +123,16 @@ test('the dashboard runs only where the queue is on', async () => {
   call('merge-queue-dashboard-input', 'd1', 'q');
   call('resize-merge-queue-dashboard', 'd1', { cols: 91, rows: 31 });
   call('close-merge-queue-dashboard', 'd1');
-  assert.deepEqual(asked, [['open', '/repo', { cols: 90, rows: 30 }], ['input', 'd1', 'q'], ['resize', 'd1', { cols: 91, rows: 31 }], ['close', 'd1']]);
-  for (const view of [{ enabled: false, repository: '/repo' }, { enabled: true, repository: null }]) {
+  assert.deepEqual(asked, [
+    ['open', '/repo', { cols: 90, rows: 30 }],
+    ['input', 'd1', 'q'],
+    ['resize', 'd1', { cols: 91, rows: 31 }],
+    ['close', 'd1'],
+  ]);
+  for (const view of [
+    { enabled: false, repository: '/repo' },
+    { enabled: true, repository: null },
+  ]) {
     assert.deepEqual(await world(view).call('open-merge-queue-dashboard', 'p', {}), { error: 'The merge queue of this project is not on.' });
   }
 });
@@ -89,5 +144,8 @@ test('a fixer is started on a commit, and the automatic start is turned on and o
   for (const action of [{ op: 'start-fixer' }, { op: 'auto-fixer', on: 'yes' }]) {
     assert.deepEqual(await call('merge-queue-action', 'p', action), { error: 'This is not an action of the merge queue.' });
   }
-  assert.deepEqual(asked, [['start', 'p', 'a'], ['setAuto', 'p', true]]);
+  assert.deepEqual(asked, [
+    ['start', 'p', 'a'],
+    ['setAuto', 'p', true],
+  ]);
 });

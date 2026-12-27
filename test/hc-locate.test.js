@@ -27,7 +27,10 @@ test('an installed hc wins over the bundled one; an old one does not count', () 
   fs.mkdirSync(path.dirname(bundled), { recursive: true });
   fs.writeFileSync(local, 'local');
   fs.writeFileSync(bundled, 'bundled');
-  const versions = new Map([[local, 'hc 0.1.21'], [bundled, 'hc 0.1.20']]);
+  const versions = new Map([
+    [local, 'hc 0.1.21'],
+    [bundled, 'hc 0.1.20'],
+  ]);
   const exec = (bin) => {
     if (!versions.has(bin)) throw new Error('missing');
     return versions.get(bin);
@@ -47,7 +50,6 @@ test('an installed hc wins over the bundled one; an old one does not count', () 
   assert.equal(locateHc({ ...base, userDataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'hc-ud2-')) }), null);
 });
 
-
 test('a newer major version counts, an older patch of the same minor does not', () => {
   assert.equal(versionAtLeast([1, 0, 0]), true);
   assert.equal(versionAtLeast([0, 0, 99]), false);
@@ -61,7 +63,9 @@ test('an hc whose version cannot be read is skipped', (t) => {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const override = path.join(root, 'herdr-core');
   fs.writeFileSync(override, 'broken');
-  const exec = () => { throw new Error('cannot run'); };
+  const exec = () => {
+    throw new Error('cannot run');
+  };
   assert.equal(locateHc({ home: root, userDataDir: root, override, exec, platform: 'linux' }), null);
 });
 
@@ -72,7 +76,12 @@ test('when the bundled hc cannot be copied, it runs from where it is', (t) => {
   const bundled = path.join(res, 'bin', 'herdr-core');
   fs.mkdirSync(path.dirname(bundled), { recursive: true });
   fs.writeFileSync(bundled, 'bundled');
-  const fsImpl = { ...fs, copyFileSync() { throw new Error('disk full'); } };
+  const fsImpl = {
+    ...fs,
+    copyFileSync() {
+      throw new Error('disk full');
+    },
+  };
   const found = locateHc({ home: root, resourcesPath: res, userDataDir: path.join(root, 'userData'), override: null, exec: () => 'hc 0.1.22', fsImpl, platform: 'linux' });
   assert.deepEqual(found, { path: bundled, version: '0.1.22', source: 'bundled' });
 });
@@ -86,16 +95,21 @@ test('an hc named by the override comes first, and an old bundled one is left al
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, 'program');
   }
-  const versions = new Map([[override, 'hc 0.1.30'], [bundled, 'hc 0.1.5']]);
+  const versions = new Map([
+    [override, 'hc 0.1.30'],
+    [bundled, 'hc 0.1.5'],
+  ]);
   const exec = (bin) => versions.get(bin);
   const base = { home: root, resourcesPath: path.join(root, 'resources'), userDataDir: path.join(root, 'userData'), exec, platform: 'linux' };
   assert.deepEqual(locateHc({ ...base, override }), { path: override, version: '0.1.30', source: 'override' });
   assert.equal(locateHc({ ...base, override: null }), null, 'too old to use, whatever else is there');
 });
 
-test('on Windows without %LOCALAPPDATA% no installed hc is looked for; the home and the file system default to the computer\'s', () => {
+test("on Windows without %LOCALAPPDATA% no installed hc is looked for; the home and the file system default to the computer's", () => {
   const nothing = { ...fs, existsSync: () => false };
-  const exec = () => { throw new Error('nothing to run'); };
+  const exec = () => {
+    throw new Error('nothing to run');
+  };
   assert.equal(locateHc({ override: null, exec, fsImpl: nothing, platform: 'win32', localAppData: '' }), null);
   assert.equal(locateHc({ override: null, exec, fsImpl: nothing, platform: 'linux' }), null);
 });

@@ -26,7 +26,10 @@ export function ScheduleCalendar({ projectId, onOpen }: { projectId?: string; on
   });
   const days: ScheduleCalendarDay[] = calendar.data?.days || [];
   const day = days.find((d) => d.key === chosen) || days.find((d) => d.today);
-  const step = (by: number) => { setChosen(null); setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1)); };
+  const step = (by: number) => {
+    setChosen(null);
+    setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
+  };
   const skipped = calendar.data?.skipped || 0;
   return (
     <View style={styles.block}>
@@ -45,13 +48,7 @@ export function ScheduleCalendar({ projectId, onOpen }: { projectId?: string; on
           </Pressable>
         ))}
       </View>
-      {day ? (
-        day.runs.length
-          ? day.runs.map((run) => (
-            <InfoRow key={`${run.scheduleId}-${run.at}`} title={run.name} meta={[run.allDay ? run.text : time(run.at), run.state].join(' · ')} onPress={() => onOpen(run.scheduleId)} />
-          ))
-          : <Text style={styles.note}>Nothing planned</Text>
-      ) : null}
+      {day ? day.runs.length ? day.runs.map((run) => <InfoRow key={`${run.scheduleId}-${run.at}`} title={run.name} meta={[run.allDay ? run.text : time(run.at), run.state].join(' · ')} onPress={() => onOpen(run.scheduleId)} />) : <Text style={styles.note}>Nothing planned</Text> : null}
       {skipped ? <Text style={styles.note}>{skipped === 1 ? '1 task is' : `${skipped} tasks are`} off or paused, and not shown.</Text> : null}
     </View>
   );

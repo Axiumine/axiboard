@@ -13,14 +13,24 @@ function wire(harnessId, more = {}) {
   const events = [];
   let onData = null;
   const session = {
-    pty: { onData: fn => { onData = fn; }, onExit() {} },
-    outputBuffer: [], outputBufferSize: 0, runtime: harnessId, ...more,
+    pty: {
+      onData: (fn) => {
+        onData = fn;
+      },
+      onExit() {},
+    },
+    outputBuffer: [],
+    outputBufferSize: 0,
+    runtime: harnessId,
+    ...more,
   };
   const quiet = { debug() {}, info() {}, warn() {}, error() {} };
   const context = {
     ...require(srcPaths.file('cli-state')),
     progressBusyState: require(srcPaths.file('harnesses')).progressBusyState,
-    emit: (channel, ...args) => { if (channel !== 'terminal-data') events.push([channel, ...args]); },
+    emit: (channel, ...args) => {
+      if (channel !== 'terminal-data') events.push([channel, ...args]);
+    },
     log: quiet,
     sendTerminalBusy() {},
     getCachedSession: () => null,
@@ -31,11 +41,11 @@ function wire(harnessId, more = {}) {
   };
   Object.assign(context, createWireSessionPty({ data: () => context, exit: () => context, sessions: () => context.activeSessions }));
   context.wireSessionPty('s1', session, require(srcPaths.file('harnesses')).getHarness(harnessId));
-  return { feed: data => onData(data), events, session };
+  return { feed: (data) => onData(data), events, session };
 }
 
-const osc7501 = fields => `\x1b]7501;${fields}\x1b\\`;
-const b64 = text => Buffer.from(text).toString('base64');
+const osc7501 = (fields) => `\x1b]7501;${fields}\x1b\\`;
+const b64 = (text) => Buffer.from(text).toString('base64');
 
 // OpenCode's TUI sends a record for each session it has open (its tabs share the folder), and one with no id that
 // sums them up: only this session's own records, and the summary's idle, may move its state (design 5c).
@@ -46,8 +56,7 @@ test("OpenCode: another session's records do not change this one, its own do", (
 
   // Another tab works, then waits for a permission: the summary says so, and B's own record.
   feed(osc7501(`state=working:app=opencode:title=${b64('Other')}`) + osc7501(`state=working:id=ses_b:app=opencode:title=${b64('Other')}`));
-  feed(osc7501(`state=blocked:kind=permission:app=opencode:msg=${b64('Permission needs input')}`)
-    + osc7501(`state=blocked:id=ses_b:kind=permission:app=opencode:msg=${b64('Permission needs input')}`));
+  feed(osc7501(`state=blocked:kind=permission:app=opencode:msg=${b64('Permission needs input')}`) + osc7501(`state=blocked:id=ses_b:kind=permission:app=opencode:msg=${b64('Permission needs input')}`));
   assert.deepEqual(events.splice(0), [], 'A stays as it was');
   assert.equal(session._needsAttention, undefined);
 
@@ -63,7 +72,11 @@ test("OpenCode: another session's records do not change this one, its own do", (
   assert.equal(session._needsAttention, true);
   feed(osc7501('state=working:id=ses_a:app=opencode'));
   feed(osc7501('state=clear:id=ses_a'));
-  assert.deepEqual(events.splice(0), [['terminal-notification', 's1', '', 'answered'], ['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(events.splice(0), [
+    ['terminal-notification', 's1', '', 'answered'],
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+  ]);
   assert.equal(session._needsAttention, false);
 
   // B's end says nothing about A; the summary's idle says that nothing works.
@@ -101,7 +114,7 @@ test('OpenCode: a record that comes before the id is known gives no state, and t
   assert.deepEqual(events.splice(0), [['cli-busy-state', 's1', true]]);
 });
 
-test('OpenCode: an id it writes as a hash is still this session\'s', () => {
+test("OpenCode: an id it writes as a hash is still this session's", () => {
   const long = `ses_${'x'.repeat(40)}`;
   const hashed = `ses_${require('node:crypto').createHash('sha256').update(long).digest('hex').slice(0, 16)}`;
   const { feed, events } = wire('opencode', { opencode: { openCodeId: long } });
@@ -111,7 +124,7 @@ test('OpenCode: an id it writes as a hash is still this session\'s', () => {
   assert.deepEqual(events.splice(0), [['cli-busy-state', 's1', true]]);
 });
 
-test('OpenCode: a session\'s own record does not override the TUI\'s', () => {
+test("OpenCode: a session's own record does not override the TUI's", () => {
   const { feed, events } = wire('opencode');
   feed(osc7501('state=working:id=ses_other:app=opencode'));
   assert.deepEqual(events, []);
@@ -128,7 +141,10 @@ test('Claude: spinner and idle titles still drive busy as before', () => {
   feed('\x1b]0;⠹ Working\x07');
   feed('\x1b]0;⠼ Working\x07');
   feed('\x1b]0;✳ Done\x07');
-  assert.deepEqual(events, [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(events, [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+  ]);
   assert.equal(session._oscIdle, true);
 });
 
@@ -136,7 +152,10 @@ test('Claude: progress reports still raise and end a turn', () => {
   const { feed, events } = wire('claude');
   feed('\x1b]9;4;3;\x07');
   feed('\x1b]9;4;0;\x07');
-  assert.deepEqual(events, [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(events, [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+  ]);
 });
 
 // Claude Code 2.1.348 writes an idle title in the middle of a turn while its progress report still says it runs.
@@ -179,7 +198,11 @@ test('OpenCode: a record in one chunk is not read twice with the next one', () =
   feed(osc7501('state=working:id=ses_a:app=opencode'));
   feed(osc7501('state=idle:app=opencode') + osc7501('state=working:id=ses_a:app=opencode').slice(0, 9));
   feed(osc7501('state=working:id=ses_a:app=opencode').slice(9));
-  assert.deepEqual(events, [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false], ['cli-busy-state', 's1', true]]);
+  assert.deepEqual(events, [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+    ['cli-busy-state', 's1', true],
+  ]);
 });
 
 // What Claude Code 2.1.352 writes, as recorded. It asks the terminal whether it reads status records; once herdr-core has
@@ -187,7 +210,7 @@ test('OpenCode: a record in one chunk is not read twice with the next one', () =
 const START = ['\x1b]0;Claude Code\x07\x1b]9;4;0;\x07', '\x1b]0;✳ Claude Code\x07\x1b]7501;?\x1b\\'];
 const LATE_ANSWER = [...START, `${osc7501('state=working:app=claude-code')}\x1b]0;◐ Claude Code\x07\x1b]9;4;3;\x07`, '\x1b]0;Claude Code\x07'];
 const TURN_ENDS = `${osc7501('state=done:app=claude-code')}\x1b]9;4;0;\x07`;
-const busyEvents = events => events.filter(([channel]) => channel === 'cli-busy-state').map(([, , busy]) => busy);
+const busyEvents = (events) => events.filter(([channel]) => channel === 'cli-busy-state').map(([, , busy]) => busy);
 
 test('Claude: a busy title written before the titles lose their mark does not keep the session working', () => {
   const { feed, events, session } = wire('claude');
@@ -256,7 +279,10 @@ test('Claude: a background command that outlives the turn does not keep the sess
   feed(`${osc7501('state=working:app=claude-code')}\x1b]9;4;3;\x07`);
   feed(osc7501(`state=working:app=claude-code:id=b1hhv6a15:title=${b64('Sleep 60 seconds')}`));
   feed(osc7501(`state=working:app=claude-code:msg=${b64('1 shell still running')}`) + '\x1b]9;4;0;\x07');
-  assert.deepEqual(events, [['cli-busy-state', 's1', true], ['cli-busy-state', 's1', false]]);
+  assert.deepEqual(events, [
+    ['cli-busy-state', 's1', true],
+    ['cli-busy-state', 's1', false],
+  ]);
 });
 
 test('Claude: its notice that the turn is over ends the working state, whatever was missed, and the words of the conversation ask nothing', () => {
@@ -265,7 +291,9 @@ test('Claude: its notice that the turn is over ends the working state, whatever 
     feed('\x1b]0;◐ Release\x07');
     feed(`\x1b]9;${notice}\x07`);
     assert.deepEqual(events, [
-      ['cli-busy-state', 's1', true], ['terminal-notification', 's1', notice, 'idle'], ['cli-busy-state', 's1', false],
+      ['cli-busy-state', 's1', true],
+      ['terminal-notification', 's1', notice, 'idle'],
+      ['cli-busy-state', 's1', false],
     ]);
     assert.ok(!session._needsAttention);
   }
@@ -282,8 +310,7 @@ test('a plain terminal: a prompt mark cut in two still ends its command', () => 
 
 test('what the output says is the same wherever it is cut', () => {
   const ask = osc7501(`state=blocked:app=claude-code:kind=question:msg=${b64('Red or blue?')}`);
-  const output = `\x1b]0;\u25D0 Colours\x1b\\\x1b[32mout\x1b[0m\x1b]9;4;3;\x07\x1b]0;Colours\x07${ask}\x1b]9;4;0;\x1b\\text\x1b[?1049h`
-    + `${osc7501('state=working:app=claude-code')}\x1b]9;4;3;\x07\x1b]9;4;0;\x07\x1b]9;Claude Code · Colours: Blue, then.\x1b\\`;
+  const output = `\x1b]0;\u25D0 Colours\x1b\\\x1b[32mout\x1b[0m\x1b]9;4;3;\x07\x1b]0;Colours\x07${ask}\x1b]9;4;0;\x1b\\text\x1b[?1049h` + `${osc7501('state=working:app=claude-code')}\x1b]9;4;3;\x07\x1b]9;4;0;\x07\x1b]9;Claude Code · Colours: Blue, then.\x1b\\`;
   const whole = wire('claude');
   whole.feed(output);
   assert.equal(whole.events.length, 7);

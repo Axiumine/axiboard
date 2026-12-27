@@ -26,7 +26,9 @@ describe('the issues and the merge requests', () => {
     ['one that was left while it was edited', false, pages({ view: { kind: 'issue', number: 8 }, details: details(7, { editing: 'body' }) })],
     ['a comment that is not sent, in sight or not', true, pages({ details: details(7, { drafts: new Map([['comment', 'half a']]) }) })],
     ['a comment that was sent', false, pages({ view: { kind: 'issue', number: 7 }, details: details(7, { drafts: new Map([['comment', '']]) }) })],
-  ])('%s: %s', (_name, isWriting, state) => { expect(isWritingIn(state)).toBe(isWriting); });
+  ])('%s: %s', (_name, isWriting, state) => {
+    expect(isWritingIn(state)).toBe(isWriting);
+  });
 });
 
 test.each<[string, boolean, Parameters<typeof isWritingPull>[0]]>([
@@ -34,4 +36,6 @@ test.each<[string, boolean, Parameters<typeof isWritingPull>[0]]>([
   ['a title being edited', true, { drafts: new Map(), titleEdit: { number: 7 } }],
   ['a comment that is not sent', true, { drafts: new Map([['7', 'half a']]), titleEdit: null }],
   ['only spaces', false, { drafts: new Map([['7', ' ']]), titleEdit: null }],
-])('the pull requests, %s: %s', (_name, isWriting, state) => { expect(isWritingPull(state)).toBe(isWriting); });
+])('the pull requests, %s: %s', (_name, isWriting, state) => {
+  expect(isWritingPull(state)).toBe(isWriting);
+});

@@ -22,7 +22,7 @@ const run = (/** @type {import('./types').Golden} */ golden, /** @type {import('
 const runRows = (golden, opts, body) => runPage(golden, loadSessionsTabPage(golden, opts), body, ROWS);
 
 /** The bar's page-side state: the tab's mode, the page that is open, what the sidebar says. @param {import('./types').SessionsTabPage} p */
-const tab = p => ({
+const tab = (p) => ({
   mode: p.w.sessionsTabMode('p1'),
   working: p.w.projectsUi.working,
   cardsOpen: p.w.isSessionOverviewOpen(),
@@ -31,15 +31,20 @@ const tab = p => ({
 });
 
 /** The header's buttons and where they are. @param {import('./types').SessionsTabPage} p */
-const buttons = (/** @type {import('./types').SessionsTabPage} */ p) => Object.fromEntries(['command-catalog-btn', 'prompt-improver-btn', 'project-files-btn', 'terminal-stop-btn'].map(id => {
-  const el = p.doc.getElementById(id);
-  return [id, el ? (must(el.parentNode).id || must(el.parentNode).className) : null];
-}));
-const headerOrder = (/** @type {import('./types').SessionsTabPage} */ p) => [...p.doc.querySelectorAll('#terminal-header-controls > *')].map(el => el.id || el.className);
+const buttons = (/** @type {import('./types').SessionsTabPage} */ p) =>
+  Object.fromEntries(
+    ['command-catalog-btn', 'prompt-improver-btn', 'project-files-btn', 'terminal-stop-btn'].map((id) => {
+      const el = p.doc.getElementById(id);
+      return [id, el ? must(el.parentNode).id || must(el.parentNode).className : null];
+    }),
+  );
+const headerOrder = (/** @type {import('./types').SessionsTabPage} */ p) => [...p.doc.querySelectorAll('#terminal-header-controls > *')].map((el) => el.id || el.className);
 
 const SEG = (/** @type {string} */ mode) => `#sessions-bar .ax-seg button[data-mode="${mode}"]`;
 
 /** Project p1 in focus on a session of its own. @param {import('./types').SessionsTabPage} p @param {number} [i] */
-function focusSession(p, i = 0) { p.w.activeSessionId = must(p.ids[i]); }
+function focusSession(p, i = 0) {
+  p.w.activeSessionId = must(p.ids[i]);
+}
 
 module.exports = { SCENARIOS, BAR, run, runRows, tab, buttons, headerOrder, SEG, focusSession, legacySessionsTab };

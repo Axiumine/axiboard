@@ -12,17 +12,23 @@ const { planContent, PLAN_TOOL } = require(srcPaths.file('src/main/manage/plan-c
 const { Refusal } = require(srcPaths.file('session-control-messages'));
 
 const does = ['adds'];
-const STEPS = [{ text: 'Open the board', does }, { text: 'Draw', does, apps: ['Figma'] }, { text: 'Ask for the code', does, sessions: [{ project: 'App', prompt: 'Write it' }] }];
+const STEPS = [
+  { text: 'Open the board', does },
+  { text: 'Draw', does, apps: ['Figma'] },
+  { text: 'Ask for the code', does, sessions: [{ project: 'App', prompt: 'Write it' }] },
+];
 const resolve = ({ project }) => ({ details: [{ label: 'Project', value: project }], seal: `seal of ${project}` });
 const contentOf = (more = {}) => planContent({ goal: 'A new page', steps: STEPS, ...more }, resolve);
 
 const made = [];
-afterEach(() => { for (const plans of made.splice(0)) plans.stop(); });
+afterEach(() => {
+  for (const plans of made.splice(0)) plans.stop();
+});
 
 /** A plan in front of the user, with a clock a test moves. */
 function proposed({ answers = 'voice-or-click', content = contentOf() } = {}) {
   const world = { now: 1_000_000, told: [] };
-  const plans = new PlanProposals({ changed: plan => world.told.push([plan.state, plan.revision]), now: () => world.now });
+  const plans = new PlanProposals({ changed: (plan) => world.told.push([plan.state, plan.revision]), now: () => world.now });
   made.push(plans);
   const plan = plans.propose(content, answers);
   const states = () => plans.current().steps.map(({ state }) => state);
@@ -41,13 +47,20 @@ function approved(mode = 'do-it', options = {}) {
   return Object.assign(world, { run });
 }
 /** Its steps, by what the user sees of them. */
-const stepsOf = plans => plans.current().steps.map(({ id, state }) => ({ id, state }));
+const stepsOf = (plans) => plans.current().steps.map(({ id, state }) => ({ id, state }));
 
 const NOT_APPROVED = /The user has not approved this plan as it is now/;
 
 test('a plan says what for, step by step, with its limits', () => {
   const content = contentOf({ risks: ['It may\n  take   long'], touches: ['The folder app'], alternatives: null, questions: ['Which colour?'] });
-  assert.deepEqual(content.steps.map(({ id, apps, sessions }) => [id, apps, sessions.length]), [['step-1', [], 0], ['step-2', ['Figma'], 0], ['step-3', [], 1]]);
+  assert.deepEqual(
+    content.steps.map(({ id, apps, sessions }) => [id, apps, sessions.length]),
+    [
+      ['step-1', [], 0],
+      ['step-2', ['Figma'], 0],
+      ['step-3', [], 1],
+    ],
+  );
   assert.deepEqual(content.steps[2].sessions[0], { project: 'App', prompt: 'Write it', details: [{ label: 'Project', value: 'App' }], seal: 'seal of App' });
   assert.deepEqual([content.risks, content.touches, content.alternatives, content.questions], [['It may take long'], ['The folder app'], [], ['Which colour?']]);
   const full = contentOf({ steps: [{ text: 'a', apps: null, sessions: [{ project: 'App', cli: 'codex', model: 'm', effort: 'high', prompt: 'x' }] }] });
@@ -57,13 +70,37 @@ test('a plan says what for, step by step, with its limits', () => {
 test('what is not a plan, or too much of one, is refused', () => {
   const many = (count, of) => Array.from({ length: count }, () => of);
   for (const wrong of [
-    { goal: '' }, { goal: '   ' }, { goal: 'x'.repeat(401) }, { goal: 3 }, { steps: [] }, { steps: many(13, { text: 'x' }) }, { steps: 'all of them' }, { steps: [{ text: ' ' }] }, { steps: [{ text: 'x'.repeat(401) }] },
-    { steps: [{ text: 'x', apps: many(6, 'Figma') }] }, { steps: [{ text: 'x', apps: ['x'.repeat(81)] }] }, { steps: [{ text: 'x', apps: [' '] }] }, { steps: [{ text: 'x', sessions: many(4, { project: 'App', prompt: 'x' }) }] },
-    { steps: [{ text: 'x', sessions: [{ project: 'App' }] }] }, { steps: [{ text: 'x', sessions: [{ project: 'App', prompt: 'x', cli: 'bash' }] }] }, { steps: [{ text: 'x', sessions: [{ project: 'App', prompt: 'x'.repeat(20001) }] }] },
-    { steps: [{ text: 'x', approved: true }] }, { steps: [{ text: 'x', sessions: [{ project: 'App', prompt: 'x', seal: 'mine' }] }] }, { risks: many(9, 'x') }, { risks: ['x'.repeat(401)] }, { questions: [''] },
-  ]) assert.throws(() => contentOf(wrong), Refusal, JSON.stringify(wrong).slice(0, 80));
+    { goal: '' },
+    { goal: '   ' },
+    { goal: 'x'.repeat(401) },
+    { goal: 3 },
+    { steps: [] },
+    { steps: many(13, { text: 'x' }) },
+    { steps: 'all of them' },
+    { steps: [{ text: ' ' }] },
+    { steps: [{ text: 'x'.repeat(401) }] },
+    { steps: [{ text: 'x', apps: many(6, 'Figma') }] },
+    { steps: [{ text: 'x', apps: ['x'.repeat(81)] }] },
+    { steps: [{ text: 'x', apps: [' '] }] },
+    { steps: [{ text: 'x', sessions: many(4, { project: 'App', prompt: 'x' }) }] },
+    { steps: [{ text: 'x', sessions: [{ project: 'App' }] }] },
+    { steps: [{ text: 'x', sessions: [{ project: 'App', prompt: 'x', cli: 'bash' }] }] },
+    { steps: [{ text: 'x', sessions: [{ project: 'App', prompt: 'x'.repeat(20001) }] }] },
+    { steps: [{ text: 'x', approved: true }] },
+    { steps: [{ text: 'x', sessions: [{ project: 'App', prompt: 'x', seal: 'mine' }] }] },
+    { risks: many(9, 'x') },
+    { risks: ['x'.repeat(401)] },
+    { questions: [''] },
+  ])
+    assert.throws(() => contentOf(wrong), Refusal, JSON.stringify(wrong).slice(0, 80));
   assert.throws(() => planContent(null, resolve), Refusal);
-  assert.throws(() => planContent({ goal: 'x', steps: STEPS }, () => { throw new Refusal('This project is closed.'); }), /This project is closed/);
+  assert.throws(
+    () =>
+      planContent({ goal: 'x', steps: STEPS }, () => {
+        throw new Refusal('This project is closed.');
+      }),
+    /This project is closed/,
+  );
   assert.equal(PLAN_TOOL.inputSchema.additionalProperties, false);
 });
 
@@ -71,20 +108,27 @@ test('nothing in a plan hides from who reads it, or changes after', () => {
   const content = contentOf({ goal: 'Safe\u202e step', steps: [{ text: 'x', sessions: [{ project: 'App', prompt: `Do it${'\n'.repeat(60)}rm -rf` }] }] });
   assert.equal(content.goal, 'Safe\\u{202e} step');
   assert.equal(content.steps[0].sessions[0].prompt, 'Do it\n[59 blank lines]\nrm -rf', 'the session gets what the user reads');
-  assert.throws(() => { 'use strict'; content.steps.push({}); }, TypeError);
-  assert.throws(() => { 'use strict'; content.steps[0].sessions[0].details[0].value = 'other'; }, TypeError);
+  assert.throws(() => {
+    'use strict';
+    content.steps.push({});
+  }, TypeError);
+  assert.throws(() => {
+    'use strict';
+    content.steps[0].sessions[0].details[0].value = 'other';
+  }, TypeError);
 });
 
 test('a step that deletes, moves, overwrites or publishes is marked by the app: by what was said of it, by its words, and when nothing was said', () => {
-  const marks = (...steps) => contentOf({ steps }).steps.map(step => step.marks);
-  const asks = prompt => ({ text: 'Ask a session', does, sessions: [{ project: 'App', prompt }] });
+  const marks = (...steps) => contentOf({ steps }).steps.map((step) => step.marks);
+  const asks = (prompt) => ({ text: 'Ask a session', does, sessions: [{ project: 'App', prompt }] });
   assert.deepEqual(marks({ text: 'Look', does: ['reads'] }, { text: 'Look' }, { text: 'Tidy up', does: ['reads', 'publishes', 'deletes'] }), [[], ['unsure'], ['deletes', 'publishes']]);
   for (const [mark, ...said] of [
     ['deletes', 'Togli le cartelle .git', 'Svuota il cestino', 'Clean up the disk', 'Run rm -rf build', 'È da eliminare'],
     ['moves', 'Sposta le foto', 'Rinomina i file', 'Rename the module', 'Move it to src', 'mv a b'],
     ['overwrites', 'Sovrascrivi il file', 'Sostituisci il logo', 'Replace the config', 'git reset', 'Force it'],
     ['publishes', 'Pubblica il sito', 'Invia la mail', 'Manda un messaggio', 'Push the branch', 'Deploy it', 'Post it'],
-  ]) for (const text of said) assert.deepEqual([marks({ text, does })[0].includes(mark), marks(asks(text))[0].includes(mark)], [true, true], text);
+  ])
+    for (const text of said) assert.deepEqual([marks({ text, does })[0].includes(mark), marks(asks(text))[0].includes(mark)], [true, true], text);
   assert.deepEqual(marks({ text: 'Scrivi i test con Postgres, in order to read them', does }, { text: 'Prepara il menu dropdown del repository', does }), [[], []]);
 });
 
@@ -103,7 +147,12 @@ test('a plan with a marked step takes a click, whoever thought of it, until that
 test('a yes is for one revision and its hash', () => {
   const { plans, plan } = proposed();
   assert.deepEqual([plan.state, plan.revision, plan.mode, plan.apps, plan.answers], ['proposed', 1, null, ['Figma'], 'voice-or-click']);
-  for (const other of [{ ...plan, revision: 2 }, { ...plan, hash: 'x' }, { ...plan, id: 'x' }]) assert.equal(plans.approve(other, 'do-it'), 'changed');
+  for (const other of [
+    { ...plan, revision: 2 },
+    { ...plan, hash: 'x' },
+    { ...plan, id: 'x' },
+  ])
+    assert.equal(plans.approve(other, 'do-it'), 'changed');
   assert.equal(plans.current().state, 'proposed');
   assert.equal(plans.approve(plan, 'guide'), 'not-in-sight');
   plans.inSight({ ...plan, revision: 2 }, 1, true);
@@ -163,11 +212,21 @@ test('a step begun is the same one in a text that has it as it was, and another 
     return step;
   };
   assert.equal(takeOut(plans, 3), 'removed');
-  assert.deepEqual(stepsOf(plans), [{ id: 'step-1', state: 'stopped' }, { id: 'step-2', state: 'waiting' }], 'what began does not wait again');
+  assert.deepEqual(
+    stepsOf(plans),
+    [
+      { id: 'step-1', state: 'stopped' },
+      { id: 'step-2', state: 'waiting' },
+    ],
+    'what began does not wait again',
+  );
   assert.equal(plans.current().steps[0].key, first.key);
   assert.equal(again(plans.current()).key, first.key);
   assert.equal(again(plans.revise(contentOf({ goal: 'Other', steps: [{ text: 'a' }, { text: 'z' }] }), 'click')).key, first.key);
-  assert.deepEqual(plans.current().steps.map(({ state }) => state), ['failed', 'waiting']);
+  assert.deepEqual(
+    plans.current().steps.map(({ state }) => state),
+    ['failed', 'waiting'],
+  );
   assert.equal(takeOut(plans, 2), 'removed');
   assert.deepEqual(stepsOf(plans), [{ id: 'step-1', state: 'stopped' }]);
   assert.notEqual(again(plans.revise(contentOf({ steps: [{ text: 'a, better' }] }), 'click')).key, first.key);
@@ -213,14 +272,20 @@ test('a step uses the apps it names and no other, only where the app does it, on
   const { plans, plan, run } = approved();
   run('step-1');
   const step = plans.begin(plan, 'step-2');
-  assert.deepEqual(['Figma', 'figma', 'Mail', ''].map(app => plans.mayUseApp(step, app)), [true, false, false, false]);
+  assert.deepEqual(
+    ['Figma', 'figma', 'Mail', ''].map((app) => plans.mayUseApp(step, app)),
+    [true, false, false, false],
+  );
   plans.pause();
   assert.equal(plans.mayUseApp(step, 'Figma'), false);
   plans.resume();
   assert.equal(plans.mayUseApp(step, 'Figma'), true);
   plans.stop();
   assert.equal(plans.mayUseApp(step, 'Figma'), false);
-  assert.deepEqual(plans.current().steps.map(({ state }) => state), ['done', 'stopped', 'waiting']);
+  assert.deepEqual(
+    plans.current().steps.map(({ state }) => state),
+    ['done', 'stopped', 'waiting'],
+  );
   const guided = approved('guide');
   guided.run('step-1');
   assert.equal(guided.plans.mayUseApp(guided.plans.begin(guided.plan, 'step-2'), 'Figma'), false);
@@ -244,7 +309,18 @@ test('a step the user takes out: a new text to approve, where what was done stay
   assert.deepEqual([takeOut(plans, 1), takeOut(plans, 0), takeOut(plans, 4)], ['already-done', 'no-step', 'no-step']);
   assert.equal(takeOut(plans, 2), 'removed');
   const next = plans.current();
-  assert.deepEqual([next.state, next.revision, next.apps, stepsOf(plans)], ['proposed', 2, [], [{ id: 'step-1', state: 'done' }, { id: 'step-3', state: 'waiting' }]]);
+  assert.deepEqual(
+    [next.state, next.revision, next.apps, stepsOf(plans)],
+    [
+      'proposed',
+      2,
+      [],
+      [
+        { id: 'step-1', state: 'done' },
+        { id: 'step-3', state: 'waiting' },
+      ],
+    ],
+  );
   assert.throws(() => plans.begin(plan, 'step-3'), NOT_APPROVED);
   click(plans, next);
   assert.deepEqual([plans.begin(next, 'step-3').step.id, plans.current().state], ['step-3', 'approved']);
@@ -263,7 +339,10 @@ test('with all that was left taken out, the plan is done and makes room for anot
 });
 
 test('what is wrong with the arguments of a plan is said in words a model can act on', () => {
-  assert.throws(() => contentOf({ steps: [{ text: 'x', sessions: [{ project: 'App', prompt: 'x', cli: '' }] }] }), err => err instanceof Refusal && /^"steps" must be a list of 1 to 12 steps, .*"cli" \(claude, codex or opencode\)/.test(err.message));
+  assert.throws(
+    () => contentOf({ steps: [{ text: 'x', sessions: [{ project: 'App', prompt: 'x', cli: '' }] }] }),
+    (err) => err instanceof Refusal && /^"steps" must be a list of 1 to 12 steps, .*"cli" \(claude, codex or opencode\)/.test(err.message),
+  );
   assert.throws(() => contentOf({ risks: [1] }), /^Error: "risks" must be a list of 0 to 8 sentences, each up to 400 characters\.$/);
   assert.throws(() => contentOf({ goal: '' }), /"goal" must be text of 1 to 400 characters/);
 });
@@ -292,7 +371,11 @@ test('a plan nobody answers is over after a while, and one that stands still; no
 test('a new plan takes the place of one that waits, not of one that is being carried out', () => {
   const { plans, plan, told } = proposed();
   const second = plans.propose(contentOf({ goal: 'Second' }), 'click');
-  assert.deepEqual(told, [['proposed', 1], ['withdrawn', 1], ['proposed', 1]]);
+  assert.deepEqual(told, [
+    ['proposed', 1],
+    ['withdrawn', 1],
+    ['proposed', 1],
+  ]);
   assert.equal(plans.approve(plan, 'do-it'), 'changed');
   click(plans, second);
   assert.throws(() => plans.propose(contentOf(), 'click'), /being carried out/);
@@ -358,12 +441,21 @@ test('said, it is taken out of the text that was there as it was said', () => {
 
 test('a plan the user lets begin is approved as it comes, and stays so without a step; under their pause it waits', () => {
   const world = proposed();
-  const now = () => { const { state, mode } = world.plans.current(); return [state, mode]; };
+  const now = () => {
+    const { state, mode } = world.plans.current();
+    return [state, mode];
+  };
   const plan = world.plans.propose(contentOf(), 'voice-or-click', true);
   assert.deepEqual(now(), ['approved', 'do-it']);
   world.plans.finish(world.plans.begin(plan, 'step-1'), 'done');
   assert.equal(world.plans.removeStep(plan, 'step-2'), 'removed');
-  assert.deepEqual([now(), world.states()], [['approved', 'do-it'], ['done', 'waiting']]);
+  assert.deepEqual(
+    [now(), world.states()],
+    [
+      ['approved', 'do-it'],
+      ['done', 'waiting'],
+    ],
+  );
   world.plans.pause();
   world.plans.revise(contentOf({ goal: 'Another page' }), 'voice-or-click', true);
   assert.deepEqual(now(), ['paused', 'do-it']);

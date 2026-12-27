@@ -22,8 +22,7 @@ describe('settingsTabs', () => {
   });
 
   it('a computer with everything: all of them, in order', () => {
-    expect(keys({ global: true, knowledge: true, improver: true }))
-      .toEqual(['computer', 'application', 'notifications', 'agents', 'editor', 'knowledge', 'improver']);
+    expect(keys({ global: true, knowledge: true, improver: true })).toEqual(['computer', 'application', 'notifications', 'agents', 'editor', 'knowledge', 'improver']);
   });
 
   it('without the knowledge config: no Node Knowledge', () => {
@@ -56,7 +55,6 @@ describe('settingsTabs', () => {
   });
 
   it('labels come from the shared model', () => {
-    expect(settingsTabs({ global: true, knowledge: true, improver: true }).map((t) => t.label))
-      .toEqual(['Computer', 'Application', 'Notifications', 'Agents', 'Editor', 'Node Knowledge', 'Prompt Improver']);
+    expect(settingsTabs({ global: true, knowledge: true, improver: true }).map((t) => t.label)).toEqual(['Computer', 'Application', 'Notifications', 'Agents', 'Editor', 'Node Knowledge', 'Prompt Improver']);
   });
 });

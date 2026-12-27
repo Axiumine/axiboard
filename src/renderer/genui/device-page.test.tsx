@@ -5,14 +5,33 @@
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-interface Shown { source: string; onSend: (text: string) => void; onOpenUrl: (url: string) => void }
+interface Shown {
+  source: string;
+  onSend: (text: string) => void;
+  onOpenUrl: (url: string) => void;
+}
 const drawn = vi.hoisted((): { props: Shown | null } => ({ props: null }));
-vi.mock('./GenUiRenderer', () => ({ default: (props: Shown) => { drawn.props = props; return <p>{props.source}</p>; } }));
+vi.mock('./GenUiRenderer', () => ({
+  default: (props: Shown) => {
+    drawn.props = props;
+    return <p>{props.source}</p>;
+  },
+}));
 
-const show = (detail: unknown) => act(async () => { globalThis.dispatchEvent(new CustomEvent('genui-show', { detail })); await Promise.resolve(); });
+const show = (detail: unknown) =>
+  act(async () => {
+    globalThis.dispatchEvent(new CustomEvent('genui-show', { detail }));
+    await Promise.resolve();
+  });
 
-beforeEach(() => { vi.resetModules(); drawn.props = null; });
-afterEach(() => { document.body.innerHTML = ''; Reflect.deleteProperty(globalThis, 'ReactNativeWebView'); });
+beforeEach(() => {
+  vi.resetModules();
+  drawn.props = null;
+});
+afterEach(() => {
+  document.body.innerHTML = '';
+  Reflect.deleteProperty(globalThis, 'ReactNativeWebView');
+});
 
 test('it is ready, draws what the app hands it, and passes on what is sent and opened', async () => {
   document.body.innerHTML = '<div id="root"></div>';
@@ -25,7 +44,10 @@ test('it is ready, draws what the app hands it, and passes on what is sent and o
   expect(document.getElementById('root')?.textContent).toBe('root = Card()');
   drawn.props?.onSend('Go on');
   drawn.props?.onOpenUrl('https://example.com');
-  expect(said().slice(1)).toEqual([{ type: 'send', text: 'Go on' }, { type: 'open', url: 'https://example.com' }]);
+  expect(said().slice(1)).toEqual([
+    { type: 'send', text: 'Go on' },
+    { type: 'open', url: 'https://example.com' },
+  ]);
 });
 
 test('without the app around it, or without its root, it does nothing', async () => {

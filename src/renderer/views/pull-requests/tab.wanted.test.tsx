@@ -19,15 +19,21 @@ const getPullRequests = vi.fn();
 /** What was brought in sight: a row by its number, else the class of the element. */
 const inSight: (string | null)[] = [];
 
-const mount = async (options: Parameters<typeof mountTab>[0] = {}): Promise<void> => { t = await mountTab({ answers: { getPullRequests }, ...options }); };
-const want = (number: number, path = REPO_A): void => { wantPr(t.project.id, path, { number, onGone }); };
-const rows = (): (string | null)[] => [...t.body.querySelectorAll('.pr-item')].map(row => row.getAttribute('data-pr'));
+const mount = async (options: Parameters<typeof mountTab>[0] = {}): Promise<void> => {
+  t = await mountTab({ answers: { getPullRequests }, ...options });
+};
+const want = (number: number, path = REPO_A): void => {
+  wantPr(t.project.id, path, { number, onGone });
+};
+const rows = (): (string | null)[] => [...t.body.querySelectorAll('.pr-item')].map((row) => row.getAttribute('data-pr'));
 
 beforeEach(() => {
   vi.clearAllMocks();
   inSight.length = 0;
   getPullRequests.mockResolvedValue(listAnswer([pr(7), pr(6)]));
-  Element.prototype.scrollIntoView = function scrollIntoView(this: Element) { inSight.push(this.getAttribute('data-pr') ?? this.className); };
+  Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+    inSight.push(this.getAttribute('data-pr') ?? this.className);
+  };
 });
 afterEach(() => {
   t.cleanup();
@@ -39,7 +45,11 @@ afterEach(() => {
 });
 
 test('before the list was ever read: it is read from GitHub, not from what the app had, and the row is opened', async () => {
-  await mount({ prepare: (_state, { id }) => { wantPr(id, REPO_A, { number: 7, onGone }); } });
+  await mount({
+    prepare: (_state, { id }) => {
+      wantPr(id, REPO_A, { number: 7, onGone });
+    },
+  });
   expect(callsOf(getPullRequests)).toEqual([[t.project.id, REPO_A, {}]]);
   expect(prRepoState(t.project.id, t.state, REPO_A).expanded.has(7)).toBe(true);
   expect(inSight).toEqual(['7']);
@@ -60,7 +70,11 @@ test('in a list that is fresh: the row is there at once, the list is read again 
 });
 
 test('a list narrowed to others is widened, and the tab says so', async () => {
-  await mount({ prepare: (state) => { Object.assign(state, { search: 'nothing like it', people: ['someone'] }); } });
+  await mount({
+    prepare: (state) => {
+      Object.assign(state, { search: 'nothing like it', people: ['someone'] });
+    },
+  });
   expect(rows()).toEqual([]);
   want(7);
   await t.redraw();
@@ -70,7 +84,9 @@ test('a list narrowed to others is widened, and the tab says so', async () => {
 });
 
 describe('what the list says once it was read again', () => {
-  beforeEach(async () => { await mount(); });
+  beforeEach(async () => {
+    await mount();
+  });
 
   test('it is not open any more: the tab says it, in sight, and who asked hears it', async () => {
     getPullRequests.mockResolvedValue(listAnswer([pr(6)]));
@@ -104,7 +120,10 @@ test('a repository that is not shown, or a tab that was left meanwhile, is not m
   want(7, REPO_B);
   await t.redraw();
   const view = vi.spyOn(pageDeps, 'projectGitView').mockReturnValue('history');
-  await act(async () => { answer.resolve(listAnswer([pr(6)])); await Promise.resolve(); });
+  await act(async () => {
+    answer.resolve(listAnswer([pr(6)]));
+    await Promise.resolve();
+  });
   await settle();
   view.mockRestore();
   expect(inSight).toEqual([]);

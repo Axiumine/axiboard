@@ -20,7 +20,10 @@ async function presence(answer: object, init: unknown = { ok: true }) {
   return initProjectFolderGit;
 }
 
-afterEach(() => { resetVcs(); alerted.mockReset(); });
+afterEach(() => {
+  resetVcs();
+  alerted.mockReset();
+});
 
 async function clickInit() {
   const first = unchecked<{ onClick: () => void }>(vcsMenuItems(project, tabItem)[0]);

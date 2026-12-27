@@ -22,12 +22,14 @@ const session = (id = 's1', extra: Record<string, unknown> = {}) => ({ sessionId
 let server: FakeServer;
 const views: EditorView[] = [];
 
-beforeEach(() => { server = installFakeServer({ definitionProvider: true }); });
+beforeEach(() => {
+  server = installFakeServer({ definitionProvider: true });
+});
 afterEach(async () => {
   for (const view of views.splice(0)) view.destroy();
   document.body.replaceChildren();
   // What the clients still have to send (their closings, once the server answered) goes to this test's server.
-  await new Promise(resolve => setTimeout(resolve, 5));
+  await new Promise((resolve) => setTimeout(resolve, 5));
   Reflect.deleteProperty(window, 'api');
 });
 
@@ -38,7 +40,12 @@ function stub(): EditorView {
   return view;
 }
 
-interface JoinOptions { file?: string; doc?: string; session?: Record<string, unknown>; onState?: (state: unknown) => void }
+interface JoinOptions {
+  file?: string;
+  doc?: string;
+  session?: Record<string, unknown>;
+  onState?: (state: unknown) => void;
+}
 
 /** An editor joined to the session's client, for a file. */
 function joined(lsp: Lsp, { file = '/proj/a.ts', doc = 'let a = 1;', session: sessionExtra = {}, onState }: JoinOptions = {}) {
@@ -55,7 +62,7 @@ describe('file URIs', () => {
     const lsp = await load();
     expect(lsp.fileUri('/home/a b/c#d?e~f.ts')).toBe('file:///home/a%20b/c%23d%3Fe%7Ef.ts');
     expect(lsp.fileUri('C:\\proj\\x.ts')).toBe('file:///C:/proj/x.ts');
-    expect(lsp.fileUri('/a/@b:c+d,e;f=g$h&i!j\'k(l)m*n')).toBe("file:///a/@b:c+d,e;f=g$h&i!j'k(l)m*n");
+    expect(lsp.fileUri("/a/@b:c+d,e;f=g$h&i!j'k(l)m*n")).toBe("file:///a/@b:c+d,e;f=g$h&i!j'k(l)m*n");
   });
 
   test('come back as the path, a Windows one with backslashes', async () => {
@@ -73,12 +80,10 @@ describe('locations', () => {
     expect(locations(null)).toEqual([]);
     expect(locations(undefined)).toEqual([]);
     expect(locations({ uri: 'file:///a/b.ts', range: at(1, 2) })).toEqual([{ file: '/a/b.ts', line: 1, character: 2 }]);
-    expect(locations([
-      { targetUri: 'file:///c.ts', targetRange: at(5, 0), targetSelectionRange: at(6, 3) },
-      { targetUri: 'file:///d.ts', targetRange: at(7, 1) },
-      { uri: 'file:///e.ts' },
-      { range: at(0, 0) },
-    ])).toEqual([{ file: '/c.ts', line: 6, character: 3 }, { file: '/d.ts', line: 7, character: 1 }]);
+    expect(locations([{ targetUri: 'file:///c.ts', targetRange: at(5, 0), targetSelectionRange: at(6, 3) }, { targetUri: 'file:///d.ts', targetRange: at(7, 1) }, { uri: 'file:///e.ts' }, { range: at(0, 0) }])).toEqual([
+      { file: '/c.ts', line: 6, character: 3 },
+      { file: '/d.ts', line: 7, character: 1 },
+    ]);
   });
 });
 
@@ -91,16 +96,10 @@ describe('editsByUri', () => {
     expect(editsByUri({}).size).toBe(0);
     const merged = editsByUri({
       changes: { 'file:///a.ts': [edit('x')], 'file:///empty.ts': [] },
-      documentChanges: [
-        { textDocument: { uri: 'file:///a.ts' }, edits: [edit('y')] },
-        { textDocument: { uri: 'file:///b.ts' }, edits: [edit('z')] },
-        { textDocument: { uri: 'file:///c.ts' } },
-        { edits: [edit('lost')] },
-        null,
-      ],
+      documentChanges: [{ textDocument: { uri: 'file:///a.ts' }, edits: [edit('y')] }, { textDocument: { uri: 'file:///b.ts' }, edits: [edit('z')] }, { textDocument: { uri: 'file:///c.ts' } }, { edits: [edit('lost')] }, null],
     });
     expect([...merged.keys()]).toEqual(['file:///a.ts', 'file:///b.ts']);
-    expect(merged.get('file:///a.ts')?.map(e => e.newText)).toEqual(['x', 'y']);
+    expect(merged.get('file:///a.ts')?.map((e) => e.newText)).toEqual(['x', 'y']);
   });
 });
 
@@ -112,7 +111,7 @@ describe('the sessions of the main process', () => {
     expect(second.canRename()).toBe(false);
     expect(server.api.onLspMessage).toHaveBeenCalledTimes(1);
     expect(server.api.onLspState).toHaveBeenCalledTimes(1);
-    await vi.waitFor(() => expect(server.sent.filter(m => m.method === 'initialize')).toHaveLength(2));
+    await vi.waitFor(() => expect(server.sent.filter((m) => m.method === 'initialize')).toHaveLength(2));
     server.push('unknown-session', { method: 'window/logMessage', params: {} });
     expect(server.api.lspSend).toHaveBeenCalledWith('s1', expect.stringContaining('"initialize"'));
     expect(server.api.lspSend).toHaveBeenCalledWith('s2', expect.stringContaining('"initialize"'));
@@ -121,11 +120,14 @@ describe('the sessions of the main process', () => {
   test('give a client its state, told again at every change, until it lets go', async () => {
     const lsp = await load();
     const states: unknown[] = [];
-    const { connection } = joined(lsp, { doc: 'x', session: { state: 'ready', message: 'up' }, onState: state => states.push(state) });
+    const { connection } = joined(lsp, { doc: 'x', session: { state: 'ready', message: 'up' }, onState: (state) => states.push(state) });
     expect(states).toEqual([{ state: 'ready', message: 'up' }]);
     server.state('s1', { state: 'busy', message: 'indexing' });
     server.state('nobody', { state: 'ready' });
-    expect(states).toEqual([{ state: 'ready', message: 'up' }, { state: 'busy', message: 'indexing' }]);
+    expect(states).toEqual([
+      { state: 'ready', message: 'up' },
+      { state: 'busy', message: 'indexing' },
+    ]);
     connection.release();
     server.state('s1', { state: 'ready' });
     expect(states).toHaveLength(2);
@@ -134,7 +136,7 @@ describe('the sessions of the main process', () => {
   test('start in "starting" when the session says nothing of its state', async () => {
     const lsp = await load();
     const states: unknown[] = [];
-    joined(lsp, { doc: 'x', onState: state => states.push(state) });
+    joined(lsp, { doc: 'x', onState: (state) => states.push(state) });
     expect(states).toEqual([{ state: 'starting', message: '' }]);
   });
 
@@ -142,7 +144,7 @@ describe('the sessions of the main process', () => {
     const lsp = await load();
     joined(lsp);
     await server.seen('initialize');
-    const initializes = () => server.sent.filter(m => m.method === 'initialize').length;
+    const initializes = () => server.sent.filter((m) => m.method === 'initialize').length;
     expect(initializes()).toBe(1);
     server.state('s1', { state: 'restarted' });
     await vi.waitFor(() => expect(initializes()).toBe(2));
@@ -153,7 +155,7 @@ describe('the sessions of the main process', () => {
   });
 });
 
-describe('the app\'s workspace', () => {
+describe("the app's workspace", () => {
   const workspaceOf = (lsp: Lsp, view: EditorView) => {
     const workspace = LSPPlugin.get(view)?.client.workspace;
     if (!(workspace instanceof lsp.AppWorkspace)) throw new Error('the client has no app workspace');

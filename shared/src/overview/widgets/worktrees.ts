@@ -43,7 +43,10 @@ function worktreeRow(item: WorktreeItem, part: RepoPart<WorktreeItem>, { isInden
   const isAway = !!upstream && (upstream.ahead !== 0 || upstream.behind !== 0);
   const { state, tone } = signOf(item);
   return {
-    key: path, icon: iconOf(item), tone, text: [branchText(branch, head), sessionText(sessions)].filter(Boolean).join(' · '),
+    key: path,
+    icon: iconOf(item),
+    tone,
+    text: [branchText(branch, head), sessionText(sessions)].filter(Boolean).join(' · '),
     detail: [partTime(part, now), sessions.length ? '' : 'no session', isLocked ? 'locked' : '', `in ${name}`].filter(Boolean).join(' · '),
     state: isAway ? `${state} · ${upstreamText(upstream)}` : state,
     ...(isIndented && { indent: 1 }),
@@ -57,7 +60,7 @@ function worktreesView({ parts }: WorktreesSource, now: number): WidgetView {
   if (!shown.length) return noneOr('No worktrees', trouble);
   const isIndented = shown.length > 1;
   const rows = shown.flatMap((part): Row[] => {
-    const own = [...part.items].sort((a, b) => rankOf(a) - rankOf(b)).map(item => worktreeRow(item, part, { isIndented, now }));
+    const own = [...part.items].sort((a, b) => rankOf(a) - rankOf(b)).map((item) => worktreeRow(item, part, { isIndented, now }));
     if (!isIndented) return own;
     const open = { op: 'open-tab', tab: 'git', view: 'worktrees', repoPath: part.repoPath } as const;
     return [{ key: part.key, isHeading: true, icon: 'folder', text: part.name, meta: numberText(part.total), open }, ...own];
@@ -70,24 +73,23 @@ const worktrees: WidgetDef = {
   sources: ['worktrees'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'worktrees' },
-  view: input => fromSources(input, ['worktrees'], ({ worktrees: source }) => worktreesView(source, input.now)),
+  view: (input) => fromSources(input, ['worktrees'], ({ worktrees: source }) => worktreesView(source, input.now)),
 };
 
 /**
  * Which can go was found some minutes ago, and how each worktree is now is known better: only one that is still there, on
  * the commit that was looked at, with nothing that is not committed and not locked, is said to be merged.
  */
-const canGo = ({ head, branch }: MergedItem, now: WorktreeItem | undefined): now is WorktreeItem =>
-  !!now && now.head === head && now.branch === branch && now.isModified === false && !now.isLocked && !now.isMissing;
+const canGo = ({ head, branch }: MergedItem, now: WorktreeItem | undefined): now is WorktreeItem => !!now && now.head === head && now.branch === branch && now.isModified === false && !now.isLocked && !now.isMissing;
 
 function cleanupRow({ repoPath }: RepoPart<MergedItem>, { path, branch, base, repository }: MergedItem, { name, sessions }: WorktreeItem): Row {
   const inUse = sessionText(sessions);
   const open = { op: 'open-merged', repoPath, mainPath: repository } as const;
   return {
-    key: path, icon: 'merge', text: branch,
-    ...(inUse
-      ? { state: 'in use', tone: 'busy' as const, detail: `merged into ${base} · used by ${inUse} · in ${name}` }
-      : { state: 'merged', tone: 'good' as const, detail: `into ${base} · in ${name}` }),
+    key: path,
+    icon: 'merge',
+    text: branch,
+    ...(inUse ? { state: 'in use', tone: 'busy' as const, detail: `merged into ${base} · used by ${inUse} · in ${name}` } : { state: 'merged', tone: 'good' as const, detail: `into ${base} · in ${name}` }),
     buttons: [{ label: 'Remove…', action: open }],
     open,
   };
@@ -98,15 +100,22 @@ function cleanupView({ merged, worktrees: all }: { merged: MergedSource; worktre
   const missing = trouble ?? troubleOf(all.parts, 'worktrees');
   const isCut = !!isLeast || all.parts.some(({ failed }) => failed);
   // How they were before is no ground to say that one can go.
-  const byPath = new Map(itemsOf(all.parts.filter(({ failed }) => !failed)).map(item => [item.path, item]));
-  const rows = merged.parts.flatMap(part => part.items.flatMap((item) => {
-    const now = byPath.get(item.path);
-    return canGo(item, now) ? [cleanupRow(part, item, now)] : [];
-  }));
+  const byPath = new Map(itemsOf(all.parts.filter(({ failed }) => !failed)).map((item) => [item.path, item]));
+  const rows = merged.parts.flatMap((part) =>
+    part.items.flatMap((item) => {
+      const now = byPath.get(item.path);
+      return canGo(item, now) ? [cleanupRow(part, item, now)] : [];
+    }),
+  );
   if (!rows.length) return noneOr('Nothing to clean up', missing);
   return {
-    state: 'ready', body: { kind: 'rows', rows }, count: `${numberText(rows.length)}${isCut ? '+' : ''}`, total: rows.length,
-    ...(isCut && { isLeast: true }), ...(asOf !== undefined && { asOf }), ...(missing && { trouble: missing }),
+    state: 'ready',
+    body: { kind: 'rows', rows },
+    count: `${numberText(rows.length)}${isCut ? '+' : ''}`,
+    total: rows.length,
+    ...(isCut && { isLeast: true }),
+    ...(asOf !== undefined && { asOf }),
+    ...(missing && { trouble: missing }),
   };
 }
 
@@ -115,7 +124,7 @@ const cleanup: WidgetDef = {
   sources: ['merged', 'worktrees'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'worktrees' },
-  view: input => fromSources(input, ['merged', 'worktrees'], cleanupView),
+  view: (input) => fromSources(input, ['merged', 'worktrees'], cleanupView),
 };
 
 export { cleanup, worktrees };

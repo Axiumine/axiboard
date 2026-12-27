@@ -96,7 +96,12 @@ function clone(source) {
  */
 function marks(dir) {
   const out = hg(dir, 'bookmarks', '--template={bookmark}\t{node}\n');
-  return Object.fromEntries(out.split('\n').filter(Boolean).map((line) => line.split('\t')));
+  return Object.fromEntries(
+    out
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => line.split('\t')),
+  );
 }
 
 /** @param {string} dir */
@@ -129,6 +134,22 @@ async function fails(dir, actionId, params, expected) {
 }
 
 module.exports = {
-  root, haveHg, folder, hg, write, read, exists, node, commit, repo, clone, marks, active, status, ok, fails,
-  runHgAction, cancelHgAction,
+  root,
+  haveHg,
+  folder,
+  hg,
+  write,
+  read,
+  exists,
+  node,
+  commit,
+  repo,
+  clone,
+  marks,
+  active,
+  status,
+  ok,
+  fails,
+  runHgAction,
+  cancelHgAction,
 };

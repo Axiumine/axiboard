@@ -50,7 +50,7 @@ export function UsageDonut<O>({
 }) {
   const [active, setActive] = useState<string | null>(null);
   const byKey = new Map(slices.map((slice) => [slice.key, slice]));
-  const pointed = active ? byKey.get(active) ?? null : null;
+  const pointed = active ? (byKey.get(active) ?? null) : null;
   const shown = (slice: Slice<O>) => slice.display ?? slice.bytes;
   const share = (bytes: number) => formatPercent(bytes, total);
   const point = (key: string) => setActive((current) => (current === key ? null : key));
@@ -62,18 +62,16 @@ export function UsageDonut<O>({
       <View style={styles.ring} accessible accessibilityRole="image" accessibilityLabel={label}>
         <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
           {paths.map(({ key, d }) => (
-            <Path
-              key={key}
-              d={d}
-              fill={paint(byKey.get(key)?.color ?? '')}
-              opacity={active && active !== key ? 0.35 : 1}
-              onPress={() => point(key)}
-            />
+            <Path key={key} d={d} fill={paint(byKey.get(key)?.color ?? '')} opacity={active && active !== key ? 0.35 : 1} onPress={() => point(key)} />
           ))}
         </Svg>
         <View style={styles.center} pointerEvents="none">
-          <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{pointed ? format(shown(pointed)) : center.big}</Text>
-          <Text style={styles.small} numberOfLines={2}>{pointed ? `${pointed.label} · ${share(shown(pointed))}` : center.small}</Text>
+          <Text style={styles.big} numberOfLines={1} adjustsFontSizeToFit>
+            {pointed ? format(shown(pointed)) : center.big}
+          </Text>
+          <Text style={styles.small} numberOfLines={2}>
+            {pointed ? `${pointed.label} · ${share(shown(pointed))}` : center.small}
+          </Text>
         </View>
       </View>
       <View style={stacked ? styles.legendStacked : styles.legend}>
@@ -86,7 +84,10 @@ export function UsageDonut<O>({
           return (
             <View key={slice.key}>
               <Pressable
-                onPress={() => { point(slice.key); if (rows) details?.toggle(id); }}
+                onPress={() => {
+                  point(slice.key);
+                  if (rows) details?.toggle(id);
+                }}
                 accessibilityRole="button"
                 accessibilityState={rows ? { expanded: isOpen, selected: active === slice.key } : { selected: active === slice.key }}
                 accessibilityLabel={`${slice.label}, ${format(shown(slice))}, ${share(shown(slice))}${shared ? ', part of it shared with another project' : ''}`}
@@ -120,9 +121,7 @@ function SubRow({ row, format, onToggle }: { row: DiskRow; format: (bytes: numbe
   const value = row.bytes === undefined ? '' : row.bytes === null ? '—' : format(row.bytes);
   const body = (
     <>
-      <View style={styles.subChevron}>
-        {opens ? <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={11} color={colors.textFaint} /> : null}
-      </View>
+      <View style={styles.subChevron}>{opens ? <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={11} color={colors.textFaint} /> : null}</View>
       <Text style={styles.subName} numberOfLines={1}>
         {name}
         {note ? <Text style={styles.subNote}>{`  ${note}`}</Text> : null}
@@ -133,13 +132,7 @@ function SubRow({ row, format, onToggle }: { row: DiskRow; format: (bytes: numbe
   const indent = { paddingLeft: INDENT + depth * INDENT_STEP };
   if (!opens) return <View style={[styles.sub, indent]}>{body}</View>;
   return (
-    <Pressable
-      onPress={() => onToggle(opens)}
-      style={({ pressed }) => [styles.sub, indent, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
-      accessibilityLabel={[name, value, note].filter(Boolean).join(', ')}
-    >
+    <Pressable onPress={() => onToggle(opens)} style={({ pressed }) => [styles.sub, indent, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={[name, value, note].filter(Boolean).join(', ')}>
       {body}
     </Pressable>
   );

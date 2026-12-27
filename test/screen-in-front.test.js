@@ -43,7 +43,7 @@ test('where it is said, what is kept over all the others is not in the way, and 
   assert.equal(await why([FIREFOX, { ...windowOf({ id: '1', app: 'explorer', title: '' }), isActive: true }]), 'behind');
 });
 
-test('its whole name counts, and one without a name is nobody\'s', async () => {
+test("its whole name counts, and one without a name is nobody's", async () => {
   assert.equal(await why([windowOf({ app: 'Firefox Helper' })]), 'behind');
   assert.equal(await why([windowOf({ app: '', title: 'Firefox' })]), 'behind');
   assert.equal(await why([windowOf({ app: 'Navigator', program: 'org.mozilla.Firefox' })]), null);
@@ -56,7 +56,7 @@ test('while Axiboard has the keyboard, or one of its windows is over it, it is n
   assert.equal(await why([{ ...FIREFOX, isActive: true }, OURS]), null);
 });
 
-test('a window of Axiboard that never takes the keyboard, as the sign of the microphone, is in nobody\'s way', async () => {
+test("a window of Axiboard that never takes the keyboard, as the sign of the microphone, is in nobody's way", async () => {
   assert.equal(await why([OURS, FIREFOX], { signs: ['9'] }), null);
   assert.equal(await why([OURS, { ...FIREFOX, isActive: true }], { signs: ['9'] }), null);
 });
@@ -84,7 +84,11 @@ test('what sees is unlocked before the app has to be in front, once, and only wh
 
 test('of some places the first where the window is seen is told, and none that is under another or off the screen', async () => {
   const { looks, screen, state } = lookingWorld({ windows: [windowOf({ id: '8', app: 'Mail', area: { x: 100, y: 50, width: 100, height: 100 } }), FIREFOX] });
-  const [under, outside, seen] = [{ x: 150, y: 100 }, { x: 5, y: 5 }, { x: 400, y: 300 }];
+  const [under, outside, seen] = [
+    { x: 150, y: 100 },
+    { x: 5, y: 5 },
+    { x: 400, y: 300 },
+  ];
   assert.equal(await looks.firstBare(FIREFOX, [[seen, under], [outside], [seen]]), 2);
   assert.equal(await looks.firstBare(FIREFOX, [[under]]), -1);
   state.offScreen = ({ x }) => x > 300;
@@ -101,7 +105,14 @@ test('nothing is drawn for a place that is off the screen, and whoever drew is t
   const shot = await looks.shoot(looker, 'Firefox');
   const at = { x: 400, y: 300 };
   let gone = 0;
-  const toDraw = { shot, marks: [{ kind: /** @type {'pointer'} */ ('pointer'), at, text: null }], bare: [at], gone: () => { gone += 1; } };
+  const toDraw = {
+    shot,
+    marks: [{ kind: /** @type {'pointer'} */ ('pointer'), at, text: null }],
+    bare: [at],
+    gone: () => {
+      gone += 1;
+    },
+  };
   await looks.drawOn(looker, toDraw);
   assert.deepEqual([lastDrawn().by, gone], ['Fix the parser', 0]);
   looks.clearMarks();

@@ -47,8 +47,8 @@ function tellInstallers(deps: InstallersDeps): void {
 }
 
 const TITLES: Partial<Record<InstallerRun['status'], (name: string) => string>> = {
-  installed: name => `Installed ${name}`,
-  already: name => `${name} was already installed`,
+  installed: (name) => `Installed ${name}`,
+  already: (name) => `${name} was already installed`,
 };
 
 /** How an install in the background ended, for whoever started it and went on with something else. */
@@ -66,13 +66,17 @@ async function exportTo(deps: InstallersDeps, page: WebContents): Promise<Failed
   try {
     await writeFile(filePath, installersFile(own));
     return { ok: true, count: own.length };
-  } catch (err) { return failed(err); }
+  } catch (err) {
+    return failed(err);
+  }
 }
 
 /** The entries of a file the user chooses, those the list does not have yet. */
 async function importFrom(deps: InstallersDeps, page: WebContents): Promise<Failed | { canceled: true } | { ok: true; added: number; duplicates: number; invalid: number }> {
   const { store } = deps;
-  const { filePaths: [file] } = await deps.dialog.showOpenDialog(windowOf(deps, page), { title: 'Import installers', properties: ['openFile'], filters: FILTERS });
+  const {
+    filePaths: [file],
+  } = await deps.dialog.showOpenDialog(windowOf(deps, page), { title: 'Import installers', properties: ['openFile'], filters: FILTERS });
   if (!file) return { canceled: true };
   try {
     if ((await stat(file)).size > MAX_FILE) return { ok: false, error: 'This file is too large for a list of installers.' };
@@ -84,7 +88,9 @@ async function importFrom(deps: InstallersDeps, page: WebContents): Promise<Fail
       tellInstallers(deps);
     }
     return { ok: true, added: fields.length, duplicates, invalid };
-  } catch (err) { return failed(err); }
+  } catch (err) {
+    return failed(err);
+  }
 }
 
 /** What registerInstallers was given, for the devices' calls below. */
@@ -93,13 +99,13 @@ let registered: () => InstallersDeps;
 /** The state a paired device reads, each entry with its name and owner, as the desktop's list shows them. */
 function installersForDevice(): unknown {
   const state = stateOf(registered());
-  return { ...state, installers: state.installers.map(entry => ({ ...entry, ...nameOf(entry.url) })) };
+  return { ...state, installers: state.installers.map((entry) => ({ ...entry, ...nameOf(entry.url) })) };
 }
 
 /** What Insert and Run type in a session, for a listed entry only: a device never writes the prompt itself. */
 function installerPrompt(id: string, cli: string): { prompt: string } | Failed {
   const { store, getSetting } = registered();
-  const entry = store.list().find(one => one.id === id);
+  const entry = store.list().find((one) => one.id === id);
   return entry ? { prompt: installPrompt(entry, installerSettings(getSetting), cli) } : { ok: false, error: 'This entry is not in the list any more.' };
 }
 

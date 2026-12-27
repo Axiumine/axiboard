@@ -21,7 +21,9 @@ let mockIsLocked = false;
 jest.mock('../../../../src/main/screen/lock', () => ({ screenLock: () => async () => mockIsLocked }));
 jest.mock('../../../../src/main/secret-box', () => ({ createSecretBoxFor: () => ({}), isReleaseBuild: () => false }));
 
-const settle = async () => { for (let turn = 0; turn < 5; turn++) await Promise.resolve(); };
+const settle = async () => {
+  for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+};
 const system = process.platform;
 let dir: string;
 
@@ -37,7 +39,9 @@ async function start(platform: string): Promise<FakeWindow> {
 }
 const isInFront = (window: FakeWindow) => mockComputer.told(window, CHANNEL.focus);
 
-beforeEach(() => { dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-remote-'))); });
+beforeEach(() => {
+  dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-remote-')));
+});
 afterEach(() => {
   jest.useRealTimers();
   mockIsLocked = false;
@@ -67,12 +71,16 @@ it('no window is in front of a locked screen, and the one that was is again once
   mockComputer.power.emit('lock-screen');
   expect([isInFront(main), isInFront(own)]).toEqual([[false], [false]]);
   mockComputer.power.emit('unlock-screen');
-  expect([isInFront(main), isInFront(own)]).toEqual([[false, false], [false, true]]);
+  expect([isInFront(main), isInFront(own)]).toEqual([
+    [false, false],
+    [false, true],
+  ]);
 });
 
-const asksFor = (window: FakeWindow, mediaTypes: string[], isMainFrame = true) => new Promise<boolean>((answer) => {
-  mockComputer.asksPermission!(window.webContents, 'media', answer, { isMainFrame, mediaTypes });
-});
+const asksFor = (window: FakeWindow, mediaTypes: string[], isMainFrame = true) =>
+  new Promise<boolean>((answer) => {
+    mockComputer.asksPermission!(window.webContents, 'media', answer, { isMainFrame, mediaTypes });
+  });
 
 it('a Mac asks its user for the microphone, and the page has their answer', async () => {
   const main = await start('darwin');
@@ -93,7 +101,9 @@ it('elsewhere the system has its own say, and the app asks nothing', async () =>
   // On Linux the lock is looked for as long as a dictation may last: by a real clock, the test's process would stay for it.
   jest.useFakeTimers();
   const main = await start('linux');
-  mockComputer.allowsMicrophone = async () => { throw new Error('there is no such question here'); };
+  mockComputer.allowsMicrophone = async () => {
+    throw new Error('there is no such question here');
+  };
   expect(await asksFor(main, ['audio'])).toBe(true);
 });
 

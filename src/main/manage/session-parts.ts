@@ -68,7 +68,7 @@ export class SessionParts {
 
   async screen(caller: Caller) {
     const { app, projects } = this.deps;
-    const { view, sessionId, projectId, tab } = await app.place() ?? { view: 'none' };
+    const { view, sessionId, projectId, tab } = (await app.place()) ?? { view: 'none' };
     const project = projects.listProjects().find(({ id }) => id === projectId);
     return {
       view,
@@ -80,7 +80,7 @@ export class SessionParts {
 
   /** The agents' sessions that are open now. */
   private openSessions(): ControlLiveState[] {
-    return this.deps.liveStates().filter(session => session.type === 'cli' && !session.exited);
+    return this.deps.liveStates().filter((session) => session.type === 'cli' && !session.exited);
   }
 
   overview() {
@@ -100,7 +100,10 @@ export class SessionParts {
     for (const id of app.unread()) add(reads.projectOfSession(id), 'unread');
     for (const { projectPath } of app.runningTasks()) add(reads.projectHolding(projectPath), 'runningTasks');
     const open = projects.listProjects().filter(isOpenProject);
-    for (const project of open) this.addPlan(project, (what, more) => { add(project, what, more); });
+    for (const project of open)
+      this.addPlan(project, (what, more) => {
+        add(project, what, more);
+      });
     return open.map(({ id, name }) => ({ project: name, projectId: id, ...counts.get(id) }));
   }
 
@@ -114,9 +117,16 @@ export class SessionParts {
 
   waiting(caller: Caller) {
     const { app, scope, stateOf } = this.deps;
-    const ids = this.openSessions().map(({ sessionId }) => sessionId).filter(id => stateOf(id) === 'waiting');
-    const own = ids.filter(id => scope.mayName(caller.id, id));
-    const alerts = new Map(app.alerts().filter(alert => alert.kind === 'attention').map(alert => [alert.sessionId, alert]));
+    const ids = this.openSessions()
+      .map(({ sessionId }) => sessionId)
+      .filter((id) => stateOf(id) === 'waiting');
+    const own = ids.filter((id) => scope.mayName(caller.id, id));
+    const alerts = new Map(
+      app
+        .alerts()
+        .filter((alert) => alert.kind === 'attention')
+        .map((alert) => [alert.sessionId, alert]),
+    );
     return {
       sessions: own.map((id) => {
         const alert = alerts.get(id);

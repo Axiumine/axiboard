@@ -10,7 +10,6 @@ import type { TimelineEntry, Timeline } from '@axiboard/shared/remote/dto-git';
 export type { TimelineEntry, Timeline };
 export type { FileEntry };
 
-
 export type FilesRoot = {
   path: string;
   label: string;

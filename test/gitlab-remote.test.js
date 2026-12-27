@@ -38,9 +38,28 @@ test('gitlab.com over ssh on 443, and the alias of a second account, are gitlab.
 });
 
 test('a local path, a bare name, a group without a project and a path that climbs are not projects', () => {
-  for (const url of [null, undefined, '', 42, '/srv/git/widgets.git', '../widgets', 'widgets', 'C:\\work\\widgets', 'file:///srv/git/widgets.git',
-    'https://gitlab.com/acme', 'https://gitlab.com/', 'git@gitlab.com:acme', 'git@gitlab.com:~user/widgets.git', 'git@gitlab.com:acme/../widgets.git',
-    'https://gitlab.com/acme/wid gets', 'host/with/slash:acme/widgets', 'ssh://', 'https://', 'x:acme/widgets', 'git@gitlab.com:/acme/widgets.git']) {
+  for (const url of [
+    null,
+    undefined,
+    '',
+    42,
+    '/srv/git/widgets.git',
+    '../widgets',
+    'widgets',
+    'C:\\work\\widgets',
+    'file:///srv/git/widgets.git',
+    'https://gitlab.com/acme',
+    'https://gitlab.com/',
+    'git@gitlab.com:acme',
+    'git@gitlab.com:~user/widgets.git',
+    'git@gitlab.com:acme/../widgets.git',
+    'https://gitlab.com/acme/wid gets',
+    'host/with/slash:acme/widgets',
+    'ssh://',
+    'https://',
+    'x:acme/widgets',
+    'git@gitlab.com:/acme/widgets.git',
+  ]) {
     assert.equal(remote.parseGitLabRemote(url), null, String(url));
   }
 });
@@ -60,12 +79,17 @@ const ORIGIN = { name: 'origin', url: 'git@gitlab.com:acme/widgets.git' };
 const UPSTREAM = { name: 'upstream', url: 'https://gitlab.com/widget-org/sub/widgets.git' };
 const GITHUB = { name: 'github', url: 'git@github.com:acme/widgets.git' };
 
-test('the project is origin\'s when it is on GitLab, with every GitLab remote listed and the others left out', async () => {
+test("the project is origin's when it is on GitLab, with every GitLab remote listed and the others left out", async () => {
   remote.init({ git: fakeGit([GITHUB, UPSTREAM, ORIGIN]) });
   assert.deepEqual(await remote.resolveProject('/code/widgets'), {
     target: {
-      remote: 'origin', host: 'gitlab.com', path: 'acme/widgets',
-      remotes: [{ name: 'upstream', host: 'gitlab.com', slug: 'widget-org/sub/widgets' }, { name: 'origin', host: 'gitlab.com', slug: 'acme/widgets' }],
+      remote: 'origin',
+      host: 'gitlab.com',
+      path: 'acme/widgets',
+      remotes: [
+        { name: 'upstream', host: 'gitlab.com', slug: 'widget-org/sub/widgets' },
+        { name: 'origin', host: 'gitlab.com', slug: 'acme/widgets' },
+      ],
     },
   });
 });
@@ -73,7 +97,12 @@ test('the project is origin\'s when it is on GitLab, with every GitLab remote li
 test('without an origin the choice is upstream, then the first GitLab remote, and a named remote beats them all', async () => {
   remote.init({ git: fakeGit([{ name: 'mirror', url: 'git@gitlab.com:m/mirror.git' }, UPSTREAM]) });
   assert.equal((await remote.resolveProject('/code/w')).target.remote, 'upstream');
-  remote.init({ git: fakeGit([{ name: 'mirror', url: 'git@gitlab.com:m/mirror.git' }, { name: 'second', url: 'git@gitlab.com:m/second.git' }]) });
+  remote.init({
+    git: fakeGit([
+      { name: 'mirror', url: 'git@gitlab.com:m/mirror.git' },
+      { name: 'second', url: 'git@gitlab.com:m/second.git' },
+    ]),
+  });
   assert.equal((await remote.resolveProject('/code/w')).target.remote, 'mirror');
   remote.init({ git: fakeGit([ORIGIN, UPSTREAM]) });
   assert.equal((await remote.resolveProject('/code/w', { remoteName: 'upstream' })).target.path, 'widget-org/sub/widgets');
@@ -96,7 +125,14 @@ test('the remote glab marked as the base comes first, with the project it names 
 });
 
 test('a config that cannot be read changes nothing, and a remote on another host needs the host to be trusted', async () => {
-  remote.init({ git: { remoteList: async () => [ORIGIN], configListIncludes: async () => { throw new Error('no config'); } } });
+  remote.init({
+    git: {
+      remoteList: async () => [ORIGIN],
+      configListIncludes: async () => {
+        throw new Error('no config');
+      },
+    },
+  });
   assert.equal((await remote.resolveProject('/code/w')).target.remote, 'origin');
   const own = { name: 'origin', url: 'git@git.example.com:team/app.git' };
   remote.init({ git: fakeGit([own]) });
@@ -106,9 +142,23 @@ test('a config that cannot be read changes nothing, and a remote on another host
 });
 
 test('a folder that git cannot read, or that has no remote at all, is a failure and not a throw', async () => {
-  remote.init({ git: { remoteList: async () => { throw new Error('not a git repository'); }, configListIncludes: async () => [] } });
+  remote.init({
+    git: {
+      remoteList: async () => {
+        throw new Error('not a git repository');
+      },
+      configListIncludes: async () => [],
+    },
+  });
   assert.deepEqual(await remote.resolveProject('/code/w'), { failure: { error: 'not a git repository', code: 'git-failed' } });
-  remote.init({ git: { remoteList: async () => { throw Object.assign(Object.create(null), { toString: () => 'plain' }); }, configListIncludes: async () => [] } });
+  remote.init({
+    git: {
+      remoteList: async () => {
+        throw Object.assign(Object.create(null), { toString: () => 'plain' });
+      },
+      configListIncludes: async () => [],
+    },
+  });
   assert.deepEqual(await remote.resolveProject('/code/w'), { failure: { error: 'plain', code: 'git-failed' } });
   remote.init({ git: fakeGit([]) });
   assert.equal((await remote.resolveProject('/code/w')).failure.code, 'no-remote');

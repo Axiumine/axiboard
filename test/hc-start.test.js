@@ -11,35 +11,40 @@ const { soon, turns, reconnectingEngine } = require('../testing/hc-fake-core');
 const { frameBytes, KIND } = require(srcPaths.file('hc-engine'));
 
 /** The core starts the program and records it, but its answer never comes (the connection is cut first). */
-const ranWithoutAnswer = { onCall: (msg, { core }) => {
-  if (msg.method !== 'terminal.run') return false;
-  core.terminals.push({ address: 'ghost', state: 'live', labels: msg.params.labels, pid: 777, cols: 120, rows: 30 });
-  return true;
-} };
-const neverRan = { onCall: msg => msg.method === 'terminal.run' };
-const attachHeld = { onCall: msg => msg.method === 'terminal.attach' };
+const ranWithoutAnswer = {
+  onCall: (msg, { core }) => {
+    if (msg.method !== 'terminal.run') return false;
+    core.terminals.push({ address: 'ghost', state: 'live', labels: msg.params.labels, pid: 777, cols: 120, rows: 30 });
+    return true;
+  },
+};
+const neverRan = { onCall: (msg) => msg.method === 'terminal.run' };
+const attachHeld = { onCall: (msg) => msg.method === 'terminal.attach' };
 
 /** A start, and what comes of it: the exits it reports. */
 function start(w, options = {}) {
   const pty = w.engine.spawn('/bin/sh', [], { cwd: '/', labels: { sid: 'cut' }, ...options });
   pty.exits = [];
-  pty.onExit(info => pty.exits.push(info));
+  pty.onExit((info) => pty.exits.push(info));
   return pty;
 }
-const runsSent = w => w.connections.flatMap(core => core.calls).filter(call => call.method === 'terminal.run');
+const runsSent = (w) => w.connections.flatMap((core) => core.calls).filter((call) => call.method === 'terminal.run');
 
 test('each run carries a label of its own, which its caller cannot choose', async (t) => {
   const w = await reconnectingEngine(t);
   const [a, b] = [start(w), start(w, { labels: { sid: 'other', runId: 'mine' } })];
   await soon(() => a.channel !== null && b.channel !== null, 'both are attached');
-  const ids = runsSent(w).map(call => call.params.labels.runId);
+  const ids = runsSent(w).map((call) => call.params.labels.runId);
   assert.equal(new Set(ids).size, 2);
   for (const id of ids) assert.match(id, /^[0-9a-f-]{36}$/);
   assert.deepEqual([a.labels.runId, b.labels.runId], ids);
   w.engine.close();
 });
 
-for (const [how, options] of [['the connection drops', {}], ['the core does not answer in time', { timing: { callLimit: 40 } }]]) {
+for (const [how, options] of [
+  ['the connection drops', {}],
+  ['the core does not answer in time', { timing: { callLimit: 40 } }],
+]) {
   test(`a run that was done while ${how} is found when the connection is back: attached, and not started again`, async (t) => {
     const w = await reconnectingEngine(t, [ranWithoutAnswer], options);
     const pty = start(w);
@@ -93,15 +98,17 @@ test('a run that the core never did is not found, and the session ends as lost, 
 test('a list that holds a terminal with no labels, or no terminals, finds nothing', async (t) => {
   const answers = [{ terminals: [{ address: 'bare', state: 'live' }] }, {}];
   const lists = [];
-  const plan = { onCall: (msg, { core }) => {
-    if (msg.method === 'terminal.run') return true;
-    if (msg.method !== 'terminal.list') return false;
-    lists.push(msg);
-    if (lists.length % 2) return false; // the inventory of a new connection
-    const text = JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: answers.shift() });
-    core.toEngine.write(frameBytes(0, KIND.DATA, Buffer.from(text)));
-    return true;
-  } };
+  const plan = {
+    onCall: (msg, { core }) => {
+      if (msg.method === 'terminal.run') return true;
+      if (msg.method !== 'terminal.list') return false;
+      lists.push(msg);
+      if (lists.length % 2) return false; // the inventory of a new connection
+      const text = JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: answers.shift() });
+      core.toEngine.write(frameBytes(0, KIND.DATA, Buffer.from(text)));
+      return true;
+    },
+  };
   const w = await reconnectingEngine(t, [neverRan, plan, plan]);
   const first = start(w);
   await soon(() => runsSent(w).length === 1, 'the run is sent');
@@ -119,11 +126,13 @@ test('a list that holds a terminal with no labels, or no terminals, finds nothin
 
 test('a core that cannot be asked ends the session as lost, and says why', async (t) => {
   let lists = 0;
-  const plan = { onCall: (msg, { fail }) => {
-    if (msg.method !== 'terminal.list' || ++lists !== 2) return false;
-    fail('internal', 'the list is broken');
-    return true;
-  } };
+  const plan = {
+    onCall: (msg, { fail }) => {
+      if (msg.method !== 'terminal.list' || ++lists !== 2) return false;
+      fail('internal', 'the list is broken');
+      return true;
+    },
+  };
   const w = await reconnectingEngine(t, [ranWithoutAnswer, plan]);
   const pty = start(w);
   await soon(() => runsSent(w).length === 1, 'the run is sent');
@@ -135,12 +144,15 @@ test('a core that cannot be asked ends the session as lost, and says why', async
   w.engine.close();
 });
 
-for (const [how, options] of [['the connection drops', {}], ['the core does not answer in time', { timing: { callLimit: 40 } }]]) {
+for (const [how, options] of [
+  ['the connection drops', {}],
+  ['the core does not answer in time', { timing: { callLimit: 40 } }],
+]) {
   test(`a first attach that was cut when ${how} is done again by the reconnection, and the session goes on`, async (t) => {
     const w = await reconnectingEngine(t, [attachHeld], options);
     const pty = start(w);
     pty.write('typed meanwhile');
-    await soon(() => w.connections[0].calls.some(call => call.method === 'terminal.attach'), 'the attach is sent');
+    await soon(() => w.connections[0].calls.some((call) => call.method === 'terminal.attach'), 'the attach is sent');
     if (!options.timing) await w.drop();
     await soon(() => w.timers.length === 1, 'the tries begin');
     assert.deepEqual(pty.exits, [], 'its program is in the core: the session is not ended');
@@ -148,7 +160,7 @@ for (const [how, options] of [['the connection drops', {}], ['the core does not 
     await soon(() => pty.channel !== null, 'it is attached on the new connection');
     assert.deepEqual(pty.exits, []);
     assert.deepEqual(w.callsOn(1), ['list', 'attach t1']);
-    assert.equal(w.connections[1].calls.find(call => call.method === 'terminal.attach').params.resumed, true);
+    assert.equal(w.connections[1].calls.find((call) => call.method === 'terminal.attach').params.resumed, true);
     await turns();
     assert.deepEqual(w.typedOn(1), [[pty.channel, 'typed meanwhile']]);
     assert.match(w.warned.join('\n'), /the attach of t1 was cut: it is attached again after the reconnection/);
@@ -159,7 +171,7 @@ for (const [how, options] of [['the connection drops', {}], ['the core does not 
 test('a first attach that is cut because the app closes is the end of the session, as before', async (t) => {
   const w = await reconnectingEngine(t, [attachHeld]);
   const pty = start(w);
-  await soon(() => w.connections[0].calls.some(call => call.method === 'terminal.attach'), 'the attach is sent');
+  await soon(() => w.connections[0].calls.some((call) => call.method === 'terminal.attach'), 'the attach is sent');
   w.engine.close();
   await soon(() => pty.exits.length === 1, 'the start fails');
   assert.deepEqual(pty.exits, [{ exitCode: 1, signal: undefined, lost: true }]);

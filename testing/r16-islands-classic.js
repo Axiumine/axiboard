@@ -21,16 +21,20 @@ function r16IslandsScript() {
   const result = esbuild.buildSync({
     stdin: {
       // R23g: followed by the publishers of the installs' page globals (testing/page-names).
-      contents: require('./page-names').withPublishers([
-        "import { installProjectFlows } from './project-flows/island';",
-        "import { installNewProjectDialog } from './new-project/island';",
-        "import { installDialogs } from './dialogs/island';",
-        "import { installSchedulesIsland } from './schedules/island';",
-        'installProjectFlows();',
-        'installNewProjectDialog();',
-        'installDialogs();',
-        'installSchedulesIsland();',
-      ].join('\n'), VIEWS) + require('./page-vendors-window').bindSource(),
+      contents:
+        require('./page-names').withPublishers(
+          [
+            "import { installProjectFlows } from './project-flows/island';",
+            "import { installNewProjectDialog } from './new-project/island';",
+            "import { installDialogs } from './dialogs/island';",
+            "import { installSchedulesIsland } from './schedules/island';",
+            'installProjectFlows();',
+            'installNewProjectDialog();',
+            'installDialogs();',
+            'installSchedulesIsland();',
+          ].join('\n'),
+          VIEWS,
+        ) + require('./page-vendors-window').bindSource(),
       resolveDir: VIEWS,
       loader: 'ts',
       sourcefile: 'r16-islands-classic.ts',

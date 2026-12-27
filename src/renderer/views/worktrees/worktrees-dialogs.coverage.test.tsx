@@ -8,9 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must, pick, pickOf } from '../../../../testing/cov24-helpers';
 import { wtActions } from './worktrees-tab';
 import { wtTabState } from './worktrees-actions';
-import {
-  dialogListHtml, defaultDialogHost, wtApi, wtAttr, wtCheck, wtRemoveDialog, wtWithDialog,
-} from './worktrees-dialogs';
+import { dialogListHtml, defaultDialogHost, wtApi, wtAttr, wtCheck, wtRemoveDialog, wtWithDialog } from './worktrees-dialogs';
 import type { WtDialogHost, WtDialogTabState } from './worktrees-dialogs';
 import type { LiveSession, Worktree, WorktreeRepo } from './worktrees-list';
 import { unchecked } from '../../../../testing/stand-in';
@@ -32,8 +30,13 @@ beforeEach(() => {
   reloads.length = 0;
   host = {
     tabState: () => tab,
-    setNotice: (_project, notice) => { notices.push(notice); },
-    reload: () => { reloads.push(true); return Promise.resolve(); },
+    setNotice: (_project, notice) => {
+      notices.push(notice);
+    },
+    reload: () => {
+      reloads.push(true);
+      return Promise.resolve();
+    },
     sessionsByWorktree: () => live,
   };
   win.api = {};
@@ -46,13 +49,18 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const settle = (): Promise<void> => act(async () => { await Promise.resolve(); });
+const settle = (): Promise<void> =>
+  act(async () => {
+    await Promise.resolve();
+  });
 const confirm = (): HTMLButtonElement => pickOf(HTMLButtonElement, '.add-project-add-btn');
-const cancel = (): void => { fireEvent.click(pickOf(HTMLButtonElement, '.add-project-cancel-btn')); };
+const cancel = (): void => {
+  fireEvent.click(pickOf(HTMLButtonElement, '.add-project-cancel-btn'));
+};
 const wt = (over: Partial<Worktree> = {}): Worktree => ({ path: '/code/app.worktrees/fix', exists: true, branch: 'fix', ...over });
 
 describe('the default host and the preload call', () => {
-  test('the host reads the tab\'s state, notices, reloads and the sessions by worktree', () => {
+  test("the host reads the tab's state, notices, reloads and the sessions by worktree", () => {
     expect(defaultDialogHost.tabState(project.id)).toBe(wtTabState(project.id));
     const setNotice = vi.spyOn(wtActions(), 'setNotice').mockReturnValue(undefined);
     defaultDialogHost.setNotice(project, { kind: 'ok', text: 'Done' });
@@ -71,9 +79,15 @@ describe('the default host and the preload call', () => {
     win.api = {
       answer: () => Promise.resolve({ ok: true }),
       silent: () => Promise.resolve(undefined),
-      broken: () => { throw new Error('boom'); },
-      plain: () => { throw unchecked<Error>('text'); },
-      nothing: () => { throw unchecked<Error>(null); },
+      broken: () => {
+        throw new Error('boom');
+      },
+      plain: () => {
+        throw unchecked<Error>('text');
+      },
+      nothing: () => {
+        throw unchecked<Error>(null);
+      },
     };
     expect(await wtApi('answer', 1)).toEqual({ ok: true });
     expect(await wtApi('silent')).toEqual({ error: 'No answer from Axiboard.' });
@@ -163,10 +177,7 @@ describe('the Remove dialog', () => {
   });
 
   test('git answering that the worktree is dirty, or failing, keeps the dialog open with why', async () => {
-    const remove = vi.fn()
-      .mockResolvedValueOnce({ dirty: true })
-      .mockResolvedValueOnce({ ok: false, error: 'locked', output: 'details' })
-      .mockResolvedValueOnce({ ok: false });
+    const remove = vi.fn().mockResolvedValueOnce({ dirty: true }).mockResolvedValueOnce({ ok: false, error: 'locked', output: 'details' }).mockResolvedValueOnce({ ok: false });
     win.api = { removeWorktree: remove };
     const answer = wtRemoveDialog(project, repo, wt(), host);
     fireEvent.click(confirm());

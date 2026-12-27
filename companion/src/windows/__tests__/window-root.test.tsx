@@ -14,7 +14,11 @@ let mockHeld: { projectId: string; go: () => void }[] = [];
 let mockShown: { tab: WindowTab; onTab: (tab: WindowTab) => void };
 let mockStrip: (tab: WindowTab) => void;
 
-jest.mock('@/overview/edit/leave', () => ({ afterOverview: (projectId: string, go: () => void) => { mockHeld.push({ projectId, go }); } }));
+jest.mock('@/overview/edit/leave', () => ({
+  afterOverview: (projectId: string, go: () => void) => {
+    mockHeld.push({ projectId, go });
+  },
+}));
 jest.mock('../ProjectWindow', () => ({
   ProjectWindow: ({ tab, onTab }: typeof mockShown) => {
     mockShown = { tab, onTab };
@@ -28,7 +32,14 @@ jest.mock('../WindowTabs', () => ({
   },
 }));
 jest.mock('../WindowFrame', () => ({ WindowFrame: ({ children }: { children: ReactNode }) => children }));
-jest.mock('../WindowNavigation', () => ({ WindowNavigation: ({ tabs, children }: { tabs: ReactNode; children: ReactNode }) => <>{tabs}{children}</> }));
+jest.mock('../WindowNavigation', () => ({
+  WindowNavigation: ({ tabs, children }: { tabs: ReactNode; children: ReactNode }) => (
+    <>
+      {tabs}
+      {children}
+    </>
+  ),
+}));
 jest.mock('@/remote/random', () => ({}));
 jest.mock('@/projects/queries', () => ({ useProject: () => ({ project: { name: 'Shop' } }) }));
 jest.mock('@/sessions/titles', () => ({ useSessionTitle: () => '' }));
@@ -49,7 +60,9 @@ const go = (tab: WindowTab, by: 'page' | 'strip') => act(() => (by === 'page' ? 
 
 beforeEach(async () => {
   mockHeld = [];
-  await act(async () => { createRoot().render(<WindowRoot window={JSON.stringify({ kind: 'project', projectId: 'p', tab: 'overview' })} />); });
+  await act(async () => {
+    createRoot().render(<WindowRoot window={JSON.stringify({ kind: 'project', projectId: 'p', tab: 'overview' })} />);
+  });
 });
 
 it.each(['page', 'strip'] as const)('goes to another tab from its %s once the Overview is left, and comes back to it at once', (by) => {

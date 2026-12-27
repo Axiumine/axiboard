@@ -31,44 +31,41 @@ const frame = (scrollbar: string) => ({
 });
 
 // The app's own look.
-const markdownExtras = HighlightStyle.define([
-  { tag: tags.monospace, color: '#8BE9FD' },
-]);
-const defaultColours: Extension[] = [
-  dracula,
-  syntaxHighlighting(markdownExtras),
-  EditorView.theme(frame('rgba(255,255,255,0.08)'), { dark: true }),
-];
+const markdownExtras = HighlightStyle.define([{ tag: tags.monospace, color: '#8BE9FD' }]);
+const defaultColours: Extension[] = [dracula, syntaxHighlighting(markdownExtras), EditorView.theme(frame('rgba(255,255,255,0.08)'), { dark: true })];
 
 /** CodeMirror's theme and highlight style from an editor palette. */
 function paletteColours(p: EditorPalette & typeof ACCENT_VARIABLES): Extension[] {
   const base = frame(`color-mix(in srgb, ${p.foreground} 18%, transparent)`);
-  const theme = EditorView.theme({
-    ...base,
-    '&': { ...base['&'], color: p.foreground, backgroundColor: p.background },
-    '.cm-content': { ...base['.cm-content'], caretColor: p.cursor },
-    '.cm-cursor, .cm-dropCursor': { borderLeftColor: p.cursor },
-    '.cm-selectionBackground, .cm-content ::selection': { backgroundColor: p.selectionInactive },
-    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-focused .cm-content ::selection': { backgroundColor: p.selection },
-    '.cm-panels': { backgroundColor: p.widget.background, color: p.widget.foreground },
-    '.cm-panels.cm-panels-top': { borderBottom: `1px solid ${p.widget.border}` },
-    '.cm-panels.cm-panels-bottom': { borderTop: `1px solid ${p.widget.border}` },
-    '.cm-searchMatch': { backgroundColor: p.searchMatch },
-    '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: p.searchMatchSelected },
-    '.cm-activeLine': { backgroundColor: p.lineHighlight },
-    '.cm-selectionMatch': { backgroundColor: p.selectionMatch },
-    '&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket': { backgroundColor: p.matchingBracket, outline: 'none' },
-    '.cm-gutters': { backgroundColor: p.gutterBackground, color: p.lineNumber, border: 'none' },
-    '.cm-activeLineGutter': { backgroundColor: p.gutterBackground },
-    '.cm-lineNumbers .cm-gutterElement': { color: p.lineNumber },
-    '.cm-lineNumbers .cm-activeLineGutter': { color: p.lineNumberActive },
-    '.cm-foldPlaceholder': { backgroundColor: 'transparent', border: 'none', color: p.foreground },
-    '.cm-tooltip': { border: `1px solid ${p.widget.border}`, backgroundColor: p.widget.background, color: p.widget.foreground },
-    '.cm-tooltip .cm-tooltip-arrow:before': { borderTopColor: 'transparent', borderBottomColor: 'transparent' },
-    '.cm-tooltip .cm-tooltip-arrow:after': { borderTopColor: p.widget.foreground, borderBottomColor: p.widget.foreground },
-    '.cm-tooltip-autocomplete': { '& > ul > li[aria-selected]': { background: p.selection, color: p.foreground } },
-  }, { dark: p.dark });
-  const style = HighlightStyle.define(p.rules.map(rule => ({ tag: present(appThemes(), 'app themes').lezerTags<Tag>(rule.tags, tags), ...rule.style })));
+  const theme = EditorView.theme(
+    {
+      ...base,
+      '&': { ...base['&'], color: p.foreground, backgroundColor: p.background },
+      '.cm-content': { ...base['.cm-content'], caretColor: p.cursor },
+      '.cm-cursor, .cm-dropCursor': { borderLeftColor: p.cursor },
+      '.cm-selectionBackground, .cm-content ::selection': { backgroundColor: p.selectionInactive },
+      '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-focused .cm-content ::selection': { backgroundColor: p.selection },
+      '.cm-panels': { backgroundColor: p.widget.background, color: p.widget.foreground },
+      '.cm-panels.cm-panels-top': { borderBottom: `1px solid ${p.widget.border}` },
+      '.cm-panels.cm-panels-bottom': { borderTop: `1px solid ${p.widget.border}` },
+      '.cm-searchMatch': { backgroundColor: p.searchMatch },
+      '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: p.searchMatchSelected },
+      '.cm-activeLine': { backgroundColor: p.lineHighlight },
+      '.cm-selectionMatch': { backgroundColor: p.selectionMatch },
+      '&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket': { backgroundColor: p.matchingBracket, outline: 'none' },
+      '.cm-gutters': { backgroundColor: p.gutterBackground, color: p.lineNumber, border: 'none' },
+      '.cm-activeLineGutter': { backgroundColor: p.gutterBackground },
+      '.cm-lineNumbers .cm-gutterElement': { color: p.lineNumber },
+      '.cm-lineNumbers .cm-activeLineGutter': { color: p.lineNumberActive },
+      '.cm-foldPlaceholder': { backgroundColor: 'transparent', border: 'none', color: p.foreground },
+      '.cm-tooltip': { border: `1px solid ${p.widget.border}`, backgroundColor: p.widget.background, color: p.widget.foreground },
+      '.cm-tooltip .cm-tooltip-arrow:before': { borderTopColor: 'transparent', borderBottomColor: 'transparent' },
+      '.cm-tooltip .cm-tooltip-arrow:after': { borderTopColor: p.widget.foreground, borderBottomColor: p.widget.foreground },
+      '.cm-tooltip-autocomplete': { '& > ul > li[aria-selected]': { background: p.selection, color: p.foreground } },
+    },
+    { dark: p.dark },
+  );
+  const style = HighlightStyle.define(p.rules.map((rule) => ({ tag: present(appThemes(), 'app themes').lezerTags<Tag>(rule.tags, tags), ...rule.style })));
   return [theme, syntaxHighlighting(style)];
 }
 
@@ -96,25 +93,30 @@ function editorColours(): Extension[] {
 const coloursCompartment = new Compartment();
 
 /** Every open editor follows the app theme and the Code Font. */
-const themeSync = ViewPlugin.fromClass(class {
-  declare follow?: () => void;
-  declare measure?: () => void;
-  constructor(view: EditorView) {
-    if (typeof window === 'undefined' || !window.addEventListener) return;
-    this.follow = () => view.dispatch({ effects: coloursCompartment.reconfigure(editorColours()) });
-    // The characters have another size: CodeMirror measures it once, as the
-    // first fonts load, so it is told to again.
-    // (CodeMirror's own field: nothing public asks it to measure the characters again.)
-    this.measure = () => { Reflect.set(Reflect.get(view, 'viewState'), 'mustMeasureContent', 'refresh'); view.requestMeasure(); };
-    window.addEventListener(THEME_EVENT, this.follow);
-    window.addEventListener(FONT_EVENT, this.measure);
-  }
-  destroy() {
-    if (!this.follow) return;
-    window.removeEventListener(THEME_EVENT, this.follow);
-    window.removeEventListener(FONT_EVENT, present(this.measure, 'font listener'));
-  }
-});
+const themeSync = ViewPlugin.fromClass(
+  class {
+    declare follow?: () => void;
+    declare measure?: () => void;
+    constructor(view: EditorView) {
+      if (typeof window === 'undefined' || !window.addEventListener) return;
+      this.follow = () => view.dispatch({ effects: coloursCompartment.reconfigure(editorColours()) });
+      // The characters have another size: CodeMirror measures it once, as the
+      // first fonts load, so it is told to again.
+      // (CodeMirror's own field: nothing public asks it to measure the characters again.)
+      this.measure = () => {
+        Reflect.set(Reflect.get(view, 'viewState'), 'mustMeasureContent', 'refresh');
+        view.requestMeasure();
+      };
+      window.addEventListener(THEME_EVENT, this.follow);
+      window.addEventListener(FONT_EVENT, this.measure);
+    }
+    destroy() {
+      if (!this.follow) return;
+      window.removeEventListener(THEME_EVENT, this.follow);
+      window.removeEventListener(FONT_EVENT, present(this.measure, 'font listener'));
+    }
+  },
+);
 
 /** An editor's colours and their sync, for its list of extensions. */
 function themeExtensions(): Extension[] {
@@ -131,9 +133,12 @@ let tokenClasses: Highlighter | null = null;
 function tokenClassHighlighter(): Highlighter | null {
   if (!tokenClasses && appThemes()) {
     const themes = present(appThemes(), 'app themes');
-    tokenClasses = tagHighlighter(themes.codeRules().map((rule, i) => ({
-      tag: themes.lezerTags<Tag>(rule.tags, tags), class: `sbt-${i}`,
-    })));
+    tokenClasses = tagHighlighter(
+      themes.codeRules().map((rule, i) => ({
+        tag: themes.lezerTags<Tag>(rule.tags, tags),
+        class: `sbt-${i}`,
+      })),
+    );
   }
   return tokenClasses;
 }

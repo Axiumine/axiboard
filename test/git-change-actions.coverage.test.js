@@ -47,7 +47,7 @@ test('ignore options: a new file is ignored, a tracked one is also untracked, a 
   assert.deepEqual(A.ignoreOptions(changes, { path: 'src', dir: true }), { ignore: true, untrack: true });
 });
 
-test('the ignore line is anchored, escapes gitignore\'s characters and ends in a slash for a folder', () => {
+test("the ignore line is anchored, escapes gitignore's characters and ends in a slash for a folder", () => {
   assert.equal(A.ignorePattern('src/a.ts', false), '/src/a.ts');
   assert.equal(A.ignorePattern('build/', true), '/build/');
   assert.equal(A.ignorePattern('a*b/c?d[1] ', false), '/a\\*b/c\\?d\\[1]\\ ');
@@ -112,7 +112,7 @@ const LEFT_ONE = '1 folder with too many new files to list is left as it is.';
 
 test('with the short list a Discard leaves the new folders shown as one entry, and says how many', () => {
   const all = [mod, fresh, build, change('src/sub/', '??'), change('other/', '??')];
-  const paths = (list) => list.map(item => item.path);
+  const paths = (list) => list.map((item) => item.path);
   // A list that names every file takes a folder entry (a repository inside) whole, as before.
   assert.deepEqual(paths(A.discardTargets(all, null)), ['src/a.ts', 'src/new.ts', 'build/', 'src/sub/', 'other/']);
   assert.deepEqual(A.discardLeft(all, null), []);

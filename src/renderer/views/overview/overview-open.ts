@@ -171,7 +171,7 @@ export function overviewLastResults(): OverviewResults | null {
  * search only when the page is asked to show it (takeStartedHere).
  */
 export function noteNewTerminals(records: MutationRecord[]): boolean {
-  const added: (Node | HTMLElement)[] = records.flatMap(r => [...r.addedNodes]).filter(n => elementOf(n)?.classList.contains('terminal-container'));
+  const added: (Node | HTMLElement)[] = records.flatMap((r) => [...r.addedNodes]).filter((n) => elementOf(n)?.classList.contains('terminal-container'));
   for (const entry of openTerminals().values()) {
     if (!added.includes(entry.element)) continue;
     ovState.bornHere.add(entry);
@@ -212,7 +212,7 @@ export function onAppRestored(): void {
 /** A session shown while the page is open or covered: whether it was started or resumed from it, and so stays on it. */
 function staysHere(sessionId: string, open: boolean): boolean {
   if (!open && !(ovState.covered && own.overviewOwnsSessionsTab())) return false;
-  return takeStartedHere(ovState, sessionId, { open, keep: id => panel().keepInOverviewSearch?.(id) });
+  return takeStartedHere(ovState, sessionId, { open, keep: (id) => panel().keepInOverviewSearch?.(id) });
 }
 
 /** Leaving for a session (openSessionNormally): the Projects tab shows no other one. */
@@ -252,7 +252,7 @@ export function onOverviewPageReady(): void {
   if (own.sessionOverviewUnavailable()) return;
   // showSession's owner (terminal/terminal-manager.ts) runs this around the showSession of the moment, as the
   // classic script's replacement of the old page global did.
-  outer.wrapShowSession(original => {
+  outer.wrapShowSession((original) => {
     ovState.originalShowSession = original;
     return function showSessionOverOverview(sessionId: string, ...rest: unknown[]) {
       return showOverOverview(original, sessionId, rest);

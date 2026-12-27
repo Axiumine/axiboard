@@ -47,7 +47,11 @@ async function bodyOf(request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>
 }
 
 /** The id OpenRouter knows the model of a run by: without the provider's name and OpenCode's variant. */
-const idOf = (model: string): string => model.split('#', 1).join('').replace(/^openrouter\//, '');
+const idOf = (model: string): string =>
+  model
+    .split('#', 1)
+    .join('')
+    .replace(/^openrouter\//, '');
 
 /**
  * The body to send on, written again from what was read: a chat request for the model `id` that names no other one (`models` and
@@ -81,7 +85,10 @@ async function pass(request: IncomingMessage, response: ServerResponse, to: { ke
   const controller = new AbortController();
   response.on('close', () => controller.abort());
   const answer = await to.forward(`${UPSTREAM}/chat/completions`, {
-    method: 'POST', headers: headersOf(request, to.key), body, signal: controller.signal,
+    method: 'POST',
+    headers: headersOf(request, to.key),
+    body,
+    signal: controller.signal,
   });
   const headers = ANSWERED.flatMap((name) => {
     const value = answer.headers.get(name);

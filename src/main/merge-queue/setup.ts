@@ -101,7 +101,7 @@ async function requireSameLanding(git: RunGit, root: string, found: QueueConfig,
 
 function ownConfigWarnings(found: string, wanted: string): string[] {
   if (found === wanted) return [];
-  const drains = found.split('\n').some(line => line.replaceAll(' ', '').startsWith('auto_drain=true')) ? ['It has auto_drain on: a commit that is sent may start checks beside the ones Axiboard runs.'] : [];
+  const drains = found.split('\n').some((line) => line.replaceAll(' ', '').startsWith('auto_drain=true')) ? ['It has auto_drain on: a commit that is sent may start checks beside the ones Axiboard runs.'] : [];
   return [`${OWN}, which is used as it is: its strategy applies, and not the one chosen here.`, ...drains];
 }
 
@@ -150,9 +150,9 @@ export async function setUp(deps: GuardDeps, repository: Repository, choice: Set
   const { target, from, wanted, strategy, warnings } = await plan(git, root, choice);
   if (choice.landing === 'integration') await ensureIntegrationBranch(git, root, from);
   if (wanted !== null) fs.writeFileSync(path.join(root, CONFIG), wanted);
-  const excluded = wanted !== null && await exclude(git, repository);
+  const excluded = wanted !== null && (await exclude(git, repository));
   const { hooks, warning } = await installGuards(deps, repository, choice.engine === 'native' ? target : null);
-  const extra = [warning, strategy === 'cherry-pick' ? CHERRY_PICK : null].filter(text => text !== null);
+  const extra = [warning, strategy === 'cherry-pick' ? CHERRY_PICK : null].filter((text) => text !== null);
   return { written: { config: wanted, exclude: excluded, hooks }, warnings: [...warnings, ...extra], target, strategy };
 }
 

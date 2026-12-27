@@ -15,7 +15,9 @@ import { unchecked } from '../../../../testing/stand-in';
 setUpFilePanel();
 
 const q = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
-const settle = async (): Promise<void> => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+};
 function ready(sessionId = 's1', projectPath = '/p'): void {
   world.sessions.set(sessionId, { projectPath });
   panel.initFilePanel();
@@ -24,7 +26,7 @@ function ready(sessionId = 's1', projectPath = '/p'): void {
 const DIFF = { oldFilePath: '/p/x.ts', oldContent: 'old', newContent: 'new' };
 
 describe('openFileInPanel', () => {
-  test('reads the file and shows it in the session\'s tabs; the viewer is given back', async () => {
+  test("reads the file and shows it in the session's tabs; the viewer is given back", async () => {
     ready();
     const viewer = await panel.openFileInPanel('s1', '/p/a.ts', { line: 5, column: 2 });
     expect(api.readFileForPanel).toHaveBeenCalledWith('/p/a.ts');
@@ -101,25 +103,41 @@ describe('openFileInPanel', () => {
   test('an answer that comes when the session left, another file was asked for, or the tab changed is dropped', async () => {
     ready();
     let late: (value: PanelFileData) => void = () => {};
-    api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readFileForPanel.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     const left = panel.openFileInPanel('s1', '/p/a.ts');
     panel.switchPanel('s2');
     late({ ok: true, content: 'x' });
     await expect(left).resolves.toBeNull();
     panel.switchPanel('s1');
-    api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readFileForPanel.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     const first = panel.openFileInPanel('s1', '/p/b.ts');
     const second = panel.openFileInPanel('s1', '/p/c.ts');
     late({ ok: true, content: 'b' });
     await expect(first).resolves.toBeNull();
     await expect(second).resolves.not.toBeNull();
-    api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readFileForPanel.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     const changed = panel.openFileInPanel('s1', '/p/d.ts');
     panel.openDiffTab('s1', 'd1', DIFF);
     late({ ok: true, content: 'd' });
     await expect(changed).resolves.toBeNull();
     panel.rekeyFilePanelState('s1', 's9');
-    api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readFileForPanel.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     panel.getSessionState('s9').currentTab = null;
     panel.switchPanel('s9');
     const orphan = panel.openFileInPanel('s9', '/p/e.ts');
@@ -133,7 +151,7 @@ describe('openFileInPanel', () => {
     const tabs = tabsOf();
     await settle();
     const find = vi.spyOn(tabs, 'find');
-    find.mockImplementation((path: string) => (path === '/p/z.ts' ? null : tabs.tabs.find((tab) => tab.path === path) ?? null));
+    find.mockImplementation((path: string) => (path === '/p/z.ts' ? null : (tabs.tabs.find((tab) => tab.path === path) ?? null)));
     await expect(panel.openFileInPanel('s1', '/p/z.ts')).resolves.toBeNull();
   });
 });
@@ -209,13 +227,21 @@ describe('a file of the project browser', () => {
     panel.toggleProjectBrowser();
     await settle();
     let late: (value: PanelFileData) => void = () => {};
-    api.readProjectFile.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readProjectFile.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     q('[data-path="a.ts"]').click();
     q('[data-path="b.ts"]').click();
     late({ ok: false, error: 'late' });
     await settle();
     expect(panel.getSessionState('s1').browserError).toBe('');
-    api.readProjectFile.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readProjectFile.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     q('[data-path="b.ts"]').click();
     world.sessions.set('s1', { projectPath: '/q' });
     panel.switchPanel('s1');
@@ -230,7 +256,11 @@ describe('a file of the project browser', () => {
     panel.toggleProjectBrowser();
     await settle();
     let late: (value: PanelFileData) => void = () => {};
-    api.readProjectFile.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readProjectFile.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     q('[data-path="a.ts"]').click();
     panel.switchPanel('s2');
     late({ ok: false, error: 'Unreadable' });
@@ -244,7 +274,11 @@ describe('a file of the project browser', () => {
     panel.toggleProjectBrowser();
     await settle();
     let late: (value: PanelFileData) => void = () => {};
-    api.readProjectFile.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readProjectFile.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     q('[data-path="a.ts"]').click();
     const state = must(panel.filePanelState.get('s1'));
     panel.filePanelState.delete('s1');
@@ -361,12 +395,15 @@ describe('the files of the last run', () => {
     localStorage.setItem('filePanelTabs:s9', '[]');
     FakeEditorTabs.all.length = 0;
     const original = panelPage.editorTabs.getMockImplementation();
-    panelPage.editorTabs.mockImplementation(() => class extends FakeEditorTabs {
-      constructor(host: HTMLElement, options: TabsCallbacks) {
-        super(host, options);
-        this.last = this.add('/p/last.ts');
-      }
-    });
+    panelPage.editorTabs.mockImplementation(
+      () =>
+        class extends FakeEditorTabs {
+          constructor(host: HTMLElement, options: TabsCallbacks) {
+            super(host, options);
+            this.last = this.add('/p/last.ts');
+          }
+        },
+    );
     world.sessions.set('s9', { projectPath: '/p' });
     panel.switchPanel('s9');
     await settle();

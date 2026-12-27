@@ -178,8 +178,14 @@ function feedProcess(t: Tracker, name: string | null | undefined, now: number): 
 export function createTerminalActivity(opts: TerminalActivityOptions = {}): TerminalActivity {
   const tracking = trackingOf(opts);
   const t: Tracker = {
-    ...tracking, mode: 'unknown', baseline: null, baselineLearned: false, lastDataAt: tracking.startedAt,
-    working: false, workingSince: 0, reported: false,
+    ...tracking,
+    mode: 'unknown',
+    baseline: null,
+    baselineLearned: false,
+    lastDataAt: tracking.startedAt,
+    working: false,
+    workingSince: 0,
+    reported: false,
   };
 
   return {

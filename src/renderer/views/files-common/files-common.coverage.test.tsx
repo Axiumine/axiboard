@@ -109,18 +109,11 @@ describe('Open With', () => {
   });
 });
 
-describe('the roots of a project\'s tabs', () => {
+describe("the roots of a project's tabs", () => {
   const project = {
-    id: 'p1', root: '/work/demo',
-    folders: [
-      { path: '/work/demo' },
-      { path: '/work/other' },
-      { path: '/work/wt', mode: 'worktree', branch: 'feature' },
-      { path: '/work/other' },
-      null,
-      undefined,
-      { path: '' },
-    ],
+    id: 'p1',
+    root: '/work/demo',
+    folders: [{ path: '/work/demo' }, { path: '/work/other' }, { path: '/work/wt', mode: 'worktree', branch: 'feature' }, { path: '/work/other' }, null, undefined, { path: '' }],
   };
 
   test('the project first, then each folder once, a worktree as such', () => {
@@ -143,7 +136,7 @@ describe('the roots of a project\'s tabs', () => {
     expect(filesRootFor(nested, '/workshop/a.ts')).toBeNull();
   });
 
-  test('relative paths, the parent of one, and the name of an entry (the root\'s for the root itself)', () => {
+  test("relative paths, the parent of one, and the name of an entry (the root's for the root itself)", () => {
     expect(relativeIn('/work', '/work')).toBe('');
     expect(relativeIn('/work', '/work/src/a.ts')).toBe('src/a.ts');
     expect(parentRelative('src/lib/a.ts')).toBe('src/lib');
@@ -153,7 +146,7 @@ describe('the roots of a project\'s tabs', () => {
     expect(entryNameOf('', '/work/demo')).toBe('demo');
   });
 
-  test('the calls out of the module are the project page\'s label and the basename', () => {
+  test("the calls out of the module are the project page's label and the basename", () => {
     expect(filesPathsCalls.pathBasename('/work/demo/a.ts')).toBe('a.ts');
     expect(filesPathsCalls.folderChipLabel({ id: 'p', root: '/r' }, { path: '/r/wt' })).toBe('wt');
   });

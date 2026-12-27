@@ -27,8 +27,14 @@ function currentPreloadCode() {
   if (/\.js$/.test(entry) || !fs.existsSync(entry)) return fs.readFileSync(paths.file('preload.js'), 'utf8');
   const esbuild = require('esbuild');
   const out = esbuild.buildSync({
-    entryPoints: [entry], bundle: true, format: 'cjs', platform: 'node', target: 'node24',
-    external: ['electron'], write: false, logLevel: 'silent',
+    entryPoints: [entry],
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    target: 'node24',
+    external: ['electron'],
+    write: false,
+    logLevel: 'silent',
   });
   return out.outputFiles[0].text;
 }
@@ -47,21 +53,51 @@ function load(code) {
   const indexOf = (handler) => handlers.findIndex((h) => h.handler === handler);
   const exposed = {};
   const ipcRenderer = {
-    invoke: (channel, ...args) => { log.push(['invoke', channel, args.length, ...args.map(describe)]); return { __sentinel: `promise:${channel}` }; },
-    send: (channel, ...args) => { log.push(['send', channel, args.length, ...args.map(describe)]); },
-    sendSync: (channel, ...args) => { log.push(['sendSync', channel, args.length, ...args.map(describe)]); return { __sentinel: `sync:${channel}` }; },
-    on: (channel, handler) => { handlers.push({ channel, handler }); log.push(['on', channel, handlers.length - 1]); return ipcRenderer; },
-    removeListener: (channel, handler) => { log.push(['removeListener', channel, indexOf(handler)]); return ipcRenderer; },
+    invoke: (channel, ...args) => {
+      log.push(['invoke', channel, args.length, ...args.map(describe)]);
+      return { __sentinel: `promise:${channel}` };
+    },
+    send: (channel, ...args) => {
+      log.push(['send', channel, args.length, ...args.map(describe)]);
+    },
+    sendSync: (channel, ...args) => {
+      log.push(['sendSync', channel, args.length, ...args.map(describe)]);
+      return { __sentinel: `sync:${channel}` };
+    },
+    on: (channel, handler) => {
+      handlers.push({ channel, handler });
+      log.push(['on', channel, handlers.length - 1]);
+      return ipcRenderer;
+    },
+    removeListener: (channel, handler) => {
+      log.push(['removeListener', channel, indexOf(handler)]);
+      return ipcRenderer;
+    },
   };
   const electron = {
-    contextBridge: { exposeInMainWorld: (key, api) => { exposed[key] = api; } },
+    contextBridge: {
+      exposeInMainWorld: (key, api) => {
+        exposed[key] = api;
+      },
+    },
     ipcRenderer,
-    webUtils: { getPathForFile: (file) => { log.push(['getPathForFile', describe(file)]); return `path-of:${describe(file)}`; } },
+    webUtils: {
+      getPathForFile: (file) => {
+        log.push(['getPathForFile', describe(file)]);
+        return `path-of:${describe(file)}`;
+      },
+    },
   };
   const module = { exports: {} };
   const context = vm.createContext({
-    require: (name) => { if (name === 'electron') return electron; throw new Error(`the preload may load only electron, not ${name}`); },
-    module, exports: module.exports, process: { platform: 'test-platform' }, console,
+    require: (name) => {
+      if (name === 'electron') return electron;
+      throw new Error(`the preload may load only electron, not ${name}`);
+    },
+    module,
+    exports: module.exports,
+    process: { platform: 'test-platform' },
+    console,
   });
   vm.runInContext(code, context, { filename: 'preload.js' });
   return { api: exposed.api, log, handlers, keys: Object.keys(exposed) };
@@ -97,17 +133,19 @@ function drive(preload) {
   const received = [];
   const returned = {};
   for (const [name, fn] of members(api)) {
-    const callback = (...args) => { received.push([name, args.length, ...args.map(describe)]); };
-    const calls = [
-      [callback, 'a1', { k: 'a2' }, 3, true, null, 'a6', 'a7'],
-      [],
-      ['x0', 'x1'],
-    ];
+    const callback = (...args) => {
+      received.push([name, args.length, ...args.map(describe)]);
+    };
+    const calls = [[callback, 'a1', { k: 'a2' }, 3, true, null, 'a6', 'a7'], [], ['x0', 'x1']];
     returned[name] = [];
     for (const args of calls) {
       const before = log.length;
       let result;
-      try { result = fn(...args); } catch (error) { result = { __sentinel: `throws:${error.message}` }; }
+      try {
+        result = fn(...args);
+      } catch (error) {
+        result = { __sentinel: `throws:${error.message}` };
+      }
       returned[name].push({ result, calls: log.slice(before) });
     }
   }
@@ -115,7 +153,11 @@ function drive(preload) {
   handlers.forEach(({ channel, handler }, index) => {
     for (const payload of [['p1', { k: 'p2' }, 'p3'], []]) {
       const before = received.length;
-      try { handler({ sender: 'event' }, ...payload); } catch (error) { received.push(['throws', error.message]); }
+      try {
+        handler({ sender: 'event' }, ...payload);
+      } catch (error) {
+        received.push(['throws', error.message]);
+      }
       fired.push([index, channel, payload.length, received.slice(before)]);
     }
   });
@@ -177,7 +219,7 @@ test('goldens: the channels by member and the members by kind', () => {
   assert.deepEqual(membersShape, JSON.parse(fs.readFileSync(MEMBERS_GOLDEN, 'utf8')));
 });
 
-test('handle() registers an invoke member\'s handler on its channel', () => {
+test("handle() registers an invoke member's handler on its channel", () => {
   const { handle } = require(paths.file('src/common/ipc/handle.ts'));
   const { API_TABLE } = require(paths.file('src/common/ipc/api-table.ts'));
   const registered = [];

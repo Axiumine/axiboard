@@ -14,8 +14,25 @@ function setUp(t, over = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const electron = fakeElectron();
   const gone = [];
-  const page = new ListeningWindow({ ...electron.deps, platform: 'darwin', isCloaked: () => false, onGone: () => { gone.push(true); }, ...over });
-  return { page, electron, gone, windows: electron.windows, last: () => electron.windows.at(-1), wait: (ms) => { t.mock.timers.tick(ms); } };
+  const page = new ListeningWindow({
+    ...electron.deps,
+    platform: 'darwin',
+    isCloaked: () => false,
+    onGone: () => {
+      gone.push(true);
+    },
+    ...over,
+  });
+  return {
+    page,
+    electron,
+    gone,
+    windows: electron.windows,
+    last: () => electron.windows.at(-1),
+    wait: (ms) => {
+      t.mock.timers.tick(ms);
+    },
+  };
 }
 
 test('there is no window until the microphone is wanted, and then it is told which one', () => {
@@ -42,12 +59,19 @@ test('it takes no focus, stays above the others on every desktop, and its page i
   assert.ok(calls.some(([name, isOn]) => name === 'setVisibleOnAllWorkspaces' && isOn));
   assert.equal(last().openWindow().action, 'deny');
   let isStopped = false;
-  last().contents.emit('will-navigate', { preventDefault: () => { isStopped = true; } });
+  last().contents.emit('will-navigate', {
+    preventDefault: () => {
+      isStopped = true;
+    },
+  });
   assert.equal(isStopped, true);
 });
 
 test('on Windows it is a tool window, which every virtual desktop shows, and on Linux a plain one', () => {
-  for (const [platform, type] of [['win32', 'toolbar'], ['linux', undefined]]) {
+  for (const [platform, type] of [
+    ['win32', 'toolbar'],
+    ['linux', undefined],
+  ]) {
     const { page, last } = setUp({ mock: { timers: { enable() {} } } }, { platform });
     page.want(true, '');
     assert.equal(last().options.type, type, platform);
@@ -56,7 +80,12 @@ test('on Windows it is a tool window, which every virtual desktop shows, and on 
 
 test('it is out of sight when the app is hidden or its user is on another desktop, and only while it has to be seen', (t) => {
   const cloaked = { is: false, asked: [] };
-  const { page, last } = setUp(t, { isCloaked: (handle) => { cloaked.asked.push(handle[0]); return cloaked.is; } });
+  const { page, last } = setUp(t, {
+    isCloaked: (handle) => {
+      cloaked.asked.push(handle[0]);
+      return cloaked.is;
+    },
+  });
   assert.equal(page.isUnseen(), false, 'there is none');
   page.prepare();
   assert.equal(page.isUnseen(), false, 'the microphone is closed');
@@ -170,7 +199,11 @@ test('only its own page is its own', (t) => {
 });
 
 test('it does not keep the app open alone where an app ends with its last window', (t) => {
-  for (const [platform, isGone] of [['linux', true], ['win32', true], ['darwin', false]]) {
+  for (const [platform, isGone] of [
+    ['linux', true],
+    ['win32', true],
+    ['darwin', false],
+  ]) {
     const { page, electron, last } = setUp({ mock: { timers: { enable() {} } } }, { platform });
     const main = electron.openWindow();
     const second = electron.openWindow();

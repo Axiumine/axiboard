@@ -26,8 +26,16 @@ const MAX_HEIGHT_SHARE = 0.75;
  * windows sit side by side, in a window of its own. What happens to the
  * repository on the computer shows as it happens.
  */
-export function UncommittedPanel({ projectId, folder, repoName, onClose, onShown, ...frame }: FrameGeometry & {
-  projectId: string; folder: string;
+export function UncommittedPanel({
+  projectId,
+  folder,
+  repoName,
+  onClose,
+  onShown,
+  ...frame
+}: FrameGeometry & {
+  projectId: string;
+  folder: string;
   /** The repository's name, when several are shown together. */
   repoName?: string;
   onClose: () => void;
@@ -57,14 +65,28 @@ export function UncommittedPanel({ projectId, folder, repoName, onClose, onShown
           Uncommitted changes{repoName ? <Text style={styles.repo}>{` · ${repoName}`}</Text> : null}
         </Text>
         <FileViewToggle view={fileView} onChange={setFileView} />
-        <IconButton icon="refresh" label="Refresh" onPress={() => { refreshRepo(queryClient, projectId, folder).catch(() => {}); }} />
+        <IconButton
+          icon="refresh"
+          label="Refresh"
+          onPress={() => {
+            refreshRepo(queryClient, projectId, folder).catch(() => {});
+          }}
+        />
         <IconButton icon="expand-outline" label="Open full screen" onPress={() => router.push({ pathname: '/git', params: { projectId, folder } })} />
         {canOpenWindows ? (
-          <IconButton icon="open-outline" label="Open in a window" onPress={() => { openWindow({ kind: 'git-changes', projectId, folder }); }} />
+          <IconButton
+            icon="open-outline"
+            label="Open in a window"
+            onPress={() => {
+              openWindow({ kind: 'git-changes', projectId, folder });
+            }}
+          />
         ) : null}
         <IconButton icon="close" label="Close the changes" onPress={onClose} />
       </View>
-      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: scrollHeight }}>{content}</ScrollView>
+      <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: scrollHeight }}>
+        {content}
+      </ScrollView>
     </DetailsFrame>
   );
 }

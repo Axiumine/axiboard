@@ -5,12 +5,15 @@
 
 function lateBound<T extends object>(read: () => T): T;
 function lateBound(read: () => object): object {
-  return new Proxy({}, {
-    get: (_target, name) => {
-      const held: unknown = Reflect.get(read(), name);
-      return held;
+  return new Proxy(
+    {},
+    {
+      get: (_target, name) => {
+        const held: unknown = Reflect.get(read(), name);
+        return held;
+      },
     },
-  });
+  );
 }
 
 export { lateBound };

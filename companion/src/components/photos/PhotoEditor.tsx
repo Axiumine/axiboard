@@ -36,7 +36,11 @@ const TOOLS: { tool: PhotoTool; label: string; icon: keyof typeof Ionicons.glyph
 ];
 const INK_NAMES = ['Red', 'Yellow', 'Green', 'Blue', 'White', 'Black'];
 /** In points of the screen, whatever the photo's size. */
-const SIZES = [{ px: 3, label: 'Thin' }, { px: 6, label: 'Medium' }, { px: 12, label: 'Thick' }];
+const SIZES = [
+  { px: 3, label: 'Thin' },
+  { px: 6, label: 'Medium' },
+  { px: 12, label: 'Thick' },
+];
 const SAVE_TIMEOUT_MS = 30_000;
 
 type State = { canUndo: boolean; canRedo: boolean; edited: boolean; cropped: boolean };
@@ -65,70 +69,91 @@ function Editor({ job }: { job: NonNullable<ReturnType<typeof usePhotoEditing.ge
   // --- The photos in the page: each is given once, when it is first on screen ---
 
   const given = useRef(new Set<string>());
-  const open = useCallback(async (at: number) => {
-    const name = String(at);
-    run(call('show', name));
-    if (given.current.has(name)) return;
-    given.current.add(name);
-    try {
-      const { uri, mimeType } = photos[at];
-      const base64 = await new File(uri).base64();
-      for (const script of photoScripts(name, mimeType ?? 'image/jpeg', base64)) run(script);
-    } catch {
-      setShown((all) => ({ ...all, [name]: 'failed' }));
-    }
-  }, [photos, run]);
-  const go = (to: number) => { setIndex(to); void open(to); };
+  const open = useCallback(
+    async (at: number) => {
+      const name = String(at);
+      run(call('show', name));
+      if (given.current.has(name)) return;
+      given.current.add(name);
+      try {
+        const { uri, mimeType } = photos[at];
+        const base64 = await new File(uri).base64();
+        for (const script of photoScripts(name, mimeType ?? 'image/jpeg', base64)) run(script);
+      } catch {
+        setShown((all) => ({ ...all, [name]: 'failed' }));
+      }
+    },
+    [photos, run],
+  );
+  const go = (to: number) => {
+    setIndex(to);
+    void open(to);
+  };
 
-  const choose = (next: PhotoTool) => { setTool(next); run(call('tool', next)); };
-  const chooseInk = (next: string) => { setInk(next); run(call('color', next)); };
-  const chooseSize = (next: number) => { setSize(next); run(call('size', next)); };
+  const choose = (next: PhotoTool) => {
+    setTool(next);
+    run(call('tool', next));
+  };
+  const chooseInk = (next: string) => {
+    setInk(next);
+    run(call('color', next));
+  };
+  const chooseSize = (next: number) => {
+    setSize(next);
+    run(call('size', next));
+  };
 
   // --- What it says ---
 
   // The JPEG being saved: its pieces, and who waits for it.
   const incoming = useRef<{ key: string; pieces: string[]; end: (base64: string | null) => void } | null>(null);
   const look = useRef({ index, tool, ink, size });
-  useEffect(() => { look.current = { index, tool, ink, size }; });
+  useEffect(() => {
+    look.current = { index, tool, ink, size };
+  });
 
-  const onMessage = useCallback((event: WebViewMessageEvent) => {
-    const message = parseMessage(event.nativeEvent.data);
-    if (!message) return;
-    if (message.type === 'ready') {
-      // The first start, or the page loaded again (the phone took its memory): it has no photo either way.
-      given.current.clear();
-      setStates({});
-      const now = look.current;
-      run(call('tool', now.tool) + call('color', now.ink) + call('size', now.size));
-      void open(now.index);
-    } else if (message.type === 'state') {
-      const { canUndo, canRedo, edited: changed, cropped } = message;
-      setStates((all) => ({ ...all, [message.key]: { canUndo, canRedo, edited: changed, cropped } }));
-    } else if (message.type === 'shown') {
-      setShown((all) => ({ ...all, [message.key]: 'shown' }));
-    } else if (message.type === 'part') {
-      if (incoming.current?.key === message.key) incoming.current.pieces.push(message.data);
-    } else if (message.type === 'saved') {
-      if (incoming.current?.key === message.key) incoming.current.end(incoming.current.pieces.join(''));
-    } else {
-      if (incoming.current?.key === message.key) incoming.current.end(null);
-      else setShown((all) => ({ ...all, [message.key]: 'failed' }));
-    }
-  }, [open, run]);
+  const onMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      const message = parseMessage(event.nativeEvent.data);
+      if (!message) return;
+      if (message.type === 'ready') {
+        // The first start, or the page loaded again (the phone took its memory): it has no photo either way.
+        given.current.clear();
+        setStates({});
+        const now = look.current;
+        run(call('tool', now.tool) + call('color', now.ink) + call('size', now.size));
+        void open(now.index);
+      } else if (message.type === 'state') {
+        const { canUndo, canRedo, edited: changed, cropped } = message;
+        setStates((all) => ({ ...all, [message.key]: { canUndo, canRedo, edited: changed, cropped } }));
+      } else if (message.type === 'shown') {
+        setShown((all) => ({ ...all, [message.key]: 'shown' }));
+      } else if (message.type === 'part') {
+        if (incoming.current?.key === message.key) incoming.current.pieces.push(message.data);
+      } else if (message.type === 'saved') {
+        if (incoming.current?.key === message.key) incoming.current.end(incoming.current.pieces.join(''));
+      } else {
+        if (incoming.current?.key === message.key) incoming.current.end(null);
+        else setShown((all) => ({ ...all, [message.key]: 'failed' }));
+      }
+    },
+    [open, run],
+  );
 
   // --- Done, or not ---
 
-  const save = (which: string) => new Promise<string>((resolve, reject) => {
-    const end = (base64: string | null) => {
-      clearTimeout(timer);
-      incoming.current = null;
-      if (base64) resolve(base64);
-      else reject(new Error('The photo could not be saved. Try again, or undo the last changes.'));
-    };
-    const timer = setTimeout(() => end(null), SAVE_TIMEOUT_MS);
-    incoming.current = { key: which, pieces: [], end };
-    run(call('save', which));
-  });
+  const save = (which: string) =>
+    new Promise<string>((resolve, reject) => {
+      const end = (base64: string | null) => {
+        clearTimeout(timer);
+        incoming.current = null;
+        if (base64) resolve(base64);
+        else reject(new Error('The photo could not be saved. Try again, or undo the last changes.'));
+      };
+      const timer = setTimeout(() => end(null), SAVE_TIMEOUT_MS);
+      incoming.current = { key: which, pieces: [], end };
+      run(call('save', which));
+    });
 
   const finish = async () => {
     setSaving(true);
@@ -144,16 +169,24 @@ function Editor({ job }: { job: NonNullable<ReturnType<typeof usePhotoEditing.ge
   };
 
   const close = useCallback(() => {
-    if (!edited) { done(null); return; }
+    if (!edited) {
+      done(null);
+      return;
+    }
     Alert.alert('Discard the changes?', fresh ? `What you drew is lost, and ${photos.length > 1 ? 'the photos are' : 'the photo is'} not attached.` : 'The photo stays as it was.', [
       { text: 'Keep editing', style: 'cancel' },
       { text: 'Discard', style: 'destructive', onPress: () => done(null) },
     ]);
   }, [edited, done, fresh, photos.length]);
 
-  useEffect(() => { Keyboard.dismiss(); }, []);
   useEffect(() => {
-    const back = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; });
+    Keyboard.dismiss();
+  }, []);
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      close();
+      return true;
+    });
     return () => back.remove();
   }, [close]);
 
@@ -196,11 +229,7 @@ function Editor({ job }: { job: NonNullable<ReturnType<typeof usePhotoEditing.ge
           setSupportMultipleWindows={false}
           accessibilityLabel={photos[index].name}
         />
-        {shown[key] === 'shown' ? null : (
-          <View style={styles.cover}>
-            {failed ? <Text style={styles.problem}>This picture cannot be edited here. It can still be attached as it is.</Text> : <ActivityIndicator color={fixed.white} />}
-          </View>
-        )}
+        {shown[key] === 'shown' ? null : <View style={styles.cover}>{failed ? <Text style={styles.problem}>This picture cannot be edited here. It can still be attached as it is.</Text> : <ActivityIndicator color={fixed.white} />}</View>}
       </View>
 
       <View style={[styles.options, drawing && styles.inks]}>
@@ -229,7 +258,9 @@ function Editor({ job }: { job: NonNullable<ReturnType<typeof usePhotoEditing.ge
         {TOOLS.map(({ tool: each, label, icon }) => (
           <Pressable key={each} onPress={() => choose(each)} disabled={failed} style={[styles.tool, each === tool && styles.on, failed && styles.off]} accessibilityRole="tab" accessibilityState={{ selected: each === tool }} accessibilityLabel={label}>
             <Ionicons name={icon} size={22} color={each === tool ? fixed.white : fixed.viewerText} style={each === 'arrow' && styles.slanted} />
-            <Text style={[styles.toolText, each === tool && styles.toolTextOn]} numberOfLines={1}>{label}</Text>
+            <Text style={[styles.toolText, each === tool && styles.toolTextOn]} numberOfLines={1}>
+              {label}
+            </Text>
           </Pressable>
         ))}
       </View>

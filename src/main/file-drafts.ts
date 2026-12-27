@@ -15,7 +15,12 @@ import { messageOf } from '../common/unknown-values';
 import { isFilePath, parseDraft, readDraft, readDrafts, type Draft } from './file-drafts-files';
 import { createDraftFollow, type FileActionResult } from './file-drafts-follow';
 
-interface DraftListEntry { filePath: string; updatedAt: string | undefined; exists: boolean; unreachable?: true }
+interface DraftListEntry {
+  filePath: string;
+  updatedAt: string | undefined;
+  exists: boolean;
+  unreachable?: true;
+}
 type DraftSetResult = { ok: true } | { ok: false; error: string };
 interface DraftStore {
   get(filePath: unknown): Draft | null;
@@ -53,7 +58,9 @@ function createDraftStore({ dir, lookup = fileLookup }: { dir: string; lookup?: 
       index.kept(filePath, draft.updatedAt);
       return { ok: true };
     } catch (err) {
-      try { fs.rmSync(temp, { force: true }); } catch {}
+      try {
+        fs.rmSync(temp, { force: true });
+      } catch {}
       failed.add(filePath);
       return { ok: false, error: messageOf(err) };
     }

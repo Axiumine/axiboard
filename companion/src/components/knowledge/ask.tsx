@@ -43,7 +43,10 @@ export function AskAgent({ projectId, folder, kind, defaults = {} }: { projectId
   };
   const start = async (runtime: string) => {
     if (!project) return;
-    if (!review && !question.trim()) { Alert.alert('Not started', 'Write the question first'); return; }
+    if (!review && !question.trim()) {
+      Alert.alert('Not started', 'Write the question first');
+      return;
+    }
     const args = review ? { change: change.trim(), base_branch: base.trim() } : { question: question.trim() };
     try {
       const prompt = await act<{ text: string }>('knowledge-prompt', [projectId, folder, review ? 'review_change_impact' : 'explore_codebase', args], { timeoutMs: QUERY_TIMEOUT_MS });
@@ -70,15 +73,24 @@ export function AskAgent({ projectId, folder, kind, defaults = {} }: { projectId
         visible={open}
         title={review ? 'Review the change with an agent' : 'Ask an agent about the code'}
         onClose={() => setOpen(false)}
-        options={(clis.length ? clis : [{ id: 'claude', label: 'Claude' }]).map((cli) => ({ label: `Start session with ${cli.label}`, onPress: () => { void start(cli.id); } }))}
+        options={(clis.length ? clis : [{ id: 'claude', label: 'Claude' }]).map((cli) => ({
+          label: `Start session with ${cli.label}`,
+          onPress: () => {
+            void start(cli.id);
+          },
+        }))}
       >
         {review ? (
           <>
             {input(change, setChange, 'The change', 'the uncommitted changes')}
             {input(base, setBase, 'Base branch (empty: main or master)', '')}
           </>
-        ) : input(question, setQuestion, `Question about ${baseName(folder)}`, 'How does a request reach the database?', true)}
-        <Text style={[kstyles.help, styles.field]}>The session starts in this project with codebase-memory-mcp&apos;s {review ? 'change-impact review' : 'graph-first exploration'} prompt for {baseName(folder)}.</Text>
+        ) : (
+          input(question, setQuestion, `Question about ${baseName(folder)}`, 'How does a request reach the database?', true)
+        )}
+        <Text style={[kstyles.help, styles.field]}>
+          The session starts in this project with codebase-memory-mcp&apos;s {review ? 'change-impact review' : 'graph-first exploration'} prompt for {baseName(folder)}.
+        </Text>
       </Sheet>
     </>
   );
@@ -90,7 +102,11 @@ export function IndexAll({ projectId, mode }: { projectId: string; mode: (typeof
   const supported = useCapability('knowledge-index-all');
   const run = async () => {
     setBusy(true);
-    try { await knowledgeAction('knowledge-index-all', [projectId, { mode }]); } catch (err: any) { Alert.alert('Indexing did not start', err.message); }
+    try {
+      await knowledgeAction('knowledge-index-all', [projectId, { mode }]);
+    } catch (err: any) {
+      Alert.alert('Indexing did not start', err.message);
+    }
     setBusy(false);
   };
   return supported ? <KButton label="Index every folder" busy={busy} onPress={run} /> : null;
@@ -103,7 +119,10 @@ export function IgnoreRules({ folder }: { folder: string }) {
   const open = async () => {
     setBusy(true);
     try {
-      const there = await act('read-project-file', [folder, '.cbmignore']).then(() => true, () => false);
+      const there = await act('read-project-file', [folder, '.cbmignore']).then(
+        () => true,
+        () => false,
+      );
       if (!there) await act('create-project-entry', [folder, '', '.cbmignore', 'file']);
       router.push({ pathname: '/file', params: { root: folder, path: '.cbmignore' } });
     } catch (err: any) {

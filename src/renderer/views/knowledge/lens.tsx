@@ -93,7 +93,11 @@ export function knLensTheme(): void {
   const accentColor = page.AccentColor;
   const accent = accentColor ? accentColor.current() : '#8088ff';
   const code = knLensCode(accent, knLensShades(page));
-  try { webview.executeJavaScript?.(code).catch(() => {}); } catch { /* the page is not there */ }
+  try {
+    webview.executeJavaScript?.(code).catch(() => {});
+  } catch {
+    /* the page is not there */
+  }
 }
 
 /** Over the Lens: what is wrong with its page, and a button that loads it again (made when needed; a webview that is gone stays blank). */
@@ -111,7 +115,14 @@ function knLensSay(host: HTMLElement, webview: KnWebview, text: string): void {
     reload.className = 'ws-btn ws-btn--sm';
     reload.dataset.knAct = 'lens-reload';
     reload.textContent = 'Reload';
-    reload.addEventListener('click', () => { made.remove(); try { webview.reload?.(); } catch { /* not attached yet */ } });
+    reload.addEventListener('click', () => {
+      made.remove();
+      try {
+        webview.reload?.();
+      } catch {
+        /* not attached yet */
+      }
+    });
     actions.append(reload);
     made.append(own.createElement('p'), actions);
     host.append(made);
@@ -124,7 +135,9 @@ function knLensSay(host: HTMLElement, webview: KnWebview, text: string): void {
 function knLensWatch(host: HTMLElement, webview: KnWebview): void {
   const clear = () => host.querySelector('.kn-lens-error')?.remove();
   // A process that ended on its own (clean-exit) leaves nothing wrong. The reason is in the event's details.
-  webview.addEventListener('render-process-gone', (e) => { if ((e as Event & { details?: { reason?: string } }).details?.reason !== 'clean-exit') knLensSay(host, webview, 'The Lens stopped working.'); });
+  webview.addEventListener('render-process-gone', (e) => {
+    if ((e as Event & { details?: { reason?: string } }).details?.reason !== 'clean-exit') knLensSay(host, webview, 'The Lens stopped working.');
+  });
   webview.addEventListener('dom-ready', clear);
 }
 
@@ -144,7 +157,11 @@ export function knLensHost(): HTMLDivElement {
   knLensWatch(host, webview);
   webview.addEventListener('dom-ready', () => {
     knLens.ready = true;
-    try { webview.insertCSS?.(KN_LENS_CSS).catch(() => {}); } catch { /* the page is not there */ }
+    try {
+      webview.insertCSS?.(KN_LENS_CSS).catch(() => {});
+    } catch {
+      /* the page is not there */
+    }
     knLensTheme();
     // The Lens draws its workspaces after its scripts run.
     setTimeout(knLensTheme, 1500);
@@ -197,7 +214,12 @@ async function knLoadLens(project: KnProject, folder: string, d: KnLensData): Pr
 const LENS_WARNING = 'The Lens has no login: any program on this computer can open it, and through it read every indexed project and start or delete indexes. It listens on 127.0.0.1 only; never publish its port through a tunnel.';
 
 function LensRetry({ onRetry }: Readonly<{ onRetry: () => void }>) {
-  return <button type="button" className="ws-btn" data-kn-act="retry" onClick={onRetry}><KnIcon name="refresh" size={12} /><span>Try again</span></button>;
+  return (
+    <button type="button" className="ws-btn" data-kn-act="retry" onClick={onRetry}>
+      <KnIcon name="refresh" size={12} />
+      <span>Try again</span>
+    </button>
+  );
 }
 
 interface LensMissingProps {
@@ -209,7 +231,12 @@ interface LensMissingProps {
 /** What stands instead of the Lens: it is being looked for, was not reached, is off, or does not answer. */
 function LensMissing({ d, onRetry, onEnable }: Readonly<LensMissingProps>) {
   const info = d.info;
-  if (!d.info && !d.loading && !d.error) return <div className="kn-page"><div className="kn-loading">Looking for the Lens…</div></div>;
+  if (!d.info && !d.loading && !d.error)
+    return (
+      <div className="kn-page">
+        <div className="kn-loading">Looking for the Lens…</div>
+      </div>
+    );
   if (d.error || !info) {
     return (
       <div className="kn-page">
@@ -223,7 +250,11 @@ function LensMissing({ d, onRetry, onEnable }: Readonly<LensMissingProps>) {
         <KnNotice
           title="The Lens is off"
           text={`The Lens is codebase-memory-mcp's own view of the graph: a 3D map of the whole codebase (Galaxy), the architecture, the decision record, coverage and the daemon. ${LENS_WARNING}`}
-          actions={<button type="button" className="ws-btn ws-btn--primary" data-kn-act="enable" onClick={onEnable}>Turn the Lens on</button>}
+          actions={
+            <button type="button" className="ws-btn ws-btn--primary" data-kn-act="enable" onClick={onEnable}>
+              Turn the Lens on
+            </button>
+          }
         />
       </div>
     );
@@ -232,7 +263,7 @@ function LensMissing({ d, onRetry, onEnable }: Readonly<LensMissingProps>) {
     <div className="kn-page">
       <KnNotice
         title={`The Lens is not answering on port ${info.port}`}
-        text={'codebase-memory-mcp\'s daemon serves it, and reads this setting when it starts. The daemon is shared with your agents\' sessions: it starts again, with the Lens, once they have all ended. Another program may also hold the port; change it in Settings › Node Knowledge.'}
+        text={"codebase-memory-mcp's daemon serves it, and reads this setting when it starts. The daemon is shared with your agents' sessions: it starts again, with the Lens, once they have all ended. Another program may also hold the port; change it in Settings › Node Knowledge."}
         actions={<LensRetry onRetry={onRetry} />}
       />
     </div>
@@ -244,10 +275,44 @@ function LensFrame({ info, slot }: Readonly<{ info: KnLensInfo; slot: RefObject<
   return (
     <div className="kn-lens">
       <div className="kn-lens-bar">
-        <span className="ws-help">{info.project ? <>Lens on <span className="kn-mono">{info.project}</span>{`, served by codebase-memory-mcp on port ${info.port}`}</> : 'This folder is not indexed yet: the Lens opens on its own project list.'}</span>
+        <span className="ws-help">
+          {info.project ? (
+            <>
+              Lens on <span className="kn-mono">{info.project}</span>
+              {`, served by codebase-memory-mcp on port ${info.port}`}
+            </>
+          ) : (
+            'This folder is not indexed yet: the Lens opens on its own project list.'
+          )}
+        </span>
         <span className="kn-spacer" />
-        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="reload" title="Reload the Lens" onClick={() => { try { knLens.webview?.reload?.(); } catch { /* not attached yet */ } }}><KnIcon name="refresh" size={11} /></button>
-        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="browser" title={LENS_WARNING} onClick={() => { void window.api.openExternal(info.url); }}><KnIcon name="globe" size={11} /><span>Open in the browser</span></button>
+        <button
+          type="button"
+          className="ws-ghost ws-ghost--sm"
+          data-kn-act="reload"
+          title="Reload the Lens"
+          onClick={() => {
+            try {
+              knLens.webview?.reload?.();
+            } catch {
+              /* not attached yet */
+            }
+          }}
+        >
+          <KnIcon name="refresh" size={11} />
+        </button>
+        <button
+          type="button"
+          className="ws-ghost ws-ghost--sm"
+          data-kn-act="browser"
+          title={LENS_WARNING}
+          onClick={() => {
+            void window.api.openExternal(info.url);
+          }}
+        >
+          <KnIcon name="globe" size={11} />
+          <span>Open in the browser</span>
+        </button>
       </div>
       <div className="kn-lens-slot" data-kn-lens-slot="" ref={slot} />
     </div>
@@ -269,14 +334,20 @@ export function KnowledgeLens({ project, folder, state, hostRef, redraw }: Knowl
   // The first look: ask for the Lens, then draw again (legacy: only if the view is still there).
   useLayoutEffect(() => {
     if (!(!d.info && !d.loading && !d.error)) return;
-    void knLoadLens(project, folder, d).then(() => { if (hostRef.current?.isConnected) redraw(); });
+    void knLoadLens(project, folder, d).then(() => {
+      if (hostRef.current?.isConnected) redraw();
+    });
   });
   // The webview goes over the slot the view drew.
   useLayoutEffect(() => {
     if (live && slot.current) knLensShow(slot.current, live.url);
   });
 
-  const retry = () => { d.info = null; d.error = null; redraw(); };
+  const retry = () => {
+    d.info = null;
+    d.error = null;
+    redraw();
+  };
   const enable = async (e: MouseEvent<HTMLButtonElement>) => {
     const button = e.currentTarget;
     button.disabled = true;
@@ -296,7 +367,7 @@ export function KnowledgeLens({ project, folder, state, hostRef, redraw }: Knowl
 export function knOpenLens(project: KnProject, folder: string, workspace?: string): void {
   const s = knState(project);
   const d = knLensState(s, folder);
-  d.workspace = KnowledgeModel.LENS_WORKSPACES.find(w => w.id === workspace)?.id ?? 'galaxy';
+  d.workspace = KnowledgeModel.LENS_WORKSPACES.find((w) => w.id === workspace)?.id ?? 'galaxy';
   d.info = null;
   s.folder = folder;
   s.view = 'lens';

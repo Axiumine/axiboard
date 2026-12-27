@@ -23,7 +23,9 @@ export async function loadIssue(ctl: IssuesController, number: number, { more = 
   if (more && !detail.nextPage) return;
   await readIssuePage(ctl, detail, more, {
     fetch: () => ask<DetailAnswer>('getGitlabIssue', ctl.project.id, ctl.path, ctl.opts({ number, page: more ? detail.nextPage : 1 })),
-    apply: answer => { applyDetail(detail, answer, more); },
+    apply: (answer) => {
+      applyDetail(detail, answer, more);
+    },
   });
 }
 
@@ -55,7 +57,7 @@ export async function openNewIssue(ctl: IssuesController): Promise<void> {
   if (draft.templates) return;
   const answer = await ask<Answer & { templates?: IssueTemplate[] }>('getGitlabIssueTemplates', ctl.project.id, ctl.path, ctl.opts());
   if (data.draft !== draft) return;
-  draft.templates = answer.ok ? answer.templates ?? [] : [];
+  draft.templates = answer.ok ? (answer.templates ?? []) : [];
   draft.templatesError = answer.ok ? null : answer.error || 'Could not read the templates.';
   // Nothing to choose from: the blank issue is the one to write.
   draft.started = !draft.templates.length;
@@ -68,8 +70,13 @@ export async function createIssue(ctl: IssuesController): Promise<Answer> {
   const draft = data.draft;
   if (!draft) return { error: 'There is no issue to create.' };
   const answer = await change(ctl, {
-    kind: 'create', title: draft.title, body: draft.body, labels: draft.labels.map(label => label.name), assigneeIds: draft.assignees.map(person => person.id),
-    ...(draft.milestone && { milestoneId: draft.milestone.id }), ...(draft.confidential && { confidential: true }),
+    kind: 'create',
+    title: draft.title,
+    body: draft.body,
+    labels: draft.labels.map((label) => label.name),
+    assigneeIds: draft.assignees.map((person) => person.id),
+    ...(draft.milestone && { milestoneId: draft.milestone.id }),
+    ...(draft.confidential && { confidential: true }),
   });
   if (!answer.ok) return answer;
   const created = answer.result?.iid;

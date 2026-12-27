@@ -46,11 +46,17 @@ export interface AppSession {
 /** A project folder as getProjects gives it (only the fields read are named). */
 export type AppProject = Rec & { projectPath: string; sessions: AppSession[] };
 export type AppProjectTree = { projects: PProject[] };
-export interface SortedGroup { projectPath: string; itemIds: string[] }
+export interface SortedGroup {
+  projectPath: string;
+  itemIds: string[];
+}
 /** An open terminal: an openSessions entry (terminal-manager's createTerminalEntry). */
 export type OpenSessionEntry = TerminalEntry;
 /** What main was asked to start a new session with: its options, null for none. `started`: main had spawned it. */
-export interface PendingLaunch { options: Rec | null; started?: true }
+export interface PendingLaunch {
+  options: Rec | null;
+  started?: true;
+}
 /**
  * A row for a session that has no transcript yet. `launch` is what it was started with, kept for as long as the
  * row has no transcript: a session that never got going (the start failed, or it ended before it wrote anything)
@@ -66,7 +72,11 @@ export interface PendingSession {
   /** Its process died with no transcript written. */
   exited?: boolean;
 }
-export interface SearchExcluded { query: string | null; sessions: Set<string>; projects: Set<string> }
+export interface SearchExcluded {
+  query: string | null;
+  sessions: Set<string>;
+  projects: Set<string>;
+}
 
 /** The shell's reassigned values (the old app.js's lets), with their types. */
 export interface AppLets {
@@ -177,7 +187,10 @@ export const app = blankApp();
 for (const name of keysOf(INITIAL)) {
   Object.defineProperty(app, name, {
     get: () => box(name).get(),
-    set: (v: never) => { if (boxes[name]) box(name).set(v); else box(name, { value: v }); },
+    set: (v: never) => {
+      if (boxes[name]) box(name).set(v);
+      else box(name, { value: v });
+    },
     enumerable: true,
   });
 }

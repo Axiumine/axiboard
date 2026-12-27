@@ -32,9 +32,7 @@ export type * from './plan-store-view';
 /** The most changes in one update_plan call or apply-plan-ops. */
 export const MAX_OPS = 200;
 
-export type OpsResult =
-  | { ok: true; changed: boolean; ids: Record<string, string>; created: string[]; previous: Record<string, string> }
-  | { ok: false; error: string };
+export type OpsResult = { ok: true; changed: boolean; ids: Record<string, string>; created: string[]; previous: Record<string, string> } | { ok: false; error: string };
 
 export interface PlanStoreDeps {
   db: PlanDb;
@@ -50,7 +48,12 @@ export function toLf(text: string): string {
 }
 
 /** The changes of one call: what to change, who does, and whether the text is limited. */
-interface Changes { projectId: string; ops: PlanOp[]; by: string | null; limits: boolean }
+interface Changes {
+  projectId: string;
+  ops: PlanOp[];
+  by: string | null;
+  limits: boolean;
+}
 
 function runOps({ db, now, newId, onChange }: Required<PlanStoreDeps>, { projectId, ops, by, limits }: Changes): OpsResult {
   let result: OpsResult;

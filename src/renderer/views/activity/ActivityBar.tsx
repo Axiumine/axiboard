@@ -26,15 +26,32 @@ export function ActivityBar({ project, overview, period, onPeriod, refreshing }:
     <div className="ac-bar">
       <div className="ac-bar-line">
         <div className="ac-seg" role="group" aria-label="Period">
-          {PERIODS.map(one => <button key={one.period} type="button" className="ac-seg-btn" aria-pressed={period === one.period} onClick={() => onPeriod(one.period)}>{one.label}</button>)}
+          {PERIODS.map((one) => (
+            <button key={one.period} type="button" className="ac-seg-btn" aria-pressed={period === one.period} onClick={() => onPeriod(one.period)}>
+              {one.label}
+            </button>
+          ))}
         </div>
         <span className={`ac-totals${refreshing ? ' is-stale' : ''}`}>{totalsText(overview)}</span>
         <span className="ws-flex"></span>
-        <button type="button" className="ws-ghost ac-download" title="A file with the brief, the sessions and what they did" onClick={() => { showHistoryDialog(project.id); }}>Download the history…</button>
+        <button
+          type="button"
+          className="ws-ghost ac-download"
+          title="A file with the brief, the sessions and what they did"
+          onClick={() => {
+            showHistoryDialog(project.id);
+          }}
+        >
+          Download the history…
+        </button>
         {settings.review ? <ReviewButton project={project} /> : null}
         {settings.memory ? <MemoryButtons key={project.id} projectId={project.id} /> : null}
       </div>
-      {progress === null ? null : <div className="ac-progress" role="status">Reading past sessions: {progress.done.toLocaleString('en-US')} of {progress.total.toLocaleString('en-US')} transcripts</div>}
+      {progress === null ? null : (
+        <div className="ac-progress" role="status">
+          Reading past sessions: {progress.done.toLocaleString('en-US')} of {progress.total.toLocaleString('en-US')} transcripts
+        </div>
+      )}
     </div>
   );
 }

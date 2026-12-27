@@ -67,7 +67,7 @@ scenario('redetach', {}, async (p, add) => {
   await p.redock();
   add('detached and back', { html: 'none' });
   await p.detach();
-  await p.run(w => {
+  await p.run((w) => {
     const style = w.document.createElement('style');
     style.textContent = '.late { color: red; }';
     w.document.head.appendChild(style);
@@ -78,14 +78,15 @@ scenario('redetach', {}, async (p, add) => {
 // ---- the look of the main window, copied ----
 
 /** Replaces the theme's variables of the main window (a new <style data-app-theme-vars>). @param {import('./types').WindowPage} p @param {string|null} css */
-const replaceThemeVars = (p, css) => p.run(w => {
-  for (const old of w.document.head.querySelectorAll('style[data-app-theme-vars]')) old.remove();
-  if (css == null) return;
-  const style = w.document.createElement('style');
-  style.setAttribute('data-app-theme-vars', '');
-  style.textContent = css;
-  w.document.head.appendChild(style);
-});
+const replaceThemeVars = (p, css) =>
+  p.run((w) => {
+    for (const old of w.document.head.querySelectorAll('style[data-app-theme-vars]')) old.remove();
+    if (css == null) return;
+    const style = w.document.createElement('style');
+    style.setAttribute('data-app-theme-vars', '');
+    style.textContent = css;
+    w.document.head.appendChild(style);
+  });
 
 scenario('theme-vars', {}, async (p, add) => {
   await p.detach();
@@ -104,7 +105,7 @@ scenario('theme-vars-removed', {}, async (p, add) => {
 
 scenario('style-added', {}, async (p, add) => {
   await p.detach();
-  await p.run(w => {
+  await p.run((w) => {
     const doc = w.document;
     const style = doc.createElement('style');
     style.textContent = '.added { color: blue; }';
@@ -129,7 +130,7 @@ scenario('style-added', {}, async (p, add) => {
 scenario('style-added-after-redock', {}, async (p, add) => {
   await p.detach();
   await p.redock();
-  await p.run(w => {
+  await p.run((w) => {
     const style = w.document.createElement('style');
     style.textContent = '.added { color: blue; }';
     w.document.head.appendChild(style);
@@ -139,7 +140,7 @@ scenario('style-added-after-redock', {}, async (p, add) => {
 
 scenario('html-attrs', {}, async (p, add) => {
   await p.detach();
-  await p.run(w => {
+  await p.run((w) => {
     const root = w.document.documentElement;
     root.setAttribute('data-app-theme', 'light');
     root.setAttribute('data-density', 'compact');
@@ -148,22 +149,22 @@ scenario('html-attrs', {}, async (p, add) => {
   await p.tick(0);
   add('attributes of <html> set, added and removed in the main window follow', { html: 'none', extra: { main: rootAttrs(p.w.document), child: rootAttrs(p.child().document) } });
   await p.redock();
-  await p.run(w => w.document.documentElement.setAttribute('data-app-theme', 'dark'));
+  await p.run((w) => w.document.documentElement.setAttribute('data-app-theme', 'dark'));
   add('after the redock they no longer do', { html: 'none', extra: { main: rootAttrs(p.w.document), child: rootAttrs(p.child().document) } });
 });
 
 scenario('body-class', {}, async (p, add) => {
   await p.detach();
-  await p.run(w => {
+  await p.run((w) => {
     w.document.body.classList.add('focus-mode');
     w.document.body.classList.remove('theme-dark');
   });
   await p.tick(0);
   add('a class of the main body follows, without sidebar-detached, with sidebar-window', { html: 'none', extra: { mainClass: bodyClasses(p.w.document), childClass: bodyClasses(p.child().document) } });
-  await p.run(w => w.document.body.classList.remove('sidebar-detached'));
+  await p.run((w) => w.document.body.classList.remove('sidebar-detached'));
   await p.tick(0);
   add('the page drops its own sidebar-detached: the copy is not made with it', { html: 'none', extra: { mainClass: bodyClasses(p.w.document), childClass: bodyClasses(p.child().document) } });
   await p.redock();
-  await p.run(w => w.document.body.classList.add('after'));
+  await p.run((w) => w.document.body.classList.add('after'));
   add('after the redock it stops', { html: 'none', extra: { mainClass: bodyClasses(p.w.document), childClass: bodyClasses(p.child().document) } });
 });

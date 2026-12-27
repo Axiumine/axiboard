@@ -38,10 +38,20 @@ function loadEntry(execPath) {
   const seen = [];
   const handed = [];
   const stand = { id: mainFile, filename: mainFile, loaded: true, children: [], paths: [] };
-  Object.defineProperty(stand, 'exports', { get() { seen.push(process.env.AXIBOARD_DATA_DIR); return {}; } });
+  Object.defineProperty(stand, 'exports', {
+    get() {
+      seen.push(process.env.AXIBOARD_DATA_DIR);
+      return {};
+    },
+  });
   require.cache[mainFile] = stand;
   require.cache[electronFile] = standIn(electronFile, { app: { name: 'the app' }, dialog: { name: 'the dialog' } });
-  require.cache[entryModule] = standIn(entryModule, { runEntry: (deps) => { handed.push(deps); deps.loadMain(); } });
+  require.cache[entryModule] = standIn(entryModule, {
+    runEntry: (deps) => {
+      handed.push(deps);
+      deps.loadMain();
+    },
+  });
   require(entry);
   return { seen, handed };
 }

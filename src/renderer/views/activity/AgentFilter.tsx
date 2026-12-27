@@ -11,7 +11,11 @@ export function AgentFilter({ agents, value, onChange }: Readonly<{ agents: read
   if (choices.length === 0) return null;
   return (
     <div className="ac-agents" role="group" aria-label="Agent">
-      {choices.map(({ id, label }) => <button key={id} type="button" className="ac-agent" aria-pressed={id === value} onClick={() => onChange(id)}>{label}</button>)}
+      {choices.map(({ id, label }) => (
+        <button key={id} type="button" className="ac-agent" aria-pressed={id === value} onClick={() => onChange(id)}>
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

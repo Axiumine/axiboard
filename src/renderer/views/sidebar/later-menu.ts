@@ -19,9 +19,22 @@ export function laterMenuItems(session: { sessionId: string; type?: string; arch
   const { sessionId, type, archived } = session;
   if (type === 'terminal' || archived || !sessionsLater.get().isOn) return [];
   const later = laterOf(sessionId);
-  if (!later) return [{ label: 'Later…', onClick: () => { showLaterDialog(sessionId, isRunning); } }];
+  if (!later)
+    return [
+      {
+        label: 'Later…',
+        onClick: () => {
+          showLaterDialog(sessionId, isRunning);
+        },
+      },
+    ];
   return [
     { label: 'Bring back now', hint: `set aside until ${snoozeWakeDescription(later.until)}`, onClick: () => bringBack(sessionId) },
-    { label: 'Change when it comes back…', onClick: () => { showLaterDialog(sessionId, isRunning); } },
+    {
+      label: 'Change when it comes back…',
+      onClick: () => {
+        showLaterDialog(sessionId, isRunning);
+      },
+    },
   ];
 }

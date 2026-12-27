@@ -9,7 +9,10 @@ import type { Computer } from './commands';
 import type { PartCheck } from './service';
 
 /** What the user turned on of what the program does: sessions that look, and Axiboard at the mouse and the keyboard. */
-interface TurnedOn { looks: boolean; acts: boolean }
+interface TurnedOn {
+  looks: boolean;
+  acts: boolean;
+}
 
 export interface ScreenDeps {
   computer: Computer;
@@ -41,10 +44,8 @@ async function checkScreen({ computer, screen }: ScreenDeps): Promise<Installati
   if (!turnedOn.looks && !turnedOn.acts) return { state: 'optional', text: 'Turned off: sessions do not look at the screen, and Axiboard does not use the mouse and the keyboard.' };
   if (!screen.isThere()) return { state: 'fix', source: 'app', text: `It is missing from Axiboard, so ${whatFails(turnedOn)}. ${AGAIN}` };
   if (!screen.isForThisMac()) return { state: 'unavailable', text: 'It needs macOS 14 or newer.' };
-  if (!await screen.isWhole()) return { state: 'fix', source: 'app', text: `Its signature is not valid: some of its files changed. ${AGAIN}` };
+  if (!(await screen.isWhole())) return { state: 'fix', source: 'app', text: `Its signature is not valid: some of its files changed. ${AGAIN}` };
   return { state: 'unknown', source: 'app', text: `It is there, and whole. Whether macOS lets it ${permissionsFor(turnedOn)} can only be told while it runs.` };
 }
 
-export const screenParts = (deps: ScreenDeps): PartCheck[] => [
-  { id: 'screen', label: 'Axiboard Screen', check: () => checkScreen(deps) },
-];
+export const screenParts = (deps: ScreenDeps): PartCheck[] => [{ id: 'screen', label: 'Axiboard Screen', check: () => checkScreen(deps) }];

@@ -25,7 +25,7 @@ const calls: string[] = [];
 const proto = HTMLElement.prototype;
 const STUBS = ['canGoBack', 'canGoForward', 'goBack', 'goForward', 'reload', 'stop'];
 
-type Api = { [K in 'openExternal' | 'writeClipboard' | 'openWebWindow']: Mock<typeof window.api[K]> };
+type Api = { [K in 'openExternal' | 'writeClipboard' | 'openWebWindow']: Mock<(typeof window.api)[K]> };
 function setApi(): Api {
   const api: Api = {
     openExternal: vi.fn<typeof window.api.openExternal>(),
@@ -65,7 +65,9 @@ const webview = (root: ParentNode = document): HTMLElement => first(root, 'webvi
 const fire = (type: string, props: Record<string, unknown> = {}, el: HTMLElement = webview()): void => {
   const event = new Event(type);
   Object.assign(event, props);
-  act(() => { el.dispatchEvent(event); });
+  act(() => {
+    el.dispatchEvent(event);
+  });
 };
 const button = (act_: string): HTMLButtonElement => instance(document.querySelector(`[data-act="${act_}"]`), HTMLButtonElement);
 
@@ -129,7 +131,10 @@ describe('WebPage', () => {
     expect(calls).toEqual(['goBack', 'goForward']);
     nav.throws = true;
     fire('did-stop-loading');
-    expect(() => { fireEvent.click(button('back')); fireEvent.click(button('forward')); }).not.toThrow();
+    expect(() => {
+      fireEvent.click(button('back'));
+      fireEvent.click(button('forward'));
+    }).not.toThrow();
   });
 
   test('a click on a button that is still enabled asks the webview again and does nothing when it cannot go', () => {
@@ -224,7 +229,7 @@ describe('WebPage', () => {
     expect(screen.getByRole('alert').textContent).toContain('The page stopped working.');
   });
 
-  test('the page tag has no events for a page that hangs (they are the window\'s): nothing listens for them', () => {
+  test("the page tag has no events for a page that hangs (they are the window's): nothing listens for them", () => {
     const listened: string[] = [];
     const add = EventTarget.prototype.addEventListener;
     const spy = vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation(function (this: EventTarget, type: string, ...rest: unknown[]) {
@@ -250,11 +255,17 @@ describe('WebPage', () => {
     expect(api.writeClipboard).toHaveBeenCalledWith(PR);
     expect(button('copy').classList.contains('is-done')).toBe(true);
     // A second click restarts the timer instead of stacking one.
-    act(() => { vi.advanceTimersByTime(600); });
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
     fireEvent.click(button('copy'));
-    act(() => { vi.advanceTimersByTime(900); });
+    act(() => {
+      vi.advanceTimersByTime(900);
+    });
     expect(button('copy').classList.contains('is-done')).toBe(true);
-    act(() => { vi.advanceTimersByTime(400); });
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
     expect(button('copy').classList.contains('is-done')).toBe(false);
     fireEvent.click(button('browser'));
     expect(api.openExternal).toHaveBeenCalledWith(PR);
@@ -359,7 +370,9 @@ describe('mountWebWindow and the islands', () => {
     at('?url=http%3A%2F%2Fx.test%2F&title=Hello');
     const root = document.createElement('div');
     const mounted: React.ReactElement[] = [];
-    mountWebWindow(root, (_el, element) => { mounted.push(element); });
+    mountWebWindow(root, (_el, element) => {
+      mounted.push(element);
+    });
     expect(document.title).toBe('Hello');
     const { container } = render(must(mounted[0]));
     expect(container.textContent).toBe('This address cannot be shown here.');
@@ -368,7 +381,9 @@ describe('mountWebWindow and the islands', () => {
   test('a missing query is an address that cannot be shown', () => {
     at('');
     const mounted: React.ReactElement[] = [];
-    mountWebWindow(document.createElement('div'), (_el, element) => { mounted.push(element); });
+    mountWebWindow(document.createElement('div'), (_el, element) => {
+      mounted.push(element);
+    });
     expect(mounted).toHaveLength(1);
     expect(document.title).toBe('');
   });
@@ -386,12 +401,16 @@ describe('mountWebWindow and the islands', () => {
     at(`?url=${encodeURIComponent(PR)}`);
     const root = document.createElement('div');
     document.body.append(root);
-    mountWebWindow(root, (el, element) => { render(element, { container: el }); });
+    mountWebWindow(root, (el, element) => {
+      render(element, { container: el });
+    });
     expect(root.querySelector('webview')).not.toBeNull();
   });
 
   test('installWebPagePanel publishes nothing', () => {
-    expect(() => { installWebPagePanel(); }).not.toThrow();
+    expect(() => {
+      installWebPagePanel();
+    }).not.toThrow();
   });
 
   test('installWebWindow draws at once on a loaded page, after DOMContentLoaded on a loading one, and not without its root', () => {

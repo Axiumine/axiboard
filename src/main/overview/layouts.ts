@@ -26,7 +26,11 @@ export interface OverviewLayoutsOptions {
 }
 
 function parse(text: string): unknown {
-  try { return JSON.parse(text); } catch { return undefined; }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
 }
 
 export class OverviewLayouts {
@@ -55,16 +59,17 @@ export class OverviewLayouts {
     const checked = checkLayout(layout);
     if (!checked.ok) return { error: `The layout was not saved: ${checked.error}.` };
     // Taken before reading: nobody saves between the check of the revision and the write.
-    return this.#db.transaction((): SaveOverviewLayoutAnswer => {
-      const current = projectId === null ? this.#common() : this.get(projectId);
-      if (current.revision !== revision) return { stale: true, layout: current.layout, revision: current.revision };
-      const at = this.#now();
-      // A row starts from the time, not from 1, and only grows: a revision remembered from before a reset is never that of a new row.
-      const next = Math.max(at, revision + 1);
-      this.#db.prepare<[string, string, number, string]>('INSERT OR REPLACE INTO overview_layouts (projectId, layout, revision, modified) VALUES (?, ?, ?, ?)')
-        .run(projectId ?? COMMON, JSON.stringify(checked.layout), next, new Date(at).toISOString());
-      return { ok: true, revision: next };
-    }).immediate();
+    return this.#db
+      .transaction((): SaveOverviewLayoutAnswer => {
+        const current = projectId === null ? this.#common() : this.get(projectId);
+        if (current.revision !== revision) return { stale: true, layout: current.layout, revision: current.revision };
+        const at = this.#now();
+        // A row starts from the time, not from 1, and only grows: a revision remembered from before a reset is never that of a new row.
+        const next = Math.max(at, revision + 1);
+        this.#db.prepare<[string, string, number, string]>('INSERT OR REPLACE INTO overview_layouts (projectId, layout, revision, modified) VALUES (?, ?, ?, ?)').run(projectId ?? COMMON, JSON.stringify(checked.layout), next, new Date(at).toISOString());
+        return { ok: true, revision: next };
+      })
+      .immediate();
   }
 
   /** The project shows the common layout again. */

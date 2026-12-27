@@ -17,9 +17,7 @@ const view = require(GG_VIEW);
 
 // What these tests ran with when they shared one file: no project on screen, so no load paints by itself.
 global.selectedProject = () => null;
-const {
-  gitGraphControlBarHtml, gitGraphDetailsBodyHtml, gitGraphCompareButtonsHtml,
-} = require('../testing/git-graph/markup.tsx');
+const { gitGraphControlBarHtml, gitGraphDetailsBodyHtml, gitGraphCompareButtonsHtml } = require('../testing/git-graph/markup.tsx');
 
 test('a row key names its repository and round-trips; a plain hash has no tag', () => {
   assert.equal(render.gitGraphRepoKey('r1', 'abc'), 'r1:abc');
@@ -29,16 +27,33 @@ test('a row key names its repository and round-trips; a plain hash has no tag', 
   assert.deepEqual(render.gitGraphSplitKey('#uncommitted'), { tag: null, sha: '#uncommitted' });
   assert.equal(render.gitGraphPlainHash('r3:abc'), 'abc');
   assert.equal(render.gitGraphPlainHash('abc'), 'abc');
-  const rows = render.gitGraphNamespaceRows([
-    { hash: '#uncommitted', parents: ['h'], kind: 'uncommitted' },
-    { hash: 's', parents: ['h'], kind: 'stash' },
-    { hash: 'h', parents: [] },
-  ], 'r0', GG_API);
-  assert.deepEqual(rows.map(r => r.hash), ['r0:#uncommitted', 'r0:s', 'r0:h']);
-  assert.deepEqual(rows.map(r => r.parents), [['r0:h'], ['r0:h'], []]);
-  assert.deepEqual(rows.map(r => r.sha), ['#uncommitted', 's', 'h']);
-  assert.ok(rows.every(r => r.repoPath === GG_API && r.repoTag === 'r0'));
-  assert.deepEqual(rows.map(r => render.gitGraphSplitKey(r.hash).sha), ['#uncommitted', 's', 'h'], 'the key goes back to the hash git knows');
+  const rows = render.gitGraphNamespaceRows(
+    [
+      { hash: '#uncommitted', parents: ['h'], kind: 'uncommitted' },
+      { hash: 's', parents: ['h'], kind: 'stash' },
+      { hash: 'h', parents: [] },
+    ],
+    'r0',
+    GG_API,
+  );
+  assert.deepEqual(
+    rows.map((r) => r.hash),
+    ['r0:#uncommitted', 'r0:s', 'r0:h'],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.parents),
+    [['r0:h'], ['r0:h'], []],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.sha),
+    ['#uncommitted', 's', 'h'],
+  );
+  assert.ok(rows.every((r) => r.repoPath === GG_API && r.repoTag === 'r0'));
+  assert.deepEqual(
+    rows.map((r) => render.gitGraphSplitKey(r.hash).sha),
+    ['#uncommitted', 's', 'h'],
+    'the key goes back to the hash git knows',
+  );
 });
 
 test('merging repositories: the same hash twice, both Uncommitted rows on top, a tail held below the frontier', () => {
@@ -48,18 +63,30 @@ test('merging repositories: the same hash twice, both Uncommitted rows on top, a
   const web = [ggCommit('b2', '2024-03-04T00:00:00Z', ['aaaa111']), ggCommit('b1', '2024-03-03T00:00:00Z', ['aaaa111']), { ...same }];
 
   const all = render.gitGraphMergeSlices([slice('r0', GG_API, api), slice('r1', GG_WEB, web)], 'date');
-  assert.deepEqual(all.rows.map(r => r.hash), ['r0:#uncommitted', 'r1:#uncommitted', 'r0:a2', 'r1:b2', 'r1:b1', 'r0:aaaa111', 'r1:aaaa111']);
-  assert.deepEqual(all.rows.filter(r => r.kind === 'uncommitted').map(r => r.sha), ['#uncommitted', '#uncommitted']);
-  assert.deepEqual(all.rows.find(r => r.hash === 'r1:#uncommitted').parents, ['r1:b2'], 'each Uncommitted row hangs off its own repository\'s HEAD');
+  assert.deepEqual(
+    all.rows.map((r) => r.hash),
+    ['r0:#uncommitted', 'r1:#uncommitted', 'r0:a2', 'r1:b2', 'r1:b1', 'r0:aaaa111', 'r1:aaaa111'],
+  );
+  assert.deepEqual(
+    all.rows.filter((r) => r.kind === 'uncommitted').map((r) => r.sha),
+    ['#uncommitted', '#uncommitted'],
+  );
+  assert.deepEqual(all.rows.find((r) => r.hash === 'r1:#uncommitted').parents, ['r1:b2'], "each Uncommitted row hangs off its own repository's HEAD");
   assert.equal(all.hasMore, false);
   assert.deepEqual(all.held, { r0: 0, r1: 0 });
 
   // api has more to load and is used up: web's last commit waits (it could come after something api has not loaded).
   const frontier = render.gitGraphMergeSlices([slice('r0', GG_API, api, { hasMore: true }), slice('r1', GG_WEB, web)], 'date');
-  assert.deepEqual(frontier.rows.map(r => r.hash), ['r0:#uncommitted', 'r1:#uncommitted', 'r0:a2', 'r1:b2', 'r1:b1', 'r0:aaaa111']);
+  assert.deepEqual(
+    frontier.rows.map((r) => r.hash),
+    ['r0:#uncommitted', 'r1:#uncommitted', 'r0:a2', 'r1:b2', 'r1:b1', 'r0:aaaa111'],
+  );
   assert.deepEqual(frontier.held, { r0: 0, r1: 1 });
   assert.equal(frontier.hasMore, true);
-  assert.deepEqual(frontier.lists, [{ key: 'r0', hasMore: true }, { key: 'r1', hasMore: false }]);
+  assert.deepEqual(frontier.lists, [
+    { key: 'r0', hasMore: true },
+    { key: 'r1', hasMore: false },
+  ]);
 });
 
 test('the author-date order ranks rows by their author date', () => {
@@ -69,26 +96,43 @@ test('the author-date order ranks rows by their author date', () => {
     { tag: 'r0', path: GG_API, rawCommits: [a], stashes: [], uncommitted: null, headHash: 'a1', hasMore: false },
     { tag: 'r1', path: GG_WEB, rawCommits: [b], stashes: [], uncommitted: null, headHash: 'b1', hasMore: false },
   ];
-  assert.deepEqual(render.gitGraphMergeSlices(slices, 'date').rows.map(r => r.hash), ['r1:b1', 'r0:a1']);
-  assert.deepEqual(render.gitGraphMergeSlices(slices, 'author-date').rows.map(r => r.hash), ['r0:a1', 'r1:b1']);
+  assert.deepEqual(
+    render.gitGraphMergeSlices(slices, 'date').rows.map((r) => r.hash),
+    ['r1:b1', 'r0:a1'],
+  );
+  assert.deepEqual(
+    render.gitGraphMergeSlices(slices, 'author-date').rows.map((r) => r.hash),
+    ['r0:a1', 'r1:b1'],
+  );
 });
 
 test('which repositories are shown: the selected ones in the order of the tabs, the primary alone otherwise', () => {
   const { state } = ggMulti('proj-shown-1', [GG_DOCS, GG_API]);
-  assert.deepEqual(view.gitGraphShownRepos(state).map(r => r.path), [GG_API, GG_DOCS], 'the order of the tabs, not of the clicks');
+  assert.deepEqual(
+    view.gitGraphShownRepos(state).map((r) => r.path),
+    [GG_API, GG_DOCS],
+    'the order of the tabs, not of the clicks',
+  );
   assert.equal(view.gitGraphIsMulti(state), true);
   assert.equal(view.gitGraphRepoTag(state, GG_DOCS), 'r2');
   assert.equal(view.gitGraphRepoByTag(state, 'r1').path, GG_WEB);
 
   state.selectedRepos = [];
-  assert.deepEqual(view.gitGraphShownRepos(state).map(r => r.path), [GG_DOCS], 'nothing selected: the primary');
+  assert.deepEqual(
+    view.gitGraphShownRepos(state).map((r) => r.path),
+    [GG_DOCS],
+    'nothing selected: the primary',
+  );
   assert.equal(view.gitGraphIsMulti(state), false);
 
   // A folder that is not a repository is not shown among the others.
   state.repositories[1].git = false;
   state.selectedRepos = [GG_API, GG_WEB];
   state.selectedRepo = GG_API;
-  assert.deepEqual(view.gitGraphShownRepos(state).map(r => r.path), [GG_API]);
+  assert.deepEqual(
+    view.gitGraphShownRepos(state).map((r) => r.path),
+    [GG_API],
+  );
 });
 
 test('the History paints repository tabs with a checkbox each; the table of several is marked for the column', () => {
@@ -137,15 +181,18 @@ test('each repository is asked for its own branches, and Load More only for the 
   await flush();
 
   assert.equal(calls.length, 2);
-  assert.deepEqual(calls.map(c => c.folder).sort(), [GG_API, GG_WEB]);
-  const web = calls.find(c => c.folder === GG_WEB);
-  assert.deepEqual(web.branches, ['develop', 'origin/develop'], 'the repository\'s own saved branches');
+  assert.deepEqual(calls.map((c) => c.folder).sort(), [GG_API, GG_WEB]);
+  const web = calls.find((c) => c.folder === GG_WEB);
+  assert.deepEqual(web.branches, ['develop', 'origin/develop'], "the repository's own saved branches");
   assert.equal(web.showStashes, false, 'and its own display settings');
-  assert.deepEqual(calls.find(c => c.folder === GG_API).branches, ['main']);
+  assert.deepEqual(calls.find((c) => c.folder === GG_API).branches, ['main']);
   assert.equal(web.limit, 150, 'the initial load shared out: max(100, 300 / 2) each');
   assert.equal(web.skip, 0);
   // Both fit in the first page of each (limit 100 vs 3 and 2 commits): everything is loaded.
-  assert.deepEqual(state.rows.map(r => r.hash), ['r0:a3', 'r0:a2', 'r0:a1', 'r1:b2', 'r1:b1']);
+  assert.deepEqual(
+    state.rows.map((r) => r.hash),
+    ['r0:a3', 'r0:a2', 'r0:a1', 'r1:b2', 'r1:b1'],
+  );
 
   // Force the frontier: api says it has more, so web's commits older than api's last wait.
   calls.length = 0;
@@ -158,15 +205,25 @@ test('each repository is asked for its own branches, and Load More only for the 
   webSlice.rawCommits = answers[GG_WEB].slice();
   webSlice.hasMore = true;
   view.gitGraphRecomputeLayout(state);
-  assert.deepEqual(state.rows.map(r => r.hash), ['r0:a3', 'r0:a2', 'r0:a1'], 'api is used up and has more: web waits');
+  assert.deepEqual(
+    state.rows.map((r) => r.hash),
+    ['r0:a3', 'r0:a2', 'r0:a1'],
+    'api is used up and has more: web waits',
+  );
   assert.deepEqual(state.multiHeld, { r0: 0, r1: 2 });
   assert.equal(state.hasMore, true);
 
   await view.gitGraphLoadGraph(project, state, body, { reset: false });
   // web holds 2 rows (not fewer than the batch of 2): only api is asked, from the commits it holds.
-  assert.deepEqual(calls.map(c => [c.folder, c.skip, c.limit, c.refsUnchanged]), [[GG_API, 3, 2, true]]);
+  assert.deepEqual(
+    calls.map((c) => [c.folder, c.skip, c.limit, c.refsUnchanged]),
+    [[GG_API, 3, 2, true]],
+  );
   // web is used up and has more too: api's new commit is older than anything web may still have, so it waits in its turn.
-  assert.deepEqual(state.rows.map(r => r.hash), ['r0:a3', 'r0:a2', 'r0:a1', 'r1:b2', 'r1:b1']);
+  assert.deepEqual(
+    state.rows.map((r) => r.hash),
+    ['r0:a3', 'r0:a2', 'r0:a1', 'r1:b2', 'r1:b1'],
+  );
   assert.deepEqual(state.multiHeld, { r0: 1, r1: 0 });
   assert.equal(state.hasMore, true);
   assert.equal(state.slices.get(GG_API).rawCommits.length, 4, 'but it is loaded');
@@ -177,17 +234,19 @@ test('a repository that cannot be read does not blank the table: a strip with Re
   let webFails = true;
   global.window = {
     api: {
-      getProjectGitGraph: (_id, folder) => (folder === GG_WEB && webFails
-        ? Promise.resolve({ ok: false, error: 'not a git repository' })
-        : Promise.resolve({ ok: true, commits: [ggCommit(folder === GG_WEB ? 'b1' : 'a1', '2024-03-01T00:00:00Z')], refs: ggNoRefs(), hasMore: false })),
+      getProjectGitGraph: (_id, folder) => (folder === GG_WEB && webFails ? Promise.resolve({ ok: false, error: 'not a git repository' }) : Promise.resolve({ ok: true, commits: [ggCommit(folder === GG_WEB ? 'b1' : 'a1', '2024-03-01T00:00:00Z')], refs: ggNoRefs(), hasMore: false })),
     },
   };
   const body = realBody();
   global.selectedProject = () => project;
-  global.projectTab = () => 'git'; global.projectGitView = () => 'history';
+  global.projectTab = () => 'git';
+  global.projectGitView = () => 'history';
   await view.gitGraphLoadGraph(project, state, body, { reset: true });
   await flush();
-  assert.deepEqual(state.rows.map(r => r.hash), ['r0:a1']);
+  assert.deepEqual(
+    state.rows.map((r) => r.hash),
+    ['r0:a1'],
+  );
   assert.equal(state.error, '', 'one failing repository is not the whole view failing');
   assert.match(body.innerHTML, /gg-slice-errors/);
   assert.match(body.innerHTML, /<strong>web<\/strong> could not be read: not a git repository/);
@@ -196,7 +255,7 @@ test('a repository that cannot be read does not blank the table: a strip with Re
 
   webFails = false;
   await view.gitGraphReloadSlice({ project, state, body }, GG_WEB, {});
-  assert.deepEqual(state.rows.map(r => r.hash).sort(), ['r0:a1', 'r1:b1']);
+  assert.deepEqual(state.rows.map((r) => r.hash).sort(), ['r0:a1', 'r1:b1']);
   assert.doesNotMatch(body.innerHTML, /gg-slice-errors/);
 
   // All of them failing is the ordinary full error.
@@ -210,7 +269,7 @@ test('a repository that cannot be read does not blank the table: a strip with Re
 test('a stale answer of one repository is dropped, the newer one wins', async () => {
   const { state, project } = ggMulti('proj-slice-stale');
   const waiting = [];
-  global.window = { api: { getProjectGitGraph: (_id, folder) => new Promise(resolve => waiting.push({ folder, resolve })) } };
+  global.window = { api: { getProjectGitGraph: (_id, folder) => new Promise((resolve) => waiting.push({ folder, resolve })) } };
   const body = fakeElement();
   const first = view.gitGraphLoadGraph(project, state, body, { reset: true });
   await flush();
@@ -224,33 +283,50 @@ test('a stale answer of one repository is dropped, the newer one wins', async ()
   firstApi.resolve(answer(GG_API, 'old-a'));
   firstWeb.resolve(answer(GG_WEB, 'old-b'));
   await first;
-  assert.deepEqual(state.rows.map(r => r.hash).sort(), ['r0:new-a', 'r1:new-b']);
+  assert.deepEqual(state.rows.map((r) => r.hash).sort(), ['r0:new-a', 'r1:new-b']);
 });
 
-test('the menu of a row carries the plain hashes and its own repository\'s refs, remotes and HEAD', () => {
+test("the menu of a row carries the plain hashes and its own repository's refs, remotes and HEAD", () => {
   const { state, project } = ggMulti('proj-menu-multi');
   const tagged = ggCommit('b2', '2024-03-04T00:00:00Z', ['b1'], { refs: { heads: ['main'], remotes: [], tags: ['v1'] }, isHead: true });
   ggFill(state, {
     [GG_API]: {
-      rawCommits: [ggCommit('a1', '2024-03-05T00:00:00Z')], headHash: 'a1', headBranchName: 'trunk',
+      rawCommits: [ggCommit('a1', '2024-03-05T00:00:00Z')],
+      headHash: 'a1',
+      headBranchName: 'trunk',
       refs: { heads: [{ name: 'trunk', hash: 'a1', isHead: true }], remotes: [], tags: [{ name: 'v1', hash: 'a1', annotated: false }] },
-      remotes: [{ name: 'origin' }], branchSelection: 'all',
+      remotes: [{ name: 'origin' }],
+      branchSelection: 'all',
     },
     [GG_WEB]: {
-      rawCommits: [tagged, ggCommit('b1', '2024-03-03T00:00:00Z')], headHash: 'b2', headBranchName: 'main',
-      refs: { heads: [{ name: 'main', hash: 'b2', isHead: true }, { name: 'dev', hash: 'b1' }], remotes: [], tags: [{ name: 'v1', hash: 'b2', annotated: true }] },
-      remotes: [{ name: 'upstream' }], branchSelection: ['main'], uncommitted: { changeCount: 2, changes: [{ path: 'x', status: 'untracked' }] },
+      rawCommits: [tagged, ggCommit('b1', '2024-03-03T00:00:00Z')],
+      headHash: 'b2',
+      headBranchName: 'main',
+      refs: {
+        heads: [
+          { name: 'main', hash: 'b2', isHead: true },
+          { name: 'dev', hash: 'b1' },
+        ],
+        remotes: [],
+        tags: [{ name: 'v1', hash: 'b2', annotated: true }],
+      },
+      remotes: [{ name: 'upstream' }],
+      branchSelection: ['main'],
+      uncommitted: { changeCount: 2, changes: [{ path: 'x', status: 'untracked' }] },
     },
   });
   const body = fakeElement();
-  const web = state.repositories.find(r => r.path === GG_WEB);
+  const web = state.repositories.find((r) => r.path === GG_WEB);
 
   const commit = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'commit', hash: 'r1:b2' });
   assert.equal(commit.folderPath, GG_WEB);
   assert.deepEqual(commit.commit, { hash: 'b2', shortHash: 'b2', subject: 'Commit b2', parents: ['b1'], children: [] });
   assert.deepEqual(commit.head, { hash: 'b2', branch: 'main' });
   assert.deepEqual(commit.remotes, [{ name: 'upstream' }]);
-  assert.deepEqual(commit.localBranches.map(b => b.name), ['main', 'dev']);
+  assert.deepEqual(
+    commit.localBranches.map((b) => b.name),
+    ['main', 'dev'],
+  );
   assert.deepEqual(commit.selectedBranchKeys, ['main']);
   assert.equal(commit.defaultRemoteName, 'upstream');
   assert.equal(commit.hasUntrackedFiles, true, 'the uncommitted changes of that repository');
@@ -259,7 +335,7 @@ test('the menu of a row carries the plain hashes and its own repository\'s refs,
   assert.deepEqual(parent.commit.children, [{ hash: 'b2', parents: ['b1'] }], 'children come back as plain hashes');
 
   const tag = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'tag', refName: 'v1', hash: 'r1:b2' });
-  assert.deepEqual(tag.tag, { name: 'v1', hash: 'b2', annotated: true }, 'the tag of the row\'s repository, not the primary\'s');
+  assert.deepEqual(tag.tag, { name: 'v1', hash: 'b2', annotated: true }, "the tag of the row's repository, not the primary's");
   const branch = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'branch', refType: 'local', refName: 'main', hash: 'r1:b2' });
   assert.deepEqual(branch.localBranch, { name: 'main', hash: 'b2' });
   const stash = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'stash', hash: 'r1:zz' });
@@ -280,8 +356,8 @@ test('ticking and comparing from the menu of a row speaks keys to the History an
     [GG_WEB]: { rawCommits: [ggCommit('b1', '2024-03-03T00:00:00Z')], headHash: 'b1' },
   });
   const body = fakeElement();
-  const api = state.repositories.find(r => r.path === GG_API);
-  const web = state.repositories.find(r => r.path === GG_WEB);
+  const api = state.repositories.find((r) => r.path === GG_API);
+  const web = state.repositories.find((r) => r.path === GG_WEB);
   state.checkedHashes = new Set(['r0:a1']);
   const ctx = view.gitGraphBuildMenuCtx({ project, state, body }, api, { kind: 'commit', hash: 'r0:a2' });
   assert.equal(ctx.isChecked('a1'), true);
@@ -333,17 +409,23 @@ test('a commit opens its record in its own repository, with the plain hash; file
   const calls = [];
   global.window = {
     api: {
-      getGitGraphCommitDetail: (...args) => { calls.push(['commit', ...args]); return Promise.resolve({ ok: true, commit: { hash: 'b2', parents: ['b1'], shortHash: 'b2' }, files: [{ path: 'src/x.js', status: 'modified' }] }); },
-      getGitGraphCompareDetail: (...args) => { calls.push(['compare', ...args]); return Promise.resolve({ ok: true, files: [] }); },
+      getGitGraphCommitDetail: (...args) => {
+        calls.push(['commit', ...args]);
+        return Promise.resolve({ ok: true, commit: { hash: 'b2', parents: ['b1'], shortHash: 'b2' }, files: [{ path: 'src/x.js', status: 'modified' }] });
+      },
+      getGitGraphCompareDetail: (...args) => {
+        calls.push(['compare', ...args]);
+        return Promise.resolve({ ok: true, files: [] });
+      },
     },
   };
   const body = fakeElement();
-  const row = state.rows.find(r => r.hash === 'r1:b2');
+  const row = state.rows.find((r) => r.hash === 'r1:b2');
   view.gitGraphOpenDetails(project, state, body, row);
   await flush();
   assert.deepEqual(calls[0], ['commit', 'proj-details-multi', GG_WEB, 'b2']);
   assert.equal(state.detailsData.repoPath, GG_WEB);
-  assert.equal(state.detailsData.hash, 'r1:b2', 'the record is the row\'s');
+  assert.equal(state.detailsData.hash, 'r1:b2', "the record is the row's");
   assert.equal(view.gitGraphIsOpenRecord(state, 'r1:b2'), true);
   assert.equal(view.gitGraphDetailsRepo(state).path, GG_WEB, 'not the primary');
 
@@ -359,7 +441,12 @@ test('a commit opens its record in its own repository, with the plain hash; file
   // Its Uncommitted Changes open as the Changes of its own repository, which
   // read them themselves (no comparison asked for here), from its own HEAD.
   calls.length = 0;
-  view.gitGraphOpenDetails(project, state, body, state.rows.find(r => r.hash === 'r1:#uncommitted'));
+  view.gitGraphOpenDetails(
+    project,
+    state,
+    body,
+    state.rows.find((r) => r.hash === 'r1:#uncommitted'),
+  );
   await flush();
   assert.deepEqual(calls, []);
   assert.equal(state.detailsData.kind, 'uncommitted');
@@ -379,11 +466,21 @@ test('a commit opens its record in its own repository, with the plain hash; file
 
 test('with one repository shown, a record stores no repository and speaks the hash as it is', async () => {
   const state = view.gitGraphState('proj-details-single');
-  state.repositories = [{ path: GG_API, git: true }, { path: GG_WEB, git: true }];
+  state.repositories = [
+    { path: GG_API, git: true },
+    { path: GG_WEB, git: true },
+  ];
   state.selectedRepo = GG_WEB;
   state.selectedRepos = [GG_WEB];
   const calls = [];
-  global.window = { api: { getGitGraphCommitDetail: (...args) => { calls.push(args); return Promise.resolve({ ok: true, commit: { hash: 'c1' }, files: [] }); } } };
+  global.window = {
+    api: {
+      getGitGraphCommitDetail: (...args) => {
+        calls.push(args);
+        return Promise.resolve({ ok: true, commit: { hash: 'c1' }, files: [] });
+      },
+    },
+  };
   view.gitGraphOpenDetails({ id: 'proj-details-single' }, state, fakeElement(), { hash: 'c1', kind: 'commit' });
   await flush();
   assert.deepEqual(calls[0], ['proj-details-single', GG_WEB, 'c1']);

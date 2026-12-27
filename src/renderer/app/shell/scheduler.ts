@@ -27,8 +27,11 @@ export interface PollEntry {
 const chain: PollEntry[] = [];
 
 function entry(name: string, periodMs: number): PollEntry {
-  let found = chain.find(item => item.name === name);
-  if (!found) { found = { name, periodMs }; chain.push(found); }
+  let found = chain.find((item) => item.name === name);
+  if (!found) {
+    found = { name, periodMs };
+    chain.push(found);
+  }
   found.periodMs = periodMs;
   return found;
 }
@@ -52,5 +55,5 @@ export function rearm(name: string, ms: number, run: () => void): void {
 
 /** The chain as it stands: the timers started so far, in the order they were first started. */
 export function pollChain(): readonly PollEntry[] {
-  return chain.map(item => ({ ...item }));
+  return chain.map((item) => ({ ...item }));
 }

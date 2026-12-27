@@ -28,7 +28,7 @@ test('getProjectGitGraph merges refs by hash, marks HEAD, and reports hasMore at
     assert.equal(full.ok, true);
     assert.equal(full.hasMore, false);
     assert.ok(full.refs);
-    const [head, root] = full.commits.filter(c => c.kind !== 'uncommitted');
+    const [head, root] = full.commits.filter((c) => c.kind !== 'uncommitted');
     assert.equal(head.isHead, true);
     assert.ok(head.refs.heads.includes('main'));
     assert.ok(head.refs.tags.includes('v1'));
@@ -38,7 +38,9 @@ test('getProjectGitGraph merges refs by hash, marks HEAD, and reports hasMore at
     const paged = await service.getProjectGitGraph(repo, { limit: 1 });
     assert.equal(paged.hasMore, true);
     assert.equal(paged.commits.length, 1);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('getProjectGitGraph with showTags:false strips tags from both the ref set and the commits they were attached to', { skip: !haveGit && 'git not installed' }, async () => {
@@ -48,13 +50,18 @@ test('getProjectGitGraph with showTags:false strips tags from both the ref set a
     gitIn(repo, 'tag', '-a', 'v1', '-m', 'release');
 
     const shown = await service.getProjectGitGraph(repo, { limit: 10 });
-    assert.deepEqual(shown.refs.tags.map(t => t.name), ['v1']);
+    assert.deepEqual(
+      shown.refs.tags.map((t) => t.name),
+      ['v1'],
+    );
     assert.ok(shown.commits[0].refs.tags.includes('v1'));
 
     const hidden = await service.getProjectGitGraph(repo, { limit: 10, showTags: false });
     assert.deepEqual(hidden.refs.tags, []);
     assert.deepEqual(hidden.commits[0].refs.tags, []);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('getProjectGitGraph omits refs on an unchanged-filter "Load More" call', { skip: !haveGit && 'git not installed' }, async () => {
@@ -73,7 +80,9 @@ test('getProjectGitGraph omits refs on an unchanged-filter "Load More" call', { 
     const page2 = await service.getProjectGitGraph(repo, { limit: 2, skip: 2, refsUnchanged: true });
     assert.equal(page2.refs, null);
     assert.equal(page2.commits.length, 2);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('getProjectGitGraph reports stashes and uncommitted changes alongside the commit window, without merging them into it', { skip: !haveGit && 'git not installed' }, async () => {
@@ -91,9 +100,11 @@ test('getProjectGitGraph reports stashes and uncommitted changes alongside the c
     // The renderer does its own equivalent merge from these two fields plus
     // `commits`; if this endpoint merged them in too, every stash and the
     // working-tree row would render twice.
-    assert.ok(!payload.commits.some(c => c.kind === 'uncommitted'));
-    assert.ok(!payload.commits.some(c => c.kind === 'stash'));
-  } finally { rm(repo); }
+    assert.ok(!payload.commits.some((c) => c.kind === 'uncommitted'));
+    assert.ok(!payload.commits.some((c) => c.kind === 'stash'));
+  } finally {
+    rm(repo);
+  }
 });
 
 test('getProjectGitGraph degrades gracefully on an empty repo with an unborn HEAD', { skip: !haveGit && 'git not installed' }, async () => {
@@ -103,9 +114,14 @@ test('getProjectGitGraph degrades gracefully on an empty repo with an unborn HEA
   try {
     const payload = await service.getProjectGitGraph(repo, { limit: 10 });
     assert.equal(payload.ok, true);
-    assert.deepEqual(payload.commits.filter(c => !c.kind), []);
+    assert.deepEqual(
+      payload.commits.filter((c) => !c.kind),
+      [],
+    );
     assert.equal(payload.uncommitted, null);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 // --- Read endpoints: commit/compare/file-at-revision ---
@@ -124,7 +140,9 @@ test('getGitGraphCommitDetail returns parents, body, and a files list', { skip: 
     assert.equal(files.length, 1);
     assert.equal(files[0].path, 'README.md');
     assert.equal(files[0].status, 'modified');
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('getGitGraphCommitDetail rejects a malformed hash before running anything', { skip: !haveGit && 'git not installed' }, async () => {
@@ -133,7 +151,9 @@ test('getGitGraphCommitDetail rejects a malformed hash before running anything',
   try {
     await assert.rejects(service.getGitGraphCommitDetail(repo, '-not-a-hash'), /not a valid|must not start/);
     await assert.rejects(service.getGitGraphCommitDetail(repo, 'zz'), /not a valid/);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('getGitGraphFileDiffBetween reads a blob from a revision and from the working tree', { skip: !haveGit && 'git not installed' }, async () => {
@@ -145,7 +165,9 @@ test('getGitGraphFileDiffBetween reads a blob from a revision and from the worki
     const result = await service.getGitGraphFileDiffBetween(repo, firstHash, null, 'README.md');
     assert.match(result.oldContent, /# hello/);
     assert.match(result.newContent, /working tree version/);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('getGitGraphCompareDetail against the working tree includes untracked files, not just tracked changes', { skip: !haveGit && 'git not installed' }, async () => {
@@ -157,12 +179,17 @@ test('getGitGraphCompareDetail against the working tree includes untracked files
     fs.writeFileSync(path.join(repo, 'new-file.txt'), 'line one\nline two\n'); // untracked
 
     const { files } = await service.getGitGraphCompareDetail(repo, headHash, null);
-    const untracked = files.find(f => f.path === 'new-file.txt');
+    const untracked = files.find((f) => f.path === 'new-file.txt');
     assert.ok(untracked, 'an untracked file must still appear in the Uncommitted Changes file list');
     assert.equal(untracked.status, 'untracked');
     assert.equal(untracked.insertions, 2);
-    assert.ok(files.some(f => f.path === 'README.md'), 'the tracked change is still reported alongside it');
-  } finally { rm(repo); }
+    assert.ok(
+      files.some((f) => f.path === 'README.md'),
+      'the tracked change is still reported alongside it',
+    );
+  } finally {
+    rm(repo);
+  }
 });
 
 test('getGitGraphFileAtRevision refuses a path that escapes the repository', { skip: !haveGit && 'git not installed' }, async () => {
@@ -171,7 +198,9 @@ test('getGitGraphFileAtRevision refuses a path that escapes the repository', { s
   try {
     const hash = gitIn(repo, 'rev-parse', 'HEAD');
     await assert.rejects(service.getGitGraphFileAtRevision(repo, hash, '../outside.txt'), /outside the repository/);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('getGitGraphRemotes and getGitGraphTagDetails read real repo state', { skip: !haveGit && 'git not installed' }, async () => {
@@ -189,7 +218,10 @@ test('getGitGraphRemotes and getGitGraphTagDetails read real repo state', { skip
     assert.equal(tag.name, 'v1');
     assert.match(tag.message, /first release/);
     assert.ok(tag.commitHash);
-  } finally { rm(remoteRepo); rm(repo); }
+  } finally {
+    rm(remoteRepo);
+    rm(repo);
+  }
 });
 
 // --- Mutating action dispatcher: whitelist lookup, concurrency, timeout, cancel ---
@@ -210,7 +242,10 @@ test('runGitGraphAction serializes mutating actions per repo', async () => {
             started += 1;
             await new Promise((resolve, reject) => {
               const t = setTimeout(resolve, 40);
-              signal.addEventListener('abort', () => { clearTimeout(t); reject(new Error('aborted')); });
+              signal.addEventListener('abort', () => {
+                clearTimeout(t);
+                reject(new Error('aborted'));
+              });
             });
             return { didSomething: true };
           },
@@ -232,9 +267,10 @@ test('runGitGraphAction times out a hung action and kills it via the abort signa
     gitActions: {
       ACTIONS: {
         hangs: {
-          run: (repoPath, params, { signal }) => new Promise((resolve, reject) => {
-            signal.addEventListener('abort', () => reject(new Error('killed')));
-          }),
+          run: (repoPath, params, { signal }) =>
+            new Promise((resolve, reject) => {
+              signal.addEventListener('abort', () => reject(new Error('killed')));
+            }),
         },
       },
     },
@@ -254,15 +290,16 @@ test('cancelGitGraphAction cancels an in-flight action', async () => {
     gitActions: {
       ACTIONS: {
         cancellable: {
-          run: (repoPath, params, { signal }) => new Promise((resolve, reject) => {
-            signal.addEventListener('abort', () => reject(new Error('killed')));
-          }),
+          run: (repoPath, params, { signal }) =>
+            new Promise((resolve, reject) => {
+              signal.addEventListener('abort', () => reject(new Error('killed')));
+            }),
         },
       },
     },
   });
   const pending = service.runGitGraphAction('/repo/c', 'cancellable', {});
-  await new Promise(resolve => setTimeout(resolve, 10));
+  await new Promise((resolve) => setTimeout(resolve, 10));
   const cancelResult = service.cancelGitGraphAction('/repo/c', 'cancellable');
   assert.equal(cancelResult.cancelled, true);
   const result = await pending;
@@ -280,13 +317,16 @@ test('an action progress callback is forwarded as a git-graph-action-progress ev
     gitActions: {
       ACTIONS: {
         withProgress: {
-          run: async (repoPath, params, { onProgress }) => { onProgress('halfway'); return { ok: true }; },
+          run: async (repoPath, params, { onProgress }) => {
+            onProgress('halfway');
+            return { ok: true };
+          },
         },
       },
     },
   });
   await service.runGitGraphAction('/repo/d', 'withProgress', {});
-  const progressEvents = events.filter(e => e.channel === 'git-graph-action-progress');
+  const progressEvents = events.filter((e) => e.channel === 'git-graph-action-progress');
   assert.equal(progressEvents.length, 1);
   assert.equal(progressEvents[0].args[0].text, 'halfway');
   assert.equal(progressEvents[0].args[0].actionId, 'withProgress');
@@ -306,12 +346,12 @@ test('ensureRepoWatch fires git-graph-repo-changed after HEAD moves, debounced',
   const repo = makeRepo();
   try {
     await service.ensureRepoWatch(repo);
-    await new Promise(resolve => setTimeout(resolve, 60)); // let the baseline fingerprint settle
+    await new Promise((resolve) => setTimeout(resolve, 60)); // let the baseline fingerprint settle
     fs.writeFileSync(path.join(repo, 'b.txt'), 'b\n');
     gitIn(repo, 'add', 'b.txt');
     gitIn(repo, 'commit', '-q', '-m', 'moves HEAD');
-    await new Promise(resolve => setTimeout(resolve, 150));
-    const changed = events.filter(e => e.channel === 'git-graph-repo-changed' && e.args[0] === repo);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const changed = events.filter((e) => e.channel === 'git-graph-repo-changed' && e.args[0] === repo);
     assert.ok(changed.length >= 1, 'expected at least one repo-changed event');
   } finally {
     service.stopRepoWatch(repo);
@@ -324,15 +364,17 @@ test('stopRepoWatch/stopAllRepoWatches actually stop polling (no more events aft
   const repo = makeRepo();
   try {
     await service.ensureRepoWatch(repo);
-    await new Promise(resolve => setTimeout(resolve, 40));
+    await new Promise((resolve) => setTimeout(resolve, 40));
     service.stopRepoWatch(repo);
     const before = events.length;
     fs.writeFileSync(path.join(repo, 'c.txt'), 'c\n');
     gitIn(repo, 'add', 'c.txt');
     gitIn(repo, 'commit', '-q', '-m', 'after stop');
-    await new Promise(resolve => setTimeout(resolve, 80));
+    await new Promise((resolve) => setTimeout(resolve, 80));
     assert.equal(events.length, before, 'no new events after the watch was stopped');
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('the Uncommitted Changes row keeps the first path whole when its change is not staged', { skip: !haveGit && 'git not installed' }, async () => {
@@ -343,9 +385,14 @@ test('the Uncommitted Changes row keeps the first path whole when its change is 
     fs.appendFileSync(path.join(repo, 'README.md'), 'more\n');
     fs.writeFileSync(path.join(repo, 'new.txt'), 'new\n');
     const result = await service.getProjectGitGraph(repo, {});
-    assert.deepEqual(result.uncommitted.changes.map(c => `${c.path}:${c.status}`), ['README.md:modified', 'new.txt:untracked']);
+    assert.deepEqual(
+      result.uncommitted.changes.map((c) => `${c.path}:${c.status}`),
+      ['README.md:modified', 'new.txt:untracked'],
+    );
     assert.equal(result.uncommitted.changeCount, 2);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('a change in the working tree alone refreshes an open graph, once per new status', { skip: (!haveGit && 'git not installed') || (!['darwin', 'win32'].includes(process.platform) && 'recursive fs.watch only on macOS and Windows') }, async () => {
@@ -353,13 +400,13 @@ test('a change in the working tree alone refreshes an open graph, once per new s
   const repo = makeRepo();
   try {
     await service.ensureRepoWatch(repo);
-    await new Promise(resolve => setTimeout(resolve, 150)); // the baseline status
+    await new Promise((resolve) => setTimeout(resolve, 150)); // the baseline status
     fs.writeFileSync(path.join(repo, 'draft.txt'), 'draft\n');
-    await new Promise(resolve => setTimeout(resolve, 600));
-    const tree = () => events.filter(e => e.channel === 'git-graph-repo-changed' && e.args[0] === repo && e.args[1]?.workingTree);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const tree = () => events.filter((e) => e.channel === 'git-graph-repo-changed' && e.args[0] === repo && e.args[1]?.workingTree);
     assert.equal(tree().length, 1, 'a new untracked file is a new status');
     fs.appendFileSync(path.join(repo, 'draft.txt'), 'again\n');
-    await new Promise(resolve => setTimeout(resolve, 600));
+    await new Promise((resolve) => setTimeout(resolve, 600));
     assert.equal(tree().length, 1, 'editing it again leaves the status as it was: no refresh');
   } finally {
     service.stopRepoWatch(repo);

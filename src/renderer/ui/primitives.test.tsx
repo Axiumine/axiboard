@@ -31,17 +31,43 @@ const { legacyOrClassic } = createRequire(import.meta.url)('../../../testing/cla
 const read = (f: string) => fs.readFileSync(legacyOrClassic(LEGACY, f), 'utf8');
 
 const VIEW = { innerWidth: 800, innerHeight: 600 };
-const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() { return this; } }) as DOMRect;
+const rect = (left: number, top: number, width: number, height: number) =>
+  ({
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+    x: left,
+    y: top,
+    toJSON() {
+      return this;
+    },
+  }) as DOMRect;
 
 function layout(sizes: Record<string, [number, number]>) {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: VIEW.innerWidth });
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: VIEW.innerHeight });
   const size = (el: HTMLElement) => Object.entries(sizes).find(([cls]) => el.classList.contains(cls))?.[1];
   const proto = window.HTMLElement.prototype;
-  Object.defineProperty(proto, 'offsetWidth', { configurable: true, get(this: HTMLElement) { return size(this)?.[0] ?? 0; } });
-  Object.defineProperty(proto, 'offsetHeight', { configurable: true, get(this: HTMLElement) { return size(this)?.[1] ?? 0; } });
+  Object.defineProperty(proto, 'offsetWidth', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return size(this)?.[0] ?? 0;
+    },
+  });
+  Object.defineProperty(proto, 'offsetHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return size(this)?.[1] ?? 0;
+    },
+  });
   proto.getBoundingClientRect = function (this: HTMLElement) {
-    if (this.dataset.box) { const sides = this.dataset.box.split(',').map(Number); return rect(nth(sides, 0), nth(sides, 1), nth(sides, 2), nth(sides, 3)); }
+    if (this.dataset.box) {
+      const sides = this.dataset.box.split(',').map(Number);
+      return rect(nth(sides, 0), nth(sides, 1), nth(sides, 2), nth(sides, 3));
+    }
     const s = size(this);
     return s ? rect(parseFloat(this.style.left) || 0, parseFloat(this.style.top) || 0, s[0], s[1]) : rect(0, 0, 0, 0);
   };
@@ -57,11 +83,16 @@ function render(el: ReturnType<typeof createElement>, host = document.body.appen
   return root;
 }
 
-beforeEach(() => { document.body.innerHTML = ''; });
-afterEach(() => { for (const r of roots.splice(0)) act(() => r.unmount()); vi.useRealTimers(); });
+beforeEach(() => {
+  document.body.innerHTML = '';
+});
+afterEach(() => {
+  for (const r of roots.splice(0)) act(() => r.unmount());
+  vi.useRealTimers();
+});
 
 describe('Popover', () => {
-  test('popoverPlacement equals showNewSessionPopover\'s position()', () => {
+  test("popoverPlacement equals showNewSessionPopover's position()", () => {
     layout({ 'new-session-popover': [220, 150] });
     // dialogs.js is now views/dialogs/new-session-popover.ts (R16, equal to the legacy goldens).
     window.eval([read('session-config.js'), read('utils.js'), read('action-icons.js'), read('icons.js')].join('\n'));
@@ -92,7 +123,9 @@ describe('Popover', () => {
     expect([pop.style.left, pop.style.top]).toEqual(['100px', '406px']);
     outside.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
     expect(onClose).not.toHaveBeenCalled();
-    act(() => { vi.advanceTimersByTime(1); });
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     first(pop, 'button').dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
     anchor.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
@@ -109,7 +142,13 @@ describe('Tooltip', () => {
     const links = unchecked<{ createTooltip(c: Element): { show(e: unknown, t: string): void; hide(): void } }>(Reflect.get(window, 'TerminalFileLinks'));
     const container = document.body.appendChild(document.createElement('div'));
     const tip = links.createTooltip(container);
-    for (const [clientX, clientY] of [[10, 10], [700, 300], [400, 590], [0, 0], [799, 599]] as const) {
+    for (const [clientX, clientY] of [
+      [10, 10],
+      [700, 300],
+      [400, 590],
+      [0, 0],
+      [799, 599],
+    ] as const) {
       tip.show({ clientX, clientY }, 'src/app.ts:12');
       const legacy = first(container, '.terminal-link-tooltip');
       const mine = pointerTooltipPlacement({ clientX, clientY }, { w: 160, h: 24 }, VIEW);
@@ -134,11 +173,12 @@ describe('Tooltip', () => {
   test('anchorTooltipPlacement equals sidebar-tips.js place()', () => {
     vi.useFakeTimers();
     layout({ 'sidebar-tip': [120, 30] });
-    document.body.innerHTML = '<div id="sidebar-tabs">' + ['10,0,30,30', '400,0,30,30', '780,5,20,30', '0,50,4,4']
-      .map((box, i) => `<button class="sidebar-tab" data-tip="Tab ${i}" data-box="${box}"></button>`).join('') + '</div>';
+    document.body.innerHTML = '<div id="sidebar-tabs">' + ['10,0,30,30', '400,0,30,30', '780,5,20,30', '0,50,4,4'].map((box, i) => `<button class="sidebar-tab" data-tip="Tab ${i}" data-box="${box}"></button>`).join('') + '</div>';
     window.eval([read('session-config.js'), read('utils.js'), read('action-icons.js'), read('icons.js')].join('\n'));
     // sidebar-tips.js is views/sidebar/tips.tsx since R21: what the script did as it ran.
-    act(() => { startSidebarTips(); });
+    act(() => {
+      startSidebarTips();
+    });
     for (const tab of document.querySelectorAll<HTMLElement>('.sidebar-tab')) {
       tab.dispatchEvent(new window.MouseEvent('mouseenter'));
       vi.advanceTimersByTime(400);
@@ -162,15 +202,25 @@ describe('Splitter', () => {
     render(createElement(Splitter, { className: 'file-panel-resize-handle', min: 200, startSize: () => 300, onResize: (s: number) => sizes.push(s), onResizeEnd: (s: number) => ends.push(s) }));
     const handle = first(document, '.file-panel-resize-handle');
     const down = new window.MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: 500 });
-    act(() => { handle.dispatchEvent(down); });
+    act(() => {
+      handle.dispatchEvent(down);
+    });
     expect([down.defaultPrevented, handle.className, document.body.style.cursor, document.body.style.userSelect]).toEqual([true, 'file-panel-resize-handle dragging', 'col-resize', 'none']);
-    act(() => { document.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 420 })); });
-    act(() => { document.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 900 })); });
-    act(() => { document.dispatchEvent(new window.MouseEvent('mouseup', {})); });
+    act(() => {
+      document.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 420 }));
+    });
+    act(() => {
+      document.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 900 }));
+    });
+    act(() => {
+      document.dispatchEvent(new window.MouseEvent('mouseup', {}));
+    });
     expect(sizes).toEqual([380, 200]);
     expect(ends).toEqual([200]);
     expect([handle.className, document.body.style.cursor, document.body.style.userSelect]).toEqual(['file-panel-resize-handle', '', '']);
-    act(() => { document.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 100 })); });
+    act(() => {
+      document.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 100 }));
+    });
     expect(sizes).toHaveLength(2);
   });
 });

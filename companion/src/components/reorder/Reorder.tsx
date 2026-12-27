@@ -37,66 +37,72 @@ const DragContext = createContext<Drag | null>(null);
  * their new order, and which one was moved; `onDragChange` says when a drag
  * starts and ends, so the list can stop scrolling meanwhile.
  */
-export function ReorderProvider({ onOrder, onDragChange, children }: {
-  onOrder: (group: string, ids: string[], moved: string) => void;
-  onDragChange?: (dragging: boolean) => void;
-  children: ReactNode;
-}) {
+export function ReorderProvider({ onOrder, onDragChange, children }: { onOrder: (group: string, ids: string[], moved: string) => void; onDragChange?: (dragging: boolean) => void; children: ReactNode }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const current = useRef<Drag | null>(null);
   const views = useRef(new Map<string, Measurable>());
   const frames = useRef(new Map<string, Frame>());
   const [dy] = useState(() => new Animated.Value(0));
   const latest = useRef({ onOrder, onDragChange });
-  useLayoutEffect(() => { latest.current = { onOrder, onDragChange }; });
+  useLayoutEffect(() => {
+    latest.current = { onOrder, onDragChange };
+  });
 
   const update = useCallback((next: Drag | null) => {
     current.current = next;
     setDrag(next);
   }, []);
 
-  const controller = useMemo<Controller>(() => ({
-    dy,
-    register: (group, id, view) => {
-      const key = `${group}\n${id}`;
-      if (view) views.current.set(key, view); else views.current.delete(key);
-    },
-    start: (group, id, rowKey, ids) => {
-      dy.setValue(0);
-      frames.current.clear();
-      // Where each row of the group is on screen now: the list stays still until the drop.
-      for (const other of ids) {
-        views.current.get(`${group}\n${other}`)?.measureInWindow((_x, y, _w, h) => { frames.current.set(other, { y, h }); });
-      }
-      update({ group, id, rowKey, ids, to: ids.indexOf(id) });
-      latest.current.onDragChange?.(true);
-    },
-    move: (moved) => {
-      const d = current.current;
-      if (!d) return;
-      dy.setValue(moved);
-      const own = frames.current.get(d.id);
-      if (!own) return;
-      const middle = own.y + own.h / 2 + moved;
-      const from = d.ids.indexOf(d.id);
-      // Its new index: how many of the others sit above where it is now (one not on screen keeps its side).
-      const to = d.ids.filter((id) => id !== d.id).filter((id) => {
-        const frame = frames.current.get(id);
-        return frame ? frame.y + frame.h / 2 < middle : d.ids.indexOf(id) < from;
-      }).length;
-      if (to !== d.to) update({ ...d, to });
-    },
-    end: (commit) => {
-      const d = current.current;
-      update(null);
-      latest.current.onDragChange?.(false);
-      if (commit && d && d.to !== d.ids.indexOf(d.id)) latest.current.onOrder(d.group, moveId(d.ids, d.id, d.to), d.id);
-    },
-    step: (group, id, ids, by) => {
-      const next = moveId(ids, id, ids.indexOf(id) + by);
-      if (next !== ids) latest.current.onOrder(group, next, id);
-    },
-  }), [dy, update]);
+  const controller = useMemo<Controller>(
+    () => ({
+      dy,
+      register: (group, id, view) => {
+        const key = `${group}\n${id}`;
+        if (view) views.current.set(key, view);
+        else views.current.delete(key);
+      },
+      start: (group, id, rowKey, ids) => {
+        dy.setValue(0);
+        frames.current.clear();
+        // Where each row of the group is on screen now: the list stays still until the drop.
+        for (const other of ids) {
+          views.current.get(`${group}\n${other}`)?.measureInWindow((_x, y, _w, h) => {
+            frames.current.set(other, { y, h });
+          });
+        }
+        update({ group, id, rowKey, ids, to: ids.indexOf(id) });
+        latest.current.onDragChange?.(true);
+      },
+      move: (moved) => {
+        const d = current.current;
+        if (!d) return;
+        dy.setValue(moved);
+        const own = frames.current.get(d.id);
+        if (!own) return;
+        const middle = own.y + own.h / 2 + moved;
+        const from = d.ids.indexOf(d.id);
+        // Its new index: how many of the others sit above where it is now (one not on screen keeps its side).
+        const to = d.ids
+          .filter((id) => id !== d.id)
+          .filter((id) => {
+            const frame = frames.current.get(id);
+            return frame ? frame.y + frame.h / 2 < middle : d.ids.indexOf(id) < from;
+          }).length;
+        if (to !== d.to) update({ ...d, to });
+      },
+      end: (commit) => {
+        const d = current.current;
+        update(null);
+        latest.current.onDragChange?.(false);
+        if (commit && d && d.to !== d.ids.indexOf(d.id)) latest.current.onOrder(d.group, moveId(d.ids, d.id, d.to), d.id);
+      },
+      step: (group, id, ids, by) => {
+        const next = moveId(ids, id, ids.indexOf(id) + by);
+        if (next !== ids) latest.current.onOrder(group, next, id);
+      },
+    }),
+    [dy, update],
+  );
 
   const isDragged = drag !== null;
   // Android's back button, or Escape, puts the row back where it was, and nothing else.
@@ -134,9 +140,7 @@ const ItemContext = createContext<ItemHandle | null>(null);
  * list's key for it, so the list's cell can rise above the others (ReorderCell).
  * Its handle is a ReorderHandle anywhere inside it.
  */
-export function ReorderItem({ group, id, ids, rowKey, style, children }: {
-  group: string; id: string; ids: string[]; rowKey: string; style?: StyleProp<ViewStyle>; children: ReactNode;
-}) {
+export function ReorderItem({ group, id, ids, rowKey, style, children }: { group: string; id: string; ids: string[]; rowKey: string; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const controller = useContext(ControllerContext);
   const drag = useContext(DragContext);
   // The list's rows are built again as sessions change state: the same ids keep the same responder, even mid-drag.
@@ -150,10 +154,18 @@ export function ReorderItem({ group, id, ids, rowKey, style, children }: {
       // Once moving, the row keeps the touch: the list may not take it to scroll.
       onPanResponderTerminationRequest: () => false,
       onShouldBlockNativeResponder: () => true,
-      onPanResponderGrant: () => { controller?.start(group, id, rowKey, order); },
-      onPanResponderMove: (_event, gesture) => { controller?.move(gesture.dy); },
-      onPanResponderRelease: () => { controller?.end(true); },
-      onPanResponderTerminate: () => { controller?.end(false); },
+      onPanResponderGrant: () => {
+        controller?.start(group, id, rowKey, order);
+      },
+      onPanResponderMove: (_event, gesture) => {
+        controller?.move(gesture.dy);
+      },
+      onPanResponderRelease: () => {
+        controller?.end(true);
+      },
+      onPanResponderTerminate: () => {
+        controller?.end(false);
+      },
     });
     const index = order.indexOf(id);
     return {
@@ -168,7 +180,12 @@ export function ReorderItem({ group, id, ids, rowKey, style, children }: {
     };
   }, [controller, group, id, rowKey, idsKey]);
 
-  const register = useCallback((view: unknown) => { controller?.register(group, id, (view as Measurable | null) ?? null); }, [controller, group, id]);
+  const register = useCallback(
+    (view: unknown) => {
+      controller?.register(group, id, (view as Measurable | null) ?? null);
+    },
+    [controller, group, id],
+  );
   const active = !!controller && !!drag && drag.group === group && drag.id === id;
   const line = lineFor(drag, group, id);
   return (
@@ -194,10 +211,7 @@ export function ReorderHandle({ label, style }: { label: string; style?: StylePr
       accessibilityRole="adjustable"
       accessibilityLabel={`Move ${label}`}
       accessibilityHint="Drag up or down to change the order"
-      accessibilityActions={[
-        ...(handle.first ? [] : [{ name: 'decrement', label: 'Move up' }]),
-        ...(handle.last ? [] : [{ name: 'increment', label: 'Move down' }]),
-      ]}
+      accessibilityActions={[...(handle.first ? [] : [{ name: 'decrement', label: 'Move up' }]), ...(handle.last ? [] : [{ name: 'increment', label: 'Move down' }])]}
       onAccessibilityAction={handle.onAction}
     >
       <Ionicons name="reorder-three-outline" size={20} color={colors.textFaint} />
@@ -209,20 +223,28 @@ export function ReorderHandle({ label, style }: { label: string; style?: StylePr
  * A FlatList's CellRendererComponent: the cell of the row being dragged rises
  * above the cells after it, which would otherwise draw over it.
  */
-export function ReorderCell({ item, style, children, onLayout, onFocusCapture }: {
-  item: unknown; index?: number; cellKey?: string; style?: StyleProp<ViewStyle>; children?: ReactNode;
-  onLayout?: ViewProps['onLayout']; onFocusCapture?: ViewProps['onFocusCapture'];
-}) {
+export function ReorderCell({ item, style, children, onLayout, onFocusCapture }: { item: unknown; index?: number; cellKey?: string; style?: StyleProp<ViewStyle>; children?: ReactNode; onLayout?: ViewProps['onLayout']; onFocusCapture?: ViewProps['onFocusCapture'] }) {
   const drag = useContext(DragContext);
   const key = (item as { key?: string } | null)?.key;
   const lifted = !!drag && key === drag.rowKey;
-  return <View style={[style, lifted && styles.liftedCell]} onLayout={onLayout} onFocusCapture={onFocusCapture}>{children}</View>;
+  return (
+    <View style={[style, lifted && styles.liftedCell]} onLayout={onLayout} onFocusCapture={onFocusCapture}>
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   lifted: {
-    zIndex: 10, elevation: 8, backgroundColor: colors.raised, borderRadius: 10, opacity: 0.96,
-    shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
+    zIndex: 10,
+    elevation: 8,
+    backgroundColor: colors.raised,
+    borderRadius: 10,
+    opacity: 0.96,
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
   },
   liftedCell: { zIndex: 10, elevation: 8 },
   line: { position: 'absolute', left: 10, right: 10, height: 2, borderRadius: 1, backgroundColor: colors.accent },

@@ -6,10 +6,7 @@
 // with what they name as globals.
 const path = require('node:path');
 
-const PARTS = [
-  'main.ts', 'src/main/app/session-pty-boot.ts', 'src/main/app/launch-boot.ts', 'src/main/app/session-boot.ts',
-  'src/main/app/watch-boot.ts', 'src/main/app/lifecycle-boot.ts',
-];
+const PARTS = ['main.ts', 'src/main/app/session-pty-boot.ts', 'src/main/app/launch-boot.ts', 'src/main/app/session-boot.ts', 'src/main/app/watch-boot.ts', 'src/main/app/lifecycle-boot.ts'];
 
 /** The text of those files, with the types taken out. @param {typeof import('./paths')} P */
 function startupCode(P) {

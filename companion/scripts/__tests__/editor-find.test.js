@@ -13,8 +13,12 @@ function editor(doc, { readOnly = false, at = 0 } = {}) {
     extensions: [findExtension(), EditorState.readOnly.of(readOnly)],
   });
   return {
-    get state() { return state; },
-    dispatch: (spec) => { state = state.update(spec).state; },
+    get state() {
+      return state;
+    },
+    dispatch: (spec) => {
+      state = state.update(spec).state;
+    },
     selected: () => state.sliceDoc(state.selection.main.from, state.selection.main.to),
   };
 }

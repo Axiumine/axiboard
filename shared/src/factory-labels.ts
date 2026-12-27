@@ -5,7 +5,6 @@ import { defaultFactorySettings } from './factory-settings';
 import { STAGE_LABELS } from './factory-stage-labels';
 import type { FactoryAutonomy, FactoryLevel, FactorySettings, FactorySource, HumanReason, ModelAlias, ProviderStage, StageProvider } from './factory-types';
 
-
 const LEVEL_LABELS: Readonly<Record<FactoryLevel, string>> = {
   spec: 'Approve the spec first',
   pr: 'To the pull request',
@@ -44,11 +43,15 @@ const BY_AUTONOMY: Readonly<Record<FactoryAutonomy, AutonomyInfo>> = {
   manual: { value: 'manual', code: 'L0', name: 'Manual', description: 'You start every job. It writes the spec and stops there, for you to approve it. Nothing is built or merged without you.' },
   assisted: { value: 'assisted', code: 'L1', name: 'Assisted', description: 'You start every job. It goes on by itself to the pull request and stops there. Nothing is merged without you.' },
   pr: {
-    value: 'pr', code: 'L2', name: 'To the pull request',
+    value: 'pr',
+    code: 'L2',
+    name: 'To the pull request',
     description: 'It also starts marked items, labeled issues and production errors by itself, within the quota and slot limits, and stops at the pull request. Nothing is merged without you.',
   },
   merge: {
-    value: 'merge', code: 'L3', name: 'With merge',
+    value: 'merge',
+    code: 'L3',
+    name: 'With merge',
     description: 'The full autopilot: it starts work by itself and merges the pull requests its approver lets through, with nobody reading them first.',
   },
 };

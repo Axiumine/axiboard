@@ -21,7 +21,10 @@ test('Claude Code that stops on a usage limit is paused until the time the CLI s
   const h = rig();
   const resetsAt = new Date(h.clock.t + 90 * MIN).toISOString();
   let tries = 0;
-  h.deps.stages.impl.intake = async () => { tries += 1; throw claudeFailure('quota', { resetsAt }); };
+  h.deps.stages.impl.intake = async () => {
+    tries += 1;
+    throw claudeFailure('quota', { resetsAt });
+  };
   h.job({ seq: 1 });
   await h.settle();
   assert.equal(h.stage('001-job'), 'intake');
@@ -58,7 +61,9 @@ test('without a time from the CLI the pause ends when the quota reading says the
   const reading = (resetsAt) => ({ check: async () => ({ sessionPercent: 40, weekPercent: 10, resetsAt, pausedBy: null }) });
   const wait = async (extra, resetsAt) => {
     const h = rig({ quota: reading(resetsAt === undefined ? null : new Date(Date.parse('2026-12-18T10:00:00.000Z') + resetsAt * MIN).toISOString()) });
-    h.deps.stages.impl.intake = async () => { throw claudeFailure('quota', extra); };
+    h.deps.stages.impl.intake = async () => {
+      throw claudeFailure('quota', extra);
+    };
     h.job({ seq: 1 });
     await h.settle();
     const { until } = h.engine.state(h.P).providerPause.claude;
@@ -76,7 +81,10 @@ test('without a time from the CLI the pause ends when the quota reading says the
 test('a login of Claude Code that is gone pauses it shorter, and the usual wait doubles when it fails again', async () => {
   const h = rig();
   let tries = 0;
-  h.deps.stages.impl.intake = async () => { tries += 1; throw claudeFailure('auth'); };
+  h.deps.stages.impl.intake = async () => {
+    tries += 1;
+    throw claudeFailure('auth');
+  };
   h.job({ seq: 1 });
   await h.settle();
   assert.equal(h.engine.state(h.P).providerPause.claude.until, new Date(h.clock.t + 10 * MIN).toISOString());
@@ -88,7 +96,7 @@ test('a login of Claude Code that is gone pauses it shorter, and the usual wait 
   h.cleanup();
 });
 
-test('a project has its own Claude Code account: the pause of one project holds the others\' jobs no more, and it is not shown there', async () => {
+test("a project has its own Claude Code account: the pause of one project holds the others' jobs no more, and it is not shown there", async () => {
   const h = rig({ projectIds: () => ['p1', 'p2'] });
   const settings = h.enable();
   h.store.saveSettings('p2', settings);

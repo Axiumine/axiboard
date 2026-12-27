@@ -12,8 +12,13 @@ import type { FileView } from './model';
 import { first } from '../../../../../testing/must';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
-afterEach(() => { tearDownWorld(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
+afterEach(() => {
+  tearDownWorld();
+  vi.restoreAllMocks();
+});
 
 function draw(files: FileView[]) {
   const ctx = ctxOf(makeCtl().ctl);
@@ -28,7 +33,7 @@ describe('the files', () => {
     expect(container.querySelector('.pr-files-head')?.textContent).toContain('3 files changed');
     expect(container.querySelector('.pr-files-head .pr-add')?.textContent).toBe('+6');
     expect(container.querySelector('.pr-files-head .pr-del')?.textContent).toBe('-2');
-    expect([...container.querySelectorAll('.pr-file-name')].map(name => name.textContent)).toEqual(['a.go', 'b.go', 'c.go']);
+    expect([...container.querySelectorAll('.pr-file-name')].map((name) => name.textContent)).toEqual(['a.go', 'b.go', 'c.go']);
     expect(container.querySelector('.pr-file-from')?.textContent).toBe('from old.go');
     expect(container.querySelectorAll('.pr-file-diff')).toHaveLength(0);
   });
@@ -61,7 +66,7 @@ describe('a diff that is not there', () => {
   test('too large or collapsed, it says so and points to GitLab', () => {
     const { container, ctx } = draw([file('big.go', { diff: '', tooLarge: true }), file('wide.go', { diff: '', collapsed: true })]);
     fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
-    expect([...container.querySelectorAll('.pr-file-note span')].map(note => note.textContent)).toEqual(['This diff is too large for GitLab to send here.', 'GitLab left this diff out to keep the page small.']);
+    expect([...container.querySelectorAll('.pr-file-note span')].map((note) => note.textContent)).toEqual(['This diff is too large for GitLab to send here.', 'GitLab left this diff out to keep the page small.']);
     fireEvent.click(first(container, '.pr-file-note button'));
     expect(world.api.openExternal).toHaveBeenCalledWith(`${ctx.head.url}/diffs`);
   });
@@ -69,7 +74,7 @@ describe('a diff that is not there', () => {
   test('a rename or a binary file says so, with no link', () => {
     const { container } = draw([file('r.go', { diff: '', status: 'renamed' }), file('b.png', { diff: '' })]);
     fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
-    expect([...container.querySelectorAll('.pr-file-note')].map(note => note.textContent)).toEqual(['Renamed, nothing else changed.', 'No text changed: a binary file, or an empty one.']);
+    expect([...container.querySelectorAll('.pr-file-note')].map((note) => note.textContent)).toEqual(['Renamed, nothing else changed.', 'No text changed: a binary file, or an empty one.']);
     expect(container.querySelector('.pr-file-note button')).toBeNull();
     expect(noDiffWords(file('x', { diff: '' }))).toContain('binary');
   });

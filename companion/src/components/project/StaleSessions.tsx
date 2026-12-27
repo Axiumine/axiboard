@@ -44,21 +44,34 @@ function StaleList({ project, sessions, notes = [], onDone }: ListProps) {
     await onDone(sessionId, isRestarted);
     setBusy(null);
   };
-  const ask = (sessionId: string) => Alert.alert('Restart this session?', 'It stops now, with whatever it is doing, and is resumed with the new local.sh.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Restart', style: 'destructive', onPress: () => { void run(sessionId); } },
-  ]);
+  const ask = (sessionId: string) =>
+    Alert.alert('Restart this session?', 'It stops now, with whatever it is doing, and is resumed with the new local.sh.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Restart',
+        style: 'destructive',
+        onPress: () => {
+          void run(sessionId);
+        },
+      },
+    ]);
 
   return (
     <Section title="local.sh changed">
       {sessions.length > 0 ? <Text style={styles.note}>These running sessions still have the environment they started with:</Text> : null}
       {sessions.map(({ sessionId, title }) => (
         <View key={sessionId} style={styles.row}>
-          <Text style={styles.name} numberOfLines={1}>{title}</Text>
+          <Text style={styles.name} numberOfLines={1}>
+            {title}
+          </Text>
           <FactoryButton label="Restart session" disabled={busy !== null} onPress={() => ask(sessionId)} />
         </View>
       ))}
-      {notes.map((note) => <Text key={note} style={styles.note}>{note}</Text>)}
+      {notes.map((note) => (
+        <Text key={note} style={styles.note}>
+          {note}
+        </Text>
+      ))}
     </Section>
   );
 }
@@ -76,8 +89,11 @@ function KnownBySave({ project }: { project: Project }) {
   const sessions = projectSessions(project).filter((s) => ids?.includes(s.sessionId) && isLive(live[s.sessionId]));
   return (
     <StaleList
-      project={project} sessions={sessions.map((session) => ({ sessionId: session.sessionId, title: sessionTitle(session) }))}
-      onDone={(sessionId, isRestarted) => { if (isRestarted) forgetStale(sessionId); }}
+      project={project}
+      sessions={sessions.map((session) => ({ sessionId: session.sessionId, title: sessionTitle(session) }))}
+      onDone={(sessionId, isRestarted) => {
+        if (isRestarted) forgetStale(sessionId);
+      }}
     />
   );
 }

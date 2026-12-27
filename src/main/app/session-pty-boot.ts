@@ -34,8 +34,18 @@ function bootPtyWiring(host: SessionPtyHost) {
   // state is read on each chunk, at the exit, and when an id is checked.
   const sessionPtyWiring = createWireSessionPty({
     data: () => ({
-      sendTerminalBusy, isOwnStatusReport, applyStatusReport, log, emit, getCachedSession,
-      notifyRendererProjectsChanged, markBusy, markIdle, progressBusyState, MAX_BUFFER_SIZE, terminalFanout,
+      sendTerminalBusy,
+      isOwnStatusReport,
+      applyStatusReport,
+      log,
+      emit,
+      getCachedSession,
+      notifyRendererProjectsChanged,
+      markBusy,
+      markIdle,
+      progressBusyState,
+      MAX_BUFFER_SIZE,
+      terminalFanout,
     }),
     exit: () => ({ endSessionTools, closeMcpServer, detachMcpServer, appIsQuitting: state.appIsQuitting, activeSessions, emit, knowledge }),
     sessions: () => activeSessions,
@@ -72,7 +82,9 @@ function bootIdeBridge(host: SessionPtyHost) {
 
   function startIdeBridge(): void {
     initIdeBridge({
-      dataDir: dbModule.DATA_DIR, version: app.getVersion(), spawnBridge: spawnIdeBridge,
+      dataDir: dbModule.DATA_DIR,
+      version: app.getVersion(),
+      spawnBridge: spawnIdeBridge,
       log: { debug: (m) => log.debug(m), info: (m) => log.info(m), warn: (m) => log.warn(m), error: (m, err) => log.error(m, err) },
       basePort: ideBasePort,
     }).catch((err: unknown) => log.error('[ide-bridge] could not connect', err));
@@ -154,9 +166,28 @@ function bootHcAdopt(host: SessionPtyHost, wireSessionPty: ReturnType<typeof boo
   // its labels and attached again, and Claude's ids are claimed as soon as they
   // are known. main.ts's state is read when they run.
   const hcAdopt = createHcAdopt(() => ({
-    path, fs, process, PROJECTS_DIR, DEFAULT_HARNESS, readHead, encodeProjectPath, getHarness, getMeta, getCachedSession,
-    createTerminalActivity, startTerminalActivitySweep, activeSessions, claimSessionId, wireSessionPty,
-    opencodeTools, knowledge, log, hcEngine: state.hcEngine, adoptMcpServer, accountWatch, emit,
+    path,
+    fs,
+    process,
+    PROJECTS_DIR,
+    DEFAULT_HARNESS,
+    readHead,
+    encodeProjectPath,
+    getHarness,
+    getMeta,
+    getCachedSession,
+    createTerminalActivity,
+    startTerminalActivitySweep,
+    activeSessions,
+    claimSessionId,
+    wireSessionPty,
+    opencodeTools,
+    knowledge,
+    log,
+    hcEngine: state.hcEngine,
+    adoptMcpServer,
+    accountWatch,
+    emit,
   }));
   const { claimKnownClaudeId, recordedIds, adoptHcSessions } = hcAdopt;
   return { claimKnownClaudeId, recordedIds, adoptHcSessions };

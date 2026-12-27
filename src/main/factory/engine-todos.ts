@@ -41,7 +41,10 @@ function forgetChecks(ctx: EngineCtx, projectId: string): void {
 /** Adds these todos, marked for the autopilot or not, and gives their keys. */
 function addTodos(ctx: EngineCtx, projectId: string, texts: string[], marked: boolean): string[] {
   const { planOps, store, emit } = ctx.deps;
-  const result = planOps(projectId, texts.map((text) => ({ op: 'add_todo', text })));
+  const result = planOps(
+    projectId,
+    texts.map((text) => ({ op: 'add_todo', text })),
+  );
   if ('error' in result) throw new Error(`The todos could not be added: ${result.error}`);
   const keys = result.created.map((id) => workItemKey('todo', id));
   if (marked) for (const key of keys) store.setMark(projectId, key, true);

@@ -15,7 +15,7 @@ describe('the protected paths of a folder', () => {
   const plain: FolderView = { path: A, baseBranch: 'main', baseAuto: false, checkCommand: '', checkAuto: false, submodules: false };
   const view = { ...plain, builtInPaths: ['.github/**', '.githooks/**'] };
 
-  test('the box holds only the user\'s own paths when the engine says which are built in, also in a saved list that still holds built-in ones', () => {
+  test("the box holds only the user's own paths when the engine says which are built in, also in a saved list that still holds built-in ones", () => {
     const held = settingsOf({ folders: { [A]: { ...defaultFolderSettings(), protectedPaths: ['.github/**', 'docs/**', '.githooks/**', 'secrets/**'] } } });
     expect(folderDraftOf(held, A, view).protectedPaths).toBe('docs/**\nsecrets/**');
     expect(draftOf(held, [A], [view]).folders).toMatchObject({ [A]: { protectedPaths: 'docs/**\nsecrets/**' } });
@@ -31,10 +31,10 @@ describe('the protected paths of a folder', () => {
     expect(folderDraftOf(held, A).protectedPaths).toBe('docs/**\nsecrets/**');
   });
 
-  test('a list an earlier build saved with the built-in paths copied into it shows only the user\'s own, as the engine normalizes it and as the folder view lists the built-in ones', () => {
+  test("a list an earlier build saved with the built-in paths copied into it shows only the user's own, as the engine normalizes it and as the folder view lists the built-in ones", () => {
     const saved = [...builtInProtectedPaths(), 'local.sh', '.my-baseline.json', 'docs/**'];
     const held = normalizeFactorySettings({ folders: { [A]: { protectedPaths: saved } } });
-    expect(Object.values(held.folders).map(folder => folder.protectedPaths)).toEqual([['.my-baseline.json', 'docs/**']]);
+    expect(Object.values(held.folders).map((folder) => folder.protectedPaths)).toEqual([['.my-baseline.json', 'docs/**']]);
     const found: FolderView = { ...plain, builtInPaths: builtInProtectedPaths() };
     expect(folderDraftOf(held, A, found).protectedPaths).toBe('.my-baseline.json\ndocs/**');
     expect(folderDraftOf(held, A, plain).protectedPaths).toBe('.my-baseline.json\ndocs/**');
@@ -45,7 +45,15 @@ describe('the draft of the settings', () => {
   test('a settings with no hours, no default folder and no folder block gets the defaults', () => {
     const draft = draftOf(settingsOf(), [A]);
     expect(draft).toMatchObject({
-      defaultFolder: '', issueLabel: 'factory', trustedBots: '', concurrency: '3', anyHours: true, hoursFrom: '9', hoursTo: '18', judgeUsd: '2', buildUsd: '10',
+      defaultFolder: '',
+      issueLabel: 'factory',
+      trustedBots: '',
+      concurrency: '3',
+      anyHours: true,
+      hoursFrom: '9',
+      hoursTo: '18',
+      judgeUsd: '2',
+      buildUsd: '10',
     });
     expect(draft.folders[A]).toMatchObject({ baseBranch: '' });
     expect(draft.folders[A]).toEqual(folderDraftOf(settingsOf(), A));
@@ -63,14 +71,14 @@ describe('the draft of the settings', () => {
 });
 
 describe('the new fields of the draft', () => {
-  test('are read from the settings, with the engine\'s own values when they hold none', () => {
+  test("are read from the settings, with the engine's own values when they hold none", () => {
     expect(draftOf(storedSettingsOf(), [A])).toMatchObject({ maxConcurrency: '8', maxLoadPerCpu: '', minFreeMemoryMb: '', gantt: true });
     expect(draftOf(settingsOf(), [A])).toMatchObject({ maxConcurrency: '8', maxLoadPerCpu: '0.9', minFreeMemoryMb: '1024', gantt: true });
     const set = settingsOf({ maxConcurrency: 9, resources: { maxLoadPerCpu: 1.5, minFreeMemoryMb: 2048 }, gantt: false });
     expect(draftOf(set, [A])).toMatchObject({ maxConcurrency: '9', maxLoadPerCpu: '1.5', minFreeMemoryMb: '2048', gantt: false });
   });
 
-  test('a folder\'s base branch and check command that were found are blank', () => {
+  test("a folder's base branch and check command that were found are blank", () => {
     const held = { ...defaultFolderSettings(), baseBranch: 'main', checkCommand: 'npm test' };
     const settings = settingsOf({ folders: { [A]: held } });
     expect(folderDraftOf(settingsOf(), B)).toMatchObject({ baseBranch: '', checkCommand: '' });
@@ -121,8 +129,7 @@ describe('the patch', () => {
 
   test('the text and number fields that changed', () => {
     expect(patch({ defaultFolder: B, issueLabel: ' bots ', trustedBots: 'a, b ,, c' })).toEqual({ defaultFolder: B, issueLabel: 'bots', trustedBots: ['a', 'b', 'c'] });
-    expect(patch({ concurrency: '2', maxRounds: '5', dailyJobs: '9', quotaPausePercent: '50', runWithoutQuota: true }))
-      .toEqual({ concurrency: 2, maxRounds: 5, dailyJobs: 9, quotaPausePercent: 50, runWithoutQuota: true });
+    expect(patch({ concurrency: '2', maxRounds: '5', dailyJobs: '9', quotaPausePercent: '50', runWithoutQuota: true })).toEqual({ concurrency: 2, maxRounds: 5, dailyJobs: 9, quotaPausePercent: 50, runWithoutQuota: true });
   });
 
   test('a blank or a word in a number box, and a blank label, change nothing', () => {
@@ -177,7 +184,7 @@ describe('the patch', () => {
 });
 
 describe('the block of a folder', () => {
-  test('is the draft\'s, or what the settings hold for a folder the draft was made without', () => {
+  test("is the draft's, or what the settings hold for a folder the draft was made without", () => {
     const draft = draftOf(settingsOf(), [A]);
     expect(folderBlock(draft, settingsOf(), A)).toBe(draft.folders[A]);
     expect(folderBlock(draft, settingsOf(), B)).toEqual(folderDraftOf(settingsOf(), B));
@@ -258,7 +265,8 @@ describe('the providers of the stages', () => {
     const saved = draftOf(settingsOf({ providers: { spec: 'codex', intake: 'codex' } }), [A]);
     expect(settingsPatch(saved, { ...saved, providers: { intake: 'codex', spec: 'codex' } }, settingsOf())).toEqual({});
     expect(settingsPatch(saved, { ...saved, providers: { spec: 'codex' }, providerModels: { spec: 'gpt-5.5' } }, settingsOf())).toEqual({
-      providers: { spec: 'codex' }, providerModels: { spec: 'gpt-5.5' },
+      providers: { spec: 'codex' },
+      providerModels: { spec: 'gpt-5.5' },
     });
   });
 

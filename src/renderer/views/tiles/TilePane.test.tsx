@@ -9,9 +9,7 @@ vi.mock('../../terminal/terminal-manager', () => ({ fitAndScroll: vi.fn() }));
 
 import { openSessions } from '../../app/shell/state';
 import type { TerminalEntry } from '../../terminal/terminal-manager';
-import {
-  claimTilePaneTerminal, mountTilePane, releaseTilePaneTerminal, renderTilePane, tilePaneModel, unmountTilePane,
-} from './TilePane';
+import { claimTilePaneTerminal, mountTilePane, releaseTilePaneTerminal, renderTilePane, tilePaneModel, unmountTilePane } from './TilePane';
 import type { TilePaneConfig, TilePaneHandlers, TilePanePaint } from './TilePane';
 import { instance } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
@@ -19,19 +17,50 @@ import { partly } from '../../../../testing/stand-in';
 const NAMES = ['commands', 'improve', 'files', 'window', 'split', 'max', 'remove', 'stop', 'more'] as const;
 const icon = (name: (typeof NAMES)[number]): string => `<i data-icon="${name}"></i>`;
 const icons: TilePaneConfig['icons'] = {
-  commands: icon('commands'), improve: icon('improve'), files: icon('files'), window: icon('window'), split: icon('split'),
-  max: icon('max'), remove: icon('remove'), stop: icon('stop'), more: icon('more'),
+  commands: icon('commands'),
+  improve: icon('improve'),
+  files: icon('files'),
+  window: icon('window'),
+  split: icon('split'),
+  max: icon('max'),
+  remove: icon('remove'),
+  stop: icon('stop'),
+  more: icon('more'),
 };
 
 function handlers(): TilePaneHandlers {
   return {
-    commands: vi.fn(), improve: vi.fn(), files: vi.fn(), window: vi.fn(), split: vi.fn(), max: vi.fn(), remove: vi.fn(), stop: vi.fn(),
-    more: vi.fn(), resume: vi.fn(), headerClick: vi.fn(), headerDoubleClick: vi.fn(), headerContextMenu: vi.fn(),
+    commands: vi.fn(),
+    improve: vi.fn(),
+    files: vi.fn(),
+    window: vi.fn(),
+    split: vi.fn(),
+    max: vi.fn(),
+    remove: vi.fn(),
+    stop: vi.fn(),
+    more: vi.fn(),
+    resume: vi.fn(),
+    headerClick: vi.fn(),
+    headerDoubleClick: vi.fn(),
+    headerContextMenu: vi.fn(),
   };
 }
 const paint = (extra: Partial<TilePanePaint> = {}): TilePanePaint => ({
-  dot: 'running', running: true, label: 'Running', statusTitle: '', id: '0123456789abcdef', ide: true, commands: true, improve: true,
-  window: true, split: true, stop: true, windowOpen: false, filesOpen: false, zoomed: false, ...extra,
+  dot: 'running',
+  running: true,
+  label: 'Running',
+  statusTitle: '',
+  id: '0123456789abcdef',
+  ide: true,
+  commands: true,
+  improve: true,
+  window: true,
+  split: true,
+  stop: true,
+  windowOpen: false,
+  filesOpen: false,
+  zoomed: false,
+  ...extra,
 });
 function made(config: Partial<TilePaneConfig> = {}): { pane: HTMLElement; on: TilePaneHandlers } {
   const on = handlers();
@@ -46,8 +75,13 @@ const part = (pane: Element, selector: string): HTMLElement => {
   return found;
 };
 
-beforeEach(() => { document.body.replaceChildren(); openSessions.clear(); });
-afterEach(() => { openSessions.clear(); });
+beforeEach(() => {
+  document.body.replaceChildren();
+  openSessions.clear();
+});
+afterEach(() => {
+  openSessions.clear();
+});
 
 describe('the header', () => {
   it('before a paint it has no id, no state, and the buttons the pane always has', () => {
@@ -81,7 +115,7 @@ describe('the header', () => {
   it('hides the buttons the session does not have, and the files button when the pane has none', () => {
     const { pane } = made({ filesHidden: true });
     renderTilePane(pane, { painted: paint({ running: false, ide: false, commands: false, improve: false, window: false, split: false, stop: false }) });
-    const hidden = ['commands', 'improve', 'window', 'split', 'stop', 'files'].map(name => part(pane, `.tile-btn-${name}`).hidden);
+    const hidden = ['commands', 'improve', 'window', 'split', 'stop', 'files'].map((name) => part(pane, `.tile-btn-${name}`).hidden);
     expect(hidden).toEqual([true, true, true, true, true, true]);
     expect(part(pane, '.tile-pane-ide').hidden).toBe(true);
     expect(part(pane, '.tile-pane-status').className).toContain('stopped');
@@ -124,7 +158,7 @@ describe('the body', () => {
   });
 });
 
-describe('the pane\'s model and its terminal', () => {
+describe("the pane's model and its terminal", () => {
   it('is patched by each render, and ends with the content', () => {
     const { pane } = made();
     expect(tilePaneModel(pane)).toEqual({ name: '', stopped: false, painted: null });

@@ -12,7 +12,9 @@ import { gitGraphState } from '../state';
 import { invoke } from '../../../../../testing/git-graph/kit';
 import { fieldsIn } from '../../../../common/unknown-values';
 
-const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+};
 const original = { ...pageDeps };
 const api = vi.fn<(name: string, ...args: unknown[]) => Promise<unknown>>();
 const load = vi.fn(() => Promise.resolve());
@@ -26,9 +28,13 @@ beforeEach(() => {
   paint.mockClear();
   active = true;
   Object.assign(pageDeps, {
-    gitGraphApi: api, gitGraphLoadGraph: load, gitGraphPaint: paint, gitGraphStillActive: () => active,
+    gitGraphApi: api,
+    gitGraphLoadGraph: load,
+    gitGraphPaint: paint,
+    gitGraphStillActive: () => active,
     pathBasename: (path: string) => path.split('/').filter(Boolean).pop() ?? '',
-    gitGraphIsMulti: () => false, gitGraphIcon: () => '<i></i>',
+    gitGraphIsMulti: () => false,
+    gitGraphIcon: () => '<i></i>',
   });
 });
 afterEach(() => {
@@ -49,13 +55,13 @@ test('a dialog the page does not have is declined, with a line in the console, n
 
 test('repositories with no folder name are ordered by their path, and the project folder stays first', () => {
   const repos = [{ path: '/b' }, { path: '/' }, { path: '/a/zeta' }, { path: '/c', project: true }];
-  expect(settings.gitGraphSortRepositories(repos, 'name').map(r => r.path)).toEqual(['/c', '/', '/b', '/a/zeta']);
-  expect(settings.gitGraphSortRepositories(repos, 'fullPath').map(r => r.path)).toEqual(['/c', '/', '/a/zeta', '/b']);
-  expect(settings.gitGraphSortRepositories(repos, 'attachmentOrder').map(r => r.path)).toEqual(['/c', '/b', '/', '/a/zeta']);
+  expect(settings.gitGraphSortRepositories(repos, 'name').map((r) => r.path)).toEqual(['/c', '/', '/b', '/a/zeta']);
+  expect(settings.gitGraphSortRepositories(repos, 'fullPath').map((r) => r.path)).toEqual(['/c', '/', '/a/zeta', '/b']);
+  expect(settings.gitGraphSortRepositories(repos, 'attachmentOrder').map((r) => r.path)).toEqual(['/c', '/b', '/', '/a/zeta']);
   expect(settings.gitGraphSortRepositories(null)).toEqual([]);
 });
 
-test('the trust of a repository\'s own config is asked once, and a decision that comes after the tab left is not acted on', async () => {
+test("the trust of a repository's own config is asked once, and a decision that comes after the tab left is not acted on", async () => {
   api.mockImplementation((name) => Promise.resolve(name === 'readProjectFile' ? { ok: true, content: '{"issueLinking":{}}' } : { ok: true }));
   pageDeps.gitGraphShowTrustRepoConfigDialog = vi.fn(() => Promise.resolve(true));
   const state: SettingsState = { selectedRepo: repo.path, repoConfig: {} };
@@ -69,7 +75,10 @@ test('the trust of a repository\'s own config is asked once, and a decision that
   expect(api).not.toHaveBeenCalled();
   // The tab left while the dialog was open: the decision is kept, the graph is not read again.
   const left: SettingsState = { selectedRepo: repo.path, repoConfig: {} };
-  pageDeps.gitGraphShowTrustRepoConfigDialog = vi.fn(() => { active = false; return Promise.resolve(false); });
+  pageDeps.gitGraphShowTrustRepoConfigDialog = vi.fn(() => {
+    active = false;
+    return Promise.resolve(false);
+  });
   load.mockClear();
   await settings.gitGraphMaybePromptTrust(project, left, host, repo);
   expect(api).toHaveBeenCalledWith('trustGitGraphRepoConfig', 'p1', repo.path, false);
@@ -80,33 +89,28 @@ test('the initial preferences that cannot be read are left out, the others are a
   const state: SettingsState = {};
   await settings.gitGraphLoadInitialPreferences(project, state, null);
   expect(api).not.toHaveBeenCalled();
-  api.mockImplementation((name) => (name === 'getGitGraphRepoConfig'
-    ? Promise.reject(new Error('no config'))
-    : Promise.resolve({ ok: true, preferences: { graphStyle: 'angular' } })));
+  api.mockImplementation((name) => (name === 'getGitGraphRepoConfig' ? Promise.reject(new Error('no config')) : Promise.resolve({ ok: true, preferences: { graphStyle: 'angular' } })));
   await settings.gitGraphLoadInitialPreferences(project, state, repo);
   expect(state.repoConfig).toBeUndefined();
   expect(state.globalPrefs).toMatchObject({ graphStyle: 'angular' });
-  api.mockImplementation((name) => (name === 'getGitGraphRepoConfig'
-    ? Promise.resolve({ ok: true, config: { showTags: true, onLoadShowSpecificBranches: ['dev'] } })
-    : Promise.reject(new Error('no prefs'))));
+  api.mockImplementation((name) => (name === 'getGitGraphRepoConfig' ? Promise.resolve({ ok: true, config: { showTags: true, onLoadShowSpecificBranches: ['dev'] } }) : Promise.reject(new Error('no prefs'))));
   const second: SettingsState = {};
   await settings.gitGraphLoadInitialPreferences(project, second, repo);
   expect(second.repoConfig).toMatchObject({ showTags: true });
   expect(second.branchSelection).toEqual(['dev']);
 });
 
-test('the drawer of a state with nothing in it is titled and tabbed as the repository\'s, and a folder with no name is its path', () => {
+test("the drawer of a state with nothing in it is titled and tabbed as the repository's, and a folder with no name is its path", () => {
   expect(settings.gitGraphSettingsHeaderProps({})).toEqual({ title: 'Repository Settings', tab: 'repository' });
   pageDeps.gitGraphIsMulti = () => true;
   expect(settings.gitGraphSettingsHeaderProps({ repositories: [{ path: '/' }], selectedRepo: '/' })).toEqual({ title: 'Repository Settings: /', tab: 'repository' });
-  expect(settings.gitGraphSettingsHeaderProps({ repositories: [{ path: '/work/shop' }], selectedRepo: '/work/shop', settingsTab: 'global' }))
-    .toEqual({ title: 'Repository Settings: shop', tab: 'global' });
+  expect(settings.gitGraphSettingsHeaderProps({ repositories: [{ path: '/work/shop' }], selectedRepo: '/work/shop', settingsTab: 'global' })).toEqual({ title: 'Repository Settings: shop', tab: 'global' });
   const props = settings.gitGraphRepositorySettingsProps({}, { path: '/' });
   expect(props).toMatchObject({ config: {}, remotes: [], placeholder: '/' });
   expect(props.icon('x', 12)).toBe('<i></i>');
 });
 
-test('drawing the drawer of a state with no tab chosen shows the repository\'s settings; with no drawer in the body it does nothing', () => {
+test("drawing the drawer of a state with no tab chosen shows the repository's settings; with no drawer in the body it does nothing", () => {
   const host = body();
   const state = Object.assign(gitGraphState('no-tab'), { selectedRepo: '/work/shop', repositories: [repo], settingsTab: '' });
   settings.gitGraphRenderSettingsDrawer(project, state, host);
@@ -116,10 +120,16 @@ test('drawing the drawer of a state with no tab chosen shows the repository\'s s
   expect(host.querySelector('#gg-settings-drawer')?.textContent).toContain('Repository Settings');
 });
 
-test('a remote\'s dialog is given the repository, the remotes, and a way to read the graph again', async () => {
+test("a remote's dialog is given the repository, the remotes, and a way to read the graph again", async () => {
   const asked: unknown[][] = [];
-  pageDeps.gitGraphShowAddRemoteDialog = vi.fn((...args: unknown[]) => { asked.push(args); return Promise.resolve(null); });
-  pageDeps.gitGraphShowEditRemoteDialog = vi.fn((...args: unknown[]) => { asked.push(args); return Promise.resolve(null); });
+  pageDeps.gitGraphShowAddRemoteDialog = vi.fn((...args: unknown[]) => {
+    asked.push(args);
+    return Promise.resolve(null);
+  });
+  pageDeps.gitGraphShowEditRemoteDialog = vi.fn((...args: unknown[]) => {
+    asked.push(args);
+    return Promise.resolve(null);
+  });
   const host = body();
   const bare = Object.assign(gitGraphState('bare'), { remotes: undefined });
   const actions = settings.gitGraphRepositoryActions(project, bare, host, repo);
@@ -132,7 +142,9 @@ test('a remote\'s dialog is given the repository, the remotes, and a way to read
   expect(load).toHaveBeenCalledWith(project, bare, host, { reset: true });
   expect(asked[1]?.[1]).toBeUndefined();
   const full = Object.assign(gitGraphState('full'), {
-    remotes: [{ name: 'origin', url: 'u' }], headBranchName: 'trunk', globalPrefs: { customPullRequestProviders: [{ name: 'Corp' }] },
+    remotes: [{ name: 'origin', url: 'u' }],
+    headBranchName: 'trunk',
+    globalPrefs: { customPullRequestProviders: [{ name: 'Corp' }] },
     rawCommits: Array.from({ length: 50 }, (_, i) => ({ subject: `c${i}` })),
   });
   settings.gitGraphRepositoryActions(project, full, host, repo).editRemote('origin');

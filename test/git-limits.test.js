@@ -16,7 +16,7 @@ const git = require(srcPaths.file('git'));
 const changeActions = require('../shared/src/git-change-actions.ts');
 
 // The git the repositories are made with: one at a fixed place, not looked up on the PATH.
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file));
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file));
 const skip = !GIT && 'git not installed';
 const dirs = [];
 afterEach(() => {
@@ -40,7 +40,13 @@ function standInGit(answer) {
   const children = [];
   mock.method(cp, 'execFile', (file, args, options, done) => {
     calls.push(args);
-    const child = { killed: 0, stdin: { end() {} }, kill() { child.killed += 1; } };
+    const child = {
+      killed: 0,
+      stdin: { end() {} },
+      kill() {
+        child.killed += 1;
+      },
+    };
     children.push(child);
     const out = answer(args);
     if (out !== null) done(null, out, '');
@@ -49,9 +55,9 @@ function standInGit(answer) {
   return { calls, children };
 }
 
-const turn = () => new Promise(resolve => setImmediate(resolve));
+const turn = () => new Promise((resolve) => setImmediate(resolve));
 async function untilStarted(calls, name) {
-  while (!calls.some(args => args.includes(name))) await turn();
+  while (!calls.some((args) => args.includes(name))) await turn();
 }
 
 test('a git that stalls on the first question is an error that says so, not a folder that is no repository', async () => {
@@ -76,7 +82,7 @@ test('a git that stalls on one of the reads of the snapshot fails it, not an emp
   await untilStarted(calls, 'log');
   mock.timers.tick(300000);
   await caught;
-  assert.equal(children.filter(child => child.killed).length, 1, 'only the stalled one was killed');
+  assert.equal(children.filter((child) => child.killed).length, 1, 'only the stalled one was killed');
 });
 
 test('where "no" is an answer, a git that does not answer is a no as before', async () => {
@@ -101,13 +107,13 @@ test('a read that is a best effort still fails when git does not answer, so a li
 test('a checkout with a huge untracked tree has a snapshot, with no count of the lines of its files', { skip: skip || (process.platform === 'win32' && 'paths too long for Windows') }, async () => {
   const repo = tmp();
   spawnSync(GIT, ['init', '-q', '-b', 'main'], { cwd: repo });
-  const deep = path.join(repo, ...['a', 'b', 'c'].map(letter => letter.repeat(200)));
+  const deep = path.join(repo, ...['a', 'b', 'c'].map((letter) => letter.repeat(200)));
   fs.mkdirSync(deep, { recursive: true });
   for (let i = 0; i < 5600; i += 1) fs.writeFileSync(path.join(deep, `${String(i).padStart(5, '0')}${'f'.repeat(240)}`), 'one\n');
   const shown = await git.snapshot(repo);
   assert.equal(shown.git, true);
   assert.equal(shown.changes.length, 5600);
-  assert.ok(shown.changes.every(change => change.status === 'untracked'));
+  assert.ok(shown.changes.every((change) => change.status === 'untracked'));
   assert.deepEqual(shown.stats, { insertions: 0, deletions: 0 });
 });
 
@@ -123,8 +129,14 @@ test('with more untracked files than even the large buffer holds, the snapshot l
     return { stdin: { end() {} }, kill() {} };
   });
   const shown = await git.snapshot('/r');
-  assert.deepEqual(shown.changes.map(change => [change.path, change.status]), [['build/', 'untracked']]);
-  assert.deepEqual(calls.filter(args => args[0] === 'status').map(args => args.at(-1)), ['--untracked-files=all', '--untracked-files=normal']);
+  assert.deepEqual(
+    shown.changes.map((change) => [change.path, change.status]),
+    [['build/', 'untracked']],
+  );
+  assert.deepEqual(
+    calls.filter((args) => args[0] === 'status').map((args) => args.at(-1)),
+    ['--untracked-files=all', '--untracked-files=normal'],
+  );
 });
 
 /**
@@ -148,15 +160,18 @@ function repoWithBigStatus(inside = '') {
   fs.writeFileSync(path.join(repo, inside, 'build', 'keep.log'), 'ignored, and worth keeping\n');
   const real = cp.execFile;
   const overflow = Object.assign(new Error('stdout maxBuffer length exceeded'), { code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' });
-  mock.method(cp, 'execFile', (file, args, options, done) => (
-    args.includes('--untracked-files=all') ? done(overflow, '', '') : real(file, args, options, done)
-  ));
+  mock.method(cp, 'execFile', (file, args, options, done) => (args.includes('--untracked-files=all') ? done(overflow, '', '') : real(file, args, options, done)));
   return repo;
 }
 
 const trashing = () => {
   const trashed = [];
-  return { trashed, trash: async (abs) => { trashed.push(abs); } };
+  return {
+    trashed,
+    trash: async (abs) => {
+      trashed.push(abs);
+    },
+  };
 };
 
 const LEFT_ONE = '1 folder with too many new files to list is left as it is.';
@@ -182,7 +197,7 @@ test('a folder with a changed file and a new folder is discarded up to the new f
   const { trashed, trash } = trashing();
   const snapshot = await git.snapshot(repo);
   assert.equal(snapshot.untrackedFolded, true);
-  assert.deepEqual(snapshot.changes.map(change => change.path).sort(), ['a/a.txt', 'a/build/']);
+  assert.deepEqual(snapshot.changes.map((change) => change.path).sort(), ['a/a.txt', 'a/build/']);
   // What the window and the phone ask, then send: the changed file, and the folder it leaves.
   const plan = changeActions.discardPlan(snapshot.changes, { path: 'a', dir: true }, snapshot.untrackedFolded);
   assert.deepEqual(plan.paths, ['a/a.txt']);

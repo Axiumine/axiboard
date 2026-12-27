@@ -59,7 +59,15 @@ export function Actions({ room, width, scale, onAction }: OwnProps) {
         const face = { text, icon: isShort ? icon : undefined };
         if (action !== 'write-todo') return <ActionButton key={text} boxed {...face} label={label} action={action} onAction={onAction} />;
         return (
-          <Pressable key={text} onPress={() => { if (!isSecondPress()) setIsWriting(true); }} style={({ pressed }) => [styles.area, pressed && styles.faded]} accessibilityRole="button" accessibilityLabel={label}>
+          <Pressable
+            key={text}
+            onPress={() => {
+              if (!isSecondPress()) setIsWriting(true);
+            }}
+            style={({ pressed }) => [styles.area, pressed && styles.faded]}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+          >
             <ButtonFace boxed {...face} />
           </Pressable>
         );

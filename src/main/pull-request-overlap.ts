@@ -31,7 +31,11 @@ interface FilesNode {
   files?: { pageInfo: { hasNextPage: boolean }; nodes: { path: string }[] } | null;
 }
 
-interface OtherNode extends FilesNode { number: number; title: string; url: string }
+interface OtherNode extends FilesNode {
+  number: number;
+  title: string;
+  url: string;
+}
 
 interface OverlapData {
   repository: { own?: FilesNode | null; open: { totalCount: number; nodes: OtherNode[] } };
@@ -39,7 +43,7 @@ interface OverlapData {
 
 function filesOf(node: FilesNode): Pick<ChangedFiles, 'files' | 'cut'> {
   if (!node.files) return { files: [], cut: false };
-  return { files: node.files.nodes.map(file => file.path), cut: node.files.pageInfo.hasNextPage };
+  return { files: node.files.nodes.map((file) => file.path), cut: node.files.pageInfo.hasNextPage };
 }
 
 async function githubOverlap(dir: string, remote: string | null, number: number) {
@@ -49,8 +53,7 @@ async function githubOverlap(dir: string, remote: string | null, number: number)
   if (!answer.ok) return answer;
   const { own, open } = answer.data.repository;
   if (!own) return { error: 'GitHub has no such pull request', code: 'gh-failed' };
-  const others = open.nodes.filter(node => node.number !== number)
-    .map(node => ({ number: node.number, title: node.title, url: node.url, ...filesOf(node) }));
+  const others = open.nodes.filter((node) => node.number !== number).map((node) => ({ number: node.number, title: node.title, url: node.url, ...filesOf(node) }));
   // The one opened is open too: it counts in totalCount.
   return overlapOf(filesOf(own), others, open.totalCount - 1 > others.length);
 }
@@ -68,8 +71,14 @@ interface OverlapDeps {
 /** From the files the Overview has just compared, when this one is among them; null when it is not. */
 async function known(dir: string, forge: 'github' | 'gitlab', remote: string | null, number: number): Promise<Answer | null> {
   const files = await keptPullFiles(dir, { forge, remote });
-  const own = files?.pulls.find(pull => pull.number === number);
-  return files && own ? overlapOf(own, files.pulls.filter(pull => pull !== own), files.isCut) : null;
+  const own = files?.pulls.find((pull) => pull.number === number);
+  return files && own
+    ? overlapOf(
+        own,
+        files.pulls.filter((pull) => pull !== own),
+        files.isCut,
+      )
+    : null;
 }
 
 /** One request at most; a failure shows nothing in the view, so it goes to the log. */

@@ -23,7 +23,10 @@ beforeEach(() => {
   world = setUpWorld();
   ctl = makeCtl({ view: { kind: 'new' } });
 });
-afterEach(() => { tearDownWorld(); vi.clearAllMocks(); });
+afterEach(() => {
+  tearDownWorld();
+  vi.clearAllMocks();
+});
 
 function draw(draft: Partial<NewIssueDraft> | null = { templates: [], started: true }) {
   ctl.data.draft = draft && { ...newIssueDraft(), ...draft };
@@ -59,7 +62,7 @@ describe('the templates', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
     await flush();
     expect(ctl.data.draft).toMatchObject({ started: true, title: 'Bug: ', body: '## Steps' });
-    expect((unchecked<HTMLInputElement>(pickEl('#iss-new-title'))).value).toBe('Bug: ');
+    expect(unchecked<HTMLInputElement>(pickEl('#iss-new-title')).value).toBe('Bug: ');
   });
 
   test('the blank issue starts the form empty; Cancel goes back to the list', async () => {
@@ -134,7 +137,7 @@ describe('its sidebar', () => {
     labels.done([{ id: 'ui', name: 'ui' }]);
     expect(ctl.data.draft?.labels).toEqual([{ id: 'ui', name: 'ui' }]);
     fireEvent.click(first(container, '[data-side="assignees"] .pr-side-edit'));
-    (unchecked<PickOptions>(vi.mocked(pickItems).mock.lastCall?.[0])).done([{ id: '20' }]);
+    unchecked<PickOptions>(vi.mocked(pickItems).mock.lastCall?.[0]).done([{ id: '20' }]);
     expect(ctl.data.draft?.assignees).toEqual([{ id: '20' }]);
     fireEvent.click(first(container, '[data-side="milestone"] .pr-side-edit'));
     const [, , current, done] = unchecked<[unknown, unknown, unknown, (m: unknown) => void]>(vi.mocked(pickMilestone).mock.lastCall);

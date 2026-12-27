@@ -63,8 +63,7 @@ export abstract class ViewerEditing extends ViewerControls {
     const isMd = this._isMarkdown(filePath);
     const isHtml = this.previewType === 'html';
     const jsonKey = this._jsonPreviewKey();
-    return isHtml || (isMd && !(preview.missing && !content) && storedPreview(this.opts.storageKey, !!this.opts.previewByDefault))
-      || (this._isJson(filePath) && (!jsonKey || localStorage.getItem(jsonKey) !== 'false'));
+    return isHtml || (isMd && !(preview.missing && !content) && storedPreview(this.opts.storageKey, !!this.opts.previewByDefault)) || (this._isJson(filePath) && (!jsonKey || localStorage.getItem(jsonKey) !== 'false'));
   }
 
   /** Back to edit mode before the content changes (without touching localStorage). */
@@ -95,7 +94,7 @@ export abstract class ViewerEditing extends ViewerControls {
 
   /** An image, a PDF or a deck: read-only, in the preview. */
   _openMedia(filePath: string, preview: ViewerOpenPreview): void {
-    const bytes = Uint8Array.from(atob(preview.base64 || ''), char => char.charCodeAt(0));
+    const bytes = Uint8Array.from(atob(preview.base64 || ''), (char) => char.charCodeAt(0));
     if (this.previewType === 'pptx') this._presentationBytes = bytes;
     else this._objectUrl = URL.createObjectURL(new Blob([bytes], { type: preview.mimeType ?? '' }));
     this.previewMode = true;
@@ -140,9 +139,7 @@ export abstract class ViewerEditing extends ViewerControls {
         hooks: this._editorHooks(),
       });
     } else if (this.opts.language === 'auto') {
-      this.editorView = requireEditorGlobal('createEditableViewer')(
-        this.editorEl, content, filePath, { wrap: this.wrapMode, onChange },
-      );
+      this.editorView = requireEditorGlobal('createEditableViewer')(this.editorEl, content, filePath, { wrap: this.wrapMode, onChange });
     } else {
       this.editorView = requireEditorGlobal('createPlanEditor')(this.editorEl, { onChange });
       if (content) {
@@ -177,7 +174,11 @@ export abstract class ViewerEditing extends ViewerControls {
       return;
     }
     let staged: unknown = null;
-    try { staged = (await api().getFileChangeBase?.(this.filePath))?.base; } catch { /* no staged copy: the text as opened */ }
+    try {
+      staged = (await api().getFileChangeBase?.(this.filePath))?.base;
+    } catch {
+      /* no staged copy: the text as opened */
+    }
     // Another file, or a later read, since.
     if (request !== this._changeBaseRequest || version !== this._openVersion || view !== this.editorView) return;
     requireEditorGlobal('cmSetChangeBase')(view, typeof staged === 'string' ? staged : this._openedContent);
@@ -199,8 +200,7 @@ export abstract class ViewerEditing extends ViewerControls {
   _showRelocated(title: string, result: ViewerFileResult, unsaved: { saved: string | null; base: string | null } | null): void {
     // A new extension must not discard an editable buffer by switching it
     // to a binary preview. Reopening later uses the new file type normally.
-    const preview = this.editorView && ['image', 'pdf', 'pptx'].includes(String(result.previewType))
-      ? { ...result, previewType: 'text' } : result;
+    const preview = this.editorView && ['image', 'pdf', 'pptx'].includes(String(result.previewType)) ? { ...result, previewType: 'text' } : result;
     this.open(title, this.filePath, this.editorView ? this.getContent() : result.content, { ...preview, fresh: true });
     if (unsaved && this.editorView) {
       this._savedContent = unsaved.saved;
@@ -224,7 +224,11 @@ export abstract class ViewerEditing extends ViewerControls {
     this.toolbar.setTitle(title);
     this.toolbar.setPath(filePath);
     let result: ViewerFileResult | null | undefined;
-    try { result = await api().readFileForPanel?.(filePath); } catch { /* not readable: the buffer stays */ }
+    try {
+      result = await api().readFileForPanel?.(filePath);
+    } catch {
+      /* not readable: the buffer stays */
+    }
     if (version !== this._openVersion) return null;
     if (result?.ok) this._showRelocated(title, result, dirty ? { saved, base } : null);
     else this._watchFile(filePath);

@@ -17,7 +17,10 @@ import { readViewerFontStep } from './viewer-panel';
 import { present } from '../../../common/present';
 
 /** A place in the text, 1-based. */
-export interface TextPlace { line: number; column: number }
+export interface TextPlace {
+  line: number;
+  column: number;
+}
 
 type OnSaved = (filePath: string, at: TextPlace) => void;
 
@@ -65,13 +68,17 @@ class UntitledEditor {
   private async write(): Promise<string | null> {
     if (this.saving) return null;
     this.saving = true;
-    const saved = await window.api.saveUntitledFile(this.text()).finally(() => { this.saving = false; });
+    const saved = await window.api.saveUntitledFile(this.text()).finally(() => {
+      this.saving = false;
+    });
     if ('error' in saved) alertOnTarget(saved.error);
     return 'filePath' in saved ? saved.filePath : null;
   }
 
   private readonly save = (): void => {
-    void this.write().then((filePath) => { if (filePath) this.leave(filePath); });
+    void this.write().then((filePath) => {
+      if (filePath) this.leave(filePath);
+    });
   };
 
   /** The window is the file's: its editor takes the place of this one. */
@@ -85,13 +92,15 @@ class UntitledEditor {
 
   private async askAndClose(): Promise<void> {
     const choice = await window.api.confirmUnsavedChanges(this.name);
-    window.api.answerUntitledClose(choice === 'discard' || (choice === 'save' && await this.write() !== null));
+    window.api.answerUntitledClose(choice === 'discard' || (choice === 'save' && (await this.write()) !== null));
   }
 
   private bindToolbar(): void {
     const { saveBtn, findBtn, copyContentBtn } = this.toolbar;
     saveBtn?.addEventListener('click', this.save);
-    findBtn?.addEventListener('click', () => { editor.openSearch(present(this.view, 'editor')); });
+    findBtn?.addEventListener('click', () => {
+      editor.openSearch(present(this.view, 'editor'));
+    });
     copyContentBtn?.addEventListener('click', () => {
       void window.api.writeClipboard(this.text());
       this.toolbar.flashCopyContent();
@@ -102,7 +111,15 @@ class UntitledEditor {
     this.toolbar.setTitle(this.name);
     this.bindToolbar();
     this.stops = [
-      registerKeys({ id: 'untitled-save', target: 'document', phase: 'bubble', windows: 'this', handler: (event) => { if (isSaveKey(event)) this.save(); } }),
+      registerKeys({
+        id: 'untitled-save',
+        target: 'document',
+        phase: 'bubble',
+        windows: 'this',
+        handler: (event) => {
+          if (isSaveKey(event)) this.save();
+        },
+      }),
       window.api.onUntitledCloseAsked(() => {
         // At once, before the user is asked: a page that does not say it got the question is not waited for (main, untitled-window.ts).
         window.api.acknowledgeUntitledClose();
@@ -110,10 +127,24 @@ class UntitledEditor {
       }),
     ];
     this.host.style.setProperty('--viewer-font-step', String(readViewerFontStep()));
-    mountIsland(this.host, (
-      <CodeEditor className="viewer-panel-editor" doc="" filename={`${this.name}.md`} wrap
-        onChange={() => { this.changed(); }} onSave={this.save} onReady={(view) => { this.view = view; view.focus(); }} />
-    ), { sync: true });
+    mountIsland(
+      this.host,
+      <CodeEditor
+        className="viewer-panel-editor"
+        doc=""
+        filename={`${this.name}.md`}
+        wrap
+        onChange={() => {
+          this.changed();
+        }}
+        onSave={this.save}
+        onReady={(view) => {
+          this.view = view;
+          view.focus();
+        }}
+      />,
+      { sync: true },
+    );
     this.host.insertBefore(this.toolbar.el, this.host.firstChild);
     return this.toolbar.el.querySelector('.viewer-toolbar-controls');
   }

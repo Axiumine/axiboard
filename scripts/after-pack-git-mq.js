@@ -77,7 +77,7 @@ function gitMqTarget(platform, arch) {
  */
 function checkoutSource(dir, { run, env }) {
   /** @param {string[]} args */
-  const git = args => run('git', args, { env, stdio: 'inherit' });
+  const git = (args) => run('git', args, { env, stdio: 'inherit' });
   git(['init', '-q', dir]);
   git(['-C', dir, 'fetch', '-q', '--depth', '1', REPOSITORY, GIT_MQ_REV]);
   git(['-C', dir, 'checkout', '-q', 'FETCH_HEAD']);

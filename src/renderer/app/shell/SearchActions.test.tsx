@@ -31,8 +31,13 @@ test('a search shows its count, the ones left out to bring back, and Stop for th
     searchActionsView.set({
       barHidden: false,
       details: {
-        count: '3 sessions', restoreHidden: false, restoreText: '2 left out', restoreTitle: 'Bring them back',
-        stopDisabled: false, stopText: 'Stop 1', stopTitle: 'Stop the running ones',
+        count: '3 sessions',
+        restoreHidden: false,
+        restoreText: '2 left out',
+        restoreTitle: 'Bring them back',
+        stopDisabled: false,
+        stopText: 'Stop 1',
+        stopTitle: 'Stop the running ones',
       },
     });
   });
@@ -45,10 +50,14 @@ test('a search shows its count, the ones left out to bring back, and Stop for th
 test('nothing left out hides the restore button, and no running session disables Stop; a search that ends keeps the texts', () => {
   render(<SearchActions />);
   const details = { count: '1 session', restoreHidden: true, restoreText: '', restoreTitle: '', stopDisabled: true, stopText: 'Stop', stopTitle: 'None running' };
-  act(() => { searchActionsView.set({ barHidden: false, details }); });
+  act(() => {
+    searchActionsView.set({ barHidden: false, details });
+  });
   expect(button('search-restore-btn').hidden).toBe(true);
   expect(button('search-stop-btn').disabled).toBe(true);
-  act(() => { searchActionsView.set({ barHidden: true, details }); });
+  act(() => {
+    searchActionsView.set({ barHidden: true, details });
+  });
   expect(bar().hidden).toBe(true);
   expect(document.getElementById('search-actions-count')?.textContent).toBe('1 session');
 });

@@ -52,7 +52,9 @@ export class Outcomes {
   /** Keeps back the message of an entry until the function it returns is called. */
   hold(entryId: string): () => void {
     this.#held.add(entryId);
-    return () => { this.#held.delete(entryId); };
+    return () => {
+      this.#held.delete(entryId);
+    };
   }
 
   /** What the queue of a repository says happened. */
@@ -74,7 +76,7 @@ export class Outcomes {
 
   /** A retried entry has a new outcome to tell. */
   async #again(projectIds: string[], repository: string, entryId: string): Promise<void> {
-    const found = (await this.#deps.engine.status(repository)).entries.find(entry => entry.id === entryId);
+    const found = (await this.#deps.engine.status(repository)).entries.find((entry) => entry.id === entryId);
     const owner = found?.submittedBy;
     const projectId = projectIds[0];
     if (projectId && owner && addressOf(owner)) this.expect(projectId, entryId, owner);
@@ -82,9 +84,10 @@ export class Outcomes {
 
   async #tellAll(repository: string): Promise<void> {
     const { store, projects, engine } = this.#deps;
-    const waiting = projects().map(project => project.id)
-      .filter(id => readSettings(store, id).repository === repository)
-      .flatMap(projectId => Object.keys(readSent(store, projectId)).map(entryId => ({ projectId, entryId })));
+    const waiting = projects()
+      .map((project) => project.id)
+      .filter((id) => readSettings(store, id).repository === repository)
+      .flatMap((projectId) => Object.keys(readSent(store, projectId)).map((entryId) => ({ projectId, entryId })));
     if (!waiting.length) return;
     const status = await engine.status(repository);
     for (const { projectId, entryId } of waiting) {
@@ -95,7 +98,7 @@ export class Outcomes {
 
   /** Null while there is nothing to tell. */
   async #outcome(repository: string, status: QueueStatus, entryId: string): Promise<Message | null> {
-    const entry = status.entries.find(one => one.id === entryId);
+    const entry = status.entries.find((one) => one.id === entryId);
     if (!entry) return this.#gone(repository, status, entryId);
     if (entry.state === 'landed') return landedMessage(entry, status.targetBranch);
     if (entry.state !== 'rejected') return null;
@@ -107,7 +110,7 @@ export class Outcomes {
   /** An entry the queue no longer lists: its events say how it ended. */
   async #gone(repository: string, status: QueueStatus, entryId: string): Promise<Message | null> {
     const events = await this.#deps.engine.events(repository);
-    const last = events.filter(event => event.entryId === entryId && (event.kind === 'landed' || event.kind === 'cancelled')).at(-1);
+    const last = events.filter((event) => event.entryId === entryId && (event.kind === 'landed' || event.kind === 'cancelled')).at(-1);
     if (last?.kind === 'cancelled') return withdrawnMessage(entryId);
     if (!last) return null;
     return landedMessage({ id: entryId, name: entryId, title: null, landedCommit: last.commit }, status.targetBranch);
@@ -123,7 +126,7 @@ export class Outcomes {
     const { squadId, name } = address;
     const { number } = host.post({ squadId, from: SENDER, to: name, subject, body });
     this.forget(projectId, entryId);
-    const member = host.squadMembers(squadId).find(one => one.squadName === name);
+    const member = host.squadMembers(squadId).find((one) => one.squadName === name);
     if (member && host.hasTools(member.sessionId)) host.wake(member.sessionId, wakeLine(number, SENDER));
   }
 }

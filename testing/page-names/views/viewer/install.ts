@@ -5,29 +5,8 @@
 import { ViewerPanel, flushViewerDrafts } from '../../../../src/renderer/views/viewer/viewer-panel';
 import { JsonReader } from '../../../../src/renderer/views/viewer/json-reader';
 import { createViewerToolbar, flashButtonText, toggleMarkdownPreview } from '../../../../src/renderer/views/viewer/viewer-toolbar';
-import {
-  EditorTabs,
-  announceEditorTabs,
-  closeFileInEditors,
-  editorFileName,
-  editorPinnedFirst,
-  editorProjectName,
-  editorProjectRoot,
-  editorRelativePath,
-  editorTabLabels,
-  editorTabSyntax,
-  editorTabsAfterPin,
-  editorTabsToClose,
-  storedEditorTabs,
-} from '../../../../src/renderer/views/viewer/editor-tabs';
-import {
-  bindFileEntryMenu,
-  fileEntryMenuItems,
-  openUnsupportedFile,
-  projectEntryPath,
-  remapFileActionPath,
-  remapFileActionRelative,
-} from '../../../../src/renderer/views/viewer/file-actions';
+import { EditorTabs, announceEditorTabs, closeFileInEditors, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath, editorTabLabels, editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs } from '../../../../src/renderer/views/viewer/editor-tabs';
+import { bindFileEntryMenu, fileEntryMenuItems, openUnsupportedFile, projectEntryPath, remapFileActionPath, remapFileActionRelative } from '../../../../src/renderer/views/viewer/file-actions';
 import { pageWindow } from '../../publish';
 
 /** The viewers' globals, as the classic scripts declared them. */

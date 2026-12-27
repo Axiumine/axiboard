@@ -77,7 +77,10 @@ function start() {
   /** The system's session ends: nothing may hold that. */
   let ending = false;
   let state: WindowState = readWindowState(stateFile);
-  const keep = (change: Partial<WindowState>) => { state = { ...state, ...change }; writeWindowState(stateFile, state); };
+  const keep = (change: Partial<WindowState>) => {
+    state = { ...state, ...change };
+    writeWindowState(stateFile, state);
+  };
   // What the main page has to hear once it is up (a pairing link can start the app).
   const commands: ShellCommand[] = [];
   const opening = linkAmong(process.argv);
@@ -98,7 +101,9 @@ function start() {
     cipher: secrets,
     warn: (message) => console.warn(message),
   });
-  const send = ({ window }: View, channel: string, value: unknown) => { if (!window.isDestroyed()) window.webContents.send(channel, value); };
+  const send = ({ window }: View, channel: string, value: unknown) => {
+    if (!window.isDestroyed()) window.webContents.send(channel, value);
+  };
 
   function command(value: ShellCommand) {
     if (main?.ready) send(main, CHANNEL.command, value);
@@ -124,8 +129,13 @@ function start() {
   // --- The windows ---
 
   const factor = () => zoomFactor(state.pointer, state.zoom);
-  function zoomAll() { for (const { window } of views.values()) window.webContents.setZoomFactor(factor()); }
-  function zoomTo(step: number) { keep({ zoom: clampZoom(step) }); zoomAll(); }
+  function zoomAll() {
+    for (const { window } of views.values()) window.webContents.setZoomFactor(factor());
+  }
+  function zoomTo(step: number) {
+    keep({ zoom: clampZoom(step) });
+    zoomAll();
+  }
 
   /** A window with the app's page, and what every one of them does. */
   function openView(spec: string | null, title: string, place: object): View {
@@ -140,13 +150,23 @@ function start() {
       ...(platform === 'linux' ? { icon: path.join(app.getAppPath(), 'out', 'icon.png') } : {}),
       webPreferences: {
         preload: path.join(app.getAppPath(), 'out', 'preload.js'),
-        contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true, spellcheck: false, zoomFactor: factor(),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webviewTag: true,
+        spellcheck: false,
+        zoomFactor: factor(),
       },
     });
     const contents = created.webContents;
     const { id } = contents;
     const view: View = {
-      window: created, spec, ready: false, crashes: [], closing: [], leaving: 'no',
+      window: created,
+      spec,
+      ready: false,
+      crashes: [],
+      closing: [],
+      leaving: 'no',
       sockets: createSockets({ WebSocket: WebSocket as unknown as WsConstructor, emit: (event) => send(view, CHANNEL.socketEvent, event) }),
     };
     views.set(id, view);
@@ -159,7 +179,10 @@ function start() {
       for (const done of view.closing.splice(0)) done(true);
     });
     // Windows is shutting down, or the user signs out.
-    const end = () => { quitting = true; ending = true; };
+    const end = () => {
+      quitting = true;
+      ending = true;
+    };
     created.on('query-session-end', end);
     created.on('session-end', end);
     created.on('focus', () => send(view, CHANNEL.focus, true));
@@ -186,20 +209,20 @@ function start() {
       view.ready = false;
       view.crashes = [...view.crashes.filter((at) => Date.now() - at < CRASH_WINDOW_MS), Date.now()];
       if (created.isDestroyed()) return;
-      if (view.crashes.length <= MAX_CRASHES) { contents.reload(); return; }
+      if (view.crashes.length <= MAX_CRASHES) {
+        contents.reload();
+        return;
+      }
       // It would only go on: the user says when to try again.
-      void dialog.showMessageBox(created, { type: 'error', message: `${title} stopped working`, detail: `Its window closed by itself ${view.crashes.length} times (${details.reason}).`, buttons: ['Try again', spec ? 'Close' : 'Quit'], defaultId: 0, cancelId: 1, noLink: true })
-        .then(({ response }) => {
-          view.crashes = [];
-          if (response === 0) contents.reload();
-          else if (spec) created.destroy();
-          else app.quit();
-        });
+      void dialog.showMessageBox(created, { type: 'error', message: `${title} stopped working`, detail: `Its window closed by itself ${view.crashes.length} times (${details.reason}).`, buttons: ['Try again', spec ? 'Close' : 'Quit'], defaultId: 0, cancelId: 1, noLink: true }).then(({ response }) => {
+        view.crashes = [];
+        if (response === 0) contents.reload();
+        else if (spec) created.destroy();
+        else app.quit();
+      });
     });
     contents.on('context-menu', (_event, params) => {
-      const items: MenuItemConstructorOptions[] = params.isEditable
-        ? [{ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { type: 'separator' }, { role: 'selectAll' }]
-        : params.selectionText ? [{ role: 'copy' }] : [];
+      const items: MenuItemConstructorOptions[] = params.isEditable ? [{ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { type: 'separator' }, { role: 'selectAll' }] : params.selectionText ? [{ role: 'copy' }] : [];
       if (items.length) Menu.buildFromTemplate(items).popup({ window: created });
     });
     void created.loadURL(spec === null ? startUrl : `${startUrl}?window=${encodeURIComponent(spec)}`);
@@ -207,7 +230,10 @@ function start() {
   }
 
   function createMain() {
-    const bounds = usableBounds(state.bounds, screen.getAllDisplays().map((d) => d.workArea));
+    const bounds = usableBounds(
+      state.bounds,
+      screen.getAllDisplays().map((d) => d.workArea),
+    );
     const view = openView(null, 'Axiboard Remote', bounds ?? DEFAULT_SIZE);
     const created = view.window;
     main = view;
@@ -221,13 +247,18 @@ function start() {
       }
       event.preventDefault();
       sayItStays();
-      const putAway = () => { created.hide(); send(view, CHANNEL.focus, false); };
+      const putAway = () => {
+        created.hide();
+        send(view, CHANNEL.focus, false);
+      };
       if (created.isFullScreen()) {
         created.once('leave-full-screen', putAway);
         created.setFullScreen(false);
       } else putAway();
     });
-    created.on('closed', () => { if (main === view) main = null; });
+    created.on('closed', () => {
+      if (main === view) main = null;
+    });
   }
 
   /** The main window was held by what is unsaved in its page. That asks the user, and then the window, or the app, goes; meanwhile neither is closing. */
@@ -251,22 +282,31 @@ function start() {
     try {
       const { kind } = JSON.parse(spec) as { kind?: unknown };
       return typeof kind === 'string' && /^[a-z-]{1,40}$/.test(kind) ? kind : null;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
 
   function openOwned(spec: string, title: string, from: BrowserWindow) {
     const kind = kindOf(spec);
     if (!kind) return;
     const open = [...views.values()].find((view) => view.spec === spec);
-    if (open) { bringToFront(open.window); return; }
+    if (open) {
+      bringToFront(open.window);
+      return;
+    }
     // Several opened together (the sessions of a list) go down as steps, not one over the other.
     const last = [...views.values()].filter((view) => view.spec !== null && kindOf(view.spec) === kind).at(-1);
     const place = (last?.window ?? from).getBounds();
     const view = openView(spec, title, placeBeside(state.owned[kind], place, screen.getDisplayMatching(place).workArea));
     const created = view.window;
     let stuck = false;
-    created.on('unresponsive', () => { stuck = true; });
-    created.on('responsive', () => { stuck = false; });
+    created.on('unresponsive', () => {
+      stuck = true;
+    });
+    created.on('responsive', () => {
+      stuck = false;
+    });
     created.on('close', (event) => {
       if (!created.isMinimized() && !created.isMaximized()) {
         const { width, height } = created.getNormalBounds();
@@ -282,10 +322,15 @@ function start() {
   /** Closes the windows of their own, each after what it has to save; false when one stays. */
   async function closeOwned(): Promise<boolean> {
     const owned = [...views.values()].filter((view) => view.spec !== null);
-    const gone = await Promise.all(owned.map((view) => new Promise<boolean>((resolve) => {
-      view.closing.push(resolve);
-      view.window.close();
-    })));
+    const gone = await Promise.all(
+      owned.map(
+        (view) =>
+          new Promise<boolean>((resolve) => {
+            view.closing.push(resolve);
+            view.window.close();
+          }),
+      ),
+    );
     return gone.every(Boolean);
   }
 
@@ -293,7 +338,11 @@ function start() {
   function sayItStays() {
     const told = path.join(userData, 'stays-in-tray');
     if (platform === 'darwin' || fs.existsSync(told)) return;
-    try { fs.writeFileSync(told, ''); } catch { /* it says so again next time */ }
+    try {
+      fs.writeFileSync(told, '');
+    } catch {
+      /* it says so again next time */
+    }
     if (!Notification.isSupported()) return;
     const notification = new Notification({ title: 'Axiboard Remote is still running', body: 'It stays connected, in the tray, to tell you when a session needs you. Open it again to bring it back; Settings › Computer turns this off.' });
     notification.on('click', show);
@@ -304,8 +353,13 @@ function start() {
 
   // Every page: ours stays on its own address, GitHub's on https; the rest goes to the browser.
   app.on('web-contents-created', (_event, contents) => {
-    const outside = (url: string) => { if (isBrowserUrl(url)) void shell.openExternal(url).catch(() => {}); };
-    contents.setWindowOpenHandler(({ url }) => { outside(url); return { action: 'deny' }; });
+    const outside = (url: string) => {
+      if (isBrowserUrl(url)) void shell.openExternal(url).catch(() => {});
+    };
+    contents.setWindowOpenHandler(({ url }) => {
+      outside(url);
+      return { action: 'deny' };
+    });
     contents.on('will-attach-webview', (event, preferences, params) => {
       if (!guardWebview(preferences as Record<string, unknown>, params)) event.preventDefault();
     });
@@ -323,22 +377,28 @@ function start() {
     const view = views.get(event.sender.id);
     return view && event.senderFrame === event.sender.mainFrame && isOurs(event.senderFrame.url) ? view : null;
   }
-  const on = (channel: string, run: (view: View, ...args: any[]) => void) => ipcMain.on(channel, (event, ...args) => {
-    const view = viewOf(event);
-    if (view) run(view, ...args);
-  });
-  const handle = (channel: string, run: (view: View, ...args: any[]) => unknown) => ipcMain.handle(channel, (event, ...args) => {
-    const view = viewOf(event);
-    if (!view) throw new Error('Not allowed');
-    return run(view, ...args);
-  });
+  const on = (channel: string, run: (view: View, ...args: any[]) => void) =>
+    ipcMain.on(channel, (event, ...args) => {
+      const view = viewOf(event);
+      if (view) run(view, ...args);
+    });
+  const handle = (channel: string, run: (view: View, ...args: any[]) => unknown) =>
+    ipcMain.handle(channel, (event, ...args) => {
+      const view = viewOf(event);
+      if (!view) throw new Error('Not allowed');
+      return run(view, ...args);
+    });
 
   // Windows and macOS always have a keychain. Asking for it can make the system ask the user (a Mac does, for
   // a build signed anew), so nothing is asked before the window is open: the first secret read does it.
   const secure = () => platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text';
   ipcMain.on(CHANNEL.info, (event) => {
     event.returnValue = {
-      platform, version: app.getVersion(), deviceName: os.hostname().replace(/\.local$/i, ''), secure: secure(), focused: !!views.get(event.sender.id)?.window.isFocused(),
+      platform,
+      version: app.getVersion(),
+      deviceName: os.hostname().replace(/\.local$/i, ''),
+      secure: secure(),
+      focused: !!views.get(event.sender.id)?.window.isFocused(),
     } satisfies ShellInfo;
   });
 
@@ -355,8 +415,14 @@ function start() {
   on(CHANNEL.socketClose, ({ sockets }, id: number, code?: number, reason?: string) => sockets.close(id, code, reason));
 
   const syncFiles: Record<string, (...args: any[]) => unknown> = {
-    exists: files.exists, size: files.size, list: files.list, makeFolder: files.makeFolder, remove: files.remove,
-    rename: files.rename, readText: files.readText, writeText: files.writeText,
+    exists: files.exists,
+    size: files.size,
+    list: files.list,
+    makeFolder: files.makeFolder,
+    remove: files.remove,
+    rename: files.rename,
+    readText: files.readText,
+    writeText: files.writeText,
   };
   ipcMain.on(CHANNEL.filesSync, (event, operation: string, ...args: unknown[]) => {
     let answer: SyncAnswer;
@@ -372,9 +438,12 @@ function start() {
   let lastFolder: string | undefined;
   handle(CHANNEL.files, async ({ window }, operation: string, ...args: any[]) => {
     switch (operation) {
-      case 'write': return files.write(args[0], args[1], !!args[2]);
-      case 'read': return files.read(args[0], Number(args[1]), Number(args[2]));
-      case 'copy': return files.copy(args[0], args[1]);
+      case 'write':
+        return files.write(args[0], args[1], !!args[2]);
+      case 'read':
+        return files.read(args[0], Number(args[1]), Number(args[2]));
+      case 'copy':
+        return files.copy(args[0], args[1]);
       case 'pickFolder': {
         const { canceled, filePaths } = await dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'], defaultPath: lastFolder ?? app.getPath('downloads') });
         const dir = filePaths[0];
@@ -391,7 +460,8 @@ function start() {
         await fs.promises.copyFile(from, filePath);
         return true;
       }
-      default: throw new Error('Unknown operation');
+      default:
+        throw new Error('Unknown operation');
     }
   });
 
@@ -407,7 +477,9 @@ function start() {
     dismiss(data.id);
     const notification = new Notification({ title: String(data.title).slice(0, 200), body: String(data.body).slice(0, 1000) });
     shownNotifications.set(data.id, { notification, data });
-    const forget = () => { if (shownNotifications.get(data.id)?.notification === notification) shownNotifications.delete(data.id); };
+    const forget = () => {
+      if (shownNotifications.get(data.id)?.notification === notification) shownNotifications.delete(data.id);
+    };
     notification.on('click', () => {
       forget();
       show();
@@ -437,8 +509,13 @@ function start() {
     const buttons = box.buttons.map(String).slice(0, 8);
     const dismissed = box.cancel ?? buttons.length;
     const { response } = await dialog.showMessageBox(window, {
-      type: box.warning ? 'warning' : 'none', message: String(box.title), detail: box.message ? String(box.message) : undefined,
-      buttons, defaultId: box.warning ? box.cancel ?? 0 : buttons.length - 1, cancelId: dismissed, noLink: true,
+      type: box.warning ? 'warning' : 'none',
+      message: String(box.title),
+      detail: box.message ? String(box.message) : undefined,
+      buttons,
+      defaultId: box.warning ? (box.cancel ?? 0) : buttons.length - 1,
+      cancelId: dismissed,
+      noLink: true,
     });
     return response >= 0 && response < buttons.length ? response : null;
   });
@@ -460,7 +537,9 @@ function start() {
   on(CHANNEL.windowOpen, ({ window }, spec: unknown, title: unknown) => {
     if (typeof spec === 'string') openOwned(spec, String(title).slice(0, 200), window);
   });
-  on(CHANNEL.windowTitle, (view, title: unknown) => { if (view.spec !== null) view.window.setTitle(String(title).slice(0, 200)); });
+  on(CHANNEL.windowTitle, (view, title: unknown) => {
+    if (view.spec !== null) view.window.setTitle(String(title).slice(0, 200));
+  });
   on(CHANNEL.windowInMain, (_view, to: unknown) => {
     if (typeof to !== 'string' || !to.startsWith('/') || to.length > 16384) return;
     command({ type: 'push', path: to });
@@ -497,14 +576,34 @@ function start() {
   }
 
   function buildMenu() {
-    const open = (to: string): MenuItemConstructorOptions['click'] => () => { show(); command({ type: 'open-path', path: to }); };
+    const open =
+      (to: string): MenuItemConstructorOptions['click'] =>
+      () => {
+        show();
+        command({ type: 'open-path', path: to });
+      };
     const settings: MenuItemConstructorOptions = { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: open('/settings') };
     const template: MenuItemConstructorOptions[] = [
-      ...(platform === 'darwin' ? [{
-        role: 'appMenu' as const,
-        submenu: [{ role: 'about' as const }, { type: 'separator' as const }, settings, { type: 'separator' as const }, { role: 'services' as const }, { type: 'separator' as const },
-          { role: 'hide' as const }, { role: 'hideOthers' as const }, { role: 'unhide' as const }, { type: 'separator' as const }, { role: 'quit' as const }],
-      }] : []),
+      ...(platform === 'darwin'
+        ? [
+            {
+              role: 'appMenu' as const,
+              submenu: [
+                { role: 'about' as const },
+                { type: 'separator' as const },
+                settings,
+                { type: 'separator' as const },
+                { role: 'services' as const },
+                { type: 'separator' as const },
+                { role: 'hide' as const },
+                { role: 'hideOthers' as const },
+                { role: 'unhide' as const },
+                { type: 'separator' as const },
+                { role: 'quit' as const },
+              ],
+            },
+          ]
+        : []),
       {
         label: 'File',
         submenu: [
@@ -525,7 +624,8 @@ function start() {
           { label: 'Zoom In', accelerator: 'CmdOrCtrl+=', visible: false, acceleratorWorksWhenHidden: true, click: () => zoomTo(state.zoom + 1) },
           { label: 'Zoom Out', accelerator: 'CmdOrCtrl+-', click: () => zoomTo(state.zoom - 1) },
           { type: 'separator' },
-          { role: 'togglefullscreen' }, { role: 'toggleDevTools' },
+          { role: 'togglefullscreen' },
+          { role: 'toggleDevTools' },
         ],
       },
       { role: 'windowMenu' },
@@ -536,7 +636,10 @@ function start() {
   // --- The app ---
 
   // A Mac hands a link over as an event; elsewhere a second start of the app carries it.
-  app.on('open-url', (event, url) => { event.preventDefault(); openLink(url); });
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    openLink(url);
+  });
   app.on('second-instance', (_event, argv) => {
     const to = linkAmong(argv);
     if (to) command({ type: 'open-path', path: to });
@@ -545,12 +648,19 @@ function start() {
   app.on('activate', show);
   app.on('before-quit', (event) => {
     if (quitting) return;
-    if ([...views.values()].every((view) => view.spec === null)) { quitting = true; return; }
+    if ([...views.values()].every((view) => view.spec === null)) {
+      quitting = true;
+      return;
+    }
     // Each window of its own first saves what it has; one that stays keeps the app running.
     event.preventDefault();
-    void closeOwned().then((gone) => { if (gone) app.quit(); });
+    void closeOwned().then((gone) => {
+      if (gone) app.quit();
+    });
   });
-  app.on('window-all-closed', () => { if (platform !== 'darwin') app.quit(); });
+  app.on('window-all-closed', () => {
+    if (platform !== 'darwin') app.quit();
+  });
 
   void app.whenReady().then(() => {
     // Installed, the system knows the links from the package; this keeps the last one started as theirs.
@@ -559,9 +669,7 @@ function start() {
       const url = new URL(request.url);
       if (url.host === 'page') {
         const html = pages.get(url.pathname.slice(1));
-        return html
-          ? new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': PAGE_POLICY } })
-          : new Response('Not found', { status: 404 });
+        return html ? new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': PAGE_POLICY } }) : new Response('Not found', { status: 404 });
       }
       if (url.host !== 'app') return new Response('Not found', { status: 404 });
       // A route can end like a file (a project called "notes.md"): only the bundle's own folders answer "not found".
@@ -575,10 +683,15 @@ function start() {
       }
     });
     // Behind a locked screen no window is in front, and no microphone stays open.
-    const tellFocus = (isLocked: boolean) => { for (const view of views.values()) send(view, CHANNEL.focus, !isLocked && view.window.isFocused()); };
-    const microphoneOpened = platform === 'linux'
-      ? watchLock({ isLocked: screenLock({ platform, env: process.env, powerMonitor, run: promisify(execFile) }), onChange: tellFocus })
-      : () => { /* macOS and Windows say it by themselves. */ };
+    const tellFocus = (isLocked: boolean) => {
+      for (const view of views.values()) send(view, CHANNEL.focus, !isLocked && view.window.isFocused());
+    };
+    const microphoneOpened =
+      platform === 'linux'
+        ? watchLock({ isLocked: screenLock({ platform, env: process.env, powerMonitor, run: promisify(execFile) }), onChange: tellFocus })
+        : () => {
+            /* macOS and Windows say it by themselves. */
+          };
     powerMonitor.on('lock-screen', () => tellFocus(true));
     powerMonitor.on('unlock-screen', () => tellFocus(false));
     // The app's page: the camera, the microphone and the clipboard. GitHub's: less.

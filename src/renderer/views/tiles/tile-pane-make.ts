@@ -23,16 +23,20 @@ function listenPane(pane: TilePaneElement, actions: TilePaneActions, paneId: () 
   // A press in a pane gives it the focus; on the header the terminal keeps the keys.
   // A header that drags its session (the Session tab's) cannot stop the press:
   // that would stop the drag too. Its terminal takes the keys on the click instead.
-  pane.addEventListener('mousedown', e => {
-    const target = pressedOn(e.target);
-    if (e.button !== 0 || target.closest('button')) return;
-    const onHeader = !!target.closest('.tile-pane-header');
-    const dragging = onHeader && header().draggable;
-    if (onHeader && !dragging) e.preventDefault();
-    actions.focus(paneId(), { focusTerminal: onHeader && !dragging });
-  }, true);
+  pane.addEventListener(
+    'mousedown',
+    (e) => {
+      const target = pressedOn(e.target);
+      if (e.button !== 0 || target.closest('button')) return;
+      const onHeader = !!target.closest('.tile-pane-header');
+      const dragging = onHeader && header().draggable;
+      if (onHeader && !dragging) e.preventDefault();
+      actions.focus(paneId(), { focusTerminal: onHeader && !dragging });
+    },
+    true,
+  );
   // Typing into a pane's terminal (Tab, a click xterm took first) makes it the one in focus.
-  pane.addEventListener('focusin', e => {
+  pane.addEventListener('focusin', (e) => {
     if (elementOf(e.target)?.classList.contains('xterm-helper-textarea') && !actions.focused(paneId())) {
       actions.focus(paneId(), { focusTerminal: false });
     }
@@ -56,10 +60,12 @@ function paneIcons(): TilePaneIcons {
 
 function paneHandlers(pane: TilePaneElement, actions: TilePaneActions, paneId: () => string): TilePaneHandlers {
   // A button that works on the session takes it into focus first, as a click in the pane does.
-  const onSession = (run: (sid: string, button: HTMLButtonElement) => void) => (button: HTMLButtonElement): void => {
-    actions.focus(paneId(), { focusTerminal: false });
-    if (actions.focused(paneId())) run(paneId(), button);
-  };
+  const onSession =
+    (run: (sid: string, button: HTMLButtonElement) => void) =>
+    (button: HTMLButtonElement): void => {
+      actions.focus(paneId(), { focusTerminal: false });
+      if (actions.focused(paneId())) run(paneId(), button);
+    };
   return {
     commands: onSession((_sid, button) => {
       shell.toggleCommands(button);
@@ -72,7 +78,7 @@ function paneHandlers(pane: TilePaneElement, actions: TilePaneActions, paneId: (
       own.paintTilePaneState(pane, paneId(), present(pane.querySelector('.tile-btn-max'), 'Maximize button').classList.contains('active'));
     }),
     window: () => own.popOutTilePane(paneId()),
-    split: button => {
+    split: (button) => {
       // What the split starts (session-split.ts splitKindItems), or straight away without that menu.
       const items = typeof actions.splitMenu === 'function' ? actions.splitMenu(paneId()) : null;
       if (items?.length) showContextMenu(items, { anchor: button });
@@ -83,8 +89,8 @@ function paneHandlers(pane: TilePaneElement, actions: TilePaneActions, paneId: (
     stop: () => {
       own.runTileAction('Stop', () => shell.stopSession(paneId()));
     },
-    more: button => showContextMenu(actions.menu(paneId()), { anchor: button }),
-    resume: button => own.resumeTilePane(paneId(), button),
+    more: (button) => showContextMenu(actions.menu(paneId()), { anchor: button }),
+    resume: (button) => own.resumeTilePane(paneId(), button),
     headerClick: (e: MouseEvent<HTMLElement>) => {
       if (!e.currentTarget.draggable || e.button !== 0 || pressedOn(e.target).closest('button')) return;
       actions.focus(paneId(), { focusTerminal: true });
@@ -103,7 +109,7 @@ function paneHandlers(pane: TilePaneElement, actions: TilePaneActions, paneId: (
 function fitOnResize(pane: TilePaneElement, paneId: () => string): void {
   const body = present(pane.querySelector<HTMLElement>('.tile-pane-body'), 'pane body');
   let frame = 0;
-  pane.tileResize = new ResizeObserver(records => {
+  pane.tileResize = new ResizeObserver((records) => {
     const box = records.at(-1)?.contentRect;
     if (!box || box.width <= 0 || box.height <= 0 || frame) return;
     frame = requestAnimationFrame(() => {
@@ -112,7 +118,9 @@ function fitOnResize(pane: TilePaneElement, paneId: () => string): void {
       if (!entry?.element.isConnected || entry.element.parentNode !== body) return;
       try {
         shell.fitKeepingBottom(entry);
-      } catch { /* a terminal that cannot be fitted now is fitted at the next resize */ }
+      } catch {
+        /* a terminal that cannot be fitted now is fitted at the next resize */
+      }
     });
   });
   pane.tileResize.observe(body);

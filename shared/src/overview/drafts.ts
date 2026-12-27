@@ -30,7 +30,9 @@ function createDrafts(): Drafts {
   };
   const subscribe = (listener: () => void): (() => void) => {
     listeners.add(listener);
-    return () => { listeners.delete(listener); };
+    return () => {
+      listeners.delete(listener);
+    };
   };
   return { read, write, sent, subscribe };
 }

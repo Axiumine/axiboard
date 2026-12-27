@@ -12,7 +12,6 @@ import { must } from '../../../testing/must';
 /** The test's window, kept: some tests stub the global away. */
 const win: object = window;
 
-
 describe('re-keys and holds', () => {
   test('a focus that arrives after the terminal was unregistered touches nothing', () => {
     const { budget, active, make, register, show } = setupBudget({ max: 1 });
@@ -20,15 +19,21 @@ describe('re-keys and holds', () => {
     const b = make('b');
     let focus!: () => void;
     const add = a.element.addEventListener.bind(a.element);
-    Object.defineProperty(a.element, 'addEventListener', { value: (type: string, listener: () => void) => { focus = listener; add(type, listener); } });
+    Object.defineProperty(a.element, 'addEventListener', {
+      value: (type: string, listener: () => void) => {
+        focus = listener;
+        add(type, listener);
+      },
+    });
     register(a, b);
-    show(a); show(b);
+    show(a);
+    show(b);
     budget.unregister('a');
     focus();
     expect(active()).toEqual(['b']);
   });
 
-  test('a terminal whose session changes id stays the budget\'s and goes with its session', () => {
+  test("a terminal whose session changes id stays the budget's and goes with its session", () => {
     const { budget, active, calls, watching, make, register, show } = setupBudget({ max: 1 });
     const a = make('temp');
     const b = make('b');
@@ -59,7 +64,8 @@ describe('re-keys and holds', () => {
     const b = make('b');
     const c = make('c');
     register(b, c);
-    show(b); show(c);
+    show(b);
+    show(c);
     budget.unregister('b', c.terminal);
     expect(active()).toEqual(['b']);
   });
@@ -90,7 +96,8 @@ describe('re-keys and holds', () => {
     const a = make('a');
     const b = make('b');
     register(a, b);
-    show(a); show(b);
+    show(a);
+    show(b);
     expect(active()).toEqual(['b']);
     calls.length = 0;
     budget.hold('b', true, b.terminal);
@@ -128,8 +135,14 @@ describe('findWebglContextLoser', () => {
   test('finds the WebGL canvas, leaves a layer canvas alone and returns the function that loses the context', () => {
     const asked: string[] = [];
     const lost: number[] = [];
-    const layer = canvasOf('xterm-link-layer', () => { asked.push('layer'); return null; });
-    const webgl = canvasOf('', () => { asked.push('webgl'); return { getExtension: () => ({ loseContext: () => lost.push(1) }) }; });
+    const layer = canvasOf('xterm-link-layer', () => {
+      asked.push('layer');
+      return null;
+    });
+    const webgl = canvasOf('', () => {
+      asked.push('webgl');
+      return { getExtension: () => ({ loseContext: () => lost.push(1) }) };
+    });
     const free = need(findWebglContextLoser(terminalWith(layer, webgl)), 'function that loses the context');
     expect(asked).toEqual(['webgl']);
     free();
@@ -140,7 +153,15 @@ describe('findWebglContextLoser', () => {
     expect(findWebglContextLoser(terminalWith())).toBeNull();
     expect(findWebglContextLoser(terminalWith(canvasOf('', () => null)))).toBeNull();
     expect(findWebglContextLoser(terminalWith(canvasOf('', () => ({ getExtension: () => null }))))).toBeNull();
-    expect(findWebglContextLoser(terminalWith(canvasOf('', () => { throw new Error('detached'); })))).toBeNull();
+    expect(
+      findWebglContextLoser(
+        terminalWith(
+          canvasOf('', () => {
+            throw new Error('detached');
+          }),
+        ),
+      ),
+    ).toBeNull();
   });
 });
 
@@ -163,18 +184,36 @@ describe('the page budget', () => {
     installTerminalGpu();
   });
 
-  test('is made once, over the page\'s observer and WebGL addon, and can be replaced', () => {
+  test("is made once, over the page's observer and WebGL addon, and can be replaced", () => {
     const observers: { cb: (records: { isIntersecting: boolean }[]) => void; observed: Element[]; disconnected: boolean }[] = [];
-    vi.stubGlobal('IntersectionObserver', class {
-      cb: (records: { isIntersecting: boolean }[]) => void;
-      observed: Element[] = [];
-      disconnected = false;
-      constructor(cb: (records: { isIntersecting: boolean }[]) => void) { this.cb = cb; observers.push(this); }
-      observe(element: Element) { this.observed.push(element); }
-      disconnect() { this.disconnected = true; }
-    });
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        cb: (records: { isIntersecting: boolean }[]) => void;
+        observed: Element[] = [];
+        disconnected = false;
+        constructor(cb: (records: { isIntersecting: boolean }[]) => void) {
+          this.cb = cb;
+          observers.push(this);
+        }
+        observe(element: Element) {
+          this.observed.push(element);
+        }
+        disconnect() {
+          this.disconnected = true;
+        }
+      },
+    );
     const made: unknown[] = [];
-    Reflect.set(win, 'WebglAddon', { WebglAddon: class { constructor() { made.push(this); } onContextLoss() {} dispose() {} } });
+    Reflect.set(win, 'WebglAddon', {
+      WebglAddon: class {
+        constructor() {
+          made.push(this);
+        }
+        onContextLoss() {}
+        dispose() {}
+      },
+    });
     const budget = must(pageGpu());
     expect(pageGpu()).toBe(budget);
     const element = document.createElement('div');
@@ -192,12 +231,22 @@ describe('the page budget', () => {
     expect(pageGpu()).toBe(other);
   });
 
-  test('installTerminalGpu follows the sessions\' re-keys', () => {
-    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+  test("installTerminalGpu follows the sessions' re-keys", () => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
     const listeners: Record<string, (oldId: unknown, newId: unknown) => void> = {};
     Reflect.set(win, 'api', {
-      onSessionDetected: (fn: (oldId: unknown, newId: unknown) => void) => { listeners.detected = fn; },
-      onSessionForked: (fn: (oldId: unknown, newId: unknown) => void) => { listeners.forked = fn; },
+      onSessionDetected: (fn: (oldId: unknown, newId: unknown) => void) => {
+        listeners.detected = fn;
+      },
+      onSessionForked: (fn: (oldId: unknown, newId: unknown) => void) => {
+        listeners.forked = fn;
+      },
     });
     const rekeys: string[] = [];
     setPageGpu({ register() {}, unregister() {}, touch() {}, hold() {}, active: () => [], rekey: (a, b) => rekeys.push(`${a}>${b}`) });
@@ -207,8 +256,14 @@ describe('the page budget', () => {
     expect(rekeys).toEqual(['temp>real', 'real>fork']);
   });
 
-  test('installTerminalGpu without the page\'s api subscribes to nothing', () => {
-    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+  test("installTerminalGpu without the page's api subscribes to nothing", () => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
     Reflect.deleteProperty(win, 'api');
     expect(() => installTerminalGpu()).not.toThrow();
     Reflect.set(win, 'api', {});

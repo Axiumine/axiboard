@@ -12,7 +12,11 @@ import { fileURLToPath } from 'node:url';
 const RANGE = /^>=\s*(\d+\.\d+\.\d+)(?:\s*<\s*(\d+))?$/;
 
 /** @param {string} v */
-const parts = (v) => v.replace(/^v/, '').split('.').map((n) => Number.parseInt(n, 10) || 0);
+const parts = (v) =>
+  v
+    .replace(/^v/, '')
+    .split('.')
+    .map((n) => Number.parseInt(n, 10) || 0);
 
 /**
  * Whether `version` ("24.23.0" or "v24.23.0") is `minimum` or newer.

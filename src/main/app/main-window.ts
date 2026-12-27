@@ -55,7 +55,7 @@ export interface MainWindowDeps<S extends ClosingSession> {
 }
 
 function isOnADisplay(x: number, y: number): boolean {
-  return screen.getAllDisplays().some(display => {
+  return screen.getAllDisplays().some((display) => {
     const b = display.bounds;
     return x >= b.x - 100 && x < b.x + b.width && y >= b.y - 100 && y < b.y + b.height;
   });
@@ -157,7 +157,11 @@ function stopWindowSessions<S extends ClosingSession>({ activeSessions, stoppedS
     if (session.pty?.detach) continue;
     if (!session.exited) {
       stoppedSessions.add(session);
-      try { session.pty?.kill(); } catch { /* it has just exited */ }
+      try {
+        session.pty?.kill();
+      } catch {
+        /* it has just exited */
+      }
     }
     activeSessions.delete(id);
   }

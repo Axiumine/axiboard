@@ -43,7 +43,9 @@ function Panel({ projectId }: { projectId: string }) {
 
   // What the gestures (made once) read when a finger moves: the screen and the rect as they are now.
   const [latest] = useState(() => ({ rect, bounds, setRect }));
-  useEffect(() => { Object.assign(latest, { rect, bounds, setRect }); });
+  useEffect(() => {
+    Object.assign(latest, { rect, bounds, setRect });
+  });
   const [gestures] = useState(() => {
     const make = (change: (start: Rect, dx: number, dy: number, bounds: Bounds) => Rect) => {
       let start: Rect | null = null;
@@ -56,8 +58,12 @@ function Panel({ projectId }: { projectId: string }) {
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: () => { start = latest.rect; },
-        onPanResponderMove: (_, g) => { if (start) setLive(change(start, g.dx, g.dy, latest.bounds)); },
+        onPanResponderGrant: () => {
+          start = latest.rect;
+        },
+        onPanResponderMove: (_, g) => {
+          if (start) setLive(change(start, g.dx, g.dy, latest.bounds));
+        },
         onPanResponderRelease: (_, g) => end(g),
         onPanResponderTerminate: (_, g) => end(g),
       });
@@ -75,10 +81,18 @@ function Panel({ projectId }: { projectId: string }) {
       <View style={[styles.panel, { left: rect.x, top: rect.y, width: rect.width, height: rect.height }]}>
         <View style={styles.titleBar}>
           <View {...gestures.drag.panHandlers} style={styles.title} accessibilityLabel="Move the note">
-            <Text style={styles.titleText} numberOfLines={1}>{project?.name ? `${project.name} · Note` : 'Note'}</Text>
+            <Text style={styles.titleText} numberOfLines={1}>
+              {project?.name ? `${project.name} · Note` : 'Note'}
+            </Text>
           </View>
           {canPopOut ? <HeaderButton icon="open-outline" accessibilityLabel="Open in a window of its own" onPress={popOut} /> : null}
-          <HeaderButton icon="close" accessibilityLabel="Close note" onPress={() => { closeNote(); }} />
+          <HeaderButton
+            icon="close"
+            accessibilityLabel="Close note"
+            onPress={() => {
+              closeNote();
+            }}
+          />
         </View>
         <NoteEditor projectId={projectId} floating />
         <View {...gestures.resize.panHandlers} style={styles.corner} accessibilityLabel="Resize the note">
@@ -93,9 +107,18 @@ const CORNER = 32;
 
 const styles = StyleSheet.create({
   panel: {
-    position: 'absolute', overflow: 'hidden', borderRadius: 12, backgroundColor: colors.background,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.18)', zIndex: 30, elevation: 30,
-    shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
+    position: 'absolute',
+    overflow: 'hidden',
+    borderRadius: 12,
+    backgroundColor: colors.background,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.18)',
+    zIndex: 30,
+    elevation: 30,
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
   },
   titleBar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: spacing.sm, backgroundColor: colors.raised },
   // The part of the bar that moves the panel: the buttons beside it are not under its finger.

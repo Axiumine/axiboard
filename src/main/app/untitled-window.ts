@@ -37,20 +37,31 @@ interface Untitled {
   acknowledge?: () => void;
 }
 
-interface Asked { sender: WebContents }
+interface Asked {
+  sender: WebContents;
+}
 
 const pressOf = ({ key, code, meta, control, alt, shift }: Input): Press => ({ key, code, metaKey: meta, ctrlKey: control, altKey: alt, shiftKey: shift });
 
 /** Whether `event` settles within `ms`. */
 function settlesWithin(ms: number, event: Promise<unknown>): Promise<boolean> {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => { resolve(false); }, ms);
-    void event.then(() => { clearTimeout(timer); resolve(true); });
+    const timer = setTimeout(() => {
+      resolve(false);
+    }, ms);
+    void event.then(() => {
+      clearTimeout(timer);
+      resolve(true);
+    });
   });
 }
 
 function isFolder(folder: unknown): folder is string {
-  try { return typeof folder === 'string' && isAbsolute(folder) && statSync(folder).isDirectory(); } catch { return false; }
+  try {
+    return typeof folder === 'string' && isAbsolute(folder) && statSync(folder).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 /** The folder the user is in, asked of the pages that know. */
@@ -78,10 +89,16 @@ class UntitledWindows implements UntitledWindowsLike {
       if (file) file.dirty = dirty === true;
     });
     // The command palette's New untitled file: the window it was run in is where the new one starts.
-    ipcMain.on('open-untitled-file', ({ sender }: Asked) => { this.openOne(sender); });
+    ipcMain.on('open-untitled-file', ({ sender }: Asked) => {
+      this.openOne(sender);
+    });
     ipcMain.handle('save-untitled-file', ({ sender }: Asked, text: unknown) => this.save(sender, text));
-    ipcMain.on('ack-untitled-close', ({ sender }: Asked) => { this.open.get(sender)?.acknowledge?.(); });
-    ipcMain.on('answer-untitled-close', ({ sender }: Asked, goes: unknown) => { this.open.get(sender)?.answer?.(goes === true); });
+    ipcMain.on('ack-untitled-close', ({ sender }: Asked) => {
+      this.open.get(sender)?.acknowledge?.();
+    });
+    ipcMain.on('answer-untitled-close', ({ sender }: Asked, goes: unknown) => {
+      this.open.get(sender)?.answer?.(goes === true);
+    });
   }
 
   /** The shortcut, in a page that was just made. */
@@ -105,7 +122,7 @@ class UntitledWindows implements UntitledWindowsLike {
   async settle(): Promise<boolean> {
     for (const file of this.unsaved()) {
       file.win.show();
-      if (!await this.leave(file)) return false;
+      if (!(await this.leave(file))) return false;
     }
     return true;
   }
@@ -138,7 +155,9 @@ class UntitledWindows implements UntitledWindowsLike {
   private async leave(file: Untitled): Promise<boolean> {
     const page = file.win.webContents;
     if (!file.asked && !page.isCrashed()) {
-      file.asked = new Promise<boolean>((resolve) => { file.answer = resolve; });
+      file.asked = new Promise<boolean>((resolve) => {
+        file.answer = resolve;
+      });
       page.send('untitled-close-asked');
       void this.insistOnAnAcknowledgement(file, file.asked);
     }
@@ -149,10 +168,15 @@ class UntitledWindows implements UntitledWindowsLike {
   }
 
   private async insistOnAnAcknowledgement(file: Untitled, asked: Promise<boolean>): Promise<void> {
-    const heard = Promise.race([new Promise<void>((resolve) => { file.acknowledge = resolve; }), asked]);
+    const heard = Promise.race([
+      new Promise<void>((resolve) => {
+        file.acknowledge = resolve;
+      }),
+      asked,
+    ]);
     const ms = this.deps.ackMs ?? ACK_MS;
     let within = ms;
-    while (!await settlesWithin(within, heard)) {
+    while (!(await settlesWithin(within, heard))) {
       if (await this.closeAnyway(file, heard)) {
         file.answer?.(true);
         return;
@@ -165,7 +189,9 @@ class UntitledWindows implements UntitledWindowsLike {
   private async closeAnyway(file: Untitled, until: Promise<unknown>): Promise<boolean> {
     if (file.win.isDestroyed()) return false;
     const stop = new AbortController();
-    void until.then(() => { stop.abort(); });
+    void until.then(() => {
+      stop.abort();
+    });
     const { response } = await this.deps.dialog.showMessageBox(file.win, {
       type: 'warning',
       message: `Untitled-${file.number} is not answering`,
@@ -185,7 +211,11 @@ class UntitledWindows implements UntitledWindowsLike {
     const defaultPath = join(await startFolder(this.deps, file.from), `Untitled-${file.number}.md`);
     const { canceled, filePath } = await this.deps.dialog.showSaveDialog(file.win, { title: 'Save As', defaultPath, properties: ['createDirectory', 'showOverwriteConfirmation'] });
     if (canceled || !filePath) return { canceled: true };
-    try { ownWrite([filePath], () => writeFileSync(filePath, String(text), 'utf8')); } catch (err) { return { ok: false, error: saidBy(err) }; }
+    try {
+      ownWrite([filePath], () => writeFileSync(filePath, String(text), 'utf8'));
+    } catch (err) {
+      return { ok: false, error: saidBy(err) };
+    }
     this.open.delete(page);
     this.deps.files.shows(file.win, filePath);
     file.answer?.(true);

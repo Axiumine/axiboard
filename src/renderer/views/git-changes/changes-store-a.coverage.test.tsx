@@ -4,11 +4,7 @@
 // shown, the diff read for the selected file, the files leaving edit mode and the repositories read again.
 // Run: npx vitest run src/renderer/views/git-changes/changes-store-a.coverage.test.tsx
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import {
-  currentRepo, existingStore, gitCanCommit, gitCanEdit, gitCanIgnore, gitCanStage, gitChangesRefreshAfterCommit, gitChangesViewMode,
-  gitTrashName, paintRepositories, prepareChanges, prepareRepository, refreshRepositories, requestDiff, setGitChangesViewMode,
-  storeFor, tabState,
-} from './changes-store';
+import { currentRepo, existingStore, gitCanCommit, gitCanEdit, gitCanIgnore, gitCanStage, gitChangesRefreshAfterCommit, gitChangesViewMode, gitTrashName, paintRepositories, prepareChanges, prepareRepository, refreshRepositories, requestDiff, setGitChangesViewMode, storeFor, tabState } from './changes-store';
 import type { GitTabStore } from './changes-store';
 import { pageDeps } from './page-deps';
 import type { DiffEntry, GitChange, GitRepo, Item } from './changes-model';
@@ -17,14 +13,14 @@ import type { EditorView } from '@codemirror/view';
 import type { EditorState, Text } from '@codemirror/state';
 import { partly, unchecked } from '../../../../testing/stand-in';
 
-const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 let n = 0;
 const originalRefresh = pageDeps.gitGraphRefreshAfterCommit;
 const change = (path: string, extra: Partial<GitChange> = {}): GitChange => ({ path, status: 'modified', indexStatus: ' ', worktreeStatus: 'M', ...extra });
-const repoOf = (path: string, changes: GitChange[], git = true): GitRepo => (
-  { path, git, ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes }
-);
+const repoOf = (path: string, changes: GitChange[], git = true): GitRepo => ({ path, git, ahead: 0, behind: 0, commits: [], stats: { insertions: 0, deletions: 0 }, changes });
 
 /** A tab body on the page, its store and the shared state of a project of its own. */
 function setup() {
@@ -38,11 +34,19 @@ function setup() {
 
 function api(extra: Record<string, unknown> = {}): { calls: unknown[][] } {
   const calls: unknown[][] = [];
-  Object.assign(window, { api: {
-    getProjectGitDiff: (...args: unknown[]) => { calls.push(['diff', ...args]); return Promise.resolve({ ok: true, diff: 'D', diffId: 'id1', truncated: true }); },
-    getProjectGitInfo: (...args: unknown[]) => { calls.push(['info', ...args]); return Promise.resolve({ ok: true, repositories: [] }); },
-    ...extra,
-  } });
+  Object.assign(window, {
+    api: {
+      getProjectGitDiff: (...args: unknown[]) => {
+        calls.push(['diff', ...args]);
+        return Promise.resolve({ ok: true, diff: 'D', diffId: 'id1', truncated: true });
+      },
+      getProjectGitInfo: (...args: unknown[]) => {
+        calls.push(['info', ...args]);
+        return Promise.resolve({ ok: true, repositories: [] });
+      },
+      ...extra,
+    },
+  });
   return { calls };
 }
 
@@ -51,10 +55,27 @@ function session(text: string, saved: string): GitEditSession & { destroyed: boo
   const host = document.createElement('div');
   document.body.appendChild(host);
   const out = {
-    host, view: partly<EditorView>({ state: partly<EditorState>({ doc: partly<Text>({ toString: () => text }) }), destroy() { out.destroyed = true; }, focus() {}, requestMeasure() {} }),
-    version: 1, saved, busy: false, filePath: '/f', kept: null, draftTimer: null, destroyed: false, removed: false,
+    host,
+    view: partly<EditorView>({
+      state: partly<EditorState>({ doc: partly<Text>({ toString: () => text }) }),
+      destroy() {
+        out.destroyed = true;
+      },
+      focus() {},
+      requestMeasure() {},
+    }),
+    version: 1,
+    saved,
+    busy: false,
+    filePath: '/f',
+    kept: null,
+    draftTimer: null,
+    destroyed: false,
+    removed: false,
   };
-  host.remove = () => { out.removed = true; };
+  host.remove = () => {
+    out.removed = true;
+  };
   return out;
 }
 
@@ -65,15 +86,20 @@ beforeEach(() => {
 afterEach(() => {
   pageDeps.gitGraphRefreshAfterCommit = originalRefresh;
   document.body.replaceChildren();
-  delete (unchecked<{ createUnifiedMergeViewer?: unknown }>(window)).createUnifiedMergeViewer;
+  delete unchecked<{ createUnifiedMergeViewer?: unknown }>(window).createUnifiedMergeViewer;
 });
 
 test('what the page can do is what its API offers', () => {
   Object.assign(window, { api: {} });
   expect([gitCanStage(), gitCanCommit(), gitCanIgnore(), gitCanEdit(change('a'))]).toEqual([false, false, false, false]);
-  Object.assign(window, { api: {
-    stageProjectGitFiles() {}, runGitGraphAction() {}, ignoreProjectGitPaths() {}, readProjectGitEditFile() {},
-  } });
+  Object.assign(window, {
+    api: {
+      stageProjectGitFiles() {},
+      runGitGraphAction() {},
+      ignoreProjectGitPaths() {},
+      readProjectGitEditFile() {},
+    },
+  });
   expect([gitCanStage(), gitCanCommit(), gitCanIgnore()]).toEqual([true, true, true]);
   // The edit needs the merge viewer of the editor too, and a file that can be edited.
   expect(gitCanEdit(change('a'))).toBe(false);
@@ -93,10 +119,14 @@ test('the list or tree choice is kept for every project, and a blocked storage g
   expect(gitChangesViewMode()).toBe('tree');
   setGitChangesViewMode('list');
   expect(gitChangesViewMode()).toBe('list');
-  const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+  const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('blocked');
+  });
   expect(gitChangesViewMode()).toBe('tree');
   spy.mockRestore();
-  const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+  const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('blocked');
+  });
   expect(() => setGitChangesViewMode('tree')).not.toThrow();
   set.mockRestore();
 });

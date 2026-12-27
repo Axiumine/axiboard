@@ -22,22 +22,51 @@ function SubagentMark({ agent, subagent }: Readonly<{ agent: string; subagent: A
   const { type, task, model } = subagent ?? {};
   const who = type ? `${type} subagent` : 'subagent';
   const told = [`Done by the ${who} ${agent}`, ...(task ? [`Task: ${task}`] : []), ...(model ? [`Model: ${model}`] : [])].join('\n');
-  return <span className="ac-sub" title={told}>{type ?? UNTYPED_NAME}</span>;
+  return (
+    <span className="ac-sub" title={told}>
+      {type ?? UNTYPED_NAME}
+    </span>
+  );
 }
 
 export function ActionRow({ action, session, onShow, showSize }: Readonly<ActionRowProps>): ReactElement {
   const { mark, label } = STATE_MARKS[action.state];
-  const copy = (): void => { void window.api.writeClipboard(action.target); };
+  const copy = (): void => {
+    void window.api.writeClipboard(action.target);
+  };
   return (
     <li className={`ac-action ac-action--${action.state}`} data-action={action.id}>
       <span className="ac-action-time">{session === undefined ? formatClock(action.at) : formatWhen(action.at)}</span>
-      <span className="ac-action-tool" title={action.tool}><span className="ac-action-name">{toolLabel(action.tool)}</span>{action.agent === null ? null : <SubagentMark agent={action.agent} subagent={action.subagent} />}</span>
-      <span className="ac-action-target" title={action.target}>{shortTarget(action.target)}</span>
-      {action.target === '' ? null : <button type="button" className="ws-ghost ws-ghost--sm ac-copy" aria-label="Copy the target" onClick={copy}>Copy</button>}
-      {onShow === undefined || action.agent !== null ? null : <button type="button" className="ws-ghost ws-ghost--sm ac-copy" title="Show it in the conversation" onClick={onShow}>Show</button>}
-      {session === undefined ? null : <button type="button" className="ac-action-session" title="Open this session" onClick={session.onOpen}>{session.title}</button>}
-      {showSize && action.outputChars !== undefined ? <span className="ac-action-time ac-action-size" title="Output">{formatSize(action.outputChars)}</span> : null}
-      <span className="ac-action-state" title={label} role="img" aria-label={label}>{mark}</span>
+      <span className="ac-action-tool" title={action.tool}>
+        <span className="ac-action-name">{toolLabel(action.tool)}</span>
+        {action.agent === null ? null : <SubagentMark agent={action.agent} subagent={action.subagent} />}
+      </span>
+      <span className="ac-action-target" title={action.target}>
+        {shortTarget(action.target)}
+      </span>
+      {action.target === '' ? null : (
+        <button type="button" className="ws-ghost ws-ghost--sm ac-copy" aria-label="Copy the target" onClick={copy}>
+          Copy
+        </button>
+      )}
+      {onShow === undefined || action.agent !== null ? null : (
+        <button type="button" className="ws-ghost ws-ghost--sm ac-copy" title="Show it in the conversation" onClick={onShow}>
+          Show
+        </button>
+      )}
+      {session === undefined ? null : (
+        <button type="button" className="ac-action-session" title="Open this session" onClick={session.onOpen}>
+          {session.title}
+        </button>
+      )}
+      {showSize && action.outputChars !== undefined ? (
+        <span className="ac-action-time ac-action-size" title="Output">
+          {formatSize(action.outputChars)}
+        </span>
+      ) : null}
+      <span className="ac-action-state" title={label} role="img" aria-label={label}>
+        {mark}
+      </span>
       <span className="ac-action-time ac-action-duration">{action.durationMs === null ? '' : formatDuration(action.durationMs)}</span>
     </li>
   );

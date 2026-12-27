@@ -16,7 +16,9 @@ import { unchecked } from '../../../../testing/stand-in';
 
 type Api = Record<string, unknown>;
 
-const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 const original = { share: pageDeps.shareViewerDraft, confirm: pageDeps.gitChangesConfirm, refresh: pageDeps.gitGraphRefreshAfterCommit };
 const confirm = vi.fn<(question: unknown) => Promise<boolean>>(() => Promise.resolve(true));
 const change = (path: string): GitChange => ({ path, status: 'modified', indexStatus: ' ', worktreeStatus: 'M' });
@@ -24,7 +26,15 @@ const repo: GitRepo = { path: '/r', git: true, ahead: 0, behind: 0, commits: [],
 const item = (path = 'a.ts'): Item => ({ side: 'unstaged', change: change(path) });
 let n = 0;
 
-interface Viewer { host: HTMLElement; base: string; content: string; path: string; options: { onDocChange(): void }; text: string; focused: number }
+interface Viewer {
+  host: HTMLElement;
+  base: string;
+  content: string;
+  path: string;
+  options: { onDocChange(): void };
+  text: string;
+  focused: number;
+}
 let viewers: Viewer[];
 /** The nth viewer the module made. */
 const viewerAt = (index: number): Viewer => unchecked<Viewer>(viewers.at(index));
@@ -38,21 +48,30 @@ function setup() {
 
 function setApi(extra: Api = {}): { calls: unknown[][] } {
   const calls: unknown[][] = [];
-  const answer = (name: string, otherwise: unknown) => (...args: unknown[]) => {
-    calls.push([name, ...args]);
-    const value = name in extra ? extra[name] : otherwise;
-    return value instanceof Error ? Promise.reject(value) : Promise.resolve(value);
-  };
-  Object.assign(window, { api: {
-    platform: 'linux',
-    getProjectGitInfo: answer('info', { ok: true, repositories: [repo] }),
-    getProjectGitDiff: answer('diff', { ok: true, diff: '' }),
-    readProjectGitEditFile: answer('read', { ok: true, version: 'v1', base: 'base text', content: 'file text' }),
-    saveProjectGitEditFile: answer('save', { ok: true, version: 'v2' }),
-    setDraft: (...args: unknown[]) => { calls.push(['setDraft', ...args]); return { ok: true }; },
-    removeDraft: (...args: unknown[]) => { calls.push(['removeDraft', ...args]); },
-    ...('getDraft' in extra ? { getDraft: extra.getDraft } : {}),
-  } });
+  const answer =
+    (name: string, otherwise: unknown) =>
+    (...args: unknown[]) => {
+      calls.push([name, ...args]);
+      const value = name in extra ? extra[name] : otherwise;
+      return value instanceof Error ? Promise.reject(value) : Promise.resolve(value);
+    };
+  Object.assign(window, {
+    api: {
+      platform: 'linux',
+      getProjectGitInfo: answer('info', { ok: true, repositories: [repo] }),
+      getProjectGitDiff: answer('diff', { ok: true, diff: '' }),
+      readProjectGitEditFile: answer('read', { ok: true, version: 'v1', base: 'base text', content: 'file text' }),
+      saveProjectGitEditFile: answer('save', { ok: true, version: 'v2' }),
+      setDraft: (...args: unknown[]) => {
+        calls.push(['setDraft', ...args]);
+        return { ok: true };
+      },
+      removeDraft: (...args: unknown[]) => {
+        calls.push(['removeDraft', ...args]);
+      },
+      ...('getDraft' in extra ? { getDraft: extra.getDraft } : {}),
+    },
+  });
   return { calls };
 }
 
@@ -69,11 +88,16 @@ beforeEach(() => {
       const viewer: Viewer = { host, base, content: content ?? '', path, options, text: (content ?? '').replace(/\r\n/g, '\n'), focused: 0 };
       viewers.push(viewer);
       return {
-        state: { doc: { toString: () => viewer.text } }, destroy() {}, requestMeasure() {}, focus() { viewer.focused++; },
+        state: { doc: { toString: () => viewer.text } },
+        destroy() {},
+        requestMeasure() {},
+        focus() {
+          viewer.focused++;
+        },
       };
     },
     cmSetText: (view: { state: { doc: { toString(): string } } }, text: string) => {
-      const viewer = viewers.find(candidate => candidate.text === view.state.doc.toString());
+      const viewer = viewers.find((candidate) => candidate.text === view.state.doc.toString());
       if (viewer) viewer.text = text;
     },
   });
@@ -84,8 +108,8 @@ afterEach(() => {
   pageDeps.gitGraphRefreshAfterCommit = original.refresh;
   gitEditSessions.clear();
   document.body.replaceChildren();
-  delete (unchecked<{ createUnifiedMergeViewer?: unknown }>(window)).createUnifiedMergeViewer;
-  delete (unchecked<{ cmSetText?: unknown }>(window)).cmSetText;
+  delete unchecked<{ createUnifiedMergeViewer?: unknown }>(window).createUnifiedMergeViewer;
+  delete unchecked<{ cmSetText?: unknown }>(window).cmSetText;
   vi.useRealTimers();
 });
 
@@ -153,11 +177,11 @@ test('typing keeps the text in a draft a moment later, once the file is in edit 
   viewerAt(0).text = 'typed twice';
   viewerAt(0).options.onDocChange();
   expect(heard).toHaveBeenCalledTimes(2);
-  expect(calls.some(call => call[0] === 'setDraft')).toBe(false);
+  expect(calls.some((call) => call[0] === 'setDraft')).toBe(false);
   vi.advanceTimersByTime(299);
-  expect(calls.some(call => call[0] === 'setDraft')).toBe(false);
+  expect(calls.some((call) => call[0] === 'setDraft')).toBe(false);
   vi.advanceTimersByTime(1);
-  expect(calls.filter(call => call[0] === 'setDraft')).toEqual([['setDraft', '/r/a.ts', { content: 'typed twice', base: 'file text' }]]);
+  expect(calls.filter((call) => call[0] === 'setDraft')).toEqual([['setDraft', '/r/a.ts', { content: 'typed twice', base: 'file text' }]]);
   // Left behind by a file that left edit mode: no timer is started.
   gitEditSessions.delete(edit);
   viewerAt(0).options.onDocChange();
@@ -182,7 +206,7 @@ test('a draft kept for the file comes back, and saving asks first when the file 
   }
 });
 
-test('the editor\'s save shortcut saves the file, and does not reach the page', async () => {
+test("the editor's save shortcut saves the file, and does not reach the page", async () => {
   const { store, state } = setup();
   const { calls } = setApi();
   await gitStartEdit(store, repo, item());
@@ -193,7 +217,7 @@ test('the editor\'s save shortcut saves the file, and does not reach the page', 
   viewerAt(0).host.dispatchEvent(new CustomEvent('cm-save', { bubbles: true }));
   await tick();
   expect(reached).not.toHaveBeenCalled();
-  expect(calls.find(call => call[0] === 'save')).toEqual(['save', store.project.id, '/r', 'a.ts', 'changed', 'v1']);
+  expect(calls.find((call) => call[0] === 'save')).toEqual(['save', store.project.id, '/r', 'a.ts', 'changed', 'v1']);
   expect(sessionOf(state).saved).toBe('changed');
 });
 
@@ -222,10 +246,10 @@ test('nothing to save, or a save already running, does nothing; forcing saves un
   await gitSaveEdit(store, repo, item(), { session: edit });
   edit.busy = true;
   await gitSaveEdit(store, repo, item(), { session: edit, force: true });
-  expect(calls.some(call => call[0] === 'save')).toBe(false);
+  expect(calls.some((call) => call[0] === 'save')).toBe(false);
   edit.busy = false;
   await gitSaveEdit(store, repo, item(), { session: edit, force: true });
-  expect(calls.find(call => call[0] === 'save')).toEqual(['save', store.project.id, '/r', 'a.ts', 'file text', null]);
+  expect(calls.find((call) => call[0] === 'save')).toEqual(['save', store.project.id, '/r', 'a.ts', 'file text', null]);
 });
 
 test('a file that changed on disk is overwritten when the user agrees, and left alone when not', async () => {
@@ -234,14 +258,14 @@ test('a file that changed on disk is overwritten when the user agrees, and left 
   confirm.mockResolvedValueOnce(false);
   await gitSaveEdit(store, repo, item(), { session: edit });
   expect(JSON.stringify(confirm.mock.calls[0])).toContain('“a.ts” changed on disk');
-  expect(calls.filter(call => call[0] === 'save')).toHaveLength(1);
+  expect(calls.filter((call) => call[0] === 'save')).toHaveLength(1);
   expect(alerts.alertOnTarget).not.toHaveBeenCalled();
-  (unchecked<{ api: Api }>(window)).api.saveProjectGitEditFile = (...args: unknown[]) => {
+  unchecked<{ api: Api }>(window).api.saveProjectGitEditFile = (...args: unknown[]) => {
     calls.push(['save', ...args]);
     return Promise.resolve(args[4] === null ? { ok: true, version: 'forced' } : { ok: false, code: 'CHANGED' });
   };
   await gitSaveEdit(store, repo, item(), { session: edit });
-  expect(calls.filter(call => call[0] === 'save').map(call => call[5])).toEqual(['v1', 'v1', null]);
+  expect(calls.filter((call) => call[0] === 'save').map((call) => call[5])).toEqual(['v1', 'v1', null]);
   expect(edit.version).toBe('forced');
 });
 
@@ -251,7 +275,7 @@ test('a file with no name in its path is named by the path when asking', async (
   await gitStartEdit(store, repo, item(''));
   const edit = sessionOf(state, '');
   viewerAt(0).text = 'edited';
-  (unchecked<{ api: Api }>(window)).api.saveProjectGitEditFile = () => Promise.resolve({ ok: false, code: 'CHANGED' });
+  unchecked<{ api: Api }>(window).api.saveProjectGitEditFile = () => Promise.resolve({ ok: false, code: 'CHANGED' });
   confirm.mockResolvedValueOnce(false);
   await gitSaveEdit(store, repo, item(''), { session: edit });
   expect(JSON.stringify(confirm.mock.calls[0])).toContain('“” changed on disk');
@@ -259,7 +283,9 @@ test('a file with no name in its path is named by the path when asking', async (
 
 test('a save that fails says why, with its own words, ours, or the one that was thrown', async () => {
   for (const [answer, message] of [
-    [{ ok: false, error: 'disk full' }, 'disk full'], [{ ok: false }, 'Could not save the file.'], [undefined, 'Could not save the file.'],
+    [{ ok: false, error: 'disk full' }, 'disk full'],
+    [{ ok: false }, 'Could not save the file.'],
+    [undefined, 'Could not save the file.'],
     [new Error('write failed'), 'write failed'],
   ] as const) {
     const { store, edit, viewer } = await started({ save: answer });
@@ -280,7 +306,7 @@ test('leaving edit mode of a file with nothing unsaved goes back to the diff, re
   expect(gitEditSessions.has(edit)).toBe(false);
   expect(state.diffs.has('/r\0staged\0a.ts')).toBe(false);
   expect(state.diffs.get('/r\0unstaged\0a.ts')?.diff).not.toBe('old');
-  expect(calls.some(call => call[0] === 'info')).toBe(true);
+  expect(calls.some((call) => call[0] === 'info')).toBe(true);
   // A file that is not in edit mode: nothing.
   const before = calls.length;
   await gitExitEdit(store, repo, item());
@@ -301,7 +327,10 @@ test('leaving edit mode with text that is not saved asks first, and a no keeps t
 test('an edit that was left or replaced while the question was open is not left twice', async () => {
   const { store, state, viewer } = await started();
   viewer.text = 'unsaved';
-  confirm.mockImplementationOnce(() => { state.editors.delete('/r\0a.ts'); return Promise.resolve(true); });
+  confirm.mockImplementationOnce(() => {
+    state.editors.delete('/r\0a.ts');
+    return Promise.resolve(true);
+  });
   await gitExitEdit(store, repo, item());
   expect(state.editors.size).toBe(0);
 });

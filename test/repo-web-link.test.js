@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 
 const FOLDER = '/Users/demo/demo-app';
 const PAGE = 'https://github.com/acme/demo-app';
@@ -21,11 +21,14 @@ function setup(answer = () => ({ ok: true, url: PAGE })) {
   const { createRepoWebLinks } = require('../src/renderer/views/project-env/repo-web-link.ts');
   const context = createRepoWebLinks({
     now: () => clock.now,
-    escapeAttr: text => String(text).replace(/"/g, '&quot;'),
+    escapeAttr: (text) => String(text).replace(/"/g, '&quot;'),
     globe: () => '<svg></svg>',
     buttons: () => buttons,
-    getFolderRepoUrl: async folder => { calls.asked.push(folder); return answer(folder); },
-    openExternal: url => calls.opened.push(url),
+    getFolderRepoUrl: async (folder) => {
+      calls.asked.push(folder);
+      return answer(folder);
+    },
+    openExternal: (url) => calls.opened.push(url),
   });
   const button = (folder = FOLDER) => {
     const made = { dataset: { repoPath: folder }, hidden: true, title: '' };
@@ -35,7 +38,7 @@ function setup(answer = () => ({ ok: true, url: PAGE })) {
   return { context, calls, button, clock };
 }
 
-const root = list => ({ querySelectorAll: () => list });
+const root = (list) => ({ querySelectorAll: () => list });
 
 test('the button shows once the page is known, and opens it without reaching the header', async () => {
   const { context, calls, button } = setup();
@@ -46,7 +49,11 @@ test('the button shows once the page is known, and opens it without reaching the
   assert.equal(made.hidden, false);
   assert.equal(made.title, `Open ${PAGE} in the browser`);
   let stopped = false;
-  made.onclick({ stopPropagation: () => { stopped = true; } });
+  made.onclick({
+    stopPropagation: () => {
+      stopped = true;
+    },
+  });
   assert.ok(stopped);
   assert.deepEqual(calls.opened, [PAGE]);
   // Drawn again, it is there from the start.
@@ -90,16 +97,18 @@ test('a question that fails keeps the page already known', async () => {
 test('the folder chips and the folder groups draw it', () => {
   // The project page is TypeScript now (R20b, views/project-page): the chips and their header, in the same words,
   // the guards being the optional page functions of shell-page.ts (`maybe`), which import them since R23e.
-  const page = name => fs.readFileSync(srcPaths.file(`src/renderer/views/project-page/${name}`), 'utf8');
+  const page = (name) => fs.readFileSync(srcPaths.file(`src/renderer/views/project-page/${name}`), 'utf8');
   assert.ok(page('markup-strings.ts').includes('maybe.repoWebLinkHtml ? maybe.repoWebLinkHtml(folder.path) :'));
   assert.ok(page('folder-git.tsx').includes('maybe.repoWebLinkHtml ? htmlElements(maybe.repoWebLinkHtml(folder.path)) : null'));
   assert.ok(page('overview-page.tsx').includes("maybe.bindRepoWebLinks?.(viewer.querySelector('.ws-chips'));"));
   assert.ok(page('shell-page.ts').includes('repoWebLinkHtml: (folderPath: string): string => repoWebLinks().repoWebLinkHtml(folderPath)'));
   assert.ok(page('shell-page.ts').includes('bindRepoWebLinks: (root: Element | null): void => repoWebLinks().bindRepoWebLinks(root)'));
   // The group headers are TypeScript since R18b (views/overview/groups.ts).
-  assert.ok(fs.readFileSync(srcPaths.file('src/renderer/views/overview/groups.ts'), 'utf8').includes(
-    "repoWebLinks().placeRepoWebLink?.(header.querySelector('.ov-group-name'), group.kind === 'folder' ? String(group.path) : '');", // R23g: through the island's accessor; the TypeScript text of the path is the only other difference
-  ));
+  assert.ok(
+    fs.readFileSync(srcPaths.file('src/renderer/views/overview/groups.ts'), 'utf8').includes(
+      "repoWebLinks().placeRepoWebLink?.(header.querySelector('.ov-group-name'), group.kind === 'folder' ? String(group.path) : '');", // R23g: through the island's accessor; the TypeScript text of the path is the only other difference
+    ),
+  );
   // Installed by the islands bundle now, in place of repo-web-link.js; the names it declared are the tests': testing/page-names (R23g).
   const island = fs.readFileSync(path.join(__dirname, '../testing/page-names/views/project-env/island.ts'), 'utf8');
   for (const name of ['repoWebLinkHtml', 'bindRepoWebLinks', 'placeRepoWebLink']) assert.ok(island.includes(`target.${name} =`), name);

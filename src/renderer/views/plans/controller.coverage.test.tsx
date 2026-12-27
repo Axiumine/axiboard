@@ -7,7 +7,11 @@ import { query, setHtml } from '../../../../testing/test-dom';
 import { must, instance, callsOf } from '../../../../testing/must';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-interface ShellApp { cachedPlans: unknown[] | undefined; cachedProjectTreeAll: unknown; activeTab: string | undefined }
+interface ShellApp {
+  cachedPlans: unknown[] | undefined;
+  cachedProjectTreeAll: unknown;
+  activeTab: string | undefined;
+}
 const h = vi.hoisted(() => {
   const app: ShellApp = { cachedPlans: [], cachedProjectTreeAll: undefined, activeTab: 'plans' };
   const jsonl: { search: { close: (arg?: boolean) => void } | null } = { search: null };
@@ -44,11 +48,7 @@ vi.mock('./plans-list', async (actual) => {
   return { ...mod, loadPlanListPrefs: vi.fn(mod.loadPlanListPrefs) };
 });
 
-import {
-  adoptPlanInto, clearPlanFilters, currentPlan, hideAllViewers, hidePlanViewer, hideViewerPanels, initPlans, loadPlans, markActivePlan,
-  openPlan, planFilterMenuItems, planFilterSummary, renderPlans, setPlanListPref, setPlansSearchMatch, showPlanFilterMenu,
-  syncPlanListControls,
-} from './controller';
+import { adoptPlanInto, clearPlanFilters, currentPlan, hideAllViewers, hidePlanViewer, hideViewerPanels, initPlans, loadPlans, markActivePlan, openPlan, planFilterMenuItems, planFilterSummary, renderPlans, setPlanListPref, setPlansSearchMatch, showPlanFilterMenu, syncPlanListControls } from './controller';
 import { loadPlanListPrefs, PLAN_LIST_DEFAULTS } from './plans-list';
 import type { Plan } from './plans-list';
 import { planKey } from './plan-key';
@@ -65,13 +65,15 @@ const PAGE = [
   '  <select id="plans-sort-select"></select>',
   '</div>',
   '<div id="plans-content"></div>',
-  ...VIEWERS.map(id => '<div id="' + id + '" style="display:block"></div>'),
+  ...VIEWERS.map((id) => '<div id="' + id + '" style="display:block"></div>'),
 ].join('\n');
 
 const NOW = Date.now();
 const plan = (filename: string, extra: Partial<Plan> = {}): Plan => ({ filename, title: `Title ${filename}`, modified: new Date(NOW - 3600_000).toISOString(), ...extra });
 const api = { getPlans: vi.fn(), adoptPlan: vi.fn(), readPlan: vi.fn() };
-const setApi = (): void => { Object.assign(window, { api: api }); };
+const setApi = (): void => {
+  Object.assign(window, { api: api });
+};
 const shown = (id: string): string => must(document.getElementById(id)).style.display;
 const text = (): string => must(document.getElementById('plans-content')).textContent;
 
@@ -110,7 +112,7 @@ describe('plan-key and the page lookups', () => {
     const list = must(h.app.cachedPlans);
     replaceCachedPlans([plan('x.md'), plan('y.md')]);
     expect(h.app.cachedPlans).toBe(list);
-    expect(list.map(p => fieldsOf(p).filename)).toEqual(['x.md', 'y.md']);
+    expect(list.map((p) => fieldsOf(p).filename)).toEqual(['x.md', 'y.md']);
     h.app.cachedPlans = undefined;
     expect(() => replaceCachedPlans([plan('z.md')])).not.toThrow();
     expect(h.app.cachedPlans).toBeUndefined();
@@ -186,7 +188,7 @@ describe('loading and drawing', () => {
 });
 
 describe('the Filter menu', () => {
-  const find = (items: ReturnType<typeof planFilterMenuItems>, label: string) => must(items.find(i => i.label === label));
+  const find = (items: ReturnType<typeof planFilterMenuItems>, label: string) => must(items.find((i) => i.label === label));
 
   test('its submenus tick the current choice and pick through setPlanListPref', () => {
     h.app.cachedPlans = [plan('a.md', { projectId: 'p1', projectName: 'One', projectPath: '/w/one' })];
@@ -278,7 +280,10 @@ describe('the controls', () => {
 
   test('a page without the controls starts and syncs without them', () => {
     setHtml(document.body, '<div id="plans-content"></div>');
-    expect(() => { initPlans(); syncPlanListControls(); }).not.toThrow();
+    expect(() => {
+      initPlans();
+      syncPlanListControls();
+    }).not.toThrow();
   });
 
   test('before the document is parsed the controls wait for DOMContentLoaded', () => {
@@ -345,7 +350,7 @@ describe('adopting and opening plans', () => {
     renderPlans();
     query(document, '.session-move-btn').click();
     const items = unchecked<{ head?: string; label?: string; onClick?: () => void }[]>(callsOf(h.showContextMenu)[0]?.[0]);
-    expect(items.map(i => i.head ?? i.label)).toEqual(['Adopt into project', 'Alpha']);
+    expect(items.map((i) => i.head ?? i.label)).toEqual(['Adopt into project', 'Alpha']);
     must(must(items.at(1)).onClick)();
     expect(api.adoptPlan).toHaveBeenCalledWith('p1', 'a.md');
   });

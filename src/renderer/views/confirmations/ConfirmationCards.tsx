@@ -22,18 +22,26 @@ export function ConfirmationCards(): ReactElement {
   const open = useConfirmations();
   const front = useValue(appValue('activeSessionId'));
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
-  const own = open.filter(question => !isOfVoice(question) && (!hasOwnSessions() || openSessions.has(question.sessionId)));
+  const own = open.filter((question) => !isOfVoice(question) && (!hasOwnSessions() || openSessions.has(question.sessionId)));
   // An app outside Axiboard has no session to show: its question says it all at once.
   const isFull = ({ id, sessionId, client }: Confirmation): boolean => client !== undefined || sessionId === front || shown.has(id);
-  const settled = useSettled(own.map(question => `${question.id}:${String(isFull(question))}`).join());
+  const settled = useSettled(own.map((question) => `${question.id}:${String(isFull(question))}`).join());
   const show = ({ id, sessionId }: Confirmation): void => {
     setShown(new Set([...shown, id]));
     openInApp({ kind: 'session', sessionId });
   };
   return (
     <div className="confirm-stack" aria-live="polite">
-      {own.map(question => (
-        <QuestionCard key={question.id} question={question} full={isFull(question)} settled={settled} onShow={() => { show(question); }} />
+      {own.map((question) => (
+        <QuestionCard
+          key={question.id}
+          question={question}
+          full={isFull(question)}
+          settled={settled}
+          onShow={() => {
+            show(question);
+          }}
+        />
       ))}
     </div>
   );

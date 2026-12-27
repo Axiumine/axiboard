@@ -36,7 +36,11 @@ export function createWebWindow(ipcMain: { handle(channel: string, listener: (..
         return true;
       }
     }
-    const name = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 200) || WEB_WINDOW_SPEC.title;
+    const name =
+      String(title || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 200) || WEB_WINDOW_SPEC.title;
     const win = createPageWindow('web-page', { ...WEB_WINDOW_SPEC, title: name }, { offset: 24 * webWindows.size });
     webWindows.set(win, url);
     logLoad(win.loadFile(appPaths.page('web-window.html'), { query: { url, title: name } }), 'the web page window');

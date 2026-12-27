@@ -125,7 +125,9 @@ function setMarks(next: DragMarks): void {
 
 function subscribeMarks(listener: () => void): () => void {
   markListeners.add(listener);
-  return () => { markListeners.delete(listener); };
+  return () => {
+    markListeners.delete(listener);
+  };
 }
 
 /** 'd' while dragged, 'a' / 'b' while a drop would land after / before it. */
@@ -200,7 +202,8 @@ function pinnedDrag(markId: string, id: string, { type, ids, move }: PinnedDrag)
 
 // --- The rows ---
 
-const BRAIN_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg>';
+const BRAIN_ICON =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg>';
 
 interface RowButtonProps {
   className: string;
@@ -218,7 +221,10 @@ function RowButton({ className, title, html, pressed, onPress }: RowButtonProps)
       title={title}
       aria-label={title}
       aria-pressed={pressed === undefined ? undefined : pressed ? 'true' : 'false'}
-      onClick={(e) => { e.stopPropagation(); onPress(); }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onPress();
+      }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -255,17 +261,21 @@ function RowText({ file, meta }: Readonly<{ file: FileEntry; meta: string }>): R
   return (
     <div className="session-info">
       <div className="session-summary">
-        {file.projectName
-          ? (
-            <>
-              <span className="files-row-project" title={file.projectName}>{file.projectName}</span>
-              <span className="files-row-project-separator"> · </span>
-              {file.filename}
-            </>
-          )
-          : file.filename}
+        {file.projectName ? (
+          <>
+            <span className="files-row-project" title={file.projectName}>
+              {file.projectName}
+            </span>
+            <span className="files-row-project-separator"> · </span>
+            {file.filename}
+          </>
+        ) : (
+          file.filename
+        )}
       </div>
-      <div className="session-id" title={file.filePath}>{file.displayPath || ''}</div>
+      <div className="session-id" title={file.filePath}>
+        {file.displayPath || ''}
+      </div>
       <div className="session-meta">{meta}</div>
     </div>
   );
@@ -286,7 +296,10 @@ function Row({ row, groupKey, index, selected, active, helpers, actions }: RowPr
       data-filepath={file.filePath}
       draggable={drag ? true : undefined}
       onClick={(e) => actions.clickRow(row, groupKey, e)}
-      onContextMenu={(e) => { e.preventDefault(); actions.contextRow(row, e); }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        actions.contextRow(row, e);
+      }}
       onDragStart={drag?.handleProps.onDragStart}
       onDragEnd={drag?.handleProps.onDragEnd}
       onDragOver={drag?.itemProps.onDragOver}
@@ -297,16 +310,8 @@ function Row({ row, groupKey, index, selected, active, helpers, actions }: RowPr
         <FileIcon file={file} agent={agent} helpers={helpers} />
         <RowText file={file} meta={meta} />
         <div className="session-actions">
-          <RowButton
-            className={`files-pin-btn${pinned ? ' on' : ''}`}
-            title={pinned ? 'Unpin' : 'Pin to the top'}
-            html={helpers.starIconSvg(pinned, 14)}
-            pressed={pinned}
-            onPress={() => actions.toggleFilePinned(file.filePath, !pinned)}
-          />
-          {listed
-            ? <RowButton className="files-remove-btn" title="Close" html={helpers.closeIcon(14)} onPress={() => actions.closeListed(file.filePath)} />
-            : opened && <RowButton className="files-remove-btn" title="Remove from list" html={helpers.closeIcon(14)} onPress={() => actions.removeFromList(file.filePath)} />}
+          <RowButton className={`files-pin-btn${pinned ? ' on' : ''}`} title={pinned ? 'Unpin' : 'Pin to the top'} html={helpers.starIconSvg(pinned, 14)} pressed={pinned} onPress={() => actions.toggleFilePinned(file.filePath, !pinned)} />
+          {listed ? <RowButton className="files-remove-btn" title="Close" html={helpers.closeIcon(14)} onPress={() => actions.closeListed(file.filePath)} /> : opened && <RowButton className="files-remove-btn" title="Remove from list" html={helpers.closeIcon(14)} onPress={() => actions.removeFromList(file.filePath)} />}
         </div>
       </div>
     </div>
@@ -336,34 +341,26 @@ function Group({ group, collapsed, selection, active, helpers, actions }: GroupP
       <div
         className="project-header"
         {...drag?.handleProps}
-        onContextMenu={project ? (e) => { e.preventDefault(); actions.contextProject(project, { x: e.clientX, y: e.clientY }); } : undefined}
+        onContextMenu={
+          project
+            ? (e) => {
+                e.preventDefault();
+                actions.contextProject(project, { x: e.clientX, y: e.clientY });
+              }
+            : undefined
+        }
         onClick={() => actions.toggleGroup(group.key)}
       >
         <span className="arrow">{'▼'}</span>
         <span className="project-name">{group.label}</span>
         {project && (
-          <RowButton
-            className={`files-pin-btn files-project-pin${project.pinned ? ' on' : ''}`}
-            title={project.pinned ? 'Unpin project' : 'Pin project to the top'}
-            html={helpers.starIconSvg(project.pinned, 13)}
-            pressed={project.pinned}
-            onPress={() => actions.toggleProjectPinned(project.key, !project.pinned)}
-          />
+          <RowButton className={`files-pin-btn files-project-pin${project.pinned ? ' on' : ''}`} title={project.pinned ? 'Unpin project' : 'Pin project to the top'} html={helpers.starIconSvg(project.pinned, 13)} pressed={project.pinned} onPress={() => actions.toggleProjectPinned(project.key, !project.pinned)} />
         )}
         <span className="memory-file-count">{String(group.rows.length)}</span>
       </div>
       <div className="project-sessions">
         {group.rows.map((row, index) => (
-          <Row
-            key={`${index}\t${row.file.filePath}`}
-            row={row}
-            groupKey={group.key}
-            index={index}
-            selected={selection.has(row.file.filePath)}
-            active={active === row.file.filePath}
-            helpers={helpers}
-            actions={actions}
-          />
+          <Row key={`${index}\t${row.file.filePath}`} row={row} groupKey={group.key} index={index} selected={selection.has(row.file.filePath)} active={active === row.file.filePath} helpers={helpers} actions={actions} />
         ))}
       </div>
     </div>
@@ -375,8 +372,12 @@ function SelectionBar({ count, actions }: { count: number; actions: FilesListAct
   return (
     <div className="files-selection-bar">
       <span>{`${count} selected`}</span>
-      <button type="button" className="files-selection-open" onClick={() => actions.openSelected()}>Open</button>
-      <button type="button" className="files-selection-clear" onClick={() => actions.clearSelection()}>Clear</button>
+      <button type="button" className="files-selection-open" onClick={() => actions.openSelected()}>
+        Open
+      </button>
+      <button type="button" className="files-selection-clear" onClick={() => actions.clearSelection()}>
+        Clear
+      </button>
     </div>
   );
 }
@@ -386,16 +387,8 @@ export function FilesList({ view, selection, active, collapsed, helpers, actions
   return (
     <>
       {selection.size > 0 && <SelectionBar count={selection.size} actions={actions} />}
-      {view.groups.map(group => (
-        <Group
-          key={group.key}
-          group={group}
-          collapsed={collapsed.get(group.key) === true}
-          selection={selection}
-          active={active}
-          helpers={helpers}
-          actions={actions}
-        />
+      {view.groups.map((group) => (
+        <Group key={group.key} group={group} collapsed={collapsed.get(group.key) === true} selection={selection} active={active} helpers={helpers} actions={actions} />
       ))}
     </>
   );

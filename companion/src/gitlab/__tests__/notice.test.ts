@@ -13,8 +13,13 @@ jest.mock('@/worktrees/queries', () => ({ ask: jest.fn() }));
 const noticeOf = (projectId: string) => useGitlabNotices.getState().byProject[projectId] ?? null;
 
 describe('the line over the pages of a project', () => {
-  beforeEach(() => { jest.useFakeTimers(); useGitlabNotices.setState({ byProject: {} }); });
-  afterEach(() => { jest.useRealTimers(); });
+  beforeEach(() => {
+    jest.useFakeTimers();
+    useGitlabNotices.setState({ byProject: {} });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
 
   it('a done line goes by itself after a few seconds', () => {
     setGitlabNotice('p1', { kind: 'ok', text: 'Merged.' });

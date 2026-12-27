@@ -11,7 +11,7 @@ const { spawnSync } = require('child_process');
 const git = require(srcPaths.file('git'));
 const actions = require(srcPaths.file('git-actions'));
 
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file)) || 'git';
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file)) || 'git';
 const haveGit = spawnSync(GIT, ['--version'], { encoding: 'utf8' }).status === 0;
 
 function run(actionId, dir, params, ctx) {
@@ -44,7 +44,13 @@ async function addBareOrigin(repo) {
 }
 
 function rmrf(...dirs) {
-  for (const dir of dirs) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* already gone */ } }
+  for (const dir of dirs) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      /* already gone */
+    }
+  }
 }
 
 // --- Validator rejections never spawn a process ---------------------------
@@ -58,9 +64,21 @@ function stubExecLayer() {
   const originalExecFile = cp.execFile;
   const originalSpawn = cp.spawn;
   const calls = [];
-  cp.execFile = () => { calls.push('execFile'); throw new Error('execFile must not be called'); };
-  cp.spawn = () => { calls.push('spawn'); throw new Error('spawn must not be called'); };
-  return { calls, restore: () => { cp.execFile = originalExecFile; cp.spawn = originalSpawn; } };
+  cp.execFile = () => {
+    calls.push('execFile');
+    throw new Error('execFile must not be called');
+  };
+  cp.spawn = () => {
+    calls.push('spawn');
+    throw new Error('spawn must not be called');
+  };
+  return {
+    calls,
+    restore: () => {
+      cp.execFile = originalExecFile;
+      cp.spawn = originalSpawn;
+    },
+  };
 }
 
 module.exports = { haveGit, run, makeRepo, addBareOrigin, rmrf, stubExecLayer };

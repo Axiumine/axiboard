@@ -25,7 +25,7 @@ test('bringing back a copy of memory.md says what is lost, or that the file is n
 
 test('how often a skill was used, and when last', () => {
   const now = Date.UTC(2026, 11, 23, 12);
-  const ago = ms => catalog.usageText({ count: 2, lastUsedAt: now - ms }, now);
+  const ago = (ms) => catalog.usageText({ count: 2, lastUsedAt: now - ms }, now);
   assert.equal(catalog.usageText(undefined, now), 'Not tracked');
   assert.equal(catalog.usageText({ count: 0 }, now), 'Not used');
   assert.equal(catalog.usageText({ count: 1 }, now), 'Used 1 time');

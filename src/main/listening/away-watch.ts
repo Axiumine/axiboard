@@ -37,11 +37,13 @@ export class AwayWatch {
 
   private askLater(): void {
     if (this.next !== undefined || !(this.isOpen || this.isAway)) return;
-    this.next = setTimeout(() => { void this.ask(); }, this.deps.everyMs);
+    this.next = setTimeout(() => {
+      void this.ask();
+    }, this.deps.everyMs);
   }
 
   private async ask(): Promise<void> {
-    const isAway = (this.isOpen || this.isAway) && await this.deps.isAway();
+    const isAway = (this.isOpen || this.isAway) && (await this.deps.isAway());
     if (this.isOver) return;
     this.next = undefined;
     if (isAway !== this.isAway) {

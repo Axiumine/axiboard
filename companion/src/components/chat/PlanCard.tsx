@@ -32,7 +32,14 @@ function statusOf(tool: ToolItem, waiting: boolean): Status | null {
  * opens Read here for a match in the plan. While it waits it is approved, or
  * sent back with what to change, right here (PlanAnswer).
  */
-export function PlanCard({ tool, plan, waiting, next, width, onLongPress }: {
+export function PlanCard({
+  tool,
+  plan,
+  waiting,
+  next,
+  width,
+  onLongPress,
+}: {
   tool: ToolItem;
   plan: PlanRef;
   /** The session waits for an answer: the plan has none yet. */
@@ -55,12 +62,18 @@ export function PlanCard({ tool, plan, waiting, next, width, onLongPress }: {
         <Text style={styles.label}>Plan</Text>
         {status ? (
           <View style={[styles.status, { backgroundColor: status.background }]}>
-            <Text style={[styles.statusText, { color: status.color }]} numberOfLines={1}>{status.label}</Text>
+            <Text style={[styles.statusText, { color: status.color }]} numberOfLines={1}>
+              {status.label}
+            </Text>
           </View>
         ) : null}
       </View>
       <MarkedText markKey={`${tool.id}:title`} text={plan.title} style={styles.title} numberOfLines={3} />
-      {plan.file ? <Text style={styles.file} numberOfLines={1} ellipsizeMode="middle">{homeShort(plan.file)}</Text> : null}
+      {plan.file ? (
+        <Text style={styles.file} numberOfLines={1} ellipsizeMode="middle">
+          {homeShort(plan.file)}
+        </Text>
+      ) : null}
       {reading ? (
         <View style={styles.body}>
           <LongPressContext.Provider value={plan.text ? () => onLongPress(plan.text) : null}>
@@ -89,8 +102,12 @@ export function PlanCard({ tool, plan, waiting, next, width, onLongPress }: {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(128,136,255,0.35)', backgroundColor: 'rgba(128,136,255,0.07)',
-    padding: PADDING, gap: spacing.sm,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(128,136,255,0.35)',
+    backgroundColor: 'rgba(128,136,255,0.07)',
+    padding: PADDING,
+    gap: spacing.sm,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: { color: colors.accent, fontSize: 12.5, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -101,8 +118,15 @@ const styles = StyleSheet.create({
   body: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: 2 },
   button: {
-    minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)',
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.14)',
   },
   primary: { backgroundColor: chrome.button.background, borderColor: chrome.button.frame.borderColor ?? chrome.button.background },
   pressed: { opacity: 0.7 },

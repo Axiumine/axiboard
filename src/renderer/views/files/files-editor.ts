@@ -58,9 +58,7 @@ async function popOutCurrentFile(panel: EditorTab['panel'] | undefined): Promise
 
 /** The editor's Save: agent files as before (save-memory), any other file as the file panel does. */
 function saveFile(env: EditorEnv, filePath: string, text: string, options?: { create?: boolean; expectedVersion?: string }): Promise<unknown> {
-  return !options?.create && env.isAgentFile(filePath) && /\.md$/i.test(filePath)
-    ? window.api.saveMemory(filePath, text)
-    : window.api.saveFileForPanel(filePath, text, options);
+  return !options?.create && env.isAgentFile(filePath) && /\.md$/i.test(filePath) ? window.api.saveMemory(filePath, text) : window.api.saveFileForPanel(filePath, text, options);
 }
 
 /** The last file closed: nothing left to show here. */
@@ -76,21 +74,30 @@ function ensureEditor(env: EditorEnv): EditorTabsHandle {
   const open = (filePath: string, at?: Location): Promise<unknown> => openInEditor(env, filePath, at);
   editorTabs = env.page.newEditorTabs(env.page.el('memory-viewer'), {
     storageKey: env.storageKey,
-    createPanel: (element, tab, shared) => env.page.newViewerPanel(element, {
-      ...shared,
-      copyPath: true, copyContent: true, language: 'auto', storageKey: 'markdownPreviewMode', previewByDefault: true,
-      onSave: (filePath, text, options) => saveFile(env, filePath, text, options),
-      onPopOut: () => { void popOutCurrentFile(tab.panel); },
-      // Go to Definition into another file: in a tab of its own.
-      openFile: (filePath, at) => open(filePath, at),
-    }),
+    createPanel: (element, tab, shared) =>
+      env.page.newViewerPanel(element, {
+        ...shared,
+        copyPath: true,
+        copyContent: true,
+        language: 'auto',
+        storageKey: 'markdownPreviewMode',
+        previewByDefault: true,
+        onSave: (filePath, text, options) => saveFile(env, filePath, text, options),
+        onPopOut: () => {
+          void popOutCurrentFile(tab.panel);
+        },
+        // Go to Definition into another file: in a tab of its own.
+        openFile: (filePath, at) => open(filePath, at),
+      }),
     onSelect: (tab) => open(tab.path),
     projectName: (tab) => env.page.editorProjectName(tab.path),
     onActivate: (tab) => {
       currentFile = tab?.path || null;
       env.paint();
     },
-    onEmpty: () => { hideEmptyViewer(env); },
+    onEmpty: () => {
+      hideEmptyViewer(env);
+    },
   });
   return editorTabs;
 }
@@ -188,7 +195,12 @@ export async function applyFileAction(env: EditorEnv, change: FileActionChange):
 }
 
 export function openInWindow(filePath: string): Promise<void> {
-  return window.api.openFileWindow(filePath).then((opened) => {
-    if (!opened) alertOnTarget(`Could not open ${fileBaseName(filePath)} in a window: it is no longer there.`);
-  }).catch((err: unknown) => { alertOnTarget(errorMessage(err) || 'Could not open the window.'); });
+  return window.api
+    .openFileWindow(filePath)
+    .then((opened) => {
+      if (!opened) alertOnTarget(`Could not open ${fileBaseName(filePath)} in a window: it is no longer there.`);
+    })
+    .catch((err: unknown) => {
+      alertOnTarget(errorMessage(err) || 'Could not open the window.');
+    });
 }

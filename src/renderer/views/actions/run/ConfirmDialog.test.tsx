@@ -31,7 +31,12 @@ describe('ConfirmDialog keys', () => {
 
   test('Enter runs the action with the dialog, and the primary button is busy until it ends', async () => {
     let finish: () => void = () => {};
-    const onSubmit = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const onSubmit = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
     const { onCancel, dialog } = open(onSubmit);
     expect(dialog.hasAttribute('aria-busy')).toBe(false);
     fireEvent.keyDown(dialog, { key: 'Enter' });
@@ -91,9 +96,7 @@ describe('ConfirmDialog action', () => {
   });
 
   test('a failure that is not an Error is shown as text, and a new try clears it', async () => {
-    const onSubmit = vi.fn()
-      .mockRejectedValueOnce('plain text')
-      .mockResolvedValueOnce(undefined);
+    const onSubmit = vi.fn().mockRejectedValueOnce('plain text').mockResolvedValueOnce(undefined);
     open(onSubmit);
     const alert = screen.getByRole('alert', { hidden: true });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel run' }));
@@ -108,7 +111,9 @@ describe('ConfirmDialog action', () => {
     const { onCancel } = open(onSubmit, handle);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
-    act(() => { handle.current?.submit(); });
+    act(() => {
+      handle.current?.submit();
+    });
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   });
 });

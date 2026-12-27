@@ -50,7 +50,12 @@ export function PullRequestWebPage({ url, onClose, onWindow, windowLabel = 'Open
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const current = nav.url || url;
 
-  useEffect(() => () => { if (copiedTimer.current) clearTimeout(copiedTimer.current); }, []);
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!handleBack || !nav.canGoBack) return undefined;
@@ -77,11 +82,7 @@ export function PullRequestWebPage({ url, onClose, onWindow, windowLabel = 'Open
       <View style={styles.bar}>
         <Tool icon="chevron-back" label="Back" disabled={!nav.canGoBack} onPress={() => web.current?.goBack()} />
         <Tool icon="chevron-forward" label="Forward" disabled={!nav.canGoForward} onPress={() => web.current?.goForward()} />
-        <Tool
-          icon={nav.loading ? 'close' : 'refresh'}
-          label={nav.loading ? 'Stop' : 'Reload'}
-          onPress={() => (nav.loading ? web.current?.stopLoading() : web.current?.reload())}
-        />
+        <Tool icon={nav.loading ? 'close' : 'refresh'} label={nav.loading ? 'Stop' : 'Reload'} onPress={() => (nav.loading ? web.current?.stopLoading() : web.current?.reload())} />
         <Text style={styles.address} numberOfLines={1} ellipsizeMode="middle" selectable accessibilityLabel={`Address ${current}`}>
           {current.replace(/^https:\/\//i, '')}
         </Text>
@@ -128,19 +129,9 @@ export function PullRequestWebPage({ url, onClose, onWindow, windowLabel = 'Open
   );
 }
 
-function Tool({ icon, label, onPress, disabled = false, tint }: {
-  icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; disabled?: boolean; tint?: string;
-}) {
+function Tool({ icon, label, onPress, disabled = false, tint }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; disabled?: boolean; tint?: string }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={2}
-      style={({ pressed }) => [styles.tool, pressed && styles.pressed, disabled && styles.toolOff]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-    >
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={2} style={({ pressed }) => [styles.tool, pressed && styles.pressed, disabled && styles.toolOff]} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}>
       <Ionicons name={icon} size={18} color={tint ?? colors.textDim} />
     </Pressable>
   );
@@ -149,8 +140,14 @@ function Tool({ icon, label, onPress, disabled = false, tint }: {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
   bar: {
-    flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: spacing.xs, height: 44,
-    backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: spacing.xs,
+    height: 44,
+    backgroundColor: colors.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   address: { flex: 1, minWidth: 40, marginHorizontal: spacing.xs, color: colors.textDim, fontFamily: mono, fontSize: 12 },
   tool: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },

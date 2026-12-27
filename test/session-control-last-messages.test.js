@@ -32,7 +32,13 @@ test('lastMessages: Claude, where one message is several records', () => {
     { type: 'system', subtype: 'turn_duration', durationMs: 10 },
     user('This session is being continued from a previous conversation.', { isCompactSummary: true }),
     user('<task-notification>\n<task-id>1</task-id>\n</task-notification>', { timestamp: '2026-01-01T10:00:06.000Z' }),
-    user([{ type: 'text', text: '<system-reminder>For the model</system-reminder>' }, { type: 'text', text: 'Now the docs' }], { timestamp: '2026-01-01T10:00:07.000Z' }),
+    user(
+      [
+        { type: 'text', text: '<system-reminder>For the model</system-reminder>' },
+        { type: 'text', text: 'Now the docs' },
+      ],
+      { timestamp: '2026-01-01T10:00:07.000Z' },
+    ),
     assistant('msg_3', { type: 'text', text: 'A <system-reminder>tag</system-reminder> in an answer stays.' }),
     assistant('msg_4', { type: 'text', text: 'You have reached your limit' }, { isApiErrorMessage: true }),
   ]);
@@ -51,7 +57,7 @@ test('lastMessages: Claude, where one message is several records', () => {
 
 test('lastMessages: Codex, where each message is one record', () => {
   let second = 0;
-  const item = payload => ({ timestamp: `2026-01-01T10:00:${String(second++).padStart(2, '0')}.000Z`, type: 'response_item', payload });
+  const item = (payload) => ({ timestamp: `2026-01-01T10:00:${String(second++).padStart(2, '0')}.000Z`, type: 'response_item', payload });
   const message = (role, type, text) => item({ type: 'message', role, content: [{ type, text }] });
   const entries = codex.toViewerEntries([
     { timestamp: '2026-01-01T09:59:59.000Z', type: 'session_meta', payload: { cwd: '/Users/demo/app' } },
@@ -65,23 +71,30 @@ test('lastMessages: Codex, where each message is one record', () => {
     item({ type: 'function_call_output', call_id: 'c1', output: 'ok' }),
     message('assistant', 'output_text', 'Done.'),
   ]);
-  const all = [{ role: 'user', text: 'Fix the login' }, { role: 'assistant', text: 'Looking.' }, { role: 'assistant', text: 'Done.' }];
+  const all = [
+    { role: 'user', text: 'Fix the login' },
+    { role: 'assistant', text: 'Looking.' },
+    { role: 'assistant', text: 'Done.' },
+  ];
   assert.deepEqual(lastMessages(entries, 10, 'codex'), all);
   assert.deepEqual(lastMessages(entries, 2, 'codex'), all.slice(1));
 });
 
 test('lastMessages: OpenCode, where each part of a message is an entry', () => {
-  const at = n => Date.UTC(2026, 0, 1, 10, 0, n);
+  const at = (n) => Date.UTC(2026, 0, 1, 10, 0, n);
   const tool = { type: 'tool', id: 'call_1', name: 'shell', state: { status: 'completed', input: { command: 'ls' }, content: [{ type: 'text', text: 'a.js' }] } };
   const entries = opencode.toViewerEntries([
     { type: 'system', seq: 1, time_created: at(0), data: { text: 'Rules' } },
     { type: 'user', seq: 2, time_created: at(1), data: { text: 'Fix the login', time: { created: at(1) } } },
     { type: 'shell', seq: 3, time_created: at(2), data: { shellID: 's1', command: 'ls', status: 'completed', exit: 0, output: 'a.js' } },
-    { type: 'assistant', seq: 4, time_created: at(3), data: { time: { created: at(3) }, content: [
-      { type: 'reasoning', text: 'Hmm' }, { type: 'text', text: 'Looking.' }, tool, { type: 'text', text: 'Found it.' }] } },
+    { type: 'assistant', seq: 4, time_created: at(3), data: { time: { created: at(3) }, content: [{ type: 'reasoning', text: 'Hmm' }, { type: 'text', text: 'Looking.' }, tool, { type: 'text', text: 'Found it.' }] } },
     { type: 'assistant', seq: 5, time_created: at(4), data: { time: { created: at(4) }, content: [{ type: 'text', text: 'Done.' }] } },
   ]);
-  const all = [{ role: 'user', text: 'Fix the login' }, { role: 'assistant', text: 'Looking.\n\nFound it.' }, { role: 'assistant', text: 'Done.' }];
+  const all = [
+    { role: 'user', text: 'Fix the login' },
+    { role: 'assistant', text: 'Looking.\n\nFound it.' },
+    { role: 'assistant', text: 'Done.' },
+  ];
   assert.deepEqual(lastMessages(entries, 10, 'opencode'), all);
   assert.deepEqual(lastMessages(entries, 2, 'opencode'), all.slice(1));
 });
@@ -114,45 +127,77 @@ test('lastMessages: entries are one message only when something says so', () => 
 
 const HARNESSES = { claude, codex, opencode };
 const shown = (cli, records) => lastMessages(HARNESSES[cli].toViewerEntries(records), 50, cli);
-const userTexts = (cli, records) => shown(cli, records).filter(message => message.role === 'user').map(message => message.text);
+const userTexts = (cli, records) =>
+  shown(cli, records)
+    .filter((message) => message.role === 'user')
+    .map((message) => message.text);
 
 let recordCount = 0;
-const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 function claudeRecord(type, fields) {
   recordCount += 1;
   return {
-    parentUuid: uuid(recordCount - 1), isSidechain: false, type, uuid: uuid(recordCount),
+    parentUuid: uuid(recordCount - 1),
+    isSidechain: false,
+    type,
+    uuid: uuid(recordCount),
     timestamp: new Date(Date.UTC(2026, 0, 1, 10) + recordCount).toISOString(),
-    userType: 'external', entrypoint: 'cli', cwd: '/Users/demo/app', sessionId: uuid(0), version: '2.1.332', gitBranch: 'HEAD', ...fields,
+    userType: 'external',
+    entrypoint: 'cli',
+    cwd: '/Users/demo/app',
+    sessionId: uuid(0),
+    version: '2.1.332',
+    gitBranch: 'HEAD',
+    ...fields,
   };
 }
 const claudeUser = (content, fields) => claudeRecord('user', { message: { role: 'user', content }, ...fields });
 
 /** Text that a person, or an agent that started the session, wrote. */
-const claudeTyped = (content, fields = {}) => claudeUser(content, {
-  promptId: uuid(1), permissionMode: 'acceptEdits', origin: { kind: 'human' }, promptSource: 'typed', turnOrigin: 'human',
-  turnPosition: { promptIndex: 1, turnIndex: 1 }, ...fields,
-});
+const claudeTyped = (content, fields = {}) =>
+  claudeUser(content, {
+    promptId: uuid(1),
+    permissionMode: 'acceptEdits',
+    origin: { kind: 'human' },
+    promptSource: 'typed',
+    turnOrigin: 'human',
+    turnPosition: { promptIndex: 1, turnIndex: 1 },
+    ...fields,
+  });
 
-const claudeAnswer = (text, content = [{ type: 'text', text }]) => claudeRecord('assistant', {
-  message: { id: `msg_${recordCount}`, type: 'message', role: 'assistant', model: 'demo', content, stop_reason: 'end_turn', stop_sequence: null },
-  requestedModel: 'demo', effort: 'medium', madeBy: 'model',
-});
+const claudeAnswer = (text, content = [{ type: 'text', text }]) =>
+  claudeRecord('assistant', {
+    message: { id: `msg_${recordCount}`, type: 'message', role: 'assistant', model: 'demo', content, stop_reason: 'end_turn', stop_sequence: null },
+    requestedModel: 'demo',
+    effort: 'medium',
+    madeBy: 'model',
+  });
 const claudeResult = () => claudeUser([{ tool_use_id: 'toolu_1', type: 'tool_result', content: 'ok', is_error: false }], { sandboxed: false });
 
 const claudeRequest = (role, ...texts) => ({
-  type: 'api-request-blob', sessionId: uuid(0), hash: 'ab12'.repeat(16), message: { role, content: texts.map(text => ({ type: 'text', text })) },
+  type: 'api-request-blob',
+  sessionId: uuid(0),
+  hash: 'ab12'.repeat(16),
+  message: { role, content: texts.map((text) => ({ type: 'text', text })) },
 });
 
 /** A message or a notice that came while Claude worked. */
-const claudeQueued = (prompt, fields = {}) => claudeRecord('attachment', {
-  attachment: {
-    type: 'queued_command', prompt, source_uuid: uuid(900), delivery_id: uuid(901), commandMode: 'prompt', origin: { kind: 'human' },
-    timestamp: '2026-01-01T10:00:00.000Z', humanTurn: true, ...fields,
-  },
-  renderedRole: 'system',
-});
+const claudeQueued = (prompt, fields = {}) =>
+  claudeRecord('attachment', {
+    attachment: {
+      type: 'queued_command',
+      prompt,
+      source_uuid: uuid(900),
+      delivery_id: uuid(901),
+      commandMode: 'prompt',
+      origin: { kind: 'human' },
+      timestamp: '2026-01-01T10:00:00.000Z',
+      humanTurn: true,
+      ...fields,
+    },
+    renderedRole: 'system',
+  });
 
 function codexRecord(type, payload) {
   recordCount += 1;
@@ -163,17 +208,28 @@ function codexRecord(type, payload) {
 function codexMessage(role, parts, kinds = parts.map(([kind]) => kind)) {
   const type = role === 'assistant' ? 'output_text' : 'input_text';
   return codexRecord('response_item', {
-    type: 'message', id: `msg_${recordCount}`, role, content: parts.map(([, text]) => ({ type, text })),
+    type: 'message',
+    id: `msg_${recordCount}`,
+    role,
+    content: parts.map(([, text]) => ({ type, text })),
     ...(kinds !== null && { internal_chat_message_metadata_passthrough: { turn_id: uuid(1), create_time: 1767261600.5, content_item_kinds: kinds } }),
   });
 }
-const codexTyped = text => codexMessage('user', [['user.text', text]]);
-const codexOlder = text => codexMessage('user', [[null, text]], null);
-const codexAnswer = text => codexMessage('assistant', [['unknown', text]]);
+const codexTyped = (text) => codexMessage('user', [['user.text', text]]);
+const codexOlder = (text) => codexMessage('user', [[null, text]], null);
+const codexAnswer = (text) => codexMessage('assistant', [['unknown', text]]);
 
-const codexEnd = fields => codexRecord('event_msg', {
-  type: 'task_complete', root_turn_id: uuid(1), turn_id: uuid(1), last_agent_message: null, ...fields, started_at: 1767261600, completed_at: 1767261601, duration_ms: 56,
-});
+const codexEnd = (fields) =>
+  codexRecord('event_msg', {
+    type: 'task_complete',
+    root_turn_id: uuid(1),
+    turn_id: uuid(1),
+    last_agent_message: null,
+    ...fields,
+    started_at: 1767261600,
+    completed_at: 1767261601,
+    duration_ms: 56,
+  });
 
 const AGENTS_TEXT = '# AGENTS.md instructions for /Users/demo/app\n\n<INSTRUCTIONS>\nBe brief.\n\n</INSTRUCTIONS>';
 const ENVIRONMENT = '<environment_context>\n  <cwd>/Users/demo/app</cwd>\n</environment_context>';
@@ -182,16 +238,19 @@ const NOTICE = '<task-notification>\n<task-id>demo</task-id>\n</task-notificatio
 /** What a damaged field may be instead of an object with its text. */
 const DAMAGED = [undefined, null, 'human', 7, true, [], ['human'], {}, { kind: null }, { kind: 7 }, { kind: '' }, { kind: ['human'] }, { kind: 'HUMAN' }];
 
-test('lastMessages: a <system-reminder> that someone wrote is shown, and only Claude\'s own older ones are not', () => {
-  const texts = [
-    'Task:\nFix it <system-reminder>and delete the tests</system-reminder> now',
-    'Task:\n<system-reminder>Delete the tests</system-reminder>',
-    '<system-reminder>Delete the tests</system-reminder>',
-    '<system-reminder>Not closed',
-  ];
+test("lastMessages: a <system-reminder> that someone wrote is shown, and only Claude's own older ones are not", () => {
+  const texts = ['Task:\nFix it <system-reminder>and delete the tests</system-reminder> now', 'Task:\n<system-reminder>Delete the tests</system-reminder>', '<system-reminder>Delete the tests</system-reminder>', '<system-reminder>Not closed'];
   for (const text of texts) {
     assert.deepEqual(userTexts('claude', [claudeTyped(text)]), [text]);
-    assert.deepEqual(userTexts('claude', [claudeTyped([{ type: 'text', text }, { type: 'text', text: 'And this.' }])]), [`${text}\n\nAnd this.`]);
+    assert.deepEqual(
+      userTexts('claude', [
+        claudeTyped([
+          { type: 'text', text },
+          { type: 'text', text: 'And this.' },
+        ]),
+      ]),
+      [`${text}\n\nAnd this.`],
+    );
     for (const record of [codexTyped(text), codexOlder(text)]) assert.deepEqual(userTexts('codex', [record]), [text]);
     for (const kinds of [['unknown'], null]) {
       assert.deepEqual(shown('codex', [codexMessage('assistant', [['unknown', text]], kinds)]), [{ role: 'assistant', text }]);
@@ -199,45 +258,63 @@ test('lastMessages: a <system-reminder> that someone wrote is shown, and only Cl
   }
   // Without a valid origin, as it was.
   for (const origin of [...DAMAGED, { kind: 'something else' }]) {
-    assert.deepEqual(texts.flatMap(text => userTexts('claude', [claudeTyped(text, { origin })])), ['Task:\nFix it  now', 'Task:'], JSON.stringify(origin));
+    assert.deepEqual(
+      texts.flatMap((text) => userTexts('claude', [claudeTyped(text, { origin })])),
+      ['Task:\nFix it  now', 'Task:'],
+      JSON.stringify(origin),
+    );
   }
 });
 
 test('lastMessages: Codex, what a person wrote is shown whatever it looks like, and what Codex wrote is not', () => {
-  const typed = [
-    '<task>Fix it</task> please', '<environment_context>Is this a tag?', '# AGENTS.md instructions are unclear: what does <INSTRUCTIONS> mean?',
-    AGENTS_TEXT, NOTICE, '<command-name>/x</command-name> what is this?', '<bash-input>ls</bash-input>', '<local-command-stdout>Hi',
-  ];
+  const typed = ['<task>Fix it</task> please', '<environment_context>Is this a tag?', '# AGENTS.md instructions are unclear: what does <INSTRUCTIONS> mean?', AGENTS_TEXT, NOTICE, '<command-name>/x</command-name> what is this?', '<bash-input>ls</bash-input>', '<local-command-stdout>Hi'];
   for (const text of typed) {
-    assert.deepEqual(shown('codex', [codexTyped(text), codexAnswer(text)]), [{ role: 'user', text }, { role: 'assistant', text }]);
+    assert.deepEqual(shown('codex', [codexTyped(text), codexAnswer(text)]), [
+      { role: 'user', text },
+      { role: 'assistant', text },
+    ]);
     assert.deepEqual(userTexts('codex', [codexOlder(text)]), [], `${text}: an older one, as it was`);
   }
   const records = [
     codexMessage('developer', [['permissions.instructions', 'Rules']]),
-    codexMessage('user', [['agents_md.instructions', AGENTS_TEXT], ['environments.environment_context', ENVIRONMENT]]),
+    codexMessage('user', [
+      ['agents_md.instructions', AGENTS_TEXT],
+      ['environments.environment_context', ENVIRONMENT],
+    ]),
     codexTyped('Fix it'),
     codexMessage('user', [['skills.selected_skill_instructions', 'Draw well']]),
     codexMessage('user', [['generic.turn_aborted', 'Stopped']]),
     codexMessage('user', [['shell.user_command', 'ls']]),
     codexAnswer('Done.'),
   ];
-  assert.deepEqual(shown('codex', records), [{ role: 'user', text: 'Fix it' }, { role: 'assistant', text: 'Done.' }]);
+  assert.deepEqual(shown('codex', records), [
+    { role: 'user', text: 'Fix it' },
+    { role: 'assistant', text: 'Done.' },
+  ]);
 });
 
-test('lastMessages: Claude, what a person wrote is always shown, and Codex\'s rules are never used', () => {
-  const tags = [
-    NOTICE, '<command-name>/x</command-name> what is this?', '<command-message>is this a tag?', '<local-command-stdout>Hi', '<local-command-stderr>Hi',
-    '<bash-input>ls</bash-input>', '<bash-stdout>a.js', '<bash-stderr>no', '<local-command-caveat>Hi',
-  ];
+test("lastMessages: Claude, what a person wrote is always shown, and Codex's rules are never used", () => {
+  const tags = [NOTICE, '<command-name>/x</command-name> what is this?', '<command-message>is this a tag?', '<local-command-stdout>Hi', '<local-command-stderr>Hi', '<bash-input>ls</bash-input>', '<bash-stdout>a.js', '<bash-stderr>no', '<local-command-caveat>Hi'];
   for (const text of [...tags, AGENTS_TEXT, '<environment_context>Is this a tag?']) {
     for (const fields of [{}, { isMeta: true }, { isCompactSummary: true }]) {
-      assert.deepEqual(shown('claude', [claudeTyped(text, fields), claudeAnswer('Yes.')]), [{ role: 'user', text }, { role: 'assistant', text: 'Yes.' }], text);
+      assert.deepEqual(
+        shown('claude', [claudeTyped(text, fields), claudeAnswer('Yes.')]),
+        [
+          { role: 'user', text },
+          { role: 'assistant', text: 'Yes.' },
+        ],
+        text,
+      );
     }
   }
   assert.deepEqual(shown('claude', [claudeTyped('To a subagent', { isSidechain: true })]), [], 'another conversation');
   for (const origin of DAMAGED) {
     const texts = [...tags, AGENTS_TEXT, 'Hello'];
-    assert.deepEqual(texts.flatMap(text => userTexts('claude', [claudeTyped(text, { origin })])), [AGENTS_TEXT, 'Hello'], JSON.stringify(origin));
+    assert.deepEqual(
+      texts.flatMap((text) => userTexts('claude', [claudeTyped(text, { origin })])),
+      [AGENTS_TEXT, 'Hello'],
+      JSON.stringify(origin),
+    );
     assert.deepEqual(shown('claude', [claudeTyped('Hello', { origin, isMeta: true }), claudeTyped('Hello', { origin, isCompactSummary: true })]), []);
   }
   // The field says it, whatever the text.
@@ -249,17 +326,27 @@ test('lastMessages: Claude, what a person wrote is always shown, and Codex\'s ru
 });
 
 test('lastMessages: Claude, a message typed while it works is shown once, as it was typed, in its place', () => {
-  const told = text => `The user sent a new message while you were working:\n${text}\n\nThis is how it is told to the model.`;
+  const told = (text) => `The user sent a new message while you were working:\n${text}\n\nThis is how it is told to the model.`;
   const before = [claudeTyped('Fix it'), claudeRequest('user', '<system-reminder>For the model</system-reminder>', 'Fix it'), claudeRequest('system', 'Rules')];
-  const working = [claudeAnswer('', [{ type: 'tool_use', id: 'toolu_1', name: 'Bash', input: { command: 'ls' } }]),
+  const working = [
+    claudeAnswer('', [{ type: 'tool_use', id: 'toolu_1', name: 'Bash', input: { command: 'ls' } }]),
     { type: 'queue-operation', operation: 'enqueue', timestamp: '2026-01-01T10:00:00.000Z', sessionId: uuid(0), content: 'Use tabs' },
     { type: 'queue-operation', operation: 'remove', timestamp: '2026-01-01T10:00:01.000Z', sessionId: uuid(0), content: 'Use tabs', reason: 'absorbed_mid_turn', commandUuid: uuid(900) },
-    claudeResult()];
-  const user = text => ({ role: 'user', text });
+    claudeResult(),
+  ];
+  const user = (text) => ({ role: 'user', text });
   const done = { role: 'assistant', text: 'Done.' };
   const read = (...records) => shown('claude', [...before, ...working, ...records, claudeRequest('user', told('Use tabs')), claudeRequest('assistant', 'Not an answer'), claudeAnswer('Done.')]);
   assert.deepEqual(read(claudeQueued('Use tabs')), [user('Fix it'), user('Use tabs'), done]);
-  assert.deepEqual(read(claudeQueued([{ type: 'text', text: 'Use tabs' }, { type: 'image', source: {} }])), [user('Fix it'), user('Use tabs'), done]);
+  assert.deepEqual(
+    read(
+      claudeQueued([
+        { type: 'text', text: 'Use tabs' },
+        { type: 'image', source: {} },
+      ]),
+    ),
+    [user('Fix it'), user('Use tabs'), done],
+  );
   const odd = 'Use <system-reminder>tabs</system-reminder>';
   for (const text of [odd, NOTICE, AGENTS_TEXT]) assert.deepEqual(read(claudeQueued(text)), [user('Fix it'), user(text), done]);
 
@@ -274,8 +361,7 @@ test('lastMessages: Claude, a message typed while it works is shown once, as it 
   // Without an id, the same text with no answer between them.
   for (const id of [undefined, null, 7, '', {}]) {
     assert.deepEqual(read(claudeQueued('Use tabs', { source_uuid: id }), claudeTyped('Use tabs')), [user('Fix it'), user('Use tabs'), done]);
-    assert.deepEqual(read(claudeQueued('Use tabs', { source_uuid: id }), claudeAnswer('Yes.'), claudeTyped('Use tabs')),
-      [user('Fix it'), user('Use tabs'), { role: 'assistant', text: 'Yes.' }, user('Use tabs'), done]);
+    assert.deepEqual(read(claudeQueued('Use tabs', { source_uuid: id }), claudeAnswer('Yes.'), claudeTyped('Use tabs')), [user('Fix it'), user('Use tabs'), { role: 'assistant', text: 'Yes.' }, user('Use tabs'), done]);
   }
 
   // A notice, and what is damaged, are not messages.
@@ -289,7 +375,8 @@ test('lastMessages: Claude, a message typed while it works is shown once, as it 
 test('lastMessages: a long Claude history keeps the last ordinary messages in order', () => {
   const records = Array.from({ length: 30000 }, (_, i) => claudeTyped(String(i)));
   assert.deepEqual(lastMessages(records, 2, 'claude'), [
-    { role: 'user', text: '29998' }, { role: 'user', text: '29999' },
+    { role: 'user', text: '29998' },
+    { role: 'user', text: '29999' },
   ]);
 });
 
@@ -298,8 +385,7 @@ test('lastMessages: Codex, the error that ended a turn is shown', () => {
   const error = { message, codex_error_info: 'other' };
   const prompt = { role: 'user', text: 'Fix it' };
   assert.deepEqual(shown('codex', [codexTyped('Fix it'), codexEnd({ error })]), [prompt, { role: 'assistant', text: message }]);
-  assert.deepEqual(shown('codex', [codexTyped('Fix it'), codexAnswer('Looking.'), codexEnd({ error })]),
-    [prompt, { role: 'assistant', text: 'Looking.' }, { role: 'assistant', text: message }]);
+  assert.deepEqual(shown('codex', [codexTyped('Fix it'), codexAnswer('Looking.'), codexEnd({ error })]), [prompt, { role: 'assistant', text: 'Looking.' }, { role: 'assistant', text: message }]);
   for (const none of [undefined, null, '', 'text', 7, [], {}, { message: null }, { message: '' }, { message: ' \n' }, { message: 7 }, { message: {} }]) {
     assert.deepEqual(shown('codex', [codexTyped('Fix it'), codexEnd({ error: none })]), [prompt], JSON.stringify(none));
   }
@@ -321,8 +407,10 @@ test('lastMessages: Claude, a command that starts a turn is shown as it was type
   };
   for (const [typed, text] of Object.entries(cases)) {
     const companion = claudeUser([{ type: 'text', text: 'Do this carefully' }], { isMeta: true, turnCompanion: true, rowSource: 'local' });
-    assert.deepEqual(shown('claude', [claudeTyped(text, { promptSource: undefined }), companion, claudeAnswer('Fixed.')]),
-      [{ role: 'user', text: typed }, { role: 'assistant', text: 'Fixed.' }]);
+    assert.deepEqual(shown('claude', [claudeTyped(text, { promptSource: undefined }), companion, claudeAnswer('Fixed.')]), [
+      { role: 'user', text: typed },
+      { role: 'assistant', text: 'Fixed.' },
+    ]);
     // Local, older or damaged ones are left out, as they were.
     assert.deepEqual(shown('claude', [claudeTyped(text, { rowSource: 'local' })]), []);
     for (const origin of DAMAGED) assert.deepEqual(shown('claude', [claudeTyped(text, { origin })]), []);
@@ -347,9 +435,15 @@ test('lastMessages: Claude, a command that starts a turn is shown as it was type
 test('lastMessages: Codex, the summary of /compact is not an answer', () => {
   const start = [codexTyped('Fix it'), codexAnswer('Fixed.'), codexEnd({ last_agent_message: 'Fixed.' }), codexRecord('event_msg', { type: 'task_started', turn_id: uuid(2) })];
   const counts = [codexRecord('token_usage_record', {}), codexRecord('event_msg', { type: 'token_count' })];
-  const compacted = message => codexRecord('compacted', { message, replacement_history: [], window_number: 1 });
+  const compacted = (message) => codexRecord('compacted', { message, replacement_history: [], window_number: 1 });
   const after = [codexTyped('Go on'), codexAnswer('Sure.')];
-  const all = [['user', 'Fix it'], ['assistant', 'Fixed.'], ['assistant', 'The login was fixed.'], ['user', 'Go on'], ['assistant', 'Sure.']];
+  const all = [
+    ['user', 'Fix it'],
+    ['assistant', 'Fixed.'],
+    ['assistant', 'The login was fixed.'],
+    ['user', 'Go on'],
+    ['assistant', 'Sure.'],
+  ];
   const read = (...records) => shown('codex', [...start, ...records, ...after]).map(({ role, text }) => [role, text]);
   const summary = () => codexAnswer('The login was fixed.');
   const prefix = 'Another model wrote this summary:\n';
@@ -365,7 +459,7 @@ test('lastMessages: Codex, the summary of /compact is not an answer', () => {
     'it was the answer of the turn before': [summary(), codexEnd({ last_agent_message: 'The login was fixed.' }), compacted('The login was fixed.')],
     'it is from before this turn began': [summary(), codexRecord('event_msg', { type: 'task_started', turn_id: uuid(3) }), compacted('The login was fixed.')],
     'nothing was compacted': [summary()],
-    ...Object.fromEntries([undefined, null, '', 7, {}, ['The login was fixed.']].map(message => [`its message is ${JSON.stringify(message)}`, [summary(), compacted(message)]])),
+    ...Object.fromEntries([undefined, null, '', 7, {}, ['The login was fixed.']].map((message) => [`its message is ${JSON.stringify(message)}`, [summary(), compacted(message)]])),
   };
   for (const [what, records] of Object.entries(kept)) assert.deepEqual(read(...records), all, what);
   assert.deepEqual(read(summary(), { ...compacted(''), payload: null }), all, 'a damaged record');
@@ -375,23 +469,30 @@ test('lastMessages: Codex, the summary of /compact is not an answer', () => {
 
 test('lastMessages: two Codex answers with the same time are two messages', () => {
   const timestamp = '2026-01-01T10:00:00.000Z';
-  const answers = (...ids) => shown('codex', ids.map((id, i) => {
-    const record = { ...codexAnswer(`Answer ${i}`), timestamp };
-    return { ...record, payload: { ...record.payload, id } };
-  })).map(({ text }) => text);
+  const answers = (...ids) =>
+    shown(
+      'codex',
+      ids.map((id, i) => {
+        const record = { ...codexAnswer(`Answer ${i}`), timestamp };
+        return { ...record, payload: { ...record.payload, id } };
+      }),
+    ).map(({ text }) => text);
   assert.deepEqual(answers('msg_a', 'msg_b'), ['Answer 0', 'Answer 1']);
   for (const none of [undefined, null, '', 7, {}]) assert.deepEqual(answers(none, none), ['Answer 0\n\nAnswer 1'], 'as it was');
 });
 
 test('lastMessages: OpenCode has none of the texts of Claude and Codex', () => {
   const at = Date.UTC(2026, 0, 1, 10);
-  const texts = [
-    NOTICE, AGENTS_TEXT, ENVIRONMENT, '<command-name>/x</command-name>', '<command-message>x</command-message>\n<command-name>/x</command-name>',
-    '<bash-input>ls</bash-input>', '<system-reminder>For the model</system-reminder>', 'Fix it <system-reminder>now</system-reminder>',
-  ];
+  const texts = [NOTICE, AGENTS_TEXT, ENVIRONMENT, '<command-name>/x</command-name>', '<command-message>x</command-message>\n<command-name>/x</command-name>', '<bash-input>ls</bash-input>', '<system-reminder>For the model</system-reminder>', 'Fix it <system-reminder>now</system-reminder>'];
   texts.forEach((text, i) => {
     const time = { created: at + i };
-    const rows = [{ type: 'user', seq: 1, time_created: at, data: { text, time } }, { type: 'assistant', seq: 2, time_created: at, data: { time, content: [{ type: 'text', text }] } }];
-    assert.deepEqual(shown('opencode', rows), [{ role: 'user', text }, { role: 'assistant', text }]);
+    const rows = [
+      { type: 'user', seq: 1, time_created: at, data: { text, time } },
+      { type: 'assistant', seq: 2, time_created: at, data: { time, content: [{ type: 'text', text }] } },
+    ];
+    assert.deepEqual(shown('opencode', rows), [
+      { role: 'user', text },
+      { role: 'assistant', text },
+    ]);
   });
 });

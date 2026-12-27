@@ -12,9 +12,15 @@ export function installListening(): void {
   const capture = new Capture({
     media: navigator.mediaDevices,
     read: readSamples,
-    onSamples: (samples) => { api.sendMicrophoneHeard(samples); },
-    onLost: (why) => { api.sendMicrophoneLost(why); },
-    onDevicesChanged: () => { api.sendMicrophoneDevicesChanged(); },
+    onSamples: (samples) => {
+      api.sendMicrophoneHeard(samples);
+    },
+    onLost: (why) => {
+      api.sendMicrophoneLost(why);
+    },
+    onDevicesChanged: () => {
+      api.sendMicrophoneDevicesChanged();
+    },
   });
   let isTold = false;
   api.onMicrophoneWanted((wanted) => {
@@ -22,7 +28,9 @@ export function installListening(): void {
     void capture.set(wanted);
   });
   // What was wanted while the page was loading.
-  void api.getMicrophoneWanted().then((wanted) => { if (wanted && !isTold) void capture.set(wanted); });
+  void api.getMicrophoneWanted().then((wanted) => {
+    if (wanted && !isTold) void capture.set(wanted);
+  });
   const root = document.getElementById('listening');
   if (root) mountIsland(root, <Indicator />);
 }

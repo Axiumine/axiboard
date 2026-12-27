@@ -20,20 +20,22 @@ afterEach(() => {
 /** Mounts a menu and lets its document listeners (added after the press that opened it) in. */
 function open(items: readonly MenuEntry[], position: MenuPosition | null = null, onClose: () => void = () => {}) {
   const view = render(<ContextMenu items={items} position={position} onClose={onClose} />);
-  act(() => { vi.advanceTimersByTime(1); });
+  act(() => {
+    vi.advanceTimersByTime(1);
+  });
   return view;
 }
 
 const rows = () => [...document.body.querySelectorAll<HTMLElement>('.ctx-menu > .ctx-item')];
-const row = (label: string) => need(rows().find(r => r.querySelector('.ctx-label')?.textContent === label), `row ${label}`);
+const row = (label: string) =>
+  need(
+    rows().find((r) => r.querySelector('.ctx-label')?.textContent === label),
+    `row ${label}`,
+  );
 
 describe('the rows', () => {
   test('a separator, a heading, a hint, the danger, disabled and muted looks, and a label that is missing', () => {
-    open([
-      { head: 'Section' }, { label: 'Plain', hint: 'Ctrl+P' }, { sep: true },
-      { label: 'Remove', danger: true }, { label: 'Off', disabled: true }, { label: 'Quiet', muted: true }, {}, { icon: '<svg></svg>' },
-      null, undefined, false, 0, '',
-    ]);
+    open([{ head: 'Section' }, { label: 'Plain', hint: 'Ctrl+P' }, { sep: true }, { label: 'Remove', danger: true }, { label: 'Off', disabled: true }, { label: 'Quiet', muted: true }, {}, { icon: '<svg></svg>' }, null, undefined, false, 0, '']);
     const menu = need(document.body.querySelector('.ctx-menu'), 'menu');
     expect(menu.querySelector('.ctx-head')?.textContent).toBe('Section');
     expect(menu.querySelectorAll('.ctx-sep')).toHaveLength(1);
@@ -41,7 +43,7 @@ describe('the rows', () => {
     expect(row('Remove')).toHaveClass('danger');
     expect(row('Off')).toHaveClass('disabled');
     expect(row('Quiet')).toHaveClass('muted');
-    expect(rows().filter(r => r.querySelector('.ctx-label')?.textContent === '')).toHaveLength(2);
+    expect(rows().filter((r) => r.querySelector('.ctx-label')?.textContent === '')).toHaveLength(2);
     expect(menu.querySelector('.ctx-icon svg')).not.toBeNull();
   });
 
@@ -59,7 +61,7 @@ describe('the rows', () => {
 });
 
 describe('the side actions', () => {
-  test('a side button closes the menu and runs its own action, not the row\'s', () => {
+  test("a side button closes the menu and runs its own action, not the row's", () => {
     const calls: string[] = [];
     open([{ label: 'Task', onClick: () => calls.push('row'), side: { title: 'Open apart', icon: '<i>x</i>', always: true, onClick: () => calls.push('side') } }], null, () => calls.push('close'));
     const button = screen.getByRole('button', { name: 'Open apart' });
@@ -89,7 +91,13 @@ describe('the side actions', () => {
 
 describe('submenus', () => {
   const nested: MenuEntry[] = [
-    { label: 'More', submenu: [{ label: 'Inner', onClick: () => {} }, { label: 'Deeper', submenu: [{ label: 'Deepest' }] }] },
+    {
+      label: 'More',
+      submenu: [
+        { label: 'Inner', onClick: () => {} },
+        { label: 'Deeper', submenu: [{ label: 'Deepest' }] },
+      ],
+    },
     { label: 'Other' },
     { label: 'Another', submenu: [{ label: 'Elsewhere' }] },
   ];
@@ -114,11 +122,23 @@ describe('submenus', () => {
 
   test('a row of a submenu runs its action and closes everything; a deeper submenu opens from it', () => {
     const calls: string[] = [];
-    const items: MenuEntry[] = [{ label: 'More', submenu: [{ label: 'Inner', onClick: () => calls.push('inner') }, { label: 'Deeper', submenu: [{ label: 'Deepest' }] }] }];
+    const items: MenuEntry[] = [
+      {
+        label: 'More',
+        submenu: [
+          { label: 'Inner', onClick: () => calls.push('inner') },
+          { label: 'Deeper', submenu: [{ label: 'Deepest' }] },
+        ],
+      },
+    ];
     open(items, null, () => calls.push('close'));
     fireEvent.click(row('More'));
     const sub = need(document.body.querySelector<HTMLElement>('.ctx-submenu'), 'submenu');
-    const inSub = (label: string) => need([...sub.querySelectorAll<HTMLElement>(':scope > .ctx-item')].find(r => r.textContent.includes(label)), label);
+    const inSub = (label: string) =>
+      need(
+        [...sub.querySelectorAll<HTMLElement>(':scope > .ctx-item')].find((r) => r.textContent.includes(label)),
+        label,
+      );
     fireEvent.mouseEnter(inSub('Deeper'));
     expect(document.body.querySelectorAll('.ctx-submenu')).toHaveLength(2);
     fireEvent.click(inSub('Inner'));
@@ -158,14 +178,16 @@ describe('placement', () => {
     expect([menu().style.left, menu().style.top]).toEqual(['50px', '34px']);
   });
 
-  test('the menu of a window whose document has no view is placed by this page\'s window', () => {
+  test("the menu of a window whose document has no view is placed by this page's window", () => {
     const doc = document.implementation.createHTMLDocument('sidebar');
     Reflect.set(globalThis, 'sidebarBridge', { activeWindow: () => ({ document: doc }) });
     open([{ label: 'A', submenu: [{ label: 'B' }] }], { x: 12, y: 13 });
     const menu = need(doc.body.querySelector<HTMLElement>('.ctx-menu'), 'menu');
     expect([menu.style.left, menu.style.top]).toEqual(['12px', '13px']);
     const rowA = need(doc.body.querySelector<HTMLElement>('.ctx-item'), 'row');
-    act(() => { rowA.click(); });
+    act(() => {
+      rowA.click();
+    });
     expect(doc.body.querySelector('.ctx-submenu')).not.toBeNull();
   });
 });
@@ -175,7 +197,9 @@ describe('closing', () => {
     const calls: string[] = [];
     const view = render(<ContextMenu items={[{ label: 'A' }]} onClose={() => calls.push('first')} />);
     view.rerender(<ContextMenu items={[{ label: 'A' }]} onClose={() => calls.push('second')} />);
-    act(() => { vi.advanceTimersByTime(1); });
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     fireEvent.pointerDown(document.body);
     expect(calls).toEqual(['second']);
     view.unmount();
@@ -183,7 +207,9 @@ describe('closing', () => {
     expect(calls).toEqual(['second']);
     const early = render(<ContextMenu items={[{ label: 'A' }]} onClose={() => calls.push('early')} />);
     early.unmount();
-    act(() => { vi.advanceTimersByTime(1); });
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     fireEvent.pointerDown(document.body);
     expect(calls).toEqual(['second']);
   });

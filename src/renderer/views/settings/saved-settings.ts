@@ -17,10 +17,12 @@ export function useSavedSettings(initial: SavedSettings, fields: FieldState): { 
   const [saved, setSaved] = React.useState(initial);
   const [asked, setAsked] = React.useState<SavedSettings>({});
   const last = React.useRef(0);
-  useIpcEvent(optionalApi()?.onGlobalSettingsChanged, ({ settings }) => { if (settings) setSaved(settings); });
+  useIpcEvent(optionalApi()?.onGlobalSettingsChanged, ({ settings }) => {
+    if (settings) setSaved(settings);
+  });
   const send = async (slot: string, patch: SavedSettings): Promise<void> => {
     const turn = ++last.current;
-    setAsked(before => ({ ...before, ...patch }));
+    setAsked((before) => ({ ...before, ...patch }));
     const answer = await window.api.patchSetting('global', patch).catch((err: unknown) => ({ ok: false, settings: {}, error: saidBy(err) }));
     if (answer?.ok) setSaved(answer.settings);
     // Of several changes on their way, the last one ends the wait of them all.
@@ -28,5 +30,10 @@ export function useSavedSettings(initial: SavedSettings, fields: FieldState): { 
     if (answer?.ok) fields.noteSaved(slot);
     else fields.noteError(slot, answer?.error ?? 'Not saved');
   };
-  return { values: { ...saved, ...asked }, save: (slot, patch) => { void send(slot, patch); } };
+  return {
+    values: { ...saved, ...asked },
+    save: (slot, patch) => {
+      void send(slot, patch);
+    },
+  };
 }

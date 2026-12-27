@@ -39,40 +39,64 @@ export function IssueDetail({ gitlabRef, number, title }: { gitlabRef: GitlabRef
     buttons.push({
       label: copy.confirm,
       destructive: copy.destructive,
-      onPress: () => Alert.alert(copy.title, `#${head.number} ${head.title}\n\n${copy.text}`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: copy.confirm, style: copy.destructive ? 'destructive' : 'default', onPress: change },
-      ]),
+      onPress: () =>
+        Alert.alert(copy.title, `#${head.number} ${head.title}\n\n${copy.text}`, [
+          { text: 'Cancel', style: 'cancel' },
+          { text: copy.confirm, style: copy.destructive ? 'destructive' : 'default', onPress: change },
+        ]),
     });
   }
 
   return (
     <>
-    <IssuePageView
-      side={head && <IssueSide gitlabRef={gitlabRef} head={head} onChange={(doing, params) => { save(doing, params).catch(() => {}); }} />}
-      number={number}
-      title={title}
-      query={query}
-      loaded={!!pages}
-      page={head && gitlabPage(head)}
-      entries={entries}
-      notice={notice}
-      onCloseNotice={() => setGitlabNotice(gitlabRef.projectId, null)}
-      onReload={() => reloadGitlab(gitlabRef)}
-      onComment={head?.can.comment ? () => openWrite(gitlabRef, 'issue', head.number) : undefined}
-      buttons={buttons}
-      service="GitLab"
-    >
-      {head?.relatedMergeRequests.length ? (
-        <View style={styles.related}>
-          <Text style={s.sectionTitle}>Merge requests</Text>
-          {head.relatedMergeRequests.map((mr) => (
-            <Pressable key={mr.number} onPress={() => openGitlabPage(mr.url)} accessibilityRole="link"><Text style={s.link} numberOfLines={1}>!{mr.number} {mr.title} ({mr.state})</Text></Pressable>
-          ))}
-        </View>
-      ) : null}
-    </IssuePageView>
-    <TextPrompt visible={renaming} title="Edit title" initialValue={head?.title} autoCapitalize="sentences" onClose={() => setRenaming(false)} onSubmit={(text) => { if (head && text && text !== head.title) save('Saving the title', { kind: 'title', number: head.number, title: text }).catch(() => {}); }} />
+      <IssuePageView
+        side={
+          head && (
+            <IssueSide
+              gitlabRef={gitlabRef}
+              head={head}
+              onChange={(doing, params) => {
+                save(doing, params).catch(() => {});
+              }}
+            />
+          )
+        }
+        number={number}
+        title={title}
+        query={query}
+        loaded={!!pages}
+        page={head && gitlabPage(head)}
+        entries={entries}
+        notice={notice}
+        onCloseNotice={() => setGitlabNotice(gitlabRef.projectId, null)}
+        onReload={() => reloadGitlab(gitlabRef)}
+        onComment={head?.can.comment ? () => openWrite(gitlabRef, 'issue', head.number) : undefined}
+        buttons={buttons}
+        service="GitLab"
+      >
+        {head?.relatedMergeRequests.length ? (
+          <View style={styles.related}>
+            <Text style={s.sectionTitle}>Merge requests</Text>
+            {head.relatedMergeRequests.map((mr) => (
+              <Pressable key={mr.number} onPress={() => openGitlabPage(mr.url)} accessibilityRole="link">
+                <Text style={s.link} numberOfLines={1}>
+                  !{mr.number} {mr.title} ({mr.state})
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </IssuePageView>
+      <TextPrompt
+        visible={renaming}
+        title="Edit title"
+        initialValue={head?.title}
+        autoCapitalize="sentences"
+        onClose={() => setRenaming(false)}
+        onSubmit={(text) => {
+          if (head && text && text !== head.title) save('Saving the title', { kind: 'title', number: head.number, title: text }).catch(() => {});
+        }}
+      />
     </>
   );
 }

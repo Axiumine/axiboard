@@ -15,7 +15,7 @@ test('the page carries the search addon and the find calls', () => {
   expect(TERMINAL_HTML).toContain("post({ type: 'find', count: e.resultCount, current: e.resultIndex + 1");
 });
 
-test('the page\'s scripts parse', () => {
+test("the page's scripts parse", () => {
   const scripts = [...TERMINAL_HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   expect(scripts.length).toBe(5);
   // Parsed, not run: a syntax error in the bridge would leave the terminal blank.

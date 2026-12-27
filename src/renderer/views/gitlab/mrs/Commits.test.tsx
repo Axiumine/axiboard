@@ -9,14 +9,19 @@ import { Commits } from './Commits';
 import * as controller from './mr-controller';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
-afterEach(() => { tearDownWorld(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
+afterEach(() => {
+  tearDownWorld();
+  vi.restoreAllMocks();
+});
 
 test('lists the commits with who wrote them, and a short id that opens the commit on GitLab', () => {
   const ctx = ctxOf(makeCtl().ctl);
   ctx.detail.commits.data = [commit('aaaa1111bbbb'), commit('cccc2222dddd', { url: null })];
   const { container } = render(<Commits ctx={ctx} />);
-  expect([...container.querySelectorAll('.pr-commit-title')].map(title => title.textContent)).toEqual(['Commit aa', 'Commit cc']);
+  expect([...container.querySelectorAll('.pr-commit-title')].map((title) => title.textContent)).toEqual(['Commit aa', 'Commit cc']);
   expect(container.querySelector('.pr-commit-meta')?.textContent).toContain('Ann');
   fireEvent.click(screen.getByRole('button', { name: 'aaaa1111' }));
   expect(world.api.openExternal).toHaveBeenCalledWith('https://gitlab.com/c/aaaa1111bbbb');

@@ -99,10 +99,16 @@ export async function launchApp(home: string): Promise<AxiboardApp> {
   const errors: string[] = [];
   const log: string[] = [];
   const app = await electron.launch({ ...launchTarget(), env: isolatedEnv(dataDir, home), timeout: 60_000 });
-  const exitCode = new Promise<number | null>((resolve) => app.process().once('exit', (code) => { resolve(code); }));
+  const exitCode = new Promise<number | null>((resolve) =>
+    app.process().once('exit', (code) => {
+      resolve(code);
+    }),
+  );
   app.process().stdout?.on('data', (chunk: Buffer) => log.push(`[main stdout] ${chunk.toString()}`));
   app.process().stderr?.on('data', (chunk: Buffer) => log.push(`[main stderr] ${chunk.toString()}`));
-  app.on('window', (win) => { watchWindow(win, `window ${app.windows().indexOf(win)}`, errors, log); });
+  app.on('window', (win) => {
+    watchWindow(win, `window ${app.windows().indexOf(win)}`, errors, log);
+  });
   const page = await app.firstWindow();
   watchWindow(page, 'window 0', errors, log);
   await page.locator('#sidebar-tabs').waitFor({ timeout: 30_000 });

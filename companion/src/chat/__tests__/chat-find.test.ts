@@ -4,10 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { groupTools } from '@axiboard/shared/chat/chat-groups';
 import type { ChatItem } from '@axiboard/shared/chat/transcript';
-import {
-  chatRegExp, findInRows, locate, marksByText, marksIn, rowHits, rowTexts, startIndex, stepIndex, summaryBody, toolName,
-  type ChatFindOptions,
-} from '../chat-find';
+import { chatRegExp, findInRows, locate, marksByText, marksIn, rowHits, rowTexts, startIndex, stepIndex, summaryBody, toolName, type ChatFindOptions } from '../chat-find';
 
 const OFF: ChatFindOptions = { matchCase: false, wholeWord: false, isRegex: false };
 
@@ -27,7 +24,7 @@ const ITEMS: ChatItem[] = [
 const ROWS = groupTools(ITEMS);
 const find = (query: string, options: Partial<ChatFindOptions> = {}) => findInRows(ROWS, chatRegExp(query, { ...OFF, ...options })).matches;
 
-describe('the texts of the chat\'s rows', () => {
+describe("the texts of the chat's rows", () => {
   it('has what each row shows, and what its folds hide with the folds to open', () => {
     const group = ROWS.find((row) => row.kind === 'tools')!;
     expect(group.id).toBe('tools:t1');
@@ -41,7 +38,7 @@ describe('the texts of the chat\'s rows', () => {
     expect(texts.find((t) => t.key === 't2:result')).toBeUndefined();
   });
 
-  it('folds the notice\'s report and the summary, and names an MCP tool shortly', () => {
+  it("folds the notice's report and the summary, and names an MCP tool shortly", () => {
     const notice = ROWS.find((row) => row.id === 'n1')!;
     expect(rowTexts(notice)).toEqual([
       { key: 'n1:text', text: 'Task finished', folds: [] },
@@ -56,10 +53,7 @@ describe('the texts of the chat\'s rows', () => {
 describe('the matches of a query', () => {
   it('come in reading order, in folded text too', () => {
     const keys = find('needle').map((m) => m.key);
-    expect(keys).toEqual([
-      'u1:text', 'a1:text', 't1:summary', 't1:command', 't1:result', 'k1:text', 't2:diff', 't2:diff',
-      't3:result', 'n1:detail', 'c1:text',
-    ]);
+    expect(keys).toEqual(['u1:text', 'a1:text', 't1:summary', 't1:command', 't1:result', 'k1:text', 't2:diff', 't2:diff', 't3:result', 'n1:detail', 'c1:text']);
     expect(find('needle').find((m) => m.key === 'n1:detail')!.folds).toEqual(['n1']);
   });
 
@@ -113,18 +107,24 @@ describe('going from match to match', () => {
 });
 
 describe('the marks', () => {
-  it('mark each text\'s matches and the current one, and the rows that have one', () => {
+  it("mark each text's matches and the current one, and the rows that have one", () => {
     const matches = find('needle');
     const marks = marksByText(matches, 6);
-    expect(marks.get('t2:diff')).toEqual([{ from: 3, to: 9, active: true }, { from: 17, to: 23, active: false }]);
+    expect(marks.get('t2:diff')).toEqual([
+      { from: 3, to: 9, active: true },
+      { from: 17, to: 23, active: false },
+    ]);
     const hits = rowHits(matches, 6);
     expect(hits.get('tools:t1')).toBe('active');
     expect(hits.get('u1')).toBe('hit');
     expect(hits.has('a2')).toBe(false);
   });
 
-  it('cut a text\'s marks to one of its lines', () => {
-    const marks = [{ from: 3, to: 9, active: true }, { from: 17, to: 23, active: false }];
+  it("cut a text's marks to one of its lines", () => {
+    const marks = [
+      { from: 3, to: 9, active: true },
+      { from: 17, to: 23, active: false },
+    ];
     expect(marksIn(marks, 0, 12)).toEqual([{ from: 3, to: 9, active: true }]);
     expect(marksIn(marks, 13, 25)).toEqual([{ from: 4, to: 10, active: false }]);
     expect(marksIn(marks, 9, 13)).toBeUndefined();

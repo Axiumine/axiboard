@@ -13,7 +13,7 @@ const question = (sessionId = 's1') => ({ sessionId, from: 'Parser', tool: 'run_
 
 function make() {
   const told = [];
-  return { told, confirmations: new Confirmations({ changed: list => told.push(list), now: () => 1000 }) };
+  return { told, confirmations: new Confirmations({ changed: (list) => told.push(list), now: () => 1000 }) };
 }
 
 test('a yes is a yes, and the question is listed until it is answered', async () => {
@@ -23,7 +23,10 @@ test('a yes is a yes, and the question is listed until it is answered', async ()
   assert.equal(confirmations.answer(id, true), true);
   assert.equal(await answer, 'yes');
   assert.deepEqual(confirmations.list(), []);
-  assert.deepEqual(told.map(list => list.length), [1, 0]);
+  assert.deepEqual(
+    told.map((list) => list.length),
+    [1, 0],
+  );
 });
 
 test('the first answer wins', async () => {
@@ -90,7 +93,9 @@ test('one question waits for each session, under whatever id it has', async () =
 
 /** What a test left open: its timers would hold the run back. */
 const opened = [];
-afterEach(() => { for (const confirmations of opened.splice(0)) confirmations.closeAll(); });
+afterEach(() => {
+  for (const confirmations of opened.splice(0)) confirmations.closeAll();
+});
 
 /** Questions with a clock a test moves, and the first of them asked by voice. */
 function spoken(more = {}) {
@@ -171,8 +176,14 @@ test('a question for the computer alone is not told to the phones, whose answer 
   const { confirmations } = make();
   const here = confirmations.request({ ...question('a'), where: 'computer' });
   const there = confirmations.request(question('b'));
-  assert.deepEqual(confirmations.list().map(({ id }) => id), [here.id, there.id]);
-  assert.deepEqual(confirmations.forPhones().map(({ id }) => id), [there.id]);
+  assert.deepEqual(
+    confirmations.list().map(({ id }) => id),
+    [here.id, there.id],
+  );
+  assert.deepEqual(
+    confirmations.forPhones().map(({ id }) => id),
+    [there.id],
+  );
   for (const yes of [true, false]) assert.equal(confirmations.answerFromPhone(here.id, yes), false);
   assert.equal(confirmations.answerFromPhone('none', true), false);
   assert.equal(confirmations.list().length, 2);
@@ -184,24 +195,35 @@ test('a question for the computer alone is not told to the phones, whose answer 
 
 test('a question of the voice stays on the computer, also when whoever asks it does not say so', async () => {
   const told = [];
-  const confirmations = new Confirmations({ changed: (open) => { told.push(open); } });
+  const confirmations = new Confirmations({
+    changed: (open) => {
+      told.push(open);
+    },
+  });
   const handlers = new Map();
-  registerConfirmations({ handle: (channel, handler) => { handlers.set(channel, handler); } }, confirmations, () => true);
+  registerConfirmations(
+    {
+      handle: (channel, handler) => {
+        handlers.set(channel, handler);
+      },
+    },
+    confirmations,
+    () => true,
+  );
   const asked = confirmations.request({ ...question('user:voice'), answers: 'voice-or-click' });
   // A phone's call has no event; what it is sent of a change is what is for phones (remote-server.ts).
   assert.deepEqual([handlers.get('get-confirmations')(null), told[0].filter(isForPhones)], [[], []]);
   assert.deepEqual(handlers.get('answer-confirmation')(null, asked.id, true), { ok: false });
-  assert.deepEqual(confirmations.list().map(({ id, where }) => [id, where]), [[asked.id, 'computer']]);
+  assert.deepEqual(
+    confirmations.list().map(({ id, where }) => [id, where]),
+    [[asked.id, 'computer']],
+  );
   confirmations.closeAll();
   assert.equal(await asked.answer, 'closed');
 });
 
 test('an answer after the time is over is none, also when the computer slept and no timer ran', async () => {
-  for (const how of [
-    (world) => world.confirmations.answer(world.asked.id, true),
-    (world) => world.confirmations.answerFromPhone(world.asked.id, true),
-    (world) => world.say(true) !== 'not-open',
-  ]) {
+  for (const how of [(world) => world.confirmations.answer(world.asked.id, true), (world) => world.confirmations.answerFromPhone(world.asked.id, true), (world) => world.say(true) !== 'not-open']) {
     const world = spoken();
     world.show(60_000);
     assert.equal(how(world), false);
@@ -245,9 +267,13 @@ test('how a question may be answered only goes up, and only for who asked it', (
 
 test('questions that close one another while the windows are told are each closed once', async () => {
   const outcomes = [];
-  const confirmations = new Confirmations({ changed: () => { if (outcomes.length === 0 && closing) confirmations.closeAll(); } });
+  const confirmations = new Confirmations({
+    changed: () => {
+      if (outcomes.length === 0 && closing) confirmations.closeAll();
+    },
+  });
   let closing = false;
-  const asked = ['a', 'b', 'c'].map(sessionId => confirmations.request({ sessionId, from: 'x', tool: 'run_task', title: 't', details: [] }));
+  const asked = ['a', 'b', 'c'].map((sessionId) => confirmations.request({ sessionId, from: 'x', tool: 'run_task', title: 't', details: [] }));
   closing = true;
   confirmations.closeAll();
   for (const { answer } of asked) outcomes.push(await answer);

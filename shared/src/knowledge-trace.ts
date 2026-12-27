@@ -60,7 +60,7 @@ function assignRows(list: WorkNode[], next: number): number {
   for (const work of list) {
     if (work.kids.length) {
       cursor = assignRows(work.kids, cursor);
-      const spanned = work.kids.map(kid => kid.row);
+      const spanned = work.kids.map((kid) => kid.row);
       work.row = (Math.min(...spanned) + Math.max(...spanned)) / 2;
     } else {
       work.row = cursor;
@@ -104,7 +104,7 @@ function traceLayout(root: TraceTree | null, opts: { colWidth?: number; rowHeigh
     minX = Math.min(minX, node.x);
     maxX = Math.max(maxX, node.x);
   }
-  return { nodes: placed.map(work => work.node), edges, width: maxX - minX + colWidth, height: rows * rowHeight, minX, maxX };
+  return { nodes: placed.map((work) => work.node), edges, width: maxX - minX + colWidth, height: rows * rowHeight, minX, maxX };
 }
 
 export { traceSides, traceLayout };

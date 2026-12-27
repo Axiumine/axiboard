@@ -29,9 +29,14 @@ function setup(extra = {}) {
   const events = [];
   const infos = [];
   graph.init({
-    send: (...args) => events.push(args), log: { info: (...args) => infos.push(args) },
-    repoWatchPollMs: 20, repoWatchDebounceMs: 10, repoWatchStatusDebounceMs: 10,
-    repoWatchIdleSweepMs: 60_000, repoWatchIdleMaxMs: 600_000, ...extra,
+    send: (...args) => events.push(args),
+    log: { info: (...args) => infos.push(args) },
+    repoWatchPollMs: 20,
+    repoWatchDebounceMs: 10,
+    repoWatchStatusDebounceMs: 10,
+    repoWatchIdleSweepMs: 60_000,
+    repoWatchIdleMaxMs: 600_000,
+    ...extra,
   });
   return { events, infos };
 }
@@ -43,7 +48,10 @@ function statusCalls(answer) {
   mock.method(cp, 'execFile', (file, args, options, done) => {
     if (!args.includes('status')) return real(file, args, options, done);
     calls.started += 1;
-    const finish = (...result) => { calls.finished += 1; done(...result); };
+    const finish = (...result) => {
+      calls.finished += 1;
+      done(...result);
+    };
     return answer ? answer(() => real(file, args, options, finish), finish) : real(file, args, options, finish);
   });
   return calls;
@@ -88,7 +96,10 @@ test('a commit and an update send the change event; an add sends the working tre
   events.length = 0;
   hg(dir, 'commit', '--message', 'second');
   await waitUntil(() => events.some((event) => event.length === 2));
-  assert.deepEqual(events.find((event) => event.length === 2), [CHANNEL, dir]);
+  assert.deepEqual(
+    events.find((event) => event.length === 2),
+    [CHANNEL, dir],
+  );
   await quiet();
   events.length = 0;
   hg(dir, 'update', '--quiet', '0');
@@ -98,7 +109,10 @@ test('a commit and an update send the change event; an add sends the working tre
   hg(dir, 'bookmark', 'mark');
   // A working tree event still on its way from the update may come first.
   await waitUntil(() => events.some((event) => event.length === 2));
-  assert.deepEqual(events.find((event) => event.length === 2), [CHANNEL, dir]);
+  assert.deepEqual(
+    events.find((event) => event.length === 2),
+    [CHANNEL, dir],
+  );
 });
 
 test('a dirstate written again with the same status sends nothing', { skip }, async () => {
@@ -154,7 +168,12 @@ test('a watch nobody asks for is swept', { skip }, async () => {
 test('a status that fails is logged; a send that fails is passed over', { skip }, async () => {
   const dir = repoWithCommit();
   let sends = 0;
-  const { infos } = setup({ send: () => { sends += 1; throw new Error('window gone'); } });
+  const { infos } = setup({
+    send: () => {
+      sends += 1;
+      throw new Error('window gone');
+    },
+  });
   let broken = true;
   const calls = statusCalls((run, finish) => {
     if (!broken) return run();
@@ -180,7 +199,9 @@ test('one status at a time: what comes while it runs asks for one more; a stoppe
   const statusTimers = timersOf('setTimeout', 10);
   const dir = repoWithCommit();
   const held = [];
-  const calls = statusCalls((run) => { held.push(run); });
+  const calls = statusCalls((run) => {
+    held.push(run);
+  });
   await graph.ensureRepoWatch(dir);
   await waitUntil(() => held.length === 1);
   touch(path.join(dir, '.hg', 'dirstate'), 222);
@@ -223,7 +244,13 @@ test('an update is seen in either format of the dirstate, and without one', { sk
   const first = commit(dir, 'first', { files: { a: '1\n' } });
   commit(dir, 'second', { files: { a: '2\n' } });
   await graph.ensureRepoWatch(dir);
-  assert.equal(fs.readFileSync(path.join(dir, '.hg', 'dirstate')).subarray(0, 11).toString(), 'dirstate-v2');
+  assert.equal(
+    fs
+      .readFileSync(path.join(dir, '.hg', 'dirstate'))
+      .subarray(0, 11)
+      .toString(),
+    'dirstate-v2',
+  );
   hg(dir, 'update', '--quiet', first);
   await waitUntil(() => events.some((event) => event.length === 2));
   assert.ok(events.some((event) => event.length === 2));
@@ -241,7 +268,9 @@ function fakeTreeWatch() {
   mock.method(fs, 'watch', (dir, options, listener) => {
     const watcher = new EventEmitter();
     watcher.closed = 0;
-    watcher.close = () => { watcher.closed += 1; };
+    watcher.close = () => {
+      watcher.closed += 1;
+    };
     made.push({ dir, options, listener, watcher });
     return watcher;
   });
@@ -279,7 +308,9 @@ test('a tree watch that errs or cannot start leaves the polling', { skip }, asyn
   made[0].watcher.emit('error', new Error('lost'));
   graph.stopAllRepoWatches();
   assert.equal(made[0].watcher.closed, 1, 'closed once, by the error');
-  mock.method(fs, 'watch', () => { throw new Error('no watch here'); });
+  mock.method(fs, 'watch', () => {
+    throw new Error('no watch here');
+  });
   await graph.ensureRepoWatch(dir);
   graph.stopAllRepoWatches();
 });
@@ -304,7 +335,10 @@ test('who asks for a watch for a while has it that long, unless somebody asked f
   const dir = repoWithCommit();
   await graph.ensureRepoWatch(dir, 7000);
   await graph.ensureRepoWatch(dir, 3000);
-  for (const [time, starts] of [[1_007_000, 1], [1_010_001, 2]]) {
+  for (const [time, starts] of [
+    [1_007_000, 1],
+    [1_010_001, 2],
+  ]) {
     now = time;
     sweeps[0]();
     await graph.ensureRepoWatch(dir, 3000);

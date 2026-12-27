@@ -38,33 +38,9 @@ export function GridCardHeader(props: GridCardHeaderProps) {
       <span className="grid-card-dot" />
       <span className="grid-card-name">{props.displayName}</span>
       <span className="grid-card-project">{props.shortProject}</span>
-      {commandsIcon !== null && (
-        <button
-          className="grid-card-commands-btn"
-          title="Commands"
-          aria-label="Commands"
-          onClick={click(props.onCommands)}
-          dangerouslySetInnerHTML={{ __html: commandsIcon }}
-        />
-      )}
-      {improve && (
-        <button
-          className="grid-card-improve-btn"
-          title="Improve prompt"
-          aria-label="Improve prompt"
-          data-session-id={sessionId}
-          style={{ display: improve.visible ? '' : 'none' }}
-          onClick={click(props.onImprove)}
-          dangerouslySetInnerHTML={{ __html: improve.icon }}
-        />
-      )}
-      <button
-        className="grid-card-stop-btn"
-        title="Stop session"
-        style={{ display: props.running ? '' : 'none' }}
-        onClick={click(() => props.onStop())}
-        dangerouslySetInnerHTML={{ __html: STOP_ICON }}
-      />
+      {commandsIcon !== null && <button className="grid-card-commands-btn" title="Commands" aria-label="Commands" onClick={click(props.onCommands)} dangerouslySetInnerHTML={{ __html: commandsIcon }} />}
+      {improve && <button className="grid-card-improve-btn" title="Improve prompt" aria-label="Improve prompt" data-session-id={sessionId} style={{ display: improve.visible ? '' : 'none' }} onClick={click(props.onImprove)} dangerouslySetInnerHTML={{ __html: improve.icon }} />}
+      <button className="grid-card-stop-btn" title="Stop session" style={{ display: props.running ? '' : 'none' }} onClick={click(() => props.onStop())} dangerouslySetInnerHTML={{ __html: STOP_ICON }} />
     </>
   );
 }

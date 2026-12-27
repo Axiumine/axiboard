@@ -45,7 +45,7 @@ function withStored(info: GlobalSettingsInfo, saved: string[], stored: Record<st
   for (const key of saved.filter((k) => k in stored)) {
     // The Editor's preferences are stored one by one, and no accent means the default one.
     if (key === 'editorPrefs') values[key] = { ...info.values.editorPrefs, ...(stored[key] as object) };
-    else values[key] = key === 'accentColor' ? stored[key] ?? ACCENT_DEFAULT : stored[key];
+    else values[key] = key === 'accentColor' ? (stored[key] ?? ACCENT_DEFAULT) : stored[key];
   }
   return { ...info, values: values as unknown as GlobalSettingsInfo['values'] };
 }

@@ -79,7 +79,7 @@ test('not signed in, an unreadable answer, a failed ask: the gate fails closed u
   assert.equal((await free.gate.check('p')).pausedBy, null);
 });
 
-test('a 429 of the endpoint is held back like Claude Code\'s: the last good reading stands in', async () => {
+test("a 429 of the endpoint is held back like Claude Code's: the last good reading stands in", async () => {
   const { gate, calls, clock } = setup({ answers: [{ rate_limit: { primary_window: window(30, HOURS5) } }, { _rateLimited: true, retryAfterSeconds: 300 }] });
   await gate.check('p');
   clock.t += 60_000;
@@ -93,7 +93,7 @@ test('an API key has no window to read: nothing is asked, and the factory is not
   assert.equal(calls.fetch, 0);
 });
 
-test('the last good reading is kept under a key of its own, apart from Claude Code\'s', async () => {
+test("the last good reading is kept under a key of its own, apart from Claude Code's", async () => {
   const kept = new Map();
   const stored = { load: (key) => kept.get(key), save: (key, good) => kept.set(key, good) };
   const { gate } = setup({ answers: [{ rate_limit: { primary_window: window(30, HOURS5) } }], stored });

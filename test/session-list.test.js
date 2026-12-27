@@ -11,38 +11,47 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 const day = 86400000;
 const NOW = Date.parse('2026-06-15T12:00:00Z');
-const ago = days => new Date(NOW - days * day).toISOString();
+const ago = (days) => new Date(NOW - days * day).toISOString();
 // Objects made inside the vm have its prototypes; compare plain copies.
-const plain = value => JSON.parse(JSON.stringify(value));
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 // Constants declared with const are not properties of a vm context: read them with runInContext.
 const lib = vm.createContext({});
 vm.runInContext(read('session-view-model.js'), lib);
 vm.runInContext(legacyScript('session-list.js'), lib);
-const constant = name => plain(vm.runInContext(name, lib));
+const constant = (name) => plain(vm.runInContext(name, lib));
 
 const s = (id, extra = {}) => ({ sessionId: id, modified: ago(1), ...extra });
 // Array.from: a host array, whatever realm the list came from.
-const ids = list => Array.from(list, x => x.sessionId);
+const ids = (list) => Array.from(list, (x) => x.sessionId);
 const probes = ({ running = [], attention = [] } = {}) => ({
-  isRunning: id => running.includes(id),
-  needsInput: id => attention.includes(id),
+  isRunning: (id) => running.includes(id),
+  needsInput: (id) => attention.includes(id),
 });
 const prefs = (extra = {}) => ({ status: 'all', pinned: 'all', order: 'recent', groupByFolders: false, ...extra });
 
 test('the combos offer the agreed choices and the defaults are the quiet ones', () => {
-  assert.deepEqual(constant('SESSION_STATUS_FILTERS').map(([, label]) => label), ['All statuses', 'Running', 'Needs input', 'Not running']);
-  assert.deepEqual(constant('SESSION_PIN_FILTERS').map(([, label]) => label), ['Pinned or not', 'Pinned', 'Not pinned']);
-  assert.deepEqual(constant('SESSION_ORDERS').map(([, label]) => label), ['Most recent first', 'Running & pinned first']);
+  assert.deepEqual(
+    constant('SESSION_STATUS_FILTERS').map(([, label]) => label),
+    ['All statuses', 'Running', 'Needs input', 'Not running'],
+  );
+  assert.deepEqual(
+    constant('SESSION_PIN_FILTERS').map(([, label]) => label),
+    ['Pinned or not', 'Pinned', 'Not pinned'],
+  );
+  assert.deepEqual(
+    constant('SESSION_ORDERS').map(([, label]) => label),
+    ['Most recent first', 'Running & pinned first'],
+  );
   assert.deepEqual(constant('SESSION_LIST_DEFAULTS'), { status: 'all', pinned: 'all', order: 'recent', groupByFolders: false });
 });
 
 test('choices are saved under sessions.* keys and a bad value falls back to the default', () => {
   const store = new Map();
-  const storage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) };
+  const storage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) };
   assert.deepEqual(plain(lib.loadSessionListPrefs(storage)), prefs());
   lib.saveSessionListPrefs(storage, prefs({ status: 'attention', pinned: 'unpinned', order: 'priority', groupByFolders: true }));
   assert.deepEqual([...store.keys()].sort(), ['sessions.groupByFolders', 'sessions.order', 'sessions.pinned', 'sessions.status']);
@@ -52,7 +61,14 @@ test('choices are saved under sessions.* keys and a bad value falls back to the 
   assert.equal(lib.loadSessionListPrefs(storage).status, 'all');
   assert.equal(lib.loadSessionListPrefs(storage).order, 'recent');
   // Storage that throws (a private window) changes nothing and breaks nothing.
-  const broken = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+  const broken = {
+    getItem() {
+      throw new Error('blocked');
+    },
+    setItem() {
+      throw new Error('blocked');
+    },
+  };
   assert.deepEqual(plain(lib.loadSessionListPrefs(broken)), prefs());
   assert.doesNotThrow(() => lib.saveSessionListPrefs(broken, prefs()));
 });
@@ -67,7 +83,7 @@ test('only status and pinned count as filters', () => {
 test('the status combo: running includes sessions needing input, not running is the rest', () => {
   const all = [s('a'), s('b'), s('c'), s('d')];
   const p = probes({ running: ['a', 'b'], attention: ['b'] });
-  const by = status => ids(lib.filterSessionsByPrefs(all, prefs({ status }), p));
+  const by = (status) => ids(lib.filterSessionsByPrefs(all, prefs({ status }), p));
   assert.deepEqual(by('all'), ['a', 'b', 'c', 'd']);
   assert.deepEqual(by('running'), ['a', 'b']);
   assert.deepEqual(by('attention'), ['b']);
@@ -84,30 +100,18 @@ test('the pinned combo and the status combo apply together', () => {
   assert.deepEqual(by('stopped', 'unpinned'), ['d']);
 });
 
-test('most recent first is the time alone; running and pinned first is today\'s priority', () => {
-  const all = [
-    s('old-running', { modified: ago(9) }),
-    s('new', { modified: ago(0.1) }),
-    s('mid-pinned', { modified: ago(5), starred: 1 }),
-    s('older-pinned-running', { modified: ago(20), starred: 1 }),
-    s('mid', { modified: ago(2) }),
-  ];
+test("most recent first is the time alone; running and pinned first is today's priority", () => {
+  const all = [s('old-running', { modified: ago(9) }), s('new', { modified: ago(0.1) }), s('mid-pinned', { modified: ago(5), starred: 1 }), s('older-pinned-running', { modified: ago(20), starred: 1 }), s('mid', { modified: ago(2) })];
   const running = ['old-running', 'older-pinned-running'];
-  assert.deepEqual(ids(lib.sortSessionsByOrder(all, 'recent', id => running.includes(id))),
-    ['new', 'mid', 'mid-pinned', 'old-running', 'older-pinned-running']);
-  assert.deepEqual(ids(lib.sortSessionsByOrder(all, 'priority', id => running.includes(id))),
-    ['older-pinned-running', 'old-running', 'mid-pinned', 'new', 'mid']);
+  assert.deepEqual(ids(lib.sortSessionsByOrder(all, 'recent', (id) => running.includes(id))), ['new', 'mid', 'mid-pinned', 'old-running', 'older-pinned-running']);
+  assert.deepEqual(ids(lib.sortSessionsByOrder(all, 'priority', (id) => running.includes(id))), ['older-pinned-running', 'old-running', 'mid-pinned', 'new', 'mid']);
 });
 
 const item = (id, extra = {}) => ({ sortTime: NOW - day, pinned: false, running: false, element: { id }, ...extra });
-const itemIds = list => Array.from(list, i => i.element.id);
+const itemIds = (list) => Array.from(list, (i) => i.element.id);
 
 test('render items follow the order combo, or the earlier order until a resort', () => {
-  const items = [
-    item('si-a', { sortTime: NOW - 5 * day, running: true }),
-    item('si-b', { sortTime: NOW - day }),
-    item('si-c', { sortTime: NOW - 3 * day, pinned: true }),
-  ];
+  const items = [item('si-a', { sortTime: NOW - 5 * day, running: true }), item('si-b', { sortTime: NOW - day }), item('si-c', { sortTime: NOW - 3 * day, pinned: true })];
   assert.deepEqual(itemIds(lib.orderRenderItems(items, { order: 'recent', resort: true, previousIds: null })), ['si-b', 'si-c', 'si-a']);
   assert.deepEqual(itemIds(lib.orderRenderItems(items, { order: 'priority', resort: true, previousIds: null })), ['si-a', 'si-c', 'si-b']);
   // Kept order: rows stay where they were even when time says otherwise, and a new row goes on top.
@@ -148,13 +152,13 @@ test('a folder label is short: a worktree names its repo, a project folder its p
   assert.equal(lib.sessionFolderLabel(''), '');
 });
 
-test('the flat folder holds every folder\'s sessions once, with where each lives', () => {
+test("the flat folder holds every folder's sessions once, with where each lives", () => {
   const folders = [
     { projectPath: '/c/api', sessions: [s('a1'), s('a2')] },
     { projectPath: '/c/api/.claude/worktrees/fix', sessions: [s('w1'), s('a2')] },
     { projectPath: '/c/web', sessions: [] },
   ];
-  const flat = lib.flatSessionsFolder(folders, p => `<${p}>`);
+  const flat = lib.flatSessionsFolder(folders, (p) => `<${p}>`);
   assert.equal(flat.projectPath, '__flat__');
   assert.deepEqual(ids(flat.sessions), ['a1', 'a2', 'w1']);
   assert.deepEqual(Object.fromEntries(flat.folderLabels), { a1: '</c/api>', a2: '</c/api>', w1: '</c/api/.claude/worktrees/fix>' });
@@ -164,22 +168,32 @@ test('the flat folder holds every folder\'s sessions once, with where each lives
 
 function sidebarContext({ running = [], attention = [], prefs: p = prefs(), searching = false, visibleSessionCount = 10, sessionMaxAgeDays = 3, sortedOrder = [] } = {}) {
   const context = vm.createContext({
-    activePtyIds: new Set(running), pendingSessions: new Map(), attentionSessions: new Set(attention),
-    sessionListPrefs: p, searchMatchIds: searching ? new Set() : null,
-    visibleSessionCount, sessionMaxAgeDays, sortedOrder,
-    Date: class extends Date { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } },
+    activePtyIds: new Set(running),
+    pendingSessions: new Map(),
+    attentionSessions: new Set(attention),
+    sessionListPrefs: p,
+    searchMatchIds: searching ? new Set() : null,
+    visibleSessionCount,
+    sessionMaxAgeDays,
+    sortedOrder,
+    Date: class extends Date {
+      constructor(...a) {
+        super(...(a.length ? a : [NOW]));
+      }
+      static now() {
+        return NOW;
+      }
+    },
   });
   // session-list.js and sidebar.js are TypeScript now: the scripts that stand for them. The processing only reads the rows' ids
   // (and, for the flat list, the folder label each row carries); the rows are made from them afterwards, by the list.
   vm.runInContext([read('session-view-model.js'), legacyScript('session-list.js'), legacyScript('sidebar.js')].join('\n'), context);
   return context;
 }
-const rowIds = result => itemIds(result.visible);
+const rowIds = (result) => itemIds(result.visible);
 
 test('a folder is filtered by the combos and ordered by the order combo', () => {
-  const folder = { projectPath: '/c/api', sessions: [
-    s('a', { modified: ago(5), starred: 1 }), s('b', { modified: ago(1) }), s('c', { modified: ago(2) }),
-  ] };
+  const folder = { projectPath: '/c/api', sessions: [s('a', { modified: ago(5), starred: 1 }), s('b', { modified: ago(1) }), s('c', { modified: ago(2) })] };
   const recent = sidebarContext({ running: ['c'] }).processProjectSessions(folder, true);
   assert.deepEqual(rowIds(recent), ['si-b', 'si-c', 'si-a']);
   const priority = sidebarContext({ running: ['c'], prefs: prefs({ order: 'priority' }) }).processProjectSessions(folder, true);
@@ -211,31 +225,43 @@ test('a filter shows every match; unfiltered, the limit and the age hold back th
 });
 
 test('sessions sharing a slug collapse into one group, in the flat list too', () => {
-  const flat = lib.flatSessionsFolder([
-    { projectPath: '/c/api', sessions: [s('a', { slug: 'plan-x', modified: ago(1) }), s('b', { modified: ago(3) })] },
-    { projectPath: '/c/web', sessions: [s('c', { slug: 'plan-x', modified: ago(2) })] },
-  ], p => p);
+  const flat = lib.flatSessionsFolder(
+    [
+      { projectPath: '/c/api', sessions: [s('a', { slug: 'plan-x', modified: ago(1) }), s('b', { modified: ago(3) })] },
+      { projectPath: '/c/web', sessions: [s('c', { slug: 'plan-x', modified: ago(2) })] },
+    ],
+    (p) => p,
+  );
   const result = sidebarContext().processProjectSessions(flat, true);
   assert.deepEqual(rowIds(result), ['slug-plan-x', 'si-b']);
 });
 
 test('the flat list is one list across folders, newest first, with each row knowing its folder', () => {
-  const flat = lib.flatSessionsFolder([
-    { projectPath: '/c/api', sessions: [s('a1', { modified: ago(4) }), s('a2', { modified: ago(0.5) })] },
-    { projectPath: '/c/api/.claude/worktrees/fix', sessions: [s('w1', { modified: ago(1) })] },
-    { projectPath: '/c/web', sessions: [s('b1', { modified: ago(2) })] },
-  ], p => lib.sessionFolderLabel(p));
+  const flat = lib.flatSessionsFolder(
+    [
+      { projectPath: '/c/api', sessions: [s('a1', { modified: ago(4) }), s('a2', { modified: ago(0.5) })] },
+      { projectPath: '/c/api/.claude/worktrees/fix', sessions: [s('w1', { modified: ago(1) })] },
+      { projectPath: '/c/web', sessions: [s('b1', { modified: ago(2) })] },
+    ],
+    (p) => lib.sessionFolderLabel(p),
+  );
   const result = sidebarContext({ visibleSessionCount: 10, sessionMaxAgeDays: 30 }).processProjectSessions(flat, true);
   assert.deepEqual(rowIds(result), ['si-a2', 'si-w1', 'si-b1', 'si-a1']);
-  assert.deepEqual(Array.from(result.visible, i => i.element.folderLabel), ['c/api', 'api/fix', 'c/web', 'c/api']);
+  assert.deepEqual(
+    Array.from(result.visible, (i) => i.element.folderLabel),
+    ['c/api', 'api/fix', 'c/web', 'c/api'],
+  );
   assert.deepEqual(plain(result.sortOrderEntry), { projectPath: '__flat__', itemIds: ['si-a2', 'si-w1', 'si-b1', 'si-a1'] });
 });
 
 test('the flat list is truncated as a whole: running and pinned stay, the rest sit under older', () => {
-  const flat = lib.flatSessionsFolder([
-    { projectPath: '/c/api', sessions: [s('a1', { modified: ago(0.1) }), s('a2', { modified: ago(0.2) }), s('a3', { modified: ago(0.3) })] },
-    { projectPath: '/c/web', sessions: [s('b1', { modified: ago(0.15) }), s('b2', { modified: ago(40), starred: 1 }), s('b3', { modified: ago(40) }), s('b4', { modified: ago(41) })] },
-  ], p => p);
+  const flat = lib.flatSessionsFolder(
+    [
+      { projectPath: '/c/api', sessions: [s('a1', { modified: ago(0.1) }), s('a2', { modified: ago(0.2) }), s('a3', { modified: ago(0.3) })] },
+      { projectPath: '/c/web', sessions: [s('b1', { modified: ago(0.15) }), s('b2', { modified: ago(40), starred: 1 }), s('b3', { modified: ago(40) }), s('b4', { modified: ago(41) })] },
+    ],
+    (p) => p,
+  );
   const result = sidebarContext({ visibleSessionCount: 3, sessionMaxAgeDays: 3, running: ['b4'] }).processProjectSessions(flat, true);
   // Three rows by time (a1, b1, a2), then the pinned and the running one, which always show.
   assert.deepEqual(rowIds(result), ['si-a1', 'si-b1', 'si-a2', 'si-b2', 'si-b4']);
@@ -243,14 +269,12 @@ test('the flat list is truncated as a whole: running and pinned stay, the rest s
 });
 
 test('the flat list keeps its order between renders until a resort', () => {
-  const flat = () => lib.flatSessionsFolder([
-    { projectPath: '/c/api', sessions: [s('a', { modified: ago(1) }), s('b', { modified: ago(2) }), s('c', { modified: ago(3) })] },
-  ], p => p);
+  const flat = () => lib.flatSessionsFolder([{ projectPath: '/c/api', sessions: [s('a', { modified: ago(1) }), s('b', { modified: ago(2) }), s('c', { modified: ago(3) })] }], (p) => p);
   const first = sidebarContext().processProjectSessions(flat(), true);
   assert.deepEqual(rowIds(first), ['si-a', 'si-b', 'si-c']);
   // c gets newer, which would move it up on a resort; a new row d goes on top.
   const next = flat();
-  next.sessions.find(x => x.sessionId === 'c').modified = ago(0.01);
+  next.sessions.find((x) => x.sessionId === 'c').modified = ago(0.01);
   next.sessions.push(s('d', { modified: ago(10) }));
   const previous = [plain(first.sortOrderEntry)];
   const kept = sidebarContext({ visibleSessionCount: 10, sessionMaxAgeDays: 30 }).processProjectSessions(next, false, previous);

@@ -18,7 +18,9 @@ beforeEach(() => {
   vi.stubGlobal('alert', alerts);
   Reflect.set(window, 'api', { openFileExternally });
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 test('a file the system opens raises no alert', async () => {
   openFileExternally.mockResolvedValue({ ok: true });

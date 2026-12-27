@@ -16,7 +16,7 @@ const { findRepositories } = require(srcPaths.file('src/main/repo-scan'));
 const { readFolderFiles } = require(srcPaths.file('src/main/file-name-search'));
 const { hgTracks, keepOutOfHg } = require(srcPaths.file('src/main/local-ignore'));
 
-test('a file\'s Timeline follows a rename, with the file before and after', { skip }, async (t) => {
+test("a file's Timeline follows a rename, with the file before and after", { skip }, async (t) => {
   const repo = makeRepo(t, { 'a.txt': 'one\n', 'other.txt': 'o\n' });
   hg(repo, ['mv', 'a.txt', 'b.txt']);
   commit(repo, 'rename');
@@ -30,9 +30,14 @@ test('a file\'s Timeline follows a rename, with the file before and after', { sk
   const result = await timeline.getFileTimeline(repo, 'b.txt');
   assert.equal(result.repoPath, 'b.txt');
   assert.equal(result.uncommitted, true);
-  assert.deepEqual(result.entries.map((e) => [e.subject, e.status, e.path, e.oldPath]), [
-    ['change', 'M', 'b.txt', null], ['rename', 'R', 'b.txt', 'a.txt'], ['init', 'A', 'a.txt', null],
-  ]);
+  assert.deepEqual(
+    result.entries.map((e) => [e.subject, e.status, e.path, e.oldPath]),
+    [
+      ['change', 'M', 'b.txt', null],
+      ['rename', 'R', 'b.txt', 'a.txt'],
+      ['init', 'A', 'a.txt', null],
+    ],
+  );
   const [change, rename, init] = result.entries;
   assert.deepEqual(change.parents, [rename.hash]);
   assert.deepEqual(init.parents, []);
@@ -49,7 +54,10 @@ test('a file\'s Timeline follows a rename, with the file before and after', { sk
 
   const copied = await timeline.getFileTimeline(repo, '.');
   assert.equal(copied.isDirectory, true);
-  assert.equal(copied.entries.every((e) => e.path === ''), true);
+  assert.equal(
+    copied.entries.every((e) => e.path === ''),
+    true,
+  );
 });
 
 test('a copied file, a removed one and a new one have their Timeline', { skip }, async (t) => {
@@ -58,7 +66,13 @@ test('a copied file, a removed one and a new one have their Timeline', { skip },
   commit(repo, 'copy');
   write(repo, { 'new.txt': 'n\n' });
   const copy = await timeline.getFileTimeline(repo, 'c.txt');
-  assert.deepEqual(copy.entries.map((e) => [e.status, e.oldPath]), [['C', 'a.txt'], ['A', null]]);
+  assert.deepEqual(
+    copy.entries.map((e) => [e.status, e.oldPath]),
+    [
+      ['C', 'a.txt'],
+      ['A', null],
+    ],
+  );
   const fresh = await timeline.getFileTimeline(repo, 'new.txt');
   assert.deepEqual([fresh.entries, fresh.uncommitted], [[], true]);
   const gone = await timeline.getFileTimelineDiff(repo, 'new.txt', null, { repoPath: 'gone.txt' });
@@ -72,7 +86,7 @@ test('outside any repository there is no Timeline', async (t) => {
   await assert.rejects(timeline.getFileTimelineDiff(dir, 'a.txt', null), /not in a Git repository/);
 });
 
-test('a Mercurial repository\'s web page is its default path\'s', { skip }, async (t) => {
+test("a Mercurial repository's web page is its default path's", { skip }, async (t) => {
   const repo = makeRepo(t);
   assert.deepEqual(await webUrl.folderWebUrl(repo), { ok: true, url: null });
   // The credential is put together here: a remote that carries one is what is tried.
@@ -84,15 +98,21 @@ test('a new project finds Mercurial repositories, and takes a share for its sour
   const root = tempDir(t);
   for (const name of ['one', 'broken/.hg-not', 'two']) fs.mkdirSync(path.join(root, name), { recursive: true });
   hg(path.join(root, 'one'), ['init']);
-  commit(path.join(root, 'one'), 'init', { 'f': '1' });
+  commit(path.join(root, 'one'), 'init', { f: '1' });
   hg(root, ['--config=extensions.share=', 'share', 'one', 'one-share']);
   write(root, { 'two/.hg': 'a file, not a repository' });
   const found = await findRepositories(root);
-  assert.deepEqual(found.repos.map((r) => [r.rel, r.kind]), [['one', 'clone']]);
+  assert.deepEqual(
+    found.repos.map((r) => [r.rel, r.kind]),
+    [['one', 'clone']],
+  );
   // A share of a repository outside the folder is listed, as a checkout.
   const alone = tempDir(t);
   hg(root, ['--config=extensions.share=', 'share', 'one', path.join(alone, 'share')]);
-  assert.deepEqual((await findRepositories(alone)).repos.map((r) => [r.rel, r.kind]), [['share', 'checkout']]);
+  assert.deepEqual(
+    (await findRepositories(alone)).repos.map((r) => [r.rel, r.kind]),
+    [['share', 'checkout']],
+  );
 });
 
 test('file search lists what Mercurial would commit, and the ignored files when asked', { skip }, async (t) => {
@@ -105,14 +125,14 @@ test('file search lists what Mercurial would commit, and the ignored files when 
   assert.deepEqual((await readFolderFiles(path.join(repo, 'sub'))).sort(), ['new.txt']);
 });
 
-test('a .cbmignore stays out of Mercurial\'s changes, and a tracked one is left alone', { skip }, async (t) => {
+test("a .cbmignore stays out of Mercurial's changes, and a tracked one is left alone", { skip }, async (t) => {
   const repo = makeRepo(t, { 'a.txt': '1' });
   write(repo, { '.cbmignore': 'x\n' });
   assert.equal(await hgTracks(repo, '.cbmignore'), false);
   await keepOutOfHg(repo, '.cbmignore');
   await keepOutOfHg(repo, '.cbmignore');
   assert.equal(hg(repo, ['status']), '');
-  commit(repo, 'tracked', { 'kept': '1' });
+  commit(repo, 'tracked', { kept: '1' });
   assert.equal(await hgTracks(repo, 'kept'), true);
   const plain = tempDir(t);
   assert.equal(await hgTracks(plain, 'kept'), false);
@@ -122,7 +142,7 @@ test('a .cbmignore stays out of Mercurial\'s changes, and a tracked one is left 
   assert.equal(await hgTracks(repo, 'kept'), false);
 });
 
-test('a removed file\'s Timeline ends at its removal, and an unreadable repository is an error', { skip }, async (t) => {
+test("a removed file's Timeline ends at its removal, and an unreadable repository is an error", { skip }, async (t) => {
   const repo = makeRepo(t, { 'a.txt': 'one\n', 'keep.txt': '1' });
   fs.mkdirSync(path.join(repo, 'gone'));
   hg(repo, ['rm', 'a.txt']);
@@ -146,4 +166,3 @@ test('a file Mercurial will not follow has no past, unless it is one it tracks',
   assert.deepEqual((await timeline.getFileTimeline(repo, 'new.txt')).entries, []);
   await assert.rejects(timeline.getFileTimeline(repo, 'a.txt'));
 });
-

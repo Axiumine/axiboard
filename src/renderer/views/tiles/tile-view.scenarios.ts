@@ -92,8 +92,12 @@ export const modules: Record<string, Record<string, unknown>> = {
   '../../terminal/terminal-manager': { isAtBottom: fns.isAtBottom, fitAndScroll: fns.fitAndScroll, platformIsMac: fns.platformIsMac, safeFit: fns.safeFit, showSession: fns.showSession },
   '../../ui/context-menu': { showContextMenu: fns.showContextMenu },
   '../commands/page-calls': {
-    closeCommandPalette: fns.closeCommandPalette, commandPaletteOpenAt: fns.commandPaletteOpenAt, openCommandPalette: fns.openCommandPalette,
-    openPromptImprover: fns.openPromptImprover, sessionCanImprove: fns.sessionCanImprove, sessionHasCommandCatalog: fns.sessionHasCommandCatalog,
+    closeCommandPalette: fns.closeCommandPalette,
+    commandPaletteOpenAt: fns.commandPaletteOpenAt,
+    openCommandPalette: fns.openCommandPalette,
+    openPromptImprover: fns.openPromptImprover,
+    sessionCanImprove: fns.sessionCanImprove,
+    sessionHasCommandCatalog: fns.sessionHasCommandCatalog,
   },
   '../projects/helpers-island': { projectHelpers: () => helperTable },
   '../projects/menus-items': { sessionMenuItems: fns.sessionMenuItems },
@@ -120,9 +124,15 @@ class FakeResizeObserver {
     this.record = { callback, target: null, disconnected: false };
     observers.push(this.record);
   }
-  observe(target: Element): void { this.record.target = target; }
-  unobserve(): void { /* nothing watched alone */ }
-  disconnect(): void { this.record.disconnected = true; }
+  observe(target: Element): void {
+    this.record.target = target;
+  }
+  unobserve(): void {
+    /* nothing watched alone */
+  }
+  disconnect(): void {
+    this.record.disconnected = true;
+  }
 }
 
 /** Runs the frames asked for so far. */
@@ -132,7 +142,7 @@ export function runFrames(): void {
 
 /** Tells the observer of `target` its box is now `width` x `height`. */
 export function resizeTo(target: Element, width: number, height: number): void {
-  const record = observers.find(observer => observer.target === target);
+  const record = observers.find((observer) => observer.target === target);
   if (!record) throw new Error('no observer on the target');
   const contentRect = partly<DOMRectReadOnly>({ width, height });
   record.callback([partly<ResizeObserverEntry>({ contentRect })], partly<ResizeObserver>({}));
@@ -178,13 +188,18 @@ export function resetWorld(view: Pick<typeof TileView, 'tileState' | 'tileViewPa
   filePanel.state.clear();
   for (const key of Object.keys(helperTable)) Reflect.deleteProperty(helperTable, key);
   Object.assign(helperTable, {
-    sessionTitle: fns.sessionTitle, projectForSession: fns.projectForSession, rememberProjectSession: fns.rememberProjectSession, saveProjectsUi: fns.saveProjectsUi,
+    sessionTitle: fns.sessionTitle,
+    projectForSession: fns.projectForSession,
+    rememberProjectSession: fns.rememberProjectSession,
+    saveProjectsUi: fns.saveProjectsUi,
   });
   gpu.budget = { touch: fns.gpuTouch };
   observers.length = 0;
   frames.length = 0;
   for (const fn of Object.values(fns)) fn.mockReset();
-  fns.setActiveSession.mockImplementation(id => { app.activeSessionId = id; });
+  fns.setActiveSession.mockImplementation((id) => {
+    app.activeSessionId = id;
+  });
   fns.splitKindItems.mockReturnValue([]);
   fns.openSession.mockResolvedValue(undefined);
   fns.showTerminalHeader.mockResolvedValue(undefined);
@@ -194,7 +209,7 @@ export function resetWorld(view: Pick<typeof TileView, 'tileState' | 'tileViewPa
   fns.sessionCanImprove.mockReturnValue(true);
   fns.sessionHasCommandCatalog.mockReturnValue(true);
   fns.sessionMenuItems.mockReturnValue([{ label: 'Menu item' }]);
-  fns.sessionTitle.mockImplementation(session => `Title ${session.sessionId}`);
+  fns.sessionTitle.mockImplementation((session) => `Title ${session.sessionId}`);
   fns.registerKeys.mockReturnValue(() => undefined);
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback));

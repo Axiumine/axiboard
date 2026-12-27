@@ -25,9 +25,15 @@ import { launchNewSession as launchNewSessionChain } from '../../app/shell/open-
 import type { MenuItem } from '../../ui/menu-model';
 
 /** What the Files tab keeps of a project (project-files/files-tab.ts `filesUi`). */
-export interface FilesUiLike { root: string | null }
+export interface FilesUiLike {
+  root: string | null;
+}
 /** What the Files tab keeps of one root of a project (`filesState`): the part the page reads and writes. */
-export interface FilesStateLike { selected: string | null | undefined; expanded: Set<string>; cache: { clear(): void } }
+export interface FilesStateLike {
+  selected: string | null | undefined;
+  expanded: Set<string>;
+  cache: { clear(): void };
+}
 
 /** The options a launch takes (resolveDefaultSessionOptions's answer, plus what the item adds). */
 export interface LaunchOptions {
@@ -47,7 +53,10 @@ export const lexical = {
 };
 
 /** common/project-icon.ts's API (a UMD module main uses too: its module.exports is the default export). */
-interface ProjectIconApi { pickProjectIconFile(): Promise<File | null | undefined>; makeProjectIcon(file: File): Promise<string> }
+interface ProjectIconApi {
+  pickProjectIconFile(): Promise<File | null | undefined>;
+  makeProjectIcon(file: File): Promise<string>;
+}
 function projectIcon(): ProjectIconApi;
 function projectIcon(): unknown {
   const module: { default?: unknown } = ProjectIconModule;

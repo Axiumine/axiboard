@@ -8,7 +8,13 @@ import type { AppCommandDone, AskedAppCommand } from '../shortcuts/app-commands'
  * last, where nothing else tells two apart. `opens`: a file by its path, or a
  * page, which a click opens as the app does.
  */
-export interface VoiceCardRow { text: string; name?: string; detail?: string; at?: number; opens?: { path: string } | { url: string } }
+export interface VoiceCardRow {
+  text: string;
+  name?: string;
+  detail?: string;
+  at?: number;
+  opens?: { path: string } | { url: string };
+}
 export interface VoiceCard {
   title: string;
   rows: VoiceCardRow[];

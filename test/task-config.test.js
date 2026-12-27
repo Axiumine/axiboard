@@ -13,11 +13,15 @@ test('a known parent (project worktree under repos/) inherits without the .claud
   const worktree = '/projects/feature/repos/web';
   const parent = '/src/web';
   const parentTasks = path.join(parent, '.vscode', 'tasks.json');
-  const source = taskFileForWorkspace(worktree, filePath => filePath === parentTasks, parent);
+  const source = taskFileForWorkspace(worktree, (filePath) => filePath === parentTasks, parent);
   assert.deepEqual(source, { filePath: parentTasks, inherited: true, parentPath: parent });
-  assert.equal(taskFileForWorkspace(worktree, () => false, parent), null, 'parent without tasks.json inherits nothing');
+  assert.equal(
+    taskFileForWorkspace(worktree, () => false, parent),
+    null,
+    'parent without tasks.json inherits nothing',
+  );
   const localTasks = path.join(worktree, '.vscode', 'tasks.json');
-  assert.equal(taskFileForWorkspace(worktree, filePath => filePath === localTasks, parent).inherited, false, 'local file wins');
+  assert.equal(taskFileForWorkspace(worktree, (filePath) => filePath === localTasks, parent).inherited, false, 'local file wins');
 });
 
 test('loadProjectTasks reads an inherited file through options.parentPath', () => {
@@ -27,10 +31,13 @@ test('loadProjectTasks reads an inherited file through options.parentPath', () =
     const worktree = path.join(root, 'proj', 'repos', 'web');
     fs.mkdirSync(path.join(parent, '.vscode'), { recursive: true });
     fs.mkdirSync(worktree, { recursive: true });
-    fs.writeFileSync(path.join(parent, '.vscode', 'tasks.json'), JSON.stringify({
-      version: '2.0.0',
-      tasks: [{ label: 'Dev', type: 'shell', command: 'echo dev' }],
-    }));
+    fs.writeFileSync(
+      path.join(parent, '.vscode', 'tasks.json'),
+      JSON.stringify({
+        version: '2.0.0',
+        tasks: [{ label: 'Dev', type: 'shell', command: 'echo dev' }],
+      }),
+    );
     assert.equal(loadProjectTasks(worktree).length, 0, 'nothing without a parent');
     const tasks = loadProjectTasks(worktree, { parentPath: parent });
     assert.equal(tasks.length, 1);
@@ -74,25 +81,33 @@ test('loads JSONC shell tasks and expands workspace variables', () => {
 });
 
 test('merges macOS task options over root options', () => {
-  const tasks = load(JSON.stringify({
-    version: '2.0.0',
-    options: { env: { ROOT: 'yes', SHARED: 'root' } },
-    tasks: [{
-      label: 'platform', type: 'process', command: 'node',
-      options: { env: { SHARED: 'task' } },
-      osx: { command: 'bun', options: { env: { MAC: 'yes' } } },
-    }],
-  }));
+  const tasks = load(
+    JSON.stringify({
+      version: '2.0.0',
+      options: { env: { ROOT: 'yes', SHARED: 'root' } },
+      tasks: [
+        {
+          label: 'platform',
+          type: 'process',
+          command: 'node',
+          options: { env: { SHARED: 'task' } },
+          osx: { command: 'bun', options: { env: { MAC: 'yes' } } },
+        },
+      ],
+    }),
+  );
 
   assert.equal(tasks[0].executable, 'bun');
   assert.deepEqual(tasks[0].env, { ROOT: 'yes', SHARED: 'task', MAC: 'yes' });
 });
 
 test('normalizes npm tasks and task arguments', () => {
-  const [task] = load(JSON.stringify({
-    version: '2.0.0',
-    tasks: [{ label: 'web', type: 'npm', script: 'dev', args: ['--port', '3000'] }],
-  }));
+  const [task] = load(
+    JSON.stringify({
+      version: '2.0.0',
+      tasks: [{ label: 'web', type: 'npm', script: 'dev', args: ['--port', '3000'] }],
+    }),
+  );
 
   assert.equal(task.type, 'npm');
   assert.equal(task.executable, 'npm');
@@ -100,19 +115,26 @@ test('normalizes npm tasks and task arguments', () => {
 });
 
 test('loads an env file without mutating the host environment', () => {
-  const [task] = load(JSON.stringify({
-    version: '2.0.0',
-    tasks: [{
-      label: 'env', type: 'process', command: 'node',
-      options: { envFile: '.env.task', env: { URL: '${env:HOST}/api' } },
-    }],
-  }), {
-    env: { HOST: 'https://host.example' },
-    readFile: filePath => {
-      assert.equal(filePath, path.join(workspaceFolder, '.env.task'));
-      return 'TOKEN=secret\nHOST=https://file.example\n';
+  const [task] = load(
+    JSON.stringify({
+      version: '2.0.0',
+      tasks: [
+        {
+          label: 'env',
+          type: 'process',
+          command: 'node',
+          options: { envFile: '.env.task', env: { URL: '${env:HOST}/api' } },
+        },
+      ],
+    }),
+    {
+      env: { HOST: 'https://host.example' },
+      readFile: (filePath) => {
+        assert.equal(filePath, path.join(workspaceFolder, '.env.task'));
+        return 'TOKEN=secret\nHOST=https://file.example\n';
+      },
     },
-  });
+  );
 
   assert.deepEqual(task.env, {
     TOKEN: 'secret',
@@ -124,73 +146,97 @@ test('loads an env file without mutating the host environment', () => {
 });
 
 test('a variable written in tasks.json over one of the env file is not one of the file', () => {
-  const [task, none] = load(JSON.stringify({
-    version: '2.0.0',
-    tasks: [
-      { label: 'own', type: 'process', command: 'node', options: { envFile: 'a.env', env: { TOKEN: 'plain', PORT: '1', OFF: null } } },
-      { label: 'none', type: 'process', command: 'node' },
-    ],
-  }), { env: {}, readFile: () => 'TOKEN=secret\n' });
+  const [task, none] = load(
+    JSON.stringify({
+      version: '2.0.0',
+      tasks: [
+        { label: 'own', type: 'process', command: 'node', options: { envFile: 'a.env', env: { TOKEN: 'plain', PORT: '1', OFF: null } } },
+        { label: 'none', type: 'process', command: 'node' },
+      ],
+    }),
+    { env: {}, readFile: () => 'TOKEN=secret\n' },
+  );
   assert.deepEqual(task.env, { TOKEN: 'plain', PORT: '1', OFF: null });
   assert.equal(task.envFile, undefined);
   assert.equal(none.envFile, undefined);
 });
 
 test('resolves parallel and sequential compound dependency graphs', () => {
-  const tasks = load(JSON.stringify({
-    version: '2.0.0',
-    tasks: [
-      { label: 'api', type: 'shell', command: 'npm', args: ['run', 'api'] },
-      { label: 'web', type: 'shell', command: 'npm', args: ['run', 'web'] },
-      { label: 'all', dependsOn: ['api', 'web'], dependsOrder: 'parallel' },
-    ],
-  }));
+  const tasks = load(
+    JSON.stringify({
+      version: '2.0.0',
+      tasks: [
+        { label: 'api', type: 'shell', command: 'npm', args: ['run', 'api'] },
+        { label: 'web', type: 'shell', command: 'npm', args: ['run', 'web'] },
+        { label: 'all', dependsOn: ['api', 'web'], dependsOrder: 'parallel' },
+      ],
+    }),
+  );
   const graph = resolveTaskGraph(tasks, 'all');
 
   assert.equal(graph.task.type, 'compound');
-  assert.deepEqual(graph.dependencies.map(node => node.task.label), ['api', 'web']);
+  assert.deepEqual(
+    graph.dependencies.map((node) => node.task.label),
+    ['api', 'web'],
+  );
   assert.equal(graph.task.dependsOrder, 'parallel');
 });
 
 test('reports missing dependencies and cycles', () => {
-  const missing = load(JSON.stringify({
-    version: '2.0.0', tasks: [{ label: 'all', dependsOn: 'missing' }],
-  }));
+  const missing = load(
+    JSON.stringify({
+      version: '2.0.0',
+      tasks: [{ label: 'all', dependsOn: 'missing' }],
+    }),
+  );
   assert.throws(() => resolveTaskGraph(missing, 'all'), /was not found/);
 
-  const cyclic = load(JSON.stringify({
-    version: '2.0.0', tasks: [
-      { label: 'one', dependsOn: 'two' },
-      { label: 'two', dependsOn: 'one' },
-    ],
-  }));
+  const cyclic = load(
+    JSON.stringify({
+      version: '2.0.0',
+      tasks: [
+        { label: 'one', dependsOn: 'two' },
+        { label: 'two', dependsOn: 'one' },
+      ],
+    }),
+  );
   assert.throws(() => resolveTaskGraph(cyclic, 'one'), /cycle detected/);
-
 });
 
 test('an unlabelled task still fails the whole file', () => {
-  assert.throws(() => load(JSON.stringify({
-    version: '2.0.0',
-    tasks: [{ type: 'shell', command: '${command:pickSomething}' }],
-  })), /must have a string label/);
+  assert.throws(
+    () =>
+      load(
+        JSON.stringify({
+          version: '2.0.0',
+          tasks: [{ type: 'shell', command: '${command:pickSomething}' }],
+        }),
+      ),
+    /must have a string label/,
+  );
 });
 
 test('an unresolvable variable disables only its own task', () => {
-  const tasks = load(JSON.stringify({
-    version: '2.0.0',
-    tasks: [
-      { label: 'unit', type: 'shell', command: 'pytest', args: ['tests/unit/'] },
-      {
-        label: 'current file',
-        detail: 'run the focused test',
-        type: 'shell',
-        command: 'pytest',
-        args: ['${relativeFile}'],
-      },
-    ],
-  }));
+  const tasks = load(
+    JSON.stringify({
+      version: '2.0.0',
+      tasks: [
+        { label: 'unit', type: 'shell', command: 'pytest', args: ['tests/unit/'] },
+        {
+          label: 'current file',
+          detail: 'run the focused test',
+          type: 'shell',
+          command: 'pytest',
+          args: ['${relativeFile}'],
+        },
+      ],
+    }),
+  );
 
-  assert.deepEqual(tasks.map(task => task.label), ['unit', 'current file']);
+  assert.deepEqual(
+    tasks.map((task) => task.label),
+    ['unit', 'current file'],
+  );
 
   const runnable = tasks[0];
   assert.equal(runnable.supported, true);
@@ -207,7 +253,7 @@ test('an unresolvable variable disables only its own task', () => {
 test('worktrees inherit the parent tasks file when they do not define one', () => {
   const worktree = path.join('/repo', '.claude', 'worktrees', 'feature');
   const parentTasks = path.join('/repo', '.vscode', 'tasks.json');
-  const source = taskFileForWorkspace(worktree, filePath => filePath === parentTasks);
+  const source = taskFileForWorkspace(worktree, (filePath) => filePath === parentTasks);
 
   assert.deepEqual(source, {
     filePath: parentTasks,
@@ -219,7 +265,7 @@ test('worktrees inherit the parent tasks file when they do not define one', () =
 test('a worktree tasks file overrides the parent tasks file', () => {
   const worktree = path.join('/repo', '.claude', 'worktrees', 'feature');
   const localTasks = path.join(worktree, '.vscode', 'tasks.json');
-  const source = taskFileForWorkspace(worktree, filePath => filePath === localTasks);
+  const source = taskFileForWorkspace(worktree, (filePath) => filePath === localTasks);
 
   assert.deepEqual(source, { filePath: localTasks, inherited: false });
 });

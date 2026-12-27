@@ -26,10 +26,13 @@ const MAX_FILE_CHARS = 1_000_000;
 
 const isId = isString(200);
 const isKey = isString(ACTION_LIMITS.key);
-const nonBlank = (max: number): Check => v => typeof v === 'string' && v.trim() !== '' && v.length <= max;
+const nonBlank =
+  (max: number): Check =>
+  (v) =>
+    typeof v === 'string' && v.trim() !== '' && v.length <= max;
 
 /** The id of a job as the engine writes it (`<seq>-<slug>`): no other character can leave the job's folder. */
-const isJobId: Check = v => typeof v === 'string' && v.length <= 200 && /^[A-Za-z0-9_-]+$/.test(v);
+const isJobId: Check = (v) => typeof v === 'string' && v.length <= 200 && /^[A-Za-z0-9_-]+$/.test(v);
 
 const FOLDER_PATTERN = /^[a-z0-9-]+$/;
 const FILE_PATTERN = /^[a-z0-9-]+\.(md|log|patch|json)$/;
@@ -40,47 +43,54 @@ const isJobFileName: Check = (v) => {
   if (v === '') return true;
   const parts = v.split('/');
   const file = String(parts.pop()); // a split text has one part at least
-  return parts.length <= 1 && parts.every(part => FOLDER_PATTERN.test(part)) && FILE_PATTERN.test(file);
+  return parts.length <= 1 && parts.every((part) => FOLDER_PATTERN.test(part)) && FILE_PATTERN.test(file);
 };
 
-const isNumber: Check = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= MAX_NUMBER;
+const isNumber: Check = (v) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= MAX_NUMBER;
 
 /** A check that picks the one of `checks` named by the value's `op`; an op not in the list is refused. */
-const byOp = (checks: Map<string, Check>): Check => v => isPlainObject(v) && typeof v.op === 'string' && checks.get(v.op)?.(v) === true;
+const byOp =
+  (checks: Map<string, Check>): Check =>
+  (v) =>
+    isPlainObject(v) && typeof v.op === 'string' && checks.get(v.op)?.(v) === true;
 
 const noArguments = (op: string): Check => fields({ op: oneOf(op) }, ['op']);
 
-const isJobAction = byOp(new Map<string, Check>([
-  ['answer', fields({ op: oneOf('answer'), text: nonBlank(ACTION_LIMITS.text) }, ['op', 'text'])],
-  ['feedback', fields({ op: oneOf('feedback'), text: nonBlank(ACTION_LIMITS.text) }, ['op', 'text'])],
-  ['reject', fields({ op: oneOf('reject'), reason: isText(ACTION_LIMITS.reason) }, ['op', 'reason'])],
-  ['approve-spec', noArguments('approve-spec')],
-  ['retry', noArguments('retry')],
-  ['stop', noArguments('stop')],
-]));
+const isJobAction = byOp(
+  new Map<string, Check>([
+    ['answer', fields({ op: oneOf('answer'), text: nonBlank(ACTION_LIMITS.text) }, ['op', 'text'])],
+    ['feedback', fields({ op: oneOf('feedback'), text: nonBlank(ACTION_LIMITS.text) }, ['op', 'text'])],
+    ['reject', fields({ op: oneOf('reject'), reason: isText(ACTION_LIMITS.reason) }, ['op', 'reason'])],
+    ['approve-spec', noArguments('approve-spec')],
+    ['retry', noArguments('retry')],
+    ['stop', noArguments('stop')],
+  ]),
+);
 
 /** The OpenRouter key: a text, or null to forget it. */
-const isSecretOrNull: Check = v => v === null || nonBlank(ACTION_LIMITS.secret)(v);
+const isSecretOrNull: Check = (v) => v === null || nonBlank(ACTION_LIMITS.secret)(v);
 
 // Every op of the Factory tab but `open-session` (the builder's session is read on the phone, among the sessions): an op that is not here is refused.
-const isAction = byOp(new Map<string, Check>([
-  ['job', fields({ op: oneOf('job'), jobId: isId, action: isJobAction, stage: optional(oneOf(...STAGES)) }, ['op', 'jobId', 'action'])],
-  ['pause', fields({ op: oneOf('pause'), on: isBool }, ['op', 'on'])],
-  ['stop-all', noArguments('stop-all')],
-  ['mark', fields({ op: oneOf('mark'), key: isKey, on: isBool }, ['op', 'key', 'on'])],
-  ['autonomy', fields({ op: oneOf('autonomy'), from: optional(oneOf(...AUTONOMIES)), to: oneOf(...AUTONOMIES), typed: optional(isText(ACTION_LIMITS.typed)), runNow: optional(isBool) }, ['op', 'to'])],
-  ['enqueue', fields({ op: oneOf('enqueue'), keys: arrayOf(isKey, ACTION_LIMITS.keys), level: optional(oneOf(...LEVELS)), folder: optional(isString(ACTION_LIMITS.path)) }, ['op', 'keys'])],
-  ['consent', fields({ op: oneOf('consent'), what: oneOf(...CONSENTS), typed: optional(isText(ACTION_LIMITS.typed)) }, ['op', 'what'])],
-  ['revoke', fields({ op: oneOf('revoke'), what: oneOf(...CONSENTS) }, ['op', 'what'])],
-  ['provider-consent', fields({ op: oneOf('provider-consent'), provider: oneOf('codex', 'opencode'), on: isBool }, ['op', 'provider', 'on'])],
-  ['opencode-offered', fields({ op: oneOf('opencode-offered'), on: isBool }, ['op', 'on'])],
-  ['provider-key', fields({ op: oneOf('provider-key'), provider: oneOf('openrouter'), key: isSecretOrNull }, ['op', 'provider', 'key'])],
-  ['trust-bot', fields({ op: oneOf('trust-bot'), login: isString(ACTION_LIMITS.login) }, ['op', 'login'])],
-  ['seen', noArguments('seen')],
-]));
+const isAction = byOp(
+  new Map<string, Check>([
+    ['job', fields({ op: oneOf('job'), jobId: isId, action: isJobAction, stage: optional(oneOf(...STAGES)) }, ['op', 'jobId', 'action'])],
+    ['pause', fields({ op: oneOf('pause'), on: isBool }, ['op', 'on'])],
+    ['stop-all', noArguments('stop-all')],
+    ['mark', fields({ op: oneOf('mark'), key: isKey, on: isBool }, ['op', 'key', 'on'])],
+    ['autonomy', fields({ op: oneOf('autonomy'), from: optional(oneOf(...AUTONOMIES)), to: oneOf(...AUTONOMIES), typed: optional(isText(ACTION_LIMITS.typed)), runNow: optional(isBool) }, ['op', 'to'])],
+    ['enqueue', fields({ op: oneOf('enqueue'), keys: arrayOf(isKey, ACTION_LIMITS.keys), level: optional(oneOf(...LEVELS)), folder: optional(isString(ACTION_LIMITS.path)) }, ['op', 'keys'])],
+    ['consent', fields({ op: oneOf('consent'), what: oneOf(...CONSENTS), typed: optional(isText(ACTION_LIMITS.typed)) }, ['op', 'what'])],
+    ['revoke', fields({ op: oneOf('revoke'), what: oneOf(...CONSENTS) }, ['op', 'what'])],
+    ['provider-consent', fields({ op: oneOf('provider-consent'), provider: oneOf('codex', 'opencode'), on: isBool }, ['op', 'provider', 'on'])],
+    ['opencode-offered', fields({ op: oneOf('opencode-offered'), on: isBool }, ['op', 'on'])],
+    ['provider-key', fields({ op: oneOf('provider-key'), provider: oneOf('openrouter'), key: isSecretOrNull }, ['op', 'provider', 'key'])],
+    ['trust-bot', fields({ op: oneOf('trust-bot'), login: isString(ACTION_LIMITS.login) }, ['op', 'login'])],
+    ['seen', noArguments('seen')],
+  ]),
+);
 
 /** An object whose keys are the stages of the provider choice, each value passing `check`. */
-const perStage = (check: Check): Check => fields(Object.fromEntries(PROVIDER_STAGES.map(stage => [stage, check])));
+const perStage = (check: Check): Check => fields(Object.fromEntries(PROVIDER_STAGES.map((stage) => [stage, check])));
 
 const isFolderSettings: Check = fields({
   checkCommand: isText(ACTION_LIMITS.text),
@@ -95,9 +105,7 @@ const isFolderSettings: Check = fields({
 });
 
 /** The folders of the settings: absolute paths of the computer (the engine drops any other), each with its settings. */
-const isFolders: Check = v => isPlainObject(v)
-  && Object.keys(v).length <= MAX_FOLDERS
-  && Object.entries(v).every(([folder, settings]) => isString(ACTION_LIMITS.path)(folder) && isFolderSettings(settings));
+const isFolders: Check = (v) => isPlainObject(v) && Object.keys(v).length <= MAX_FOLDERS && Object.entries(v).every(([folder, settings]) => isString(ACTION_LIMITS.path)(folder) && isFolderSettings(settings));
 
 /**
  * The patch of the settings a phone may save: the fields of the Factory tab's form. Never a consent (`enabledAt`, `mergeConsentAt`...),

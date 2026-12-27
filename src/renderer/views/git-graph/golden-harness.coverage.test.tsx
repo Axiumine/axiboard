@@ -8,9 +8,7 @@
 process.env.TZ = 'UTC';
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import {
-  BRANCHES, LINEAR, SCENARIOS, baseResults, commit, detailOf, graphByRepo, graphOf, hashOf,
-} from './golden-scenarios';
+import { BRANCHES, LINEAR, SCENARIOS, baseResults, commit, detailOf, graphByRepo, graphOf, hashOf } from './golden-scenarios';
 import { STEPS, drive, openView } from './golden-drive';
 import type { Driver, View } from './golden-drive';
 import { first, must } from '../../../../testing/must';
@@ -24,7 +22,6 @@ function pageOf<T extends object>(answer: T): Extract<T, { commits: unknown }> {
   return answer;
 }
 const holdsCommits = <T extends object>(answer: T): answer is Extract<T, { commits: unknown }> => 'commits' in answer;
-
 
 afterEach(() => {
   Reflect.deleteProperty(SCENARIOS, 'zzHarness');
@@ -58,8 +55,8 @@ describe('the fixtures', () => {
     expect(await graphOf(LINEAR, { fail: 'boom' })('p', '/r')).toEqual({ ok: false, error: 'boom' });
     const withUpstream = pageOf(await graphOf(BRANCHES, { upstream: 'origin/main' })('p', '/r'));
     const heads: { isHead: boolean; upstream?: string }[] = must(withUpstream.refs).heads;
-    expect(heads.filter(head => head.upstream).map(head => head.isHead)).toEqual([true]);
-    expect(heads.some(head => !head.isHead && head.upstream === undefined)).toBe(true);
+    expect(heads.filter((head) => head.upstream).map((head) => head.isHead)).toEqual([true]);
+    expect(heads.some((head) => !head.isHead && head.upstream === undefined)).toBe(true);
   });
 
   test('a path with no answer of its own gets an empty history', async () => {
@@ -76,7 +73,9 @@ describe('the fixtures', () => {
   });
 });
 
-interface Calls { list: unknown[][] }
+interface Calls {
+  list: unknown[][];
+}
 
 /** A view that records what the driver asks of it. */
 function fakeView(calls: Calls, options: { stubs?: unknown[] | null; table?: boolean; menu?: string[] } = {}): View {
@@ -94,18 +93,49 @@ function fakeView(calls: Calls, options: { stubs?: unknown[] | null; table?: boo
     text.className = 'ctx-label';
     text.textContent = label;
   }
-  const win: View['window'] = { document: doc, Event, HTMLElement, MouseEvent, closeContextMenu: () => { calls.list.push(['closeContextMenu']); } };
-  if (options.stubs !== null) win.__ggStubCalls = options.stubs ?? [];
-  const record = (name: string) => (...args: unknown[]) => { calls.list.push([name, ...args]); return Promise.resolve(name); };
-  return {
-    window: win, document: doc, localStorage: { dump: () => ({ 'gitGraph.ui.p1': '{"a":1}', 'gitGraph.raw': 'not json', other: 'x' }) },
-    fake: {
-      take: () => [{ method: 'getProjectGitGraph', args: [] }, { method: 'getUnrelated', args: [] }, { method: 'writeClipboard', args: ['x'] }],
-      setResult: (...args: unknown[]) => { calls.list.push(['setResult', ...args]); },
+  const win: View['window'] = {
+    document: doc,
+    Event,
+    HTMLElement,
+    MouseEvent,
+    closeContextMenu: () => {
+      calls.list.push(['closeContextMenu']);
     },
-    html: () => '<html/>', click: record('click'), input: record('input'), change: record('change'), keydown: record('keydown'),
-    dispatch: record('dispatch'), emit: () => Promise.resolve(2), tick: async (ms) => { await record('tick')(ms); },
-    run: (fn: (win: View['window']) => unknown) => Promise.resolve().then(() => fn(win)), settle: () => Promise.resolve(), close: () => undefined,
+  };
+  if (options.stubs !== null) win.__ggStubCalls = options.stubs ?? [];
+  const record =
+    (name: string) =>
+    (...args: unknown[]) => {
+      calls.list.push([name, ...args]);
+      return Promise.resolve(name);
+    };
+  return {
+    window: win,
+    document: doc,
+    localStorage: { dump: () => ({ 'gitGraph.ui.p1': '{"a":1}', 'gitGraph.raw': 'not json', other: 'x' }) },
+    fake: {
+      take: () => [
+        { method: 'getProjectGitGraph', args: [] },
+        { method: 'getUnrelated', args: [] },
+        { method: 'writeClipboard', args: ['x'] },
+      ],
+      setResult: (...args: unknown[]) => {
+        calls.list.push(['setResult', ...args]);
+      },
+    },
+    html: () => '<html/>',
+    click: record('click'),
+    input: record('input'),
+    change: record('change'),
+    keydown: record('keydown'),
+    dispatch: record('dispatch'),
+    emit: () => Promise.resolve(2),
+    tick: async (ms) => {
+      await record('tick')(ms);
+    },
+    run: (fn: (win: View['window']) => unknown) => Promise.resolve().then(() => fn(win)),
+    settle: () => Promise.resolve(),
+    close: () => undefined,
   };
 }
 
@@ -121,21 +151,27 @@ describe('drive', () => {
     await expect(drive(fakeView({ list: [] }), 'zzHarness')).rejects.toThrow('no steps zzMissing');
   });
 
-  test('a snapshot keeps the html, this view\'s api calls, the stubs of the page and the stored preferences', async () => {
+  test("a snapshot keeps the html, this view's api calls, the stubs of the page and the stored preferences", async () => {
     const stubs = [{ openCommitDialog: [1] }];
-    register(async (d) => { await d.snap('first'); await d.snap('second'); });
+    register(async (d) => {
+      await d.snap('first');
+      await d.snap('second');
+    });
     const snapshots = await drive(fakeView({ list: [] }, { stubs }), 'zzHarness');
-    expect(snapshots.map(s => s.step)).toEqual(['first', 'second']);
+    expect(snapshots.map((s) => s.step)).toEqual(['first', 'second']);
     expect(snapshots[0]).toMatchObject({
-      html: '<html/>', stubCalls: [{ openCommitDialog: [1] }],
+      html: '<html/>',
+      stubCalls: [{ openCommitDialog: [1] }],
       localStorage: { 'gitGraph.ui.p1': { a: 1 }, 'gitGraph.raw': 'not json' },
     });
-    expect(snapshots[0]?.calls.map(call => call.method)).toEqual(['getProjectGitGraph', 'writeClipboard']);
+    expect(snapshots[0]?.calls.map((call) => call.method)).toEqual(['getProjectGitGraph', 'writeClipboard']);
     expect(snapshots[1]?.stubCalls).toEqual([]);
   });
 
   test('a page with no stand-in calls list gives no stub calls', async () => {
-    register(async (d) => { await d.snap('only'); });
+    register(async (d) => {
+      await d.snap('only');
+    });
     const snapshots = await drive(fakeView({ list: [] }, { stubs: null }), 'zzHarness');
     expect(snapshots[0]?.stubCalls).toEqual([]);
   });
@@ -159,7 +195,7 @@ describe('drive', () => {
       expect(d.project.id).toBe('p1');
     });
     await drive(fakeView(calls), 'zzHarness');
-    const names = calls.list.map(call => call[0]);
+    const names = calls.list.map((call) => call[0]);
     expect(names).toEqual(['click', 'input', 'change', 'keydown', 'keydown', 'dispatch', 'dispatch', 'tick', 'setResult', 'closeContextMenu']);
     expect(calls.list[3]).toEqual(['keydown', 'body', 'Escape', undefined]);
     expect(calls.list[6]).toEqual(['dispatch', '#e', 'contextmenu', { clientX: 40, clientY: 60 }, 'MouseEvent']);
@@ -179,13 +215,17 @@ describe('drive', () => {
     register(async (d) => {
       const wrap = first(d.view.document, '.gg-table-wrap');
       let scrolled: number[] | null = null;
-      wrap.addEventListener('scroll', () => { scrolled = [wrap.scrollTop, wrap.scrollHeight, wrap.clientHeight]; });
+      wrap.addEventListener('scroll', () => {
+        scrolled = [wrap.scrollTop, wrap.scrollHeight, wrap.clientHeight];
+      });
       await d.scrollToEnd();
       expect(scrolled).toEqual([400, 500, 100]);
       expect(Object.keys(wrap)).not.toContain('scrollTop');
     });
     await drive(fakeView({ list: [] }), 'zzHarness');
-    register(async (d) => { await expect(d.scrollToEnd()).rejects.toThrow('no table to scroll'); });
+    register(async (d) => {
+      await expect(d.scrollToEnd()).rejects.toThrow('no table to scroll');
+    });
     await drive(fakeView({ list: [] }, { table: false }), 'zzHarness');
   });
 });
@@ -200,7 +240,7 @@ describe('openView', () => {
     await expect(openView(golden, 'zzNone')).rejects.toThrow('no scenario zzNone');
   });
 
-  test('answers given as an object are the page\'s, and the stand-in of the plan panel does nothing whatever it is asked', { skip, timeout: 60_000 }, async () => {
+  test("answers given as an object are the page's, and the stand-in of the plan panel does nothing whatever it is asked", { skip, timeout: 60_000 }, async () => {
     SCENARIOS.zzHarness = { results: baseResults(LINEAR), steps: 'load' };
     const view = await openView(golden, 'zzHarness');
     try {

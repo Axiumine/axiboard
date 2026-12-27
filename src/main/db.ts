@@ -6,10 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { openDatabase } from './db-open';
 import { createSessionTables, prepareSessionDefaults, reconcileSessionCache, rereadOnce, runMigrations } from './db-schema';
-import {
-  createPlanEntryTables, createPlanImportTables, createPlanLinkTables, createPlanTextTables, createProjectTables, createScheduleTables,
-  createSearchTables, reconcileProjects, reconcileSessionMeta, recordLegacyImports, tintPinnedSessions,
-} from './db-schema-projects';
+import { createPlanEntryTables, createPlanImportTables, createPlanLinkTables, createPlanTextTables, createProjectTables, createScheduleTables, createSearchTables, reconcileProjects, reconcileSessionMeta, recordLegacyImports, tintPinnedSessions } from './db-schema-projects';
 import { prepareStatements } from './db-statements';
 import { cacheReads, cacheWrites, folderMetaStore, metaStore } from './db-sessions';
 import { searchReads, searchWrites, settingsStore } from './db-search';
@@ -23,9 +20,7 @@ declare const module: { exports: unknown }; // This file stays CommonJS: the tes
 // AXIBOARD_DATA_DIR overrides the data dir so a dev/test instance can run
 // alongside the installed app without sharing its DB (main.js also isolates
 // Electron userData / the single-instance lock off the same variable).
-const DATA_DIR = process.env.AXIBOARD_DATA_DIR
-  ? path.resolve(process.env.AXIBOARD_DATA_DIR)
-  : path.join(os.homedir(), '.axiboard');
+const DATA_DIR = process.env.AXIBOARD_DATA_DIR ? path.resolve(process.env.AXIBOARD_DATA_DIR) : path.join(os.homedir(), '.axiboard');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const DB_PATH = path.join(DATA_DIR, 'axiboard.db');
@@ -61,7 +56,11 @@ const stmts = prepareStatements(db);
 const runs = scheduleRuns(db, stmts);
 
 function closeDb(): void {
-  try { db.close(); } catch { /* it is closed already */ }
+  try {
+    db.close();
+  } catch {
+    /* it is closed already */
+  }
 }
 
 // Read/modify/write settings used by the index worker must not overwrite a
@@ -91,7 +90,8 @@ const api = {
   ...planLinkStore(db, stmts),
   ...planDocStore(db, stmts),
   ...planEntryStore(db, stmts),
-  closeDb, database: db, // the open database, for a store of its own (notification-center.ts)
+  closeDb,
+  database: db, // the open database, for a store of its own (notification-center.ts)
   DATA_DIR,
   withImmediateTransaction,
 };

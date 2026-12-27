@@ -115,7 +115,11 @@ describe('a change on disk', () => {
     await panel._reloadFromDisk();
     expect(editorOf(panel).text).toBe('disk');
     let answer: (value: unknown) => void = () => {};
-    world.api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    world.api.readFileForPanel.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     const late = panel._reloadFromDisk();
     panel.destroy();
     answer({ ok: true, content: 'late' });
@@ -186,7 +190,10 @@ describe('the conflict bar', () => {
     panel._showConflict('theirs');
     click(panel, 'compare');
     panel._showConflict('theirs again');
-    expect(world.merges.map((merge) => [merge.disk, merge.destroyed])).toEqual([['theirs', true], ['theirs again', false]]);
+    expect(world.merges.map((merge) => [merge.disk, merge.destroyed])).toEqual([
+      ['theirs', true],
+      ['theirs again', false],
+    ]);
     expect(panel._ui.bars).toEqual(['conflict']);
     panel._showConflict('and again');
     expect(panel._ui.bars).toEqual(['conflict']);
@@ -240,7 +247,11 @@ describe('a file renamed while the answer is awaited', () => {
   test('is dropped when the panel moved on', async () => {
     const panel = opened();
     let answer: (value: unknown) => void = () => {};
-    world.api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    world.api.readFileForPanel.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     const pending = panel.relocate('new.txt', '/repo/new.txt');
     panel.destroy();
     answer({ ok: true, content: 'late' });

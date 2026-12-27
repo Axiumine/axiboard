@@ -50,6 +50,9 @@ test('the order and the shown sessions are kept where app.js reads them', { skip
   const p = await page({ search: ['a1'] });
   await p.refresh();
   assert.deepEqual(JSON.parse(JSON.stringify(p.w.eval('sortedOrder'))), [{ projectPath: FOLDER, itemIds: ['si-a1'] }]);
-  assert.deepEqual(Array.from(p.w.eval('sidebarSearchShown'), s => s.sessionId), ['a1']);
+  assert.deepEqual(
+    Array.from(p.w.eval('sidebarSearchShown'), (s) => s.sessionId),
+    ['a1'],
+  );
   p.env.close();
 });

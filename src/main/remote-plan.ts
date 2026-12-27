@@ -14,8 +14,15 @@
 import os from 'os';
 import path from 'path';
 
-interface PlanItem { line: number; text: string }
-interface PlanPhase { line: number; title: string; items: PlanItem[] }
+interface PlanItem {
+  line: number;
+  text: string;
+}
+interface PlanPhase {
+  line: number;
+  title: string;
+  items: PlanItem[];
+}
 interface PlanData {
   plan?: { phases?: PlanPhase[] } | null;
   todos?: PlanItem[] | null;
@@ -23,17 +30,20 @@ interface PlanData {
 
 /** The item or phase text at a 0-based line of plan-tracker.md ('plan') or todos.md ('todos'). */
 function planLineText(data: PlanData | null | undefined, kind: string, line: number): string | null {
-  if (kind === 'todos') return (data?.todos || []).find(item => item.line === line)?.text ?? null;
+  if (kind === 'todos') return (data?.todos || []).find((item) => item.line === line)?.text ?? null;
   for (const phase of data?.plan?.phases || []) {
     if (phase.line === line) return phase.title;
-    const item = phase.items.find(it => it.line === line);
+    const item = phase.items.find((it) => it.line === line);
     if (item) return item.text;
   }
   return null;
 }
 
 /** A plan file of a project whose plan is in the database (projects.js planFileAt). */
-interface PlanFileRef { projectId: string; name: string }
+interface PlanFileRef {
+  projectId: string;
+  name: string;
+}
 
 type Failure = { ok: false; error: string; code?: string; version?: string };
 
@@ -62,7 +72,7 @@ const CHUNK_BYTES = 2 * 1024 * 1024;
  * one of them, as any other file.
  */
 function withPlanFiles(files: PhoneFileMethods, { projects, roots }: { projects: PlanFileProjects; roots: () => string[] }): PhoneFileMethods {
-  const reachable = (folder: string) => roots().some(root => path.resolve(root) === folder);
+  const reachable = (folder: string) => roots().some((root) => path.resolve(root) === folder);
   /** The plan file at a folder the phone may reach and a path relative to it, or null. */
   function planFile(projectPath: unknown, relativePath: unknown): PlanFileRef | null {
     if (typeof projectPath !== 'string' || typeof relativePath !== 'string' || !path.isAbsolute(projectPath)) return null;
@@ -93,9 +103,7 @@ function withPlanFiles(files: PhoneFileMethods, { projects, roots }: { projects:
     },
     'locate-file': (client, filePath, cwd) => {
       const text = typeof filePath === 'string' ? filePath.trim() : '';
-      const absolute = text.startsWith('~/') ? path.join(os.homedir(), text.slice(2))
-        : path.isAbsolute(text) ? text
-        : typeof cwd === 'string' && path.isAbsolute(cwd) ? path.resolve(cwd, text) : null;
+      const absolute = text.startsWith('~/') ? path.join(os.homedir(), text.slice(2)) : path.isAbsolute(text) ? text : typeof cwd === 'string' && path.isAbsolute(cwd) ? path.resolve(cwd, text) : null;
       const ref = absolute ? projects.planFileAt(path.resolve(absolute)) : null;
       if (!absolute || !ref || !reachable(path.dirname(path.resolve(absolute)))) return files['locate-file'](client, filePath, cwd);
       return { ok: true, root: path.dirname(path.resolve(absolute)), relativePath: ref.name, type: 'file' };

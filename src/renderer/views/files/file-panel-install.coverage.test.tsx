@@ -21,14 +21,22 @@ vi.mock('./file-panel-page', () => ({ page: { indexHooks } }));
 import { installFilePanel } from './file-panel-install';
 
 describe('installFilePanel', () => {
-  test('resets the panel first, then hands the viewers the page hooks and the panel\'s own', () => {
+  test("resets the panel first, then hands the viewers the page hooks and the panel's own", () => {
     const order: string[] = [];
-    resetFilePanel.mockImplementation(() => { order.push('reset'); });
-    setViewerPageHooks.mockImplementation(() => { order.push('hooks'); });
+    resetFilePanel.mockImplementation(() => {
+      order.push('reset');
+    });
+    setViewerPageHooks.mockImplementation(() => {
+      order.push('hooks');
+    });
     installFilePanel();
     expect(order).toEqual(['reset', 'hooks']);
     expect(setViewerPageHooks).toHaveBeenCalledWith({
-      applyProjectFileAction: 'apply', projectTreeReveal: 'reveal', gitChangesConfirm: 'confirm', applyBrowserFileAction, canManageBrowserEntry,
+      applyProjectFileAction: 'apply',
+      projectTreeReveal: 'reveal',
+      gitChangesConfirm: 'confirm',
+      applyBrowserFileAction,
+      canManageBrowserEntry,
     });
   });
 

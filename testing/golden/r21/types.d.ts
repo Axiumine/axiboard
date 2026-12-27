@@ -56,9 +56,7 @@ export interface SidebarWindow extends EventTarget {
   close(): void;
 }
 
-export type OpenerName =
-  | 'openSession' | 'launchNewSession' | 'launchTerminalSession' | 'forkSession' | 'selectProject' | 'openPlan'
-  | 'openFileHere' | 'showJsonlViewer' | 'openSettingsViewer' | 'openProcessViewer' | 'showStatsPage';
+export type OpenerName = 'openSession' | 'launchNewSession' | 'launchTerminalSession' | 'forkSession' | 'selectProject' | 'openPlan' | 'openFileHere' | 'showJsonlViewer' | 'openSettingsViewer' | 'openProcessViewer' | 'showStatsPage';
 
 export type OverlayKind = 'menu' | 'dialog';
 

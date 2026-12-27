@@ -6,9 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { CATALOG, DEFAULT_LAYOUT, WIDGET_IDS } = require('../shared/src/overview/catalog');
-const {
-  COLUMNS, MAX_ITEMS, MAX_ROWS, addWidget, byPlace, checkLayout, isWidgetId, knownWidgets, minOf, moveWidget, removeWidget, resizeWidget, settle, stack,
-} = require('../shared/src/overview/layout');
+const { COLUMNS, MAX_ITEMS, MAX_ROWS, addWidget, byPlace, checkLayout, isWidgetId, knownWidgets, minOf, moveWidget, removeWidget, resizeWidget, settle, stack } = require('../shared/src/overview/layout');
 const { moveInOrder, readingOrder } = require('../shared/src/overview/phone-layout');
 
 const START = DEFAULT_LAYOUT.items;
@@ -35,7 +33,10 @@ function assertSound(items, note) {
     const min = minOf(item.id);
     assert.ok(item.x >= 0 && item.x + item.w <= COLUMNS, `${note}: ${item.id} is out of the columns`);
     assert.ok(item.w >= min.w && item.h >= min.h, `${note}: ${item.id} is under its smallest size`);
-    assert.ok(items.slice(i + 1).every((other) => !overlaps(item, other)), `${note}: ${item.id} is over another`);
+    assert.ok(
+      items.slice(i + 1).every((other) => !overlaps(item, other)),
+      `${note}: ${item.id} is over another`,
+    );
     const floor = Math.max(0, ...items.filter((other) => other !== item && shares(item, other) && other.y < item.y).map((other) => other.y + other.h));
     assert.equal(item.y, floor, `${note}: there is a hole over ${item.id}`);
   }
@@ -45,13 +46,7 @@ function assertSound(items, note) {
 /** One change at random, of any kind, with places and sizes out of the grid too. */
 function change(items, random) {
   const { id } = items[random(items.length)] ?? { id: 'kpi' };
-  const kinds = [
-    () => moveWidget(items, id, random(16) - 2, random(60) - 5),
-    () => resizeWidget(items, id, random(15) - 1, random(14) - 1),
-    () => removeWidget(items, id),
-    () => addWidget(items, WIDGET_IDS[random(WIDGET_IDS.length)]),
-    () => moveInOrder(items, id, random(items.length + 4) - 2),
-  ];
+  const kinds = [() => moveWidget(items, id, random(16) - 2, random(60) - 5), () => resizeWidget(items, id, random(15) - 1, random(14) - 1), () => removeWidget(items, id), () => addWidget(items, WIDGET_IDS[random(WIDGET_IDS.length)]), () => moveInOrder(items, id, random(items.length + 4) - 2)];
   return kinds[random(kinds.length)]();
 }
 
@@ -88,7 +83,10 @@ test('a widget dragged away and back leaves the grid as it was', () => {
 });
 
 test('a widget moved within its columns passes another once it is past its middle, up and down', () => {
-  const [a, b] = [{ id: 'kpi', x: 0, y: 0, w: 6, h: 4 }, { id: 'prs', x: 0, y: 4, w: 6, h: 4 }];
+  const [a, b] = [
+    { id: 'kpi', x: 0, y: 0, w: 6, h: 4 },
+    { id: 'prs', x: 0, y: 4, w: 6, h: 4 },
+  ];
   const order = (items) => items.map(({ id }) => id).join(' ');
   assert.equal(order(moveWidget([a, b], 'kpi', 0, 2)), 'kpi prs');
   assert.equal(order(moveWidget([a, b], 'kpi', 0, 3)), 'prs kpi');
@@ -114,8 +112,14 @@ test('the smallest size is the one of the catalogue, and three by three for a wi
 });
 
 test('a widget is added at its size in the highest free place, once, and only if the catalogue has it', () => {
-  const items = [{ id: 'kpi', x: 0, y: 0, w: 8, h: 3 }, { id: 'needs', x: 0, y: 3, w: 12, h: 4 }];
-  assert.deepEqual(addWidget(items, 'plan').find(({ id }) => id === 'plan'), { id: 'plan', x: 8, y: 0, ...CATALOG.plan.size });
+  const items = [
+    { id: 'kpi', x: 0, y: 0, w: 8, h: 3 },
+    { id: 'needs', x: 0, y: 3, w: 12, h: 4 },
+  ];
+  assert.deepEqual(
+    addWidget(items, 'plan').find(({ id }) => id === 'plan'),
+    { id: 'plan', x: 8, y: 0, ...CATALOG.plan.size },
+  );
   assert.deepEqual(addWidget(items, 'tracks').at(-1), { id: 'tracks', x: 0, y: 7, ...CATALOG.tracks.size });
   assert.deepEqual(addWidget([], 'kpi'), [{ id: 'kpi', x: 0, y: 0, ...CATALOG.kpi.size }]);
   assert.deepEqual(addWidget(items, 'kpi'), items);
@@ -139,7 +143,13 @@ test('a change to a widget that is not there changes nothing', () => {
 
 test('a widget of a newer version keeps its place and is only not drawn', () => {
   const items = settle([NEWER, { id: 'kpi', x: 0, y: 4, w: 8, h: 3 }]);
-  assert.deepEqual(items.map(({ id, y }) => [id, y]), [[NEWER.id, 0], ['kpi', 4]]);
+  assert.deepEqual(
+    items.map(({ id, y }) => [id, y]),
+    [
+      [NEWER.id, 0],
+      ['kpi', 4],
+    ],
+  );
   assert.deepEqual(knownWidgets(items), [{ id: 'kpi', x: 0, y: 0, w: 8, h: 3 }]);
   assert.equal(knownWidgets(START), START);
   assert.deepEqual(checkLayout({ version: 1, items }).layout.items, items);
@@ -163,16 +173,31 @@ test('a layout from outside is checked: what cannot be drawn is refused with its
     [refused([{ ...good, y: MAX_ROWS - 2 }]), 'kpi: it goes past the 1000 rows'],
     [refused([good, { ...good, y: 9 }]), 'kpi: it is there twice'],
     // Each fits by itself, but one over the other they end lower than an app can draw.
-    [refused([{ ...good, h: 600 }, { ...good, id: 'needs', h: 600 }]), 'needs: it goes past the 1000 rows'],
+    [
+      refused([
+        { ...good, h: 600 },
+        { ...good, id: 'needs', h: 600 },
+      ]),
+      'needs: it goes past the 1000 rows',
+    ],
   ];
   for (const [answer, error] of cases) assert.deepEqual(answer, { ok: false, error });
 });
 
 test('a layout saved with widgets one over the other is settled, and only what a widget needs is kept', () => {
-  const saved = [{ id: 'kpi', x: 0, y: 5, w: 8, h: 3, colour: 'red' }, { id: 'needs', x: 0, y: 5, w: 4, h: 8 }];
+  const saved = [
+    { id: 'kpi', x: 0, y: 5, w: 8, h: 3, colour: 'red' },
+    { id: 'needs', x: 0, y: 5, w: 4, h: 8 },
+  ];
   assert.deepEqual(checkLayout({ version: 1, items: saved, extra: true }), {
     ok: true,
-    layout: { version: 1, items: [{ id: 'kpi', x: 0, y: 0, w: 8, h: 3 }, { id: 'needs', x: 0, y: 3, w: 4, h: 8 }] },
+    layout: {
+      version: 1,
+      items: [
+        { id: 'kpi', x: 0, y: 0, w: 8, h: 3 },
+        { id: 'needs', x: 0, y: 3, w: 4, h: 8 },
+      ],
+    },
   });
   assert.equal(checkLayout({ version: 1, items: Array.from({ length: MAX_ITEMS }, (_, i) => ({ id: `w${i}`, x: 0, y: 0, w: 3, h: 3 })) }).ok, true);
 });
@@ -195,7 +220,11 @@ test('the order the phone asked for is the order the computer shows, wherever th
     for (let to = 0; to < rows.length; to++) {
       const wanted = rows.map((item) => item.id).filter((other) => other !== id);
       wanted.splice(to, 0, id);
-      assert.deepEqual(readingOrder(moveInOrder(rows, id, to)).map((item) => item.id), wanted, `${id} from ${from} to ${to}`);
+      assert.deepEqual(
+        readingOrder(moveInOrder(rows, id, to)).map((item) => item.id),
+        wanted,
+        `${id} from ${from} to ${to}`,
+      );
     }
   }
   // Past the ends it goes to the end; in its own place nothing moves.

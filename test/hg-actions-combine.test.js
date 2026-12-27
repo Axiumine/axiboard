@@ -7,7 +7,11 @@ const w = require('../testing/hg-actions-world');
 const skip = !w.haveHg && 'hg is not installed';
 
 /** The parents of the checked-out commit, first then second. */
-const parents = (dir) => w.hg(dir, 'log', '--rev=.', '--template={p1node} {p2node}').split(' ').filter((node) => !/^0+$/.test(node));
+const parents = (dir) =>
+  w
+    .hg(dir, 'log', '--rev=.', '--template={p1node} {p2node}')
+    .split(' ')
+    .filter((node) => !/^0+$/.test(node));
 /** The parents of the working directory: two while a merge is not committed. */
 const pending = (dir) => [w.node(dir, 'p1()'), w.node(dir, 'p2()')].filter(Boolean);
 const subject = (dir) => w.hg(dir, 'log', '--rev=.', '--template={desc|firstline}');

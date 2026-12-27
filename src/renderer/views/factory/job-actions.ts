@@ -28,14 +28,17 @@ async function ask(projectId: string, request: FactoryActionRequest): Promise<st
 export function useFactoryActions(projectId: string): FactoryActions {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const run = useCallback(async (request: FactoryActionRequest): Promise<boolean> => {
-    setBusy(true);
-    setError(null);
-    const failed = await ask(projectId, request);
-    setBusy(false);
-    setError(failed);
-    return failed === null;
-  }, [projectId]);
+  const run = useCallback(
+    async (request: FactoryActionRequest): Promise<boolean> => {
+      setBusy(true);
+      setError(null);
+      const failed = await ask(projectId, request);
+      setBusy(false);
+      setError(failed);
+      return failed === null;
+    },
+    [projectId],
+  );
   const runJob = useCallback((jobId: string, action: HumanAction) => run({ op: 'job', jobId, action }), [run]);
   return { busy, error, run, runJob };
 }

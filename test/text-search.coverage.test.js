@@ -24,18 +24,31 @@ test('buildSearchRegExp: plain text, regex, case and whole word', () => {
   const word = T.buildSearchRegExp({ query: 'cat', wholeWord: true });
   assert.deepEqual('cat concat cat2 cat écat'.match(word), ['cat', 'cat']);
   assert.throws(() => T.buildSearchRegExp({ query: '(', isRegex: true }), /^Error: Invalid regular expression: /);
-  assert.throws(() => T.buildSearchRegExp({ query: '(', isRegex: true }), (err) => !/Invalid regular expression: Invalid regular expression/.test(err.message));
+  assert.throws(
+    () => T.buildSearchRegExp({ query: '(', isRegex: true }),
+    (err) => !/Invalid regular expression: Invalid regular expression/.test(err.message),
+  );
 });
 
 test('matchesInLine lists the non-empty matches with UTF-16 columns', () => {
   const regex = T.buildSearchRegExp({ query: 'a', matchCase: true });
   assert.deepEqual(T.matchesInLine(regex, 'banana'), [
-    { column: 1, length: 1, text: 'a' }, { column: 3, length: 1, text: 'a' }, { column: 5, length: 1, text: 'a' },
+    { column: 1, length: 1, text: 'a' },
+    { column: 3, length: 1, text: 'a' },
+    { column: 5, length: 1, text: 'a' },
   ]);
   assert.equal(T.matchesInLine(regex, 'banana', 2).length, 2, 'a limit');
   const star = T.buildSearchRegExp({ query: 'a*', isRegex: true, matchCase: true });
-  assert.deepEqual(T.matchesInLine(star, 'baa').map((m) => m.text), ['aa'], 'empty matches are skipped, and the end stops it');
-  assert.deepEqual(T.matchesInLine(star, '\u{1F600}a').map((m) => [m.column, m.text]), [[2, 'a']], 'an astral character moves two units');
+  assert.deepEqual(
+    T.matchesInLine(star, 'baa').map((m) => m.text),
+    ['aa'],
+    'empty matches are skipped, and the end stops it',
+  );
+  assert.deepEqual(
+    T.matchesInLine(star, '\u{1F600}a').map((m) => [m.column, m.text]),
+    [[2, 'a']],
+    'an astral character moves two units',
+  );
   assert.deepEqual(T.matchesInLine(star, ''), []);
   assert.equal(star.lastIndex, 0, 'the regex is left reset');
 });
@@ -59,14 +72,51 @@ test('replacementFor: plain text, groups with their context, and preserved case'
 test('documentRegExp, findAllMatches, firstMatchAfter and nextMatchIndex work on a whole document', () => {
   const regex = T.documentRegExp({ query: '^a', isRegex: true, matchCase: true });
   assert.equal(regex.flags, 'gm');
-  assert.deepEqual(T.findAllMatches('ab\nab', regex), [{ from: 0, to: 1 }, { from: 3, to: 4 }], '^ at every line');
+  assert.deepEqual(
+    T.findAllMatches('ab\nab', regex),
+    [
+      { from: 0, to: 1 },
+      { from: 3, to: 4 },
+    ],
+    '^ at every line',
+  );
   assert.equal(T.MATCH_LIMIT, 20000);
 
   const a = T.buildSearchRegExp({ query: 'a', matchCase: true });
-  assert.deepEqual(T.findAllMatches('aaa', a, null, 2), [{ from: 0, to: 1 }, { from: 1, to: 2 }], 'a limit');
+  assert.deepEqual(
+    T.findAllMatches('aaa', a, null, 2),
+    [
+      { from: 0, to: 1 },
+      { from: 1, to: 2 },
+    ],
+    'a limit',
+  );
   assert.deepEqual(T.findAllMatches('aXaXa', a, [{ from: 1, to: 4 }]), [{ from: 2, to: 3 }], 'inside a scope');
-  assert.deepEqual(T.findAllMatches('aXaXa', a, []), [{ from: 0, to: 1 }, { from: 2, to: 3 }, { from: 4, to: 5 }], 'an empty scope is the whole text');
-  assert.deepEqual(T.findAllMatches('aaaa', a, [{ from: 0, to: 1 }, { from: 2, to: 4 }], 2), [{ from: 0, to: 1 }, { from: 2, to: 3 }], 'the limit stops the ranges');
+  assert.deepEqual(
+    T.findAllMatches('aXaXa', a, []),
+    [
+      { from: 0, to: 1 },
+      { from: 2, to: 3 },
+      { from: 4, to: 5 },
+    ],
+    'an empty scope is the whole text',
+  );
+  assert.deepEqual(
+    T.findAllMatches(
+      'aaaa',
+      a,
+      [
+        { from: 0, to: 1 },
+        { from: 2, to: 4 },
+      ],
+      2,
+    ),
+    [
+      { from: 0, to: 1 },
+      { from: 2, to: 3 },
+    ],
+    'the limit stops the ranges',
+  );
   const wide = T.buildSearchRegExp({ query: 'aa', matchCase: true });
   assert.deepEqual(T.findAllMatches('aaaa', wide, [{ from: 0, to: 3 }]), [{ from: 0, to: 2 }], 'a match that crosses the scope end is dropped');
   const star = T.buildSearchRegExp({ query: 'a*', isRegex: true, matchCase: true });
@@ -74,7 +124,11 @@ test('documentRegExp, findAllMatches, firstMatchAfter and nextMatchIndex work on
   assert.deepEqual(T.findAllMatches('baa', star, [{ from: 0, to: 100 }]), [{ from: 1, to: 3 }], 'a scope past the end still stops at the end');
   assert.equal(a.lastIndex, 0);
 
-  const matches = [{ from: 0, to: 2 }, { from: 4, to: 6 }, { from: 8, to: 10 }];
+  const matches = [
+    { from: 0, to: 2 },
+    { from: 4, to: 6 },
+    { from: 8, to: 10 },
+  ];
   assert.equal(T.firstMatchAfter(matches, -1), 0);
   assert.equal(T.firstMatchAfter(matches, 2), 1);
   assert.equal(T.firstMatchAfter(matches, 5), 1);
@@ -106,7 +160,7 @@ test('expandReplacement reads the escapes and the groups as VS Code does', () =>
   assert.equal(run('x\\ny\\tz\\\\'), 'x\ny\tz\\');
   assert.equal(run('trailing\\'), 'trailing\\', 'a lone backslash at the end');
   assert.equal(run('\\q'), '\\q', 'an unknown escape stays');
-  assert.equal(run('$$ $& $` $\' $'), '$ ac $` $\' $', 'dollar forms');
+  assert.equal(run("$$ $& $` $' $"), "$ ac $` $' $", 'dollar forms');
   assert.equal(run('$1-$2-$<name>-$<nope>'), 'a--c-$<nope>');
   assert.equal(T.expandReplacement('$<name>', /a/.exec('a')), '$<name>', 'no named groups at all');
   assert.equal(run('$3|$0|$9|$99'), 'c|$0|$9|$99', 'group numbers that do not exist stay as written');
@@ -145,8 +199,7 @@ test('globListMatcher turns a typed list of globs into one test of a path', () =
   assert.equal(T.globListMatcher(undefined), null);
   assert.equal(T.globListMatcher(' , ,'), null);
   const m = T.globListMatcher('src, *.ts, docs/**, ./lib/*.js, /root.md, a?c, *.{png,jpg}, [ab].txt, [!c].md, build/, **/deep.json, back\\slash');
-  const yes = ['src', 'src/a/b.js', 'app/src/x', 'file.ts', 'a/b/file.ts', 'docs/readme.md', 'docs/a/b/c.md', 'lib/m.js', 'root.md', 'abc', 'dir/abc',
-    'icon.png', 'icon.jpg', 'a.txt', 'b.txt', 'd.md', 'build/out.js', 'deep.json', 'a/b/deep.json', 'back/slash'];
+  const yes = ['src', 'src/a/b.js', 'app/src/x', 'file.ts', 'a/b/file.ts', 'docs/readme.md', 'docs/a/b/c.md', 'lib/m.js', 'root.md', 'abc', 'dir/abc', 'icon.png', 'icon.jpg', 'a.txt', 'b.txt', 'd.md', 'build/out.js', 'deep.json', 'a/b/deep.json', 'back/slash'];
   const no = ['other/docs/readme.md', 'lib/sub/m.js', 'sub/root.md', 'abbc', 'icon.gif', 'c.txt', 'c.md', 'lib/m.ts.bak.js2', 'docs'];
   for (const p of yes) assert.equal(m(p), true, p);
   for (const p of no) assert.equal(m(p), false, p);

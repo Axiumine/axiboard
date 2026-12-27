@@ -11,8 +11,7 @@ describe('actionToMessage', () => {
 
   it('adds the values of the form, one `name: value` per line', () => {
     const formState = { deploy: { env: { value: 'staging', componentType: 'Select' }, notes: { value: 'ship it', componentType: 'Input' } } };
-    expect(actionToMessage(partly({ type: 'continue_conversation', humanFriendlyMessage: 'Deploy', formName: 'deploy', formState })))
-      .toBe('Deploy\nenv: staging\nnotes: ship it');
+    expect(actionToMessage(partly({ type: 'continue_conversation', humanFriendlyMessage: 'Deploy', formName: 'deploy', formState }))).toBe('Deploy\nenv: staging\nnotes: ship it');
   });
 
   it('writes lists, booleans, numbers and $variables, and leaves empty values out', () => {
@@ -20,8 +19,7 @@ describe('actionToMessage', () => {
       f: { tags: { value: ['a', 'b'] }, urgent: { value: true }, count: { value: 3 }, empty: { value: '' }, none: { value: null }, nothing: { value: [] } },
       $mode: 'fast',
     };
-    expect(actionToMessage({ type: 'continue_conversation', humanFriendlyMessage: 'Go', formState }))
-      .toBe('Go\ntags: a, b\nurgent: true\ncount: 3\nmode: fast');
+    expect(actionToMessage({ type: 'continue_conversation', humanFriendlyMessage: 'Go', formState })).toBe('Go\ntags: a, b\nurgent: true\ncount: 3\nmode: fast');
   });
 
   it('keeps each value on one line', () => {
@@ -87,8 +85,7 @@ describe('handleGenUiAction', () => {
 describe('values that cannot be written as text', () => {
   it('leaves out an invalid date, writes a valid one as ISO text', () => {
     const formState = { f: { when: { value: new Date('2026-03-04T05:06:07Z') }, never: { value: new Date('nope') } } };
-    expect(actionToMessage({ type: 'continue_conversation', humanFriendlyMessage: 'Go', formState }))
-      .toBe('Go\nwhen: 2026-03-04T05:06:07.000Z');
+    expect(actionToMessage({ type: 'continue_conversation', humanFriendlyMessage: 'Go', formState })).toBe('Go\nwhen: 2026-03-04T05:06:07.000Z');
   });
 
   it('leaves out an object that cannot be written as JSON, and one JSON writes as nothing', () => {
@@ -121,7 +118,16 @@ describe('handleGenUiAction without its handlers or when one throws', () => {
   it('warns, and does not throw, when a handler throws', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const boom = new Error('send failed');
-    expect(() => handleGenUiAction({ type: 'continue_conversation', humanFriendlyMessage: 'Yes' }, { onSend: () => { throw boom; } })).not.toThrow();
+    expect(() =>
+      handleGenUiAction(
+        { type: 'continue_conversation', humanFriendlyMessage: 'Yes' },
+        {
+          onSend: () => {
+            throw boom;
+          },
+        },
+      ),
+    ).not.toThrow();
     expect(warn).toHaveBeenCalledWith('[genui] action failed', boom);
     warn.mockRestore();
   });

@@ -30,15 +30,27 @@ export function installShortcuts(): void {
 }
 
 function startKeys(): void {
-  registerKeys({ id: 'app-shortcuts', target: 'document', phase: 'bubble', windows: 'both', handler: (event) => {
-    const command = commandOf(event);
-    const run = command && (RUN[command] ?? HERE[command]);
-    if (!run) return false;
-    event.preventDefault();
-    if (!event.repeat && isDoneNow(command)) run(event);
-    return true;
-  } });
-  window.api.onPlaceFolderAsked((id) => { window.api.answerPlaceFolder(id, currentFolder(), placeInFront()); });
-  window.api.onAppCommandAsked((id, command) => { void runAsked(command).then((isDone) => { window.api.answerAppCommand(id, isDone); }); });
+  registerKeys({
+    id: 'app-shortcuts',
+    target: 'document',
+    phase: 'bubble',
+    windows: 'both',
+    handler: (event) => {
+      const command = commandOf(event);
+      const run = command && (RUN[command] ?? HERE[command]);
+      if (!run) return false;
+      event.preventDefault();
+      if (!event.repeat && isDoneNow(command)) run(event);
+      return true;
+    },
+  });
+  window.api.onPlaceFolderAsked((id) => {
+    window.api.answerPlaceFolder(id, currentFolder(), placeInFront());
+  });
+  window.api.onAppCommandAsked((id, command) => {
+    void runAsked(command).then((isDone) => {
+      window.api.answerAppCommand(id, isDone);
+    });
+  });
   void startShortcuts();
 }

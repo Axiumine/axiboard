@@ -29,12 +29,23 @@ export function PickRow({ title, source, kind, value, multi, onChange, empty = '
     <>
       <Pressable onPress={() => setOpen(true)} disabled={!onChange} style={styles.row} accessibilityRole="button" accessibilityLabel={`${title}: ${value.map((item) => item.label).join(', ') || empty}`}>
         <Text style={styles.title}>{title}</Text>
-        <Text style={value.length ? styles.value : styles.empty} numberOfLines={3}>{value.map((item) => item.label).join(', ') || empty}</Text>
+        <Text style={value.length ? styles.value : styles.empty} numberOfLines={3}>
+          {value.map((item) => item.label).join(', ') || empty}
+        </Text>
         {onChange ? <Ionicons name="chevron-down" size={15} color={colors.textFaint} /> : null}
       </Pressable>
       {open && onChange ? (
         <Sheet visible title={title} onClose={() => setOpen(false)}>
-          <PickList source={source} kind={kind} value={value} multi={multi} onDone={(next) => { setOpen(false); onChange(next); }} />
+          <PickList
+            source={source}
+            kind={kind}
+            value={value}
+            multi={multi}
+            onDone={(next) => {
+              setOpen(false);
+              onChange(next);
+            }}
+          />
         </Sheet>
       ) : null}
     </>
@@ -50,7 +61,10 @@ function PickList({ source, kind, value, multi, onDone }: { source: ChoiceSource
   // What is ticked stays listed even when the search does not find it.
   const options = [...picked.filter((item) => !found.some((other) => other.key === item.key)), ...found];
   const flip = (item: Choice) => {
-    if (!multi) { onDone(has(item.key) && kind !== 'branches' ? [] : [item]); return; }
+    if (!multi) {
+      onDone(has(item.key) && kind !== 'branches' ? [] : [item]);
+      return;
+    }
     setPicked(has(item.key) ? picked.filter((other) => other.key !== item.key) : [...picked, item]);
   };
   return (
@@ -61,7 +75,9 @@ function PickList({ source, kind, value, multi, onDone }: { source: ChoiceSource
       {options.map((item) => (
         <Pressable key={item.key} onPress={() => flip(item)} style={styles.option} accessibilityRole="checkbox" accessibilityState={{ checked: has(item.key) }}>
           <Ionicons name={has(item.key) ? 'checkbox' : 'square-outline'} size={20} color={has(item.key) ? colors.accent : colors.textDim} />
-          <Text style={[styles.value, item.color ? { color: labelColor(item.color) ?? colors.text } : null]} numberOfLines={1}>{item.label}</Text>
+          <Text style={[styles.value, item.color ? { color: labelColor(item.color) ?? colors.text } : null]} numberOfLines={1}>
+            {item.label}
+          </Text>
         </Pressable>
       ))}
       {read.data && !options.length ? <Text style={formStyles.empty}>Nothing found.</Text> : null}

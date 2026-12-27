@@ -82,20 +82,22 @@ export type Approval = { state: string; user: string; comment: string; environme
 export type Annotation = { path: string; startLine: number | null; endLine: number | null; level: string; title: string; message: string; details: string; url: string };
 export type YamlJob = { key: string; name: string; needs: string[]; matrix: boolean; uses: string | null };
 
-export type RunAnswer = (Remotes & {
-  ok: true;
-  run: Run;
-  attempt: number;
-  attempts: number;
-  jobs: Job[];
-  artifacts: Artifact[];
-  pendingDeployments: PendingDeployment[];
-  approvals: Approval[];
-  concurrency: { name: string; members: { runId: number | null; position: number | null }[] }[];
-  annotations: Record<string, { items: Annotation[]; total: number }>;
-  workflow: { jobs: YamlJob[]; error: string | null; dynamic: boolean };
-  rate: Rate | null;
-}) | (Failure & Remotes);
+export type RunAnswer =
+  | (Remotes & {
+      ok: true;
+      run: Run;
+      attempt: number;
+      attempts: number;
+      jobs: Job[];
+      artifacts: Artifact[];
+      pendingDeployments: PendingDeployment[];
+      approvals: Approval[];
+      concurrency: { name: string; members: { runId: number | null; position: number | null }[] }[];
+      annotations: Record<string, { items: Annotation[]; total: number }>;
+      workflow: { jobs: YamlJob[]; error: string | null; dynamic: boolean };
+      rate: Rate | null;
+    })
+  | (Failure & Remotes);
 
 export type JobAnswer = { ok: true; job: Job; annotations: Annotation[]; rate: Rate | null } | Failure;
 export type LogAnswer = { ok: true; text: string; truncated: boolean } | (Failure & { pending?: boolean });
@@ -103,19 +105,21 @@ export type LogAnswer = { ok: true; text: string; truncated: boolean } | (Failur
 export type FileAnswer = { ok: true; path: string; ref: string; text: string; error?: string } | Failure;
 
 export type DispatchField = { name: string; type: 'string' | 'boolean' | 'choice' | 'number' | 'environment'; description: string; required: boolean; default: string; options: string[] };
-export type DispatchAnswer = {
-  ok: true;
-  workflow: Workflow;
-  ref: string;
-  defaultBranch: string | null;
-  canWrite: boolean;
-  fields: DispatchField[];
-  environments: string[];
-  events: string[];
-  schedule: { cron: string; timezone: string }[];
-  available: boolean;
-  reason: string;
-} | Failure;
+export type DispatchAnswer =
+  | {
+      ok: true;
+      workflow: Workflow;
+      ref: string;
+      defaultBranch: string | null;
+      canWrite: boolean;
+      fields: DispatchField[];
+      environments: string[];
+      events: string[];
+      schedule: { cron: string; timezone: string }[];
+      available: boolean;
+      reason: string;
+    }
+  | Failure;
 export type RefsAnswer = { ok: true; defaultBranch: string | null; branches: string[]; tags: string[] } | Failure;
 
 export type Cache = { id: number; key: string; ref: string; version: string; size: number; createdAt: string | null; lastAccessedAt: string | null };
@@ -142,17 +146,28 @@ export type PendingJob = {
 };
 export type PendingJobsAnswer = (Remotes & { ok: true; owner: string; repo: string; jobs: PendingJob[]; runs: number; truncated: boolean; runnersComplete: boolean; rate: Rate | null }) | (Failure & Remotes);
 export type Deployment = {
-  id: number; environment: string; state: string; ref: string; sha: string; creator: string; createdAt: string | null;
-  status: string; logUrl: string; environmentUrl: string; actions: { runId: number; jobId: number | null } | null;
+  id: number;
+  environment: string;
+  state: string;
+  ref: string;
+  sha: string;
+  creator: string;
+  createdAt: string | null;
+  status: string;
+  logUrl: string;
+  environmentUrl: string;
+  actions: { runId: number; jobId: number | null } | null;
 };
-export type DeploymentsAnswer = {
-  ok: true;
-  environments: { id: number; name: string; active: Deployment | null }[];
-  deployments: Deployment[];
-  totalCount: number;
-  hasNextPage: boolean;
-  endCursor: string | null;
-} | Failure;
+export type DeploymentsAnswer =
+  | {
+      ok: true;
+      environments: { id: number; name: string; active: Deployment | null }[];
+      deployments: Deployment[];
+      totalCount: number;
+      hasNextPage: boolean;
+      endCursor: string | null;
+    }
+  | Failure;
 
 export type EditParams =
   | { kind: 'dispatch'; workflowId: number | string; ref: string; inputs?: Record<string, string> }

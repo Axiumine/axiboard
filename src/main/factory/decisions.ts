@@ -40,10 +40,7 @@ function rememberDecision(deps: Deps, job: FactoryJob & { question: string }, ki
   deps.store.saveNote(job.projectId, NOTE, [...decisionsOf(deps, job.projectId), one].slice(-MAX_DECISIONS));
 }
 
-const said = ({ kind, title, question, text, at }: Decision): string => [
-  `- ${at.slice(0, 10)}, on "${title}"`,
-  ...(kind === 'answer' ? [`  Asked: ${question}`, `  Answered: ${text}`] : [`  Rejected: ${text}`]),
-].join('\n');
+const said = ({ kind, title, question, text, at }: Decision): string => [`- ${at.slice(0, 10)}, on "${title}"`, ...(kind === 'answer' ? [`  Asked: ${question}`, `  Answered: ${text}`] : [`  Rejected: ${text}`])].join('\n');
 
 /** Writes the decisions the intake of a job may read in the folder of the job, the latest first; nothing when there is none. */
 function writeDecisions(deps: Deps, job: FactoryJob): void {

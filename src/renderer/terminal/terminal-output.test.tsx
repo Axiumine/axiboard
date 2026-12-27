@@ -12,8 +12,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('./terminal-manager', () => ({
-  ESC_SYNC_START: '<sync-start>', ESC_SYNC_END: '<sync-end>', SYNC_BUFFER_TIMEOUT: 100,
-  flushTerminalBuffer: mocks.flushTerminalBuffer, scheduleFlush: mocks.scheduleFlush, terminalWriteBuffers: mocks.buffers,
+  ESC_SYNC_START: '<sync-start>',
+  ESC_SYNC_END: '<sync-end>',
+  SYNC_BUFFER_TIMEOUT: 100,
+  flushTerminalBuffer: mocks.flushTerminalBuffer,
+  scheduleFlush: mocks.scheduleFlush,
+  terminalWriteBuffers: mocks.buffers,
 }));
 
 import { openSessions } from '../app/shell/state';
@@ -115,7 +119,9 @@ describe('a chunk of output', () => {
 describe('a session that gets another id', () => {
   const frames = () => {
     const cancelled: number[] = [];
-    vi.stubGlobal('cancelAnimationFrame', (id: number) => { cancelled.push(id); });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      cancelled.push(id);
+    });
     return cancelled;
   };
 

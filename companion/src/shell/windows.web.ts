@@ -6,7 +6,9 @@ import { shell } from './shell';
 // Every window is a page of the same address: what one says here, the others hear.
 const channel = new BroadcastChannel('axiboard-windows');
 
-export function tellWindows(what: Told): void { channel.postMessage(what); }
+export function tellWindows(what: Told): void {
+  channel.postMessage(what);
+}
 
 export function onTold(listener: (what: Told) => void): () => void {
   const hear = (event: MessageEvent<Told>) => listener(event.data);

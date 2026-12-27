@@ -42,15 +42,7 @@ test('parseLcov and normalize: absolute paths become relative with forward slash
 test('formatLcov writes totals that count what was hit, in a fixed order', async () => {
   const { parseLcov, formatLcov } = await load();
   const text = formatLcov(parseLcov(`${NODE}\n${VITEST}`, '/repo'));
-  assert.equal(
-    text,
-    [
-      'TN:', 'SF:src/a.ts', 'FN:2,f', 'FNDA:2,f', 'FNF:1', 'FNH:1',
-      'BRDA:3,0,1,4', 'BRF:1', 'BRH:1',
-      'DA:3,5', 'DA:9,1', 'LF:2', 'LH:2', 'end_of_record',
-      'TN:', 'SF:src/b.ts', 'FNF:0', 'FNH:0', 'BRF:0', 'BRH:0', 'DA:2,0', 'LF:1', 'LH:0', 'end_of_record', '',
-    ].join('\n'),
-  );
+  assert.equal(text, ['TN:', 'SF:src/a.ts', 'FN:2,f', 'FNDA:2,f', 'FNF:1', 'FNH:1', 'BRDA:3,0,1,4', 'BRF:1', 'BRH:1', 'DA:3,5', 'DA:9,1', 'LF:2', 'LH:2', 'end_of_record', 'TN:', 'SF:src/b.ts', 'FNF:0', 'FNH:0', 'BRF:0', 'BRH:0', 'DA:2,0', 'LF:1', 'LH:0', 'end_of_record', ''].join('\n'));
 
   const unreached = formatLcov(parseLcov('SF:x.ts\nBRDA:2,0,0,-\nBRDA:2,0,0,-\nFN:2,g\nend_of_record\nlost line\n', '/repo'));
   assert.match(unreached, /BRDA:2,0,0,-\nBRF:1\nBRH:0/);
@@ -94,9 +86,29 @@ test('the later report decides which items a file has, the earlier one adds its 
   const vitest = 'SF:src/d.tsx\nFN:4,run\nFN:8,idle\nFNDA:5,run\nBRDA:4,0,0,0\nDA:4,5\nDA:5,0\nend_of_record\n';
   const d = parseLcov(`${node}${vitest}`, '/repo').get('src/d.tsx');
 
-  assert.deepEqual([...d.da], [['4', 8], ['5', 0]], 'the wrapper line of the first report is gone, a shared line adds');
-  assert.deepEqual([...d.fn], [['run', '4'], ['idle', '8']]);
-  assert.deepEqual([...d.fnda], [['run', 7], ['idle', 0]], 'a function the later report never saw called has no hit');
+  assert.deepEqual(
+    [...d.da],
+    [
+      ['4', 8],
+      ['5', 0],
+    ],
+    'the wrapper line of the first report is gone, a shared line adds',
+  );
+  assert.deepEqual(
+    [...d.fn],
+    [
+      ['run', '4'],
+      ['idle', '8'],
+    ],
+  );
+  assert.deepEqual(
+    [...d.fnda],
+    [
+      ['run', 7],
+      ['idle', 0],
+    ],
+    'a function the later report never saw called has no hit',
+  );
   assert.deepEqual([...d.brda], [['4,0,0', 1]]);
 
   const typesOnly = parseLcov(`${node}SF:src/d.tsx\nend_of_record\n`, '/repo').get('src/d.tsx');

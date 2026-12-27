@@ -14,17 +14,25 @@
 // each a message across the WebView bridge, which froze the app.
 
 // What of xterm.js's Terminal the functions use: its parser's handlers.
-interface CsiId { prefix?: string; intermediates?: string; final: string }
+interface CsiId {
+  prefix?: string;
+  intermediates?: string;
+  final: string;
+}
 interface ReplyParser {
   registerCsiHandler(id: CsiId, callback: (params: unknown) => boolean): unknown;
   registerDcsHandler(id: CsiId, callback: (data: string, params: unknown) => boolean): unknown;
   registerOscHandler(ident: number, callback: (data: string) => boolean): unknown;
 }
-interface QuietTerminal { parser: ReplyParser }
+interface QuietTerminal {
+  parser: ReplyParser;
+}
 
 /** Stops `term` from answering the questions programs ask their terminal. */
 function quietReplies(term: QuietTerminal): void {
-  var swallow = function () { return true; };
+  var swallow = function () {
+    return true;
+  };
   var questions: CsiId[] = [
     { final: 'c' }, // primary device attributes
     { prefix: '>', final: 'c' }, // secondary device attributes

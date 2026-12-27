@@ -63,21 +63,34 @@ async function greet(deps: ConnectionDeps, state: State, s: net.Socket | null): 
     return null;
   }
   const inbox: Inbox = { queued: [], live: false };
-  const welcome = await handshake(s, { secret: info.secret, version: deps.version, inbox, dispatch: message => { dispatch(deps, message); } });
+  const welcome = await handshake(s, {
+    secret: info.secret,
+    version: deps.version,
+    inbox,
+    dispatch: (message) => {
+      dispatch(deps, message);
+    },
+  });
   return welcome ? { socket: s, welcome, inbox } : null;
 }
 
 /** A bridge of another version hands its servers over: it is told to, and waited for until it is gone. */
 async function handOver(reach: Reach, s: net.Socket): Promise<void> {
   s.write(line({ t: 'shutdown', handover: true }));
-  await new Promise<void>((resolve) => { if (s.destroyed) resolve(); else s.once('close', () => { resolve(); }); });
+  await new Promise<void>((resolve) => {
+    if (s.destroyed) resolve();
+    else
+      s.once('close', () => {
+        resolve();
+      });
+  });
   await reach.waitUntilGone();
 }
 
 /** Connects once: to the bridge that runs, or to one of ours that it makes way for. */
 async function connectOnce(deps: ConnectionDeps, state: State, adopt: (greeted: Greeted) => void): Promise<boolean> {
   const { reach, log, version } = deps;
-  const first = await greet(deps, state, await reach.tryConnect() ?? await reach.startBridge());
+  const first = await greet(deps, state, (await reach.tryConnect()) ?? (await reach.startBridge()));
   if (!first) return false;
   const w = first.welcome;
   if (w.protocol === BRIDGE_PROTOCOL && w.version === version) {
@@ -116,7 +129,9 @@ function createRetry(state: State, log: ConnectionDeps['log'], again: () => void
         again();
       }, delay);
     },
-    reset(): void { retries = 0; },
+    reset(): void {
+      retries = 0;
+    },
     cancel(): void {
       if (timer) clearTimeout(timer);
       timer = null;
@@ -145,7 +160,9 @@ function createAdopt(deps: ConnectionDeps, state: State, retry: Retry) {
     state.socket = socket;
     state.welcome = welcome;
     retry.reset();
-    socket.once('close', () => { onClosed(socket); });
+    socket.once('close', () => {
+      onClosed(socket);
+    });
     deps.onWelcome?.(welcome.servers);
     inbox.live = true;
     for (const message of inbox.queued.splice(0)) dispatch(deps, message);
@@ -171,27 +188,33 @@ export function createConnection(deps: ConnectionDeps) {
   const { log } = deps;
   const state: State = { socket: null, welcome: null, stopped: false };
   let connecting: Promise<boolean> | null = null;
-  const retry = createRetry(state, log, () => { void connect(); });
+  const retry = createRetry(state, log, () => {
+    void connect();
+  });
   const adopt = createAdopt(deps, state, retry);
 
   /** Connected, or the reason it is not after trying once (then it tries again by itself). */
   function connect(): Promise<boolean> {
     if (state.socket && state.welcome) return Promise.resolve(true);
-    connecting ??= connectOnce(deps, state, adopt).catch((err: unknown) => {
-      log.error('[ide-bridge] could not connect', err);
-      return false;
-    }).then((ok) => {
-      connecting = null;
-      if (!ok && !state.stopped) retry.schedule();
-      return ok;
-    });
+    connecting ??= connectOnce(deps, state, adopt)
+      .catch((err: unknown) => {
+        log.error('[ide-bridge] could not connect', err);
+        return false;
+      })
+      .then((ok) => {
+        connecting = null;
+        if (!ok && !state.stopped) retry.schedule();
+        return ok;
+      });
     return connecting;
   }
 
   return {
     connect,
     send: (message: AppMessage): boolean => send(state, message),
-    disconnect: (): void => { disconnect(state, retry); },
+    disconnect: (): void => {
+      disconnect(state, retry);
+    },
     isConnected: (): boolean => !!(state.socket && state.welcome),
     /** The servers the bridge had when this connected to it. */
     servers: (): BridgeServerInfo[] => state.welcome?.servers ?? [],

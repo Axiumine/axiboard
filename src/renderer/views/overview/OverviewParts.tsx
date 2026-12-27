@@ -25,10 +25,12 @@ import { QuietMark } from '../../ui/QuietMark';
 /** What a click on a button gives its handler: the button itself (menus hang from it), the click stopped there. */
 type ButtonAction = (button: HTMLButtonElement) => void;
 
-const click = (action: ButtonAction) => (e: MouseEvent<HTMLButtonElement>): void => {
-  e.stopPropagation();
-  action(e.currentTarget);
-};
+const click =
+  (action: ButtonAction) =>
+  (e: MouseEvent<HTMLButtonElement>): void => {
+    e.stopPropagation();
+    action(e.currentTarget);
+  };
 
 // ---- The page header ----
 
@@ -65,7 +67,7 @@ const POP_OUT_ALL = 'Open the sessions shown here, each in a window of its own';
 function SessionButtons(props: Readonly<OverviewHeaderProps>) {
   return (
     <>
-      <button type="button" className="ov-new-btn" hidden={props.newHidden} onClick={e => props.onNew(e.currentTarget)}>
+      <button type="button" className="ov-new-btn" hidden={props.newHidden} onClick={(e) => props.onNew(e.currentTarget)}>
         + New session
       </button>
       <button type="button" className="ov-pop-out-all" title={POP_OUT_ALL} aria-label={POP_OUT_ALL} hidden={props.popOutHidden} onClick={() => props.onPopOut()}>
@@ -79,44 +81,26 @@ function SessionButtons(props: Readonly<OverviewHeaderProps>) {
 export function OverviewHeaderBar(props: Readonly<OverviewHeaderProps>) {
   return (
     <>
-      <span className="ov-title" hidden={props.titleHidden}>Session Overview</span>
+      <span className="ov-title" hidden={props.titleHidden}>
+        Session Overview
+      </span>
       <span className="ov-count">{props.count}</span>
       <div className="ov-chips">
         {props.chips.map((chip, i) => (
           <span key={`${i}:${chip.label}`} className="ov-filter-chip">
             {chip.label}
-            <button
-              type="button"
-              className="ov-filter-chip-clear"
-              title={`Remove the filter ${chip.label}`}
-              aria-label={`Remove the filter ${chip.label}`}
-              onClick={() => chip.onClear()}
-            >
+            <button type="button" className="ov-filter-chip-clear" title={`Remove the filter ${chip.label}`} aria-label={`Remove the filter ${chip.label}`} onClick={() => chip.onClear()}>
               ×
             </button>
           </span>
         ))}
       </div>
       <div className="ov-pager" hidden={props.pagerHidden}>
-        <button
-          type="button"
-          className="ov-pager-prev"
-          title="Previous page"
-          aria-label="Previous page"
-          disabled={props.prevDisabled}
-          onClick={() => props.onPrev()}
-        >
+        <button type="button" className="ov-pager-prev" title="Previous page" aria-label="Previous page" disabled={props.prevDisabled} onClick={() => props.onPrev()}>
           &lsaquo;
         </button>
         <span className="ov-pager-label">{props.pageLabel}</span>
-        <button
-          type="button"
-          className="ov-pager-next"
-          title="Next page"
-          aria-label="Next page"
-          disabled={props.nextDisabled}
-          onClick={() => props.onNext()}
-        >
+        <button type="button" className="ov-pager-next" title="Next page" aria-label="Next page" disabled={props.nextDisabled} onClick={() => props.onNext()}>
           &rsaquo;
         </button>
       </div>
@@ -180,28 +164,8 @@ export interface OverviewCardHeaderProps {
 function PromptButtons({ commandsIcon, improve, sessionId, onCommands, onImprove }: Readonly<OverviewCardHeaderProps>) {
   return (
     <>
-      {commandsIcon !== null && (
-        <button
-          type="button"
-          className="grid-card-commands-btn"
-          title="Commands"
-          aria-label="Commands"
-          onClick={click(onCommands)}
-          dangerouslySetInnerHTML={{ __html: commandsIcon }}
-        />
-      )}
-      {improve && (
-        <button
-          type="button"
-          className="grid-card-improve-btn"
-          title="Improve prompt"
-          aria-label="Improve prompt"
-          data-session-id={sessionId}
-          style={{ display: improve.visible ? '' : 'none' }}
-          onClick={click(onImprove)}
-          dangerouslySetInnerHTML={{ __html: improve.icon }}
-        />
-      )}
+      {commandsIcon !== null && <button type="button" className="grid-card-commands-btn" title="Commands" aria-label="Commands" onClick={click(onCommands)} dangerouslySetInnerHTML={{ __html: commandsIcon }} />}
+      {improve && <button type="button" className="grid-card-improve-btn" title="Improve prompt" aria-label="Improve prompt" data-session-id={sessionId} style={{ display: improve.visible ? '' : 'none' }} onClick={click(onImprove)} dangerouslySetInnerHTML={{ __html: improve.icon }} />}
     </>
   );
 }
@@ -210,32 +174,9 @@ function PromptButtons({ commandsIcon, improve, sessionId, onCommands, onImprove
 function PlaceButtons(props: Readonly<OverviewCardHeaderProps>) {
   return (
     <>
-      <button
-        type="button"
-        className="ov-btn ov-btn-window"
-        title="Open in new window"
-        aria-label="Open in new window"
-        hidden={props.popOutHidden}
-        onClick={click(props.onPopOut)}
-        dangerouslySetInnerHTML={{ __html: props.popOutIcon }}
-      />
-      <button
-        type="button"
-        className="ov-btn ov-btn-split"
-        title="Split"
-        aria-label="Split"
-        hidden={props.splitHidden}
-        onClick={click(props.onSplit)}
-        dangerouslySetInnerHTML={{ __html: props.icons.split }}
-      />
-      <button
-        type="button"
-        className="ov-btn ov-btn-max"
-        title="Maximize"
-        aria-label="Maximize"
-        onClick={click(props.onMaximize)}
-        dangerouslySetInnerHTML={{ __html: props.icons.maximize }}
-      />
+      <button type="button" className="ov-btn ov-btn-window" title="Open in new window" aria-label="Open in new window" hidden={props.popOutHidden} onClick={click(props.onPopOut)} dangerouslySetInnerHTML={{ __html: props.popOutIcon }} />
+      <button type="button" className="ov-btn ov-btn-split" title="Split" aria-label="Split" hidden={props.splitHidden} onClick={click(props.onSplit)} dangerouslySetInnerHTML={{ __html: props.icons.split }} />
+      <button type="button" className="ov-btn ov-btn-max" title="Maximize" aria-label="Maximize" onClick={click(props.onMaximize)} dangerouslySetInnerHTML={{ __html: props.icons.maximize }} />
     </>
   );
 }
@@ -253,23 +194,8 @@ export function OverviewCardHeader(props: Readonly<OverviewCardHeaderProps>) {
       <span className="ov-card-spacer" />
       <PromptButtons {...props} />
       <PlaceButtons {...props} />
-      <button
-        type="button"
-        className="grid-card-stop-btn"
-        title="Stop session"
-        aria-label="Stop session"
-        style={{ display: props.running ? '' : 'none' }}
-        onClick={click(props.onStop)}
-        dangerouslySetInnerHTML={{ __html: icons.stop }}
-      />
-      <button
-        type="button"
-        className="ov-btn ov-btn-more"
-        title="More"
-        aria-label="More"
-        onClick={click(props.onMore)}
-        dangerouslySetInnerHTML={{ __html: icons.more }}
-      />
+      <button type="button" className="grid-card-stop-btn" title="Stop session" aria-label="Stop session" style={{ display: props.running ? '' : 'none' }} onClick={click(props.onStop)} dangerouslySetInnerHTML={{ __html: icons.stop }} />
+      <button type="button" className="ov-btn ov-btn-more" title="More" aria-label="More" onClick={click(props.onMore)} dangerouslySetInnerHTML={{ __html: icons.more }} />
     </>
   );
 }

@@ -49,21 +49,13 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** The reader's own shape of a JSON value. */
-export type JsonReaderNode =
-  | { type: 'object'; entries: { key: string; value: JsonReaderNode }[] }
-  | { type: 'array'; items: JsonReaderNode[] }
-  | { type: 'number'; text: string }
-  | { type: 'string'; value: string }
-  | { type: 'boolean'; value: boolean }
-  | { type: 'null' };
+export type JsonReaderNode = { type: 'object'; entries: { key: string; value: JsonReaderNode }[] } | { type: 'array'; items: JsonReaderNode[] } | { type: 'number'; text: string } | { type: 'string'; value: string } | { type: 'boolean'; value: boolean } | { type: 'null' };
 
 export interface JsonParseOptions {
   comments?: boolean;
 }
 
-export type JsonParseResult =
-  | { ok: true; root: JsonReaderNode }
-  | { ok: false; message: string; offset: number; line: number; column: number };
+export type JsonParseResult = { ok: true; root: JsonReaderNode } | { ok: false; message: string; offset: number; line: number; column: number };
 
 /** Which nodes are expanded; pass the same object back on a re-render to keep them. */
 export interface JsonReaderState {
@@ -98,11 +90,15 @@ const valueOf = (node: JsoncNode): unknown => Reflect.get(node, 'value');
 function convert(node: JsoncNode, text: string): JsonReaderNode {
   switch (node.type) {
     case 'object':
-      return { type: 'object', entries: (node.children || []).map(property => ({
-        key: String(valueOf(propertyPart(property, 0))), value: convert(propertyPart(property, 1), text),
-      })) };
+      return {
+        type: 'object',
+        entries: (node.children || []).map((property) => ({
+          key: String(valueOf(propertyPart(property, 0))),
+          value: convert(propertyPart(property, 1), text),
+        })),
+      };
     case 'array':
-      return { type: 'array', items: (node.children || []).map(child => convert(child, text)) };
+      return { type: 'array', items: (node.children || []).map((child) => convert(child, text)) };
     case 'number':
       return { type: 'number', text: text.slice(node.offset, node.offset + node.length) };
     case 'string':
@@ -119,7 +115,10 @@ export function lineColumn(text: string, offset: number): { line: number; column
   let line = 1;
   let lineStart = 0;
   for (let k = 0; k < offset && k < text.length; k++) {
-    if (text.charCodeAt(k) === 10) { line++; lineStart = k + 1; }
+    if (text.charCodeAt(k) === 10) {
+      line++;
+      lineStart = k + 1;
+    }
   }
   return { line, column: offset - lineStart + 1 };
 }

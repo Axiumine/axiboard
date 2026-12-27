@@ -21,8 +21,12 @@ vi.mock('./PlanRows', () => ({
   PhaseRow: ({ phase }: { phase: { title: string } }) => <div className="stub-phase">{phase.title}</div>,
   TodoRow: ({ item }: { item: { text: string } }) => <div className="stub-todo">{item.text}</div>,
 }));
-vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: unknown) => { h.alerts.push(message); } }));
-vi.mock('./plan-model', async (importOriginal) => ({ ...await importOriginal<typeof import('./plan-model')>(), changePlan: h.changePlan }));
+vi.mock('../../ui/overlay-target', () => ({
+  alertOnTarget: (message: unknown) => {
+    h.alerts.push(message);
+  },
+}));
+vi.mock('./plan-model', async (importOriginal) => ({ ...(await importOriginal<typeof import('./plan-model')>()), changePlan: h.changePlan }));
 
 import { pick, pickOf } from '../../../../testing/dom-query';
 import { PhasesView, PlanLoading, TodosView } from './PlanTab';
@@ -31,10 +35,12 @@ import type { ShellProject } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
 
 const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha' });
-const flush = () => act(async () => { for (let i = 0; i < 6; i += 1) await Promise.resolve(); });
+const flush = () =>
+  act(async () => {
+    for (let i = 0; i < 6; i += 1) await Promise.resolve();
+  });
 
-const phase = (id: string | undefined, title: string, more: Partial<PlanPhase> = {}): PlanPhase =>
-  ({ ...(id === undefined ? {} : { id }), line: 1, title, headingDone: null, done: false, ticked: 0, items: [], archivedAt: null, ...more });
+const phase = (id: string | undefined, title: string, more: Partial<PlanPhase> = {}): PlanPhase => ({ ...(id === undefined ? {} : { id }), line: 1, title, headingDone: null, done: false, ticked: 0, items: [], archivedAt: null, ...more });
 const todo = (id: string | undefined, text: string, more: Partial<PlanItem> = {}): PlanItem => ({ ...(id === undefined ? {} : { id }), line: 5, text, done: false, ...more });
 const data = (more: Partial<PlanData> = {}): PlanData => ({ ok: true, trackerPath: '/t', planPath: '/p', todosPath: '/d', store: 'db', ...more });
 const stateOf = (answer: PlanData | null, more: Partial<PlanTabState> = {}): PlanTabState => ({ data: answer, error: null, expanded: new Set(), showDone: false, ...more });
@@ -47,7 +53,9 @@ beforeEach(() => {
   h.changePlan.mockResolvedValue(null);
   localStorage.clear();
 });
-afterEach(() => { localStorage.clear(); });
+afterEach(() => {
+  localStorage.clear();
+});
 
 describe('PlanLoading', () => {
   test('says which tab is loading', () => {
@@ -68,7 +76,9 @@ describe('PhasesView', () => {
 
   test('+ Phase opens the field of a new phase; Escape closes it; a refused one shows why and stays', async () => {
     const state = stateOf(data({ plan: planOf([phase('a', 'First')]) }));
-    const redraw = vi.fn(() => { view.rerender(<PhasesView project={project} state={state} redraw={redraw} />); });
+    const redraw = vi.fn(() => {
+      view.rerender(<PhasesView project={project} state={state} redraw={redraw} />);
+    });
     const view = render(<PhasesView project={project} state={state} redraw={redraw} />);
     fireEvent.click(pick(view.container, '#plan-phase-add'));
     expect(state.adding).toBe('phase');
@@ -128,7 +138,7 @@ describe('PhasesView', () => {
     const view = render(<PhasesView project={project} state={state} redraw={() => undefined} />);
     const archive = pick(view.container, '#plan-archive');
     expect(pick(archive, '.ws-phase-meta').textContent).toBe('2');
-    expect([...archive.querySelectorAll('.stub-phase')].map(node => node.textContent)).toEqual(['Newer', 'Older']);
+    expect([...archive.querySelectorAll('.stub-phase')].map((node) => node.textContent)).toEqual(['Newer', 'Older']);
     view.unmount();
     const bare = render(<PhasesView project={project} state={stateOf(data({ archive: { phases: 3, phasesDone: 3, todos: 0, todosDone: 0 } }))} redraw={() => undefined} />);
     expect(pick(bare.container, '#plan-archive').textContent).toContain('Loading the archive…');
@@ -213,17 +223,19 @@ describe('TodosView', () => {
 
   test('the counts, the open ones listed, and Show done toggles the done ones', () => {
     const state = stateOf(data({ todos: [todo('1', 'Open one'), todo(undefined, 'Done one', { done: true }), todo('3', 'Archived', { done: true, archivedAt: '2026-01-01' })], archive: { phases: 0, phasesDone: 0, todos: 2, todosDone: 2 } }));
-    const redraw = vi.fn(() => { view.rerender(<TodosView project={project} state={state} redraw={redraw} />); });
+    const redraw = vi.fn(() => {
+      view.rerender(<TodosView project={project} state={state} redraw={redraw} />);
+    });
     const view = render(<TodosView project={project} state={state} redraw={redraw} />);
     expect(pick(view.container, '.ws-card-meta').textContent).toBe('1 open · 3 done');
-    expect([...view.container.querySelectorAll('.stub-todo')].map(node => node.textContent)).toEqual(['Open one']);
+    expect([...view.container.querySelectorAll('.stub-todo')].map((node) => node.textContent)).toEqual(['Open one']);
     const toggle = pick(view.container, '#plan-todo-done');
     expect(toggle.textContent).toBe('Show 3 done');
     fireEvent.click(toggle);
     expect(state.showDone).toBe(true);
     expect(redraw).toHaveBeenCalledTimes(1);
     expect(h.reload).not.toHaveBeenCalled();
-    expect([...view.container.querySelectorAll('.stub-todo')].map(node => node.textContent)).toEqual(['Open one', 'Done one', 'Archived']);
+    expect([...view.container.querySelectorAll('.stub-todo')].map((node) => node.textContent)).toEqual(['Open one', 'Done one', 'Archived']);
     expect(pick(view.container, '#plan-todo-done').textContent).toBe('Hide done');
     fireEvent.click(pick(view.container, '#plan-todo-done'));
     expect(state.showDone).toBe(false);

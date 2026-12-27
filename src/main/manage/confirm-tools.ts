@@ -24,12 +24,15 @@ export const CONFIRM_TOOLS: Tool[] = [
   {
     name: 'add_project_folder',
     description: `Create a project or attach folders to one. ${WAITS} Claude Code then trusts them.`,
-    inputSchema: schema({
-      op: choice('Do.', ['create_project', 'attach_folder']),
-      name: text('New project.', { minLength: 1, maxLength: 100 }),
-      project: text('Name or id.'),
-      folders: { type: 'array', description: 'Folders.', items: folderSpec, minItems: 1, maxItems: 20 },
-    }, ['op']),
+    inputSchema: schema(
+      {
+        op: choice('Do.', ['create_project', 'attach_folder']),
+        name: text('New project.', { minLength: 1, maxLength: 100 }),
+        project: text('Name or id.'),
+        folders: { type: 'array', description: 'Folders.', items: folderSpec, minItems: 1, maxItems: 20 },
+      },
+      ['op'],
+    ),
     annotations: MAKES_OTHERS_ACT,
   },
   {
@@ -53,19 +56,25 @@ export const CONFIRM_TOOLS: Tool[] = [
   {
     name: 'update_schedules',
     description: `Repeating scheduled tasks. Except "disable": ${WAITS}`,
-    inputSchema: schema({
-      op: choice('Do.', ['create', 'update', 'enable', 'disable', 'run']),
-      id: text('Of "schedules".'),
-      name: text('Its name.', { minLength: 1, maxLength: 100 }),
-      prompt: text('What it does.', { minLength: 1, maxLength: 20000 }),
-      every: choice('How often.', ['15min', '30min', 'hour', 'day', 'weekdays', 'week']),
-      atHour: whole('Hour.', 23),
-      atMinute: whole('Minute.', 59),
-      weekday: whole('0 is Sunday.', 6),
-      cli: choice('CLI.', ['claude', 'codex', 'opencode']),
-      model: text('Model.'), effort: text('Effort.'),
-      project: text('create: where.'), track: text('create: of it.'), folder: text('create: a folder task.'),
-    }, ['op']),
+    inputSchema: schema(
+      {
+        op: choice('Do.', ['create', 'update', 'enable', 'disable', 'run']),
+        id: text('Of "schedules".'),
+        name: text('Its name.', { minLength: 1, maxLength: 100 }),
+        prompt: text('What it does.', { minLength: 1, maxLength: 20000 }),
+        every: choice('How often.', ['15min', '30min', 'hour', 'day', 'weekdays', 'week']),
+        atHour: whole('Hour.', 23),
+        atMinute: whole('Minute.', 59),
+        weekday: whole('0 is Sunday.', 6),
+        cli: choice('CLI.', ['claude', 'codex', 'opencode']),
+        model: text('Model.'),
+        effort: text('Effort.'),
+        project: text('create: where.'),
+        track: text('create: of it.'),
+        folder: text('create: a folder task.'),
+      },
+      ['op'],
+    ),
     annotations: MAKES_OTHERS_ACT,
   },
 ];

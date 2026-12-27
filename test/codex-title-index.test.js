@@ -33,7 +33,8 @@ test('the title index comes from the cache only while its file is the same one, 
     }
   } finally {
     statSync.mock.restore();
-    if (previous === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = previous;
+    if (previous === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = previous;
     fs.rmSync(home, { recursive: true, force: true });
   }
 });

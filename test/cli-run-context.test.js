@@ -14,17 +14,20 @@ function setup(changes = {}) {
   const warnings = [];
   const asked = [];
   const deps = {
-    activeSessions: new Map([['tmp', { realSessionId: 'real' }], ['shell', {}]]),
-    claudeAccounts: { ids: () => ['main'], has: id => id === 'work', configDir: id => `/accounts/${id}` },
+    activeSessions: new Map([
+      ['tmp', { realSessionId: 'real' }],
+      ['shell', {}],
+    ]),
+    claudeAccounts: { ids: () => ['main'], has: (id) => id === 'work', configDir: (id) => `/accounts/${id}` },
     claudeAccountPrefix: (shell, dir) => `${shell}:${dir} `,
     cleanPtyEnv: { PATH: '/bin' },
     commandCatalog: { forSession: () => ({ version: { session: '2.1.0', installed: '2.0.0' }, entries: [{ id: 'one' }] }) },
     commandCatalogContext: (id, hint) => ({ runtime: hint || 'claude', isPlainTerminal: id === 'shell', projectPath: id === 'nowhere' ? null : '/work/shop' }),
-    effectiveShellProfileId: folder => `profile of ${folder}`,
-    getCachedSession: id => (id === 'real' ? { runtime: 'codex' } : null),
-    getMeta: id => (id === 'real' ? { projectId: 'p1' } : null),
-    isTokenVar: name => name === 'AXIBOARD_MCP_TOKEN',
-    isWslShell: shell => shell.includes('wsl'),
+    effectiveShellProfileId: (folder) => `profile of ${folder}`,
+    getCachedSession: (id) => (id === 'real' ? { runtime: 'codex' } : null),
+    getMeta: (id) => (id === 'real' ? { projectId: 'p1' } : null),
+    isTokenVar: (name) => name === 'AXIBOARD_MCP_TOKEN',
+    isWslShell: (shell) => shell.includes('wsl'),
     log: { warn: (...args) => warnings.push(args.join(' ')) },
     ownedSession: () => null,
     projects: {
@@ -32,8 +35,13 @@ function setup(changes = {}) {
       launchContext: () => ({ addDirs: ['/work/lib'], env: { SHOP: '1', AXIBOARD_MCP_TOKEN: 'secret' } }),
       claudeAccountOf: () => 'work',
     },
-    transcripts: { recent: async (row, messages) => { asked.push([row, messages]); return { entries: ['turn'], complete: true }; } },
-    resolveShell: id => ({ path: id === 'auto' ? '/bin/auto' : '/bin/zsh', args: ['-x'] }),
+    transcripts: {
+      recent: async (row, messages) => {
+        asked.push([row, messages]);
+        return { entries: ['turn'], complete: true };
+      },
+    },
+    resolveShell: (id) => ({ path: id === 'auto' ? '/bin/auto' : '/bin/zsh', args: ['-x'] }),
     ...changes,
   };
   return { contextOf: createCliRunContext(() => deps), warnings, asked, deps };
@@ -43,7 +51,12 @@ test("a project's session: its folder, files, variables, shell and commands", as
   const { contextOf, asked } = setup();
   const { readEntries, ...context } = await contextOf('tmp', 'codex');
   assert.deepEqual(context, {
-    runtime: 'codex', isPlainTerminal: false, projectPath: '/work/shop', project: 'shop', version: '2.1.0', entries: [{ id: 'one' }],
+    runtime: 'codex',
+    isPlainTerminal: false,
+    projectPath: '/work/shop',
+    project: 'shop',
+    version: '2.1.0',
+    entries: [{ id: 'one' }],
     launch: { shell: '/bin/zsh', extraArgs: ['-x'], envFiles: ['p1:/work/shop/local.sh'], accountPrefix: '' },
     env: { PATH: '/bin', SHOP: '1' },
   });
@@ -79,7 +92,10 @@ test('the improver asks for twice as much of the transcript while what it has ho
 
 test('a transcript that is whole is not asked for again, though it has fewer turns than wanted', async () => {
   const asked = [];
-  const recent = async (row, messages) => { asked.push(messages); return { entries: [user('only')], complete: true }; };
+  const recent = async (row, messages) => {
+    asked.push(messages);
+    return { entries: [user('only')], complete: true };
+  };
   const { contextOf } = setup({ transcripts: { recent } });
   const { readEntries } = await contextOf('tmp', 'claude');
   assert.deepEqual(await readEntries(20), [user('only')]);
@@ -87,7 +103,7 @@ test('a transcript that is whole is not asked for again, though it has fewer tur
 });
 
 test('a session that just got its id still has the project it was started in', async () => {
-  const { contextOf } = setup({ getMeta: id => (id === 'tmp' ? { projectId: 'p2' } : { projectId: null }) });
+  const { contextOf } = setup({ getMeta: (id) => (id === 'tmp' ? { projectId: 'p2' } : { projectId: null }) });
   assert.deepEqual((await contextOf('tmp', null)).launch.envFiles, ['p2:/work/shop/local.sh']);
 });
 
@@ -120,8 +136,8 @@ test('an attached folder without variables adds none', async () => {
 });
 
 test('with several Claude accounts, the one of the session, else of its project', async () => {
-  const claudeAccounts = { ids: () => ['main', 'work'], has: id => ['main', 'work'].includes(id), configDir: id => `/accounts/${id}` };
-  const prefixOf = async changes => (await setup({ claudeAccounts, ...changes }).contextOf('tmp', null)).launch.accountPrefix;
+  const claudeAccounts = { ids: () => ['main', 'work'], has: (id) => ['main', 'work'].includes(id), configDir: (id) => `/accounts/${id}` };
+  const prefixOf = async (changes) => (await setup({ claudeAccounts, ...changes }).contextOf('tmp', null)).launch.accountPrefix;
   assert.equal(await prefixOf({}), '/bin/zsh:/accounts/work ');
   assert.equal(await prefixOf({ ownedSession: () => ({ claudeAccount: 'main' }) }), '/bin/zsh:/accounts/main ');
   assert.equal(await prefixOf({ ownedSession: () => ({ claudeAccount: 'gone' }) }), '');
@@ -129,12 +145,14 @@ test('with several Claude accounts, the one of the session, else of its project'
 });
 
 test("a shell inside WSL cannot run the CLI out of sight: the computer's own does", async () => {
-  const { contextOf } = setup({ resolveShell: id => ({ path: id === 'auto' ? 'C:\\pwsh.exe' : 'C:\\wsl.exe' }) });
+  const { contextOf } = setup({ resolveShell: (id) => ({ path: id === 'auto' ? 'C:\\pwsh.exe' : 'C:\\wsl.exe' }) });
   assert.equal((await contextOf('tmp', null)).launch.shell, 'C:\\pwsh.exe');
 });
 
 test('what cannot be read is left out, with a warning', async () => {
-  const fail = (what) => () => { throw new Error(what); };
+  const fail = (what) => () => {
+    throw new Error(what);
+  };
   const { contextOf, warnings } = setup({
     commandCatalog: { forSession: fail('no catalog') },
     projects: { envFilesFor: async () => fail('no files')(), launchContext: fail('no launch'), claudeAccountOf: () => null },

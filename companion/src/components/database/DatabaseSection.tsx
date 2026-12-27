@@ -31,7 +31,15 @@ export function CompactButton({ compacting = false }: { compacting?: boolean }) 
       {said ? <Hint>{said}</Hint> : null}
       <ErrorText>{error}</ErrorText>
       <View style={styles.action}>
-        <PrimaryButton compact label="Compact now" busyLabel="Compacting…" busy={busy || compacting} onPress={() => { void compact(); }} />
+        <PrimaryButton
+          compact
+          label="Compact now"
+          busyLabel="Compacting…"
+          busy={busy || compacting}
+          onPress={() => {
+            void compact();
+          }}
+        />
       </View>
     </>
   );

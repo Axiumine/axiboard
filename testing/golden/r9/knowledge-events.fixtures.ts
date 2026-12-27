@@ -120,7 +120,7 @@ export const EVENT_SCENARIOS: Record<string, Scenario> = {
   'changed-status-redraws-views': {
     async run(d) {
       await ready(d);
-      d.status(withFolder(fullStatus(), APP, f => ({ ...f, index: { ...f.index, nodes: 1300, indexed_at: ago(0) } })));
+      d.status(withFolder(fullStatus(), APP, (f) => ({ ...f, index: { ...f.index, nodes: 1300, indexed_at: ago(0) } })));
       await d.emit('onKnowledgeChanged', { projectId: 'p1' });
       d.snap('before-debounce');
       await d.tick(250);
@@ -133,12 +133,12 @@ export const EVENT_SCENARIOS: Record<string, Scenario> = {
       await ready(d, 'search');
       await d.input('[data-kn-field="query"]', 'half typed');
       d.snap('typed');
-      d.status(withFolder(fullStatus(), APP, f => ({ ...f, job: { state: 'running', kind: 'refresh' } })));
+      d.status(withFolder(fullStatus(), APP, (f) => ({ ...f, job: { state: 'running', kind: 'refresh' } })));
       await d.emit('onKnowledgeChanged', { projectId: 'p1' });
       await d.tick(250);
       await flush(d);
       d.snap('bar-only-refreshing');
-      d.status(withFolder(fullStatus(), APP, f => ({ ...f, index: { ...f.index, nodes: 1500, indexed_at: ago(0) } })));
+      d.status(withFolder(fullStatus(), APP, (f) => ({ ...f, index: { ...f.index, nodes: 1500, indexed_at: ago(0) } })));
       await d.emit('onKnowledgeChanged', { projectId: 'p1' });
       await d.tick(250);
       await flush(d);

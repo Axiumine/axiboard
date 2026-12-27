@@ -19,7 +19,12 @@ export interface VoicePlanDto {
   steps: VoiceStepDto[];
 }
 
-export interface VoiceThinkerDto { label: string; model: string; effort: string; isLocal: boolean }
+export interface VoiceThinkerDto {
+  label: string;
+  model: string;
+  effort: string;
+  isLocal: boolean;
+}
 
 export interface VoiceBoardDto {
   /** Who thinks now, and at what; with `asks`, who will once the user says yes at the computer: nothing was sent. */

@@ -40,10 +40,13 @@ export function worktreeUses(db: FolderDb, worktreePath: string): WorktreeUse[] 
   const target = realOrResolved(worktreePath);
   const inside = (cwd: string | null | undefined): cwd is string => !!cwd && isInside(realOrResolved(cwd), target);
   return db.listProjects().flatMap(({ id, defaultCwd }) => {
-    const folders = db.listProjectFolders(id).map(f => f.path).filter(folder => realOrResolved(folder) === target);
-    const cwds = [defaultCwd, ...db.listTracks(id).map(track => track.cwd)].filter(inside);
-    const paths = new Set([...folders, ...cwds.map(cwd => storedRoot(cwd, target))]);
-    return [...paths].map(stored => ({ projectId: id, path: stored, within: path.relative(target, realOrResolved(stored)) }));
+    const folders = db
+      .listProjectFolders(id)
+      .map((f) => f.path)
+      .filter((folder) => realOrResolved(folder) === target);
+    const cwds = [defaultCwd, ...db.listTracks(id).map((track) => track.cwd)].filter(inside);
+    const paths = new Set([...folders, ...cwds.map((cwd) => storedRoot(cwd, target))]);
+    return [...paths].map((stored) => ({ projectId: id, path: stored, within: path.relative(target, realOrResolved(stored)) }));
   });
 }
 

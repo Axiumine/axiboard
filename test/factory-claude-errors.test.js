@@ -16,25 +16,27 @@ const kindOf = (text, extra) => read({ result: failed(text, extra) })?.errorKind
 
 test('the texts of a used-up limit are quota, whichever way the CLI words it', () => {
   for (const text of [
-    "You've hit your limit \u00b7 resets 3pm (Europe/Rome)", 'Claude AI usage limit reached|1797595200', '5-hour limit reached \u2219 resets 3pm',
-    'Weekly limit reached \u2219 resets Dec 20, 10am', 'Your credit balance is too low to access the Anthropic API', 'You are out of extra usage',
-    'API Error: 400 billing_error: insufficient_funds', 'Claude usage limit reached. Your limit will reset at 3pm.',
-  ]) assert.equal(kindOf(text), 'quota', text);
+    "You've hit your limit \u00b7 resets 3pm (Europe/Rome)",
+    'Claude AI usage limit reached|1797595200',
+    '5-hour limit reached \u2219 resets 3pm',
+    'Weekly limit reached \u2219 resets Dec 20, 10am',
+    'Your credit balance is too low to access the Anthropic API',
+    'You are out of extra usage',
+    'API Error: 400 billing_error: insufficient_funds',
+    'Claude usage limit reached. Your limit will reset at 3pm.',
+  ])
+    assert.equal(kindOf(text), 'quota', text);
 });
 
 test('a missing or expired login is auth', () => {
-  for (const text of [
-    'Invalid API key \u00b7 Please run /login', 'Not logged in \u00b7 Please run /login', 'OAuth token has expired. Please run /login',
-    'API Error: 401 {"type":"error","error":{"type":"authentication_error","message":"x"}}', 'Could not resolve authentication method',
-  ]) assert.equal(kindOf(text), 'auth', text);
+  for (const text of ['Invalid API key \u00b7 Please run /login', 'Not logged in \u00b7 Please run /login', 'OAuth token has expired. Please run /login', 'API Error: 401 {"type":"error","error":{"type":"authentication_error","message":"x"}}', 'Could not resolve authentication method'])
+    assert.equal(kindOf(text), 'auth', text);
 });
 
 test('a rate limit of the API is rate, and an overloaded or failing service is transient', () => {
   for (const text of ['API Error: 429 {"error":{"type":"rate_limit_error"}}', 'Too many requests']) assert.equal(kindOf(text), 'rate', text);
-  for (const text of [
-    'API Error: 529 {"error":{"type":"overloaded_error","message":"Overloaded"}}', 'API Error: 500 Internal server error', 'API Error: 503 Service Unavailable',
-    'API Error: 502 Bad Gateway', 'API Error: 504', 'Unable to connect to the API: ECONNRESET', 'fetch failed', 'Request timed out: ETIMEDOUT',
-  ]) assert.equal(kindOf(text), 'transient', text);
+  for (const text of ['API Error: 529 {"error":{"type":"overloaded_error","message":"Overloaded"}}', 'API Error: 500 Internal server error', 'API Error: 503 Service Unavailable', 'API Error: 502 Bad Gateway', 'API Error: 504', 'Unable to connect to the API: ECONNRESET', 'fetch failed', 'Request timed out: ETIMEDOUT'])
+    assert.equal(kindOf(text), 'transient', text);
 });
 
 test('a model that could not give its answer in the required shape is transient: the stage is tried once more', () => {
@@ -47,10 +49,10 @@ test('the status the CLI reports counts as text, and a usage limit wins over the
   assert.equal(kindOf('The request failed', { api_error_status: 529 }), 'transient');
   assert.equal(kindOf('The request failed', { api_error_status: 401 }), 'auth');
   assert.equal(kindOf('The request failed', { api_error_status: 'x' }), undefined);
-  assert.equal(kindOf('API Error: 429 You\'ve hit your limit', { api_error_status: 429 }), 'quota');
+  assert.equal(kindOf("API Error: 429 You've hit your limit", { api_error_status: 429 }), 'quota');
 });
 
-test('what is not an error of the provider is not classified: the model\'s own words, a budget, a turn limit, a timeout, a cancel', () => {
+test("what is not an error of the provider is not classified: the model's own words, a budget, a turn limit, a timeout, a cancel", () => {
   assert.equal(read({ result: { type: 'result', is_error: false, result: 'The rate limit of the API is 5 per minute', structured_output: null } }), null);
   assert.equal(kindOf('error_max_budget_usd'), undefined);
   assert.equal(read({ result: failed('Reached the maximum number of turns', { subtype: 'error_max_turns' }) }), null);
@@ -72,7 +74,8 @@ test('a path, a line number or a project name on stderr is not a limit, a login 
     "Error: cannot read '/srv/app/login/index.ts' and '/srv/app/login.ts'",
     'Context limit reached',
     'listening on localhost:500',
-  ]) assert.equal(read({ stderr }), null, stderr);
+  ])
+    assert.equal(read({ stderr }), null, stderr);
   assert.equal(read({ stderr: 'Please run /login.' })?.errorKind, 'auth');
   assert.equal(read({ stderr: 'API Error: 401.' })?.errorKind, 'auth');
   assert.equal(read({ stderr: 'Error: billing error on this account' })?.errorKind, 'quota');

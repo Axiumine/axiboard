@@ -29,18 +29,15 @@ function historyFile(t, content) {
 }
 
 test('reads the side questions of a session, and what is asked later', (t) => {
-  const file = historyFile(t, [
-    line('/btw what is a cursor?'),
-    line('/btw'),
-    line('Fix the /btw page'),
-    line('/btw another session', 's2'),
-    'not json "/btw \n',
-  ].join(''));
+  const file = historyFile(t, [line('/btw what is a cursor?'), line('/btw'), line('Fix the /btw page'), line('/btw another session', 's2'), 'not json "/btw \n'].join(''));
   const read = sideQuestionReader(file);
   const first = { type: 'side-question', uuid: `btw:${AT}`, timestamp: '2026-01-02T10:00:00.000Z', question: 'what is a cursor?' };
   assert.deepEqual(read('s1'), [first]);
   fs.appendFileSync(file, line('/btw and an offset?\nin short', 's1', AT + 1000));
-  assert.deepEqual(read('s1').map((e) => e.question), ['what is a cursor?', 'and an offset?\nin short']);
+  assert.deepEqual(
+    read('s1').map((e) => e.question),
+    ['what is a cursor?', 'and an offset?\nin short'],
+  );
   assert.deepEqual(read('s3'), []);
 });
 
@@ -51,7 +48,13 @@ test('no history file means no side questions', (t) => {
 test('once a session has been read, says when a side question is asked, and not for other prompts', async (t) => {
   const file = historyFile(t, line('/btw old one'));
   let calls = 0;
-  const read = sideQuestionReader(file, () => { calls++; }, 20);
+  const read = sideQuestionReader(
+    file,
+    () => {
+      calls++;
+    },
+    20,
+  );
   t.after(read.stop);
   const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
   read('s1');
@@ -68,16 +71,24 @@ test('the tail and the later reads of a session carry its side questions', async
   const handlers = {};
   const aside = { type: 'side-question', uuid: 'btw:1', timestamp: '2026-01-02T10:00:00.000Z', question: 'why?' };
   const message = { type: 'user', message: { content: 'hi' } };
-  sessions.register({ handle: (name, fn) => { handlers[name] = fn; }, on: () => {} }, {
-    getCachedSession: (id) => (id === 's1' ? { runtime: 'claude' } : null),
-    dbModule: { database: memoryDatabase() },
-    log: { error: () => {} },
-    transcripts: {
-      since: async () => ({ entries: [message], cursor: 9, reset: false }),
-      tail: async () => ({ entries: [message], before: 0, earlier: 0, cursor: 9 }),
+  sessions.register(
+    {
+      handle: (name, fn) => {
+        handlers[name] = fn;
+      },
+      on: () => {},
     },
-    sideQuestions: (id) => (id === 's1' ? [aside] : []),
-  });
+    {
+      getCachedSession: (id) => (id === 's1' ? { runtime: 'claude' } : null),
+      dbModule: { database: memoryDatabase() },
+      log: { error: () => {} },
+      transcripts: {
+        since: async () => ({ entries: [message], cursor: 9, reset: false }),
+        tail: async () => ({ entries: [message], before: 0, earlier: 0, cursor: 9 }),
+      },
+      sideQuestions: (id) => (id === 's1' ? [aside] : []),
+    },
+  );
   assert.deepEqual(await handlers['read-session-tail'](null, 's1', 5), { entries: [message, aside], before: 0, earlier: 0, cursor: 9 });
   assert.deepEqual(await handlers['read-session-entries'](null, 's1', 3), { entries: [message, aside], cursor: 9, reset: false });
 });

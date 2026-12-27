@@ -15,9 +15,12 @@ export const DEBUGGED = 'Axiboard was started for debugging, so it cannot use th
 /** Chromium takes a switch with one dash too. */
 const OPENS_PAGES = /^--?remote-debugging-(?:port|pipe)(?:=|$)/;
 
-interface Start { argv: readonly string[]; inspectorUrl: () => string | undefined }
+interface Start {
+  argv: readonly string[];
+  inspectorUrl: () => string | undefined;
+}
 
 /** As it is now: the inspector may be opened while the app runs. */
 export function isDebugged({ argv, inspectorUrl }: Start = { argv: process.argv, inspectorUrl: inspector.url }): boolean {
-  return inspectorUrl() !== undefined || argv.some(arg => OPENS_PAGES.test(arg));
+  return inspectorUrl() !== undefined || argv.some((arg) => OPENS_PAGES.test(arg));
 }

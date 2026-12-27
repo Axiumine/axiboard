@@ -50,7 +50,14 @@ export type Folder = { folder: string; projectPath: string; sessions: Session[] 
  */
 /** A question of a session that waits for the user's yes or no (the desktop's common/ipc/confirmations-api.d.ts). */
 export type Confirmation = {
-  id: string; sessionId: string; from: string; tool: string; title: string; details: { label: string; value: string }[]; askedAt: number; expiresAt: number;
+  id: string;
+  sessionId: string;
+  from: string;
+  tool: string;
+  title: string;
+  details: { label: string; value: string }[];
+  askedAt: number;
+  expiresAt: number;
   /** The id of the app outside Axiboard that asks, when it is no session (client-id.ts); none from an older desktop. */
   client?: string;
   /** The project that app asks about, when there is one; none from an older desktop. */
@@ -83,12 +90,23 @@ export type Track = { id: string; name: string; status: 'active' | 'done'; cwd: 
 export type ProjectFolder = { path: string; mode: 'in-place' | 'worktree'; sourcePath?: string | null; branch?: string | null };
 
 export type Schedule = {
-  id: string; name: string; prompt: string; projectId: string | null; trackId: string | null; cwd: string | null;
+  id: string;
+  name: string;
+  prompt: string;
+  projectId: string | null;
+  trackId: string | null;
+  cwd: string | null;
   every: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once' | 'cron';
-  atHour: number | null; atMinute: number | null; weekday: number | null; cron: string | null;
+  atHour: number | null;
+  atMinute: number | null;
+  weekday: number | null;
+  cron: string | null;
   /** `every = 'once'`: the instant of its one run, ISO text; none from an older desktop. */
   runAt?: string | null;
-  cli: string | null; enabled: boolean; lastRunAt: string | null; sessionConfig?: Record<string, Record<string, unknown>>;
+  cli: string | null;
+  enabled: boolean;
+  lastRunAt: string | null;
+  sessionConfig?: Record<string, Record<string, unknown>>;
   catchUp?: boolean | number;
   /** What a repeating task waits for before it starts, the last check of it, and whether conditions are off. */
   condition?: ScheduleCondition | null;
@@ -104,14 +122,22 @@ export type ScheduleCheckAnswer = { error?: string; starts?: boolean; lines?: st
 
 /** A day of get-schedule-calendar, with the runs of the tasks on it (the computer's time). */
 export type ScheduleCalendarDay = {
-  key: string; start: number; day: number; inMonth: boolean; today: boolean;
+  key: string;
+  start: number;
+  day: number;
+  inMonth: boolean;
+  today: boolean;
   runs: { scheduleId: string; name: string; at: number; allDay: boolean; state: 'planned' | 'done' | 'missed'; text: string }[];
 };
 
 /** A node of get-project-tree. */
 export type Project = {
-  id: string; name: string; root: string; status: 'active' | 'done';
-  snoozedUntil: string | null; defaultCwd: string | null;
+  id: string;
+  name: string;
+  root: string;
+  status: 'active' | 'done';
+  snoozedUntil: string | null;
+  defaultCwd: string | null;
   /** The Claude account chosen for its sessions (get-claude-accounts), null for none; a desktop before accounts has none. */
   claudeConfigDir?: string | null;
   /** Starred: listed above Active, and first on the Snoozed and Done shelves. */
@@ -123,9 +149,14 @@ export type Project = {
   /** The project folder's name, and the worktree branch when none is set. */
   slug?: string;
   /** One branch for every worktree of the project (branchName, else the slug), or each worktree names its own. */
-  sharedBranch?: boolean; branchName?: string | null;
-  folders: ProjectFolder[]; tracks: Track[]; schedules: Schedule[]; sessions: Session[];
-  lastActivity?: string | null; modified?: string | null;
+  sharedBranch?: boolean;
+  branchName?: string | null;
+  folders: ProjectFolder[];
+  tracks: Track[];
+  schedules: Schedule[];
+  sessions: Session[];
+  lastActivity?: string | null;
+  modified?: string | null;
 };
 
 /** `id`: since 1.6, the entry in the database (apply-plan-ops); `line` is its line in the tracker or the todos as Markdown. */
@@ -150,10 +181,16 @@ type PlanMarks = { doneAt?: string; doneBy?: string | null };
 export type ProjectPlan = {
   plan: { phases: Phase[]; done: number; total: number; next: Phase | null };
   todos: PlanItem[];
-  planPath: string; trackerPath: string; todosPath: string;
-  hasPlan: boolean; hasTracker: boolean; hasTodos: boolean;
+  planPath: string;
+  trackerPath: string;
+  todosPath: string;
+  hasPlan: boolean;
+  hasTracker: boolean;
+  hasTodos: boolean;
   archive?: { phases: number; phasesDone: number; todos: number; todosDone: number };
-  store?: 'files' | 'db'; migrationError?: string | null; backupDir?: string | null;
+  store?: 'files' | 'db';
+  migrationError?: string | null;
+  backupDir?: string | null;
   /** From when what is closed has its date; null, or none from an older computer, while it has none. */
   datesSince?: string | null;
 };
@@ -165,7 +202,12 @@ export type ProjectPlan = {
  */
 export type PlanChange = {
   op: 'add_phase' | 'add_item' | 'add_todo' | 'set_done' | 'set_text' | 'delete' | 'restore' | 'archive' | 'unarchive' | 'move';
-  id?: string; phase?: string; text?: string; done?: boolean | null; after?: string | null; ref?: string;
+  id?: string;
+  phase?: string;
+  text?: string;
+  done?: boolean | null;
+  after?: string | null;
+  ref?: string;
 };
 
 /** apply-plan-ops: `ids` maps each `ref` to the id of the entry it added; `plan` is get-project-plan's answer after the changes. */

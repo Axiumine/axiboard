@@ -20,7 +20,7 @@ const entries: EnvFileEntry[] = [
 ];
 
 describe('envRows', () => {
-  it('lists the project folder, then the folders in the project\'s order, with the Files tab\'s labels', () => {
+  it("lists the project folder, then the folders in the project's order, with the Files tab's labels", () => {
     expect(envRows(project, entries).map((r) => [r.label, r.kind, r.exists])).toEqual([
       ['Project', 'project', true],
       ['app', 'folder', false],

@@ -38,11 +38,13 @@ export interface RefreshResult {
 }
 
 function stripTerminal(output: string): string {
-  return output
-    .replace(/\x1b][\s\S]*?(?:\x07|\x1b\\)/g, '')
-    // Ink positions words using absolute columns instead of literal spaces.
-    .replace(/\x1b\[[0-?]*[ -/]*([@-~])/g, (_: string, command: string) => /[GHf]/.test(command) ? ' ' : '')
-    .replace(/\x1b[^[\]].?/g, '');
+  return (
+    output
+      .replace(/\x1b][\s\S]*?(?:\x07|\x1b\\)/g, '')
+      // Ink positions words using absolute columns instead of literal spaces.
+      .replace(/\x1b\[[0-?]*[ -/]*([@-~])/g, (_: string, command: string) => (/[GHf]/.test(command) ? ' ' : ''))
+      .replace(/\x1b[^[\]].?/g, '')
+  );
 }
 
 function selectedTrustOption(output: string): string | undefined {
@@ -90,7 +92,12 @@ function createTrustPrompt(write: (key: string) => void) {
     return null;
   }
 
-  return { read, stop: () => { clearTimeout(inputTimer ?? undefined); } };
+  return {
+    read,
+    stop: () => {
+      clearTimeout(inputTimer ?? undefined);
+    },
+  };
 }
 
 export function runStatsCommand({ spawn, shell, args, options, timeoutMs = 10000 }: RunStatsCommandOptions): Promise<StatsCommandResult> {
@@ -100,8 +107,11 @@ export function runStatsCommand({ spawn, shell, args, options, timeoutMs = 10000
     let settled = false;
     const subscriptions: Array<Disposable | undefined> = [];
     const trust = createTrustPrompt((key) => {
-      try { p?.write(key); }
-      catch { finish('Could not confirm the folder trust prompt.'); }
+      try {
+        p?.write(key);
+      } catch {
+        finish('Could not confirm the folder trust prompt.');
+      }
     });
 
     function finish(error: string | null = null): void {
@@ -110,19 +120,29 @@ export function runStatsCommand({ spawn, shell, args, options, timeoutMs = 10000
       clearTimeout(timeout);
       trust.stop();
       for (const subscription of subscriptions) subscription?.dispose();
-      try { p?.kill(); } catch {}
+      try {
+        p?.kill();
+      } catch {}
       resolve({ error });
     }
 
     try {
       p = spawn(shell, args, options);
-      timeout = setTimeout(() => { finish('Stats refresh timed out.'); }, timeoutMs);
-      subscriptions.push(p.onData((data: string) => {
-        if (settled) return;
-        const text = trust.read(data);
-        if (text !== null && /streak/i.test(text)) finish();
-      }));
-      subscriptions.push(p.onExit(() => { finish('Claude exited before stats finished.'); }));
+      timeout = setTimeout(() => {
+        finish('Stats refresh timed out.');
+      }, timeoutMs);
+      subscriptions.push(
+        p.onData((data: string) => {
+          if (settled) return;
+          const text = trust.read(data);
+          if (text !== null && /streak/i.test(text)) finish();
+        }),
+      );
+      subscriptions.push(
+        p.onExit(() => {
+          finish('Claude exited before stats finished.');
+        }),
+      );
     } catch {
       finish('Could not start Claude to refresh stats.');
     }
@@ -142,8 +162,11 @@ function readStatsCache(cachePath: string): StatsCache | null {
 export async function refreshStatsCache(cachePath: string, run: () => Promise<StatsCommandResult>, now: () => Date = () => new Date()): Promise<RefreshResult> {
   const before = readStatsCache(cachePath);
   let error: string | null | undefined;
-  try { ({ error } = await run()); }
-  catch { error = 'Could not refresh stats.'; }
+  try {
+    ({ error } = await run());
+  } catch {
+    error = 'Could not refresh stats.';
+  }
   const after = readStatsCache(cachePath);
 
   if (!error) {
@@ -157,10 +180,8 @@ export async function refreshStatsCache(cachePath: string, run: () => Promise<St
       const yesterday = new Date(now());
       yesterday.setUTCDate(yesterday.getUTCDate() - 1);
       const lastDate = after.stats.lastComputedDate;
-      const current = typeof lastDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lastDate)
-        && lastDate >= yesterday.toISOString().slice(0, 10);
-      const advanced = !before || after.mtimeMs > before.mtimeMs
-        || (typeof lastDate === 'string' && typeof before.stats.lastComputedDate === 'string' && lastDate > before.stats.lastComputedDate);
+      const current = typeof lastDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lastDate) && lastDate >= yesterday.toISOString().slice(0, 10);
+      const advanced = !before || after.mtimeMs > before.mtimeMs || (typeof lastDate === 'string' && typeof before.stats.lastComputedDate === 'string' && lastDate > before.stats.lastComputedDate);
       if (!current && !advanced) error = 'Stats cache did not advance after refreshing.';
     }
   }

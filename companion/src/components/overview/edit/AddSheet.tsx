@@ -18,13 +18,7 @@ type PickProps = { entry: CatalogEntry<WidgetId>; isPlaced: boolean; onPick: (id
 
 function Pick({ entry: { id, title, about }, isPlaced, onPick }: PickProps) {
   return (
-    <Pressable
-      onPress={() => onPick(id, isPlaced)}
-      style={({ pressed }) => [styles.pick, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={isPlaced ? `${title}, in the Overview: show it` : `Add ${title}`}
-      accessibilityHint={about}
-    >
+    <Pressable onPress={() => onPick(id, isPlaced)} style={({ pressed }) => [styles.pick, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={isPlaced ? `${title}, in the Overview: show it` : `Add ${title}`} accessibilityHint={about}>
       <View style={styles.words}>
         <Text style={[styles.name, isPlaced && styles.isPlaced]}>{title}</Text>
         <Text style={styles.about}>{about}</Text>
@@ -50,7 +44,9 @@ function Catalogue({ items, onAdd, onShow, onClose }: CatalogueProps) {
   return (
     <>
       <View style={styles.head}>
-        <Text style={styles.title} accessibilityRole="header">Add widgets</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Add widgets
+        </Text>
         <Tool label="Close" onPress={onClose} />
       </View>
       <View style={styles.search}>
@@ -60,9 +56,17 @@ function Catalogue({ items, onAdd, onShow, onClose }: CatalogueProps) {
         sections={sections}
         keyExtractor={({ id }) => id}
         extraData={placed}
-        renderSectionHeader={({ section: { name, data } }) => <Text style={styles.group} accessibilityRole="header">{name} <Text style={styles.count}>{data.length}</Text></Text>}
+        renderSectionHeader={({ section: { name, data } }) => (
+          <Text style={styles.group} accessibilityRole="header">
+            {name} <Text style={styles.count}>{data.length}</Text>
+          </Text>
+        )}
         renderItem={({ item }) => <Pick entry={item} isPlaced={placed.has(item.id)} onPick={(id, isPlaced) => (isPlaced ? onShow : onAdd)(id)} />}
-        ListEmptyComponent={<Text style={styles.none} aria-live="polite">No widget with these words.</Text>}
+        ListEmptyComponent={
+          <Text style={styles.none} aria-live="polite">
+            No widget with these words.
+          </Text>
+        }
         stickySectionHeadersEnabled={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"

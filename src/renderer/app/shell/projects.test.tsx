@@ -102,8 +102,8 @@ describe('the saved raw terminals', () => {
     projects.injectPersistedTerminalRows();
 
     expect(known.sessions).toEqual([savedA]);
-    expect(app.cachedProjects.map(p => p.projectPath)).toEqual(['/new', '/known']);
-    expect(app.cachedAllProjects.map(p => p.projectPath)).toEqual(['/new', '/known']);
+    expect(app.cachedProjects.map((p) => p.projectPath)).toEqual(['/new', '/known']);
+    expect(app.cachedAllProjects.map((p) => p.projectPath)).toEqual(['/new', '/known']);
     expect(app.cachedAllProjects[1]?.sessions).toEqual([savedA]);
     expect(pendingSessions.get('t2')).toMatchObject({ projectPath: '/new', folder: '-new', restored: true });
     expect(sessionMap().get('t1')).toBe(savedA);
@@ -134,7 +134,10 @@ describe('the saved raw terminals', () => {
     doubles.persistedTerminalSessions.mockReturnValue([open, closed, session('t3')]);
     doubles.openRawTerminalSession.mockResolvedValue(undefined);
     await projects.restorePersistedTerminalProcesses();
-    expect(callsOf(doubles.openRawTerminalSession)).toEqual([[closed, { show: false }], [mapped, { show: false }]]);
+    expect(callsOf(doubles.openRawTerminalSession)).toEqual([
+      [closed, { show: false }],
+      [mapped, { show: false }],
+    ]);
     expect(doubles.pollActiveSessions).toHaveBeenCalledTimes(1);
   });
 
@@ -145,7 +148,10 @@ describe('the saved raw terminals', () => {
     doubles.persistedTerminalSessions.mockReturnValue([first, second]);
     doubles.openRawTerminalSession.mockRejectedValueOnce(new Error('no pty')).mockResolvedValue(undefined);
     await expect(projects.restorePersistedTerminalProcesses()).resolves.toBeUndefined();
-    expect(callsOf(doubles.openRawTerminalSession)).toEqual([[first, { show: false }], [second, { show: false }]]);
+    expect(callsOf(doubles.openRawTerminalSession)).toEqual([
+      [first, { show: false }],
+      [second, { show: false }],
+    ]);
     expect(consoleError).toHaveBeenCalledWith('[page] step (restore terminal t1)', expect.objectContaining({ message: 'no pty' }));
     expect(doubles.pollActiveSessions).toHaveBeenCalledTimes(1);
     consoleError.mockRestore();
@@ -167,7 +173,10 @@ describe('loadProjects', () => {
     api.getProjectTree.mockImplementation((all: boolean) => Promise.resolve({ projects: [{ all }] }));
     doubles.treeTaskPaths.mockReturnValue(['/p']);
     let during = '';
-    doubles.loadSchedules.mockImplementation(() => { during = `${status().textContent}|${status().className}|${status().style.display}`; return Promise.resolve([]); });
+    doubles.loadSchedules.mockImplementation(() => {
+      during = `${status().textContent}|${status().className}|${status().style.display}`;
+      return Promise.resolve([]);
+    });
 
     await projects.loadProjects({ resort: true, reason: 'why' });
 
@@ -216,11 +225,11 @@ describe('loadProjects', () => {
 
     expect(pendingSessions.has('done')).toBe(false);
     expect(pendingSessions.has('wait')).toBe(true);
-    const known = app.cachedProjects.find(p => p.projectPath === '/known');
-    expect(known?.sessions.filter(s => s.sessionId === 'wait')).toHaveLength(1);
-    expect(app.cachedAllProjects.find(p => p.projectPath === '/known')?.sessions.map(s => s.sessionId)).toEqual(['wait', 'x']);
-    expect(app.cachedAllProjects.find(p => p.projectPath === '/lonely')).toMatchObject({ folder: 'l', sessions: [lonely] });
-    expect(doubles.injectPendingIntoTree.mock.calls.map(call => call[0].sessionId)).toEqual(['wait', 'lonely']);
+    const known = app.cachedProjects.find((p) => p.projectPath === '/known');
+    expect(known?.sessions.filter((s) => s.sessionId === 'wait')).toHaveLength(1);
+    expect(app.cachedAllProjects.find((p) => p.projectPath === '/known')?.sessions.map((s) => s.sessionId)).toEqual(['wait', 'x']);
+    expect(app.cachedAllProjects.find((p) => p.projectPath === '/lonely')).toMatchObject({ folder: 'l', sessions: [lonely] });
+    expect(doubles.injectPendingIntoTree.mock.calls.map((call) => call[0].sessionId)).toEqual(['wait', 'lonely']);
   });
 
   it('adopts the plain terminals main runs: the ones it knows a row of, not the ones already tracked', async () => {
@@ -263,7 +272,7 @@ describe('loadProjects', () => {
 });
 
 describe('startProjects', () => {
-  it('has nothing to run: the shared map is the state\'s', () => {
+  it("has nothing to run: the shared map is the state's", () => {
     expect(() => projects.startProjects()).not.toThrow();
     expect(Object.keys(projects.globals)).toEqual(['dedup', 'restorePersistedTerminalProcesses', 'loadProjects']);
   });

@@ -29,8 +29,7 @@ const NOT_MENUS = ['_NET_WM_WINDOW_TYPE_TOOLTIP', '_NET_WM_WINDOW_TYPE_NOTIFICAT
 const ATTRIBUTES = { bytes: 136, shown: 92 };
 const IS_SHOWN = 2;
 
-type GetProperty = (...args: [display: Pointer, window: Id, name: Id, from: number, most: number, remove: number, wanted: number,
-  type: Id[], format: number[], count: Id[], left: Id[], data: (Pointer | null)[]]) => number;
+type GetProperty = (...args: [display: Pointer, window: Id, name: Id, from: number, most: number, remove: number, wanted: number, type: Id[], format: number[], count: Id[], left: Id[], data: (Pointer | null)[]]) => number;
 type GetGeometry = (...args: [display: Pointer, window: Id, root: Id[], x: number[], y: number[], width: number[], height: number[], border: number[], depth: number[]]) => number;
 type GetTree = (...args: [display: Pointer, window: Id, root: Id[], parent: Id[], children: (Pointer | null)[], count: number[]]) => number;
 type Translate = (...args: [display: Pointer, window: Id, to: Id, fromX: number, fromY: number, x: number[], y: number[], child: Id[]]) => number;
@@ -103,17 +102,20 @@ export class X11Screen {
     if (!ids) throw new Error('The window manager does not tell which windows there are');
     const desktop = this.numbers(this.root, '_NET_CURRENT_DESKTOP')?.at(0);
     const active = this.numbers(this.root, '_NET_ACTIVE_WINDOW')?.at(0);
-    return ids.toReversed().filter(id => this.isShown(id, desktop)).flatMap((id) => {
-      const area = this.areaOf(id);
-      return area ? [{ ...this.owned(id), ...(id === active ? { isActive: true as const } : {}), area }] : [];
-    });
+    return ids
+      .toReversed()
+      .filter((id) => this.isShown(id, desktop))
+      .flatMap((id) => {
+        const area = this.areaOf(id);
+        return area ? [{ ...this.owned(id), ...(id === active ? { isActive: true as const } : {}), area }] : [];
+      });
   }
 
   /** The window that a click at this point goes to: not one that lets clicks through. A menu, which the window manager does not list, is its program's. */
   under(point: Point): Owned | null {
     const path = this.pathTo(point);
     const clients = this.clients();
-    const client = path.find(id => clients.includes(id));
+    const client = path.find((id) => clients.includes(id));
     if (client !== undefined) return this.owned(client);
     return this.outside(path, clients);
   }
@@ -125,13 +127,13 @@ export class X11Screen {
   front(): Owned | null {
     const path = this.pathFrom(this.focused());
     const clients = this.clients();
-    const client = path.find(id => clients.includes(id));
+    const client = path.find((id) => clients.includes(id));
     if (client === undefined) return this.outside(path, clients);
     const active = this.numbers(this.root, '_NET_ACTIVE_WINDOW')?.at(0);
     if (active !== undefined && active !== client) return null;
     const area = this.areaOf(client);
     const over = area ? this.pathTo(middleOf(area)) : [];
-    return over.some(id => clients.includes(id)) ? this.owned(client) : this.outside(over, clients) ?? this.owned(client);
+    return over.some((id) => clients.includes(id)) ? this.owned(client) : (this.outside(over, clients) ?? this.owned(client));
   }
 
   /** The menu that lies over all others, of whichever program but those of these processes, or what is dragged, for which some programs take the keys; null when there is none. */
@@ -144,7 +146,7 @@ export class X11Screen {
       if (!area || !screen || !holds(screen, middleOf(area)) || this.childAt(this.root, middleOf(area)) !== id) continue;
       const path = this.inside(id, middleOf(area));
       // The window of a program is in one of the window manager's.
-      if (path.some(each => clients.includes(each)) || this.lists(id, '_NET_WM_WINDOW_TYPE', NOT_MENUS)) continue;
+      if (path.some((each) => clients.includes(each)) || this.lists(id, '_NET_WM_WINDOW_TYPE', NOT_MENUS)) continue;
       const menu = this.ownedMenu(id, path, clients);
       if (menu.pid === null || !but.includes(menu.pid)) return menu;
     }
@@ -242,9 +244,9 @@ export class X11Screen {
 
   /** One that tells its process but not its program has that of the windows of the same process. */
   private ownedMenu(top: number, path: readonly number[], clients: readonly number[]): Owned {
-    const app = path.map(id => this.appOf(id)).find(Boolean);
-    const pid = path.map(id => this.pidOf(id)).find(own => own !== null) ?? null;
-    const relative = pid === null ? undefined : clients.find(id => this.pidOf(id) === pid);
+    const app = path.map((id) => this.appOf(id)).find(Boolean);
+    const pid = path.map((id) => this.pidOf(id)).find((own) => own !== null) ?? null;
+    const relative = pid === null ? undefined : clients.find((id) => this.pidOf(id) === pid);
     const of = this.ownerOf(top, clients);
     return { id: String(top), app: app ?? (relative === undefined ? '' : this.appOf(relative)), title: '', pid, isMenu: true, ...(of === undefined ? {} : { of: String(of) }) };
   }
@@ -272,7 +274,7 @@ export class X11Screen {
   /** Whether a property that is a list of names has one of these. */
   private lists(id: number, property: string, names: readonly string[]): boolean {
     const given = this.numbers(id, property) ?? [];
-    return names.some(name => given.includes(this.atom(name)));
+    return names.some((name) => given.includes(this.atom(name)));
   }
 
   /** The class of the program: the second of the two names of WM_CLASS. */
@@ -298,12 +300,17 @@ export class X11Screen {
   }
 
   private text(id: number, property: string): string | null {
-    return this.property(id, property, (data, count) => {
-      const read = Buffer.from(narrowed(this.koffi.decode(data, 'uint8', count), areBytes, 'a text of X11'));
-      const text = read.toString('utf8');
-      // An old title is in Latin-1, and its accents are no letters in UTF-8.
-      return text.includes('\ufffd') ? read.toString('latin1') : text;
-    }, '');
+    return this.property(
+      id,
+      property,
+      (data, count) => {
+        const read = Buffer.from(narrowed(this.koffi.decode(data, 'uint8', count), areBytes, 'a text of X11'));
+        const text = read.toString('utf8');
+        // An old title is in Latin-1, and its accents are no letters in UTF-8.
+        return text.includes('\ufffd') ? read.toString('latin1') : text;
+      },
+      '',
+    );
   }
 
   /** What a property holds, or null when the window has none of this name, or is gone. */

@@ -10,7 +10,9 @@ const { runStatsCommand, refreshStatsCache } = require(srcPaths.file('stats-refr
 
 function ptyFixture(t, { writeError = false, killError = false, timeoutMs = 10000 } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  let onData, onExit, killed = 0;
+  let onData,
+    onExit,
+    killed = 0;
   const writes = [];
   const result = runStatsCommand({
     spawn: () => ({
@@ -18,23 +20,32 @@ function ptyFixture(t, { writeError = false, killError = false, timeoutMs = 1000
         if (writeError) throw new Error('closed');
         writes.push(value);
       },
-      kill() { killed++; if (killError) throw new Error('already gone'); },
-      onData(fn) { onData = fn; return { dispose() {} }; },
-      onExit(fn) { onExit = fn; return { dispose() {} }; },
+      kill() {
+        killed++;
+        if (killError) throw new Error('already gone');
+      },
+      onData(fn) {
+        onData = fn;
+        return { dispose() {} };
+      },
+      onExit(fn) {
+        onExit = fn;
+        return { dispose() {} };
+      },
     }),
-    shell: '/bin/sh', args: ['-c', 'claude "/stats"'], options: {}, timeoutMs,
+    shell: '/bin/sh',
+    args: ['-c', 'claude "/stats"'],
+    options: {},
+    timeoutMs,
   });
-  return { result, writes, data: value => onData(value), exit: code => onExit({ exitCode: code }), kills: () => killed };
+  return { result, writes, data: (value) => onData(value), exit: (code) => onExit({ exitCode: code }), kills: () => killed };
 }
 
 // Includes the absolute-column escape sequences emitted by Claude 2.1.263.
-const noSelected = '\x1b[2GAccessing workspace:\r\n/fake-home\r\n'
-  + '\x1b[2G❯\x1b[4GNo,\x1b[8Gexit\r\n'
-  + '\x1b[4GYes,\x1b[9GI\x1b[11Gtrust\x1b[17Gthis\x1b[22Gfolder\r\n';
-const yesSelected = '\x1b[1D\x1b[4B\r\x1b[1C\x1b[4A No, exit\r'
-  + '\x1b[1C\x1b[1B\x1b[38;2;153;204;255m❯\x1b[4GYes, I trust this folder\x1b[39m\r\n';
+const noSelected = '\x1b[2GAccessing workspace:\r\n/fake-home\r\n' + '\x1b[2G❯\x1b[4GNo,\x1b[8Gexit\r\n' + '\x1b[4GYes,\x1b[9GI\x1b[11Gtrust\x1b[17Gthis\x1b[22Gfolder\r\n';
+const yesSelected = '\x1b[1D\x1b[4B\r\x1b[1C\x1b[4A No, exit\r' + '\x1b[1C\x1b[1B\x1b[38;2;153;204;255m❯\x1b[4GYes, I trust this folder\x1b[39m\r\n';
 
-test('moves Down from No and only confirms after a fragmented Yes redraw', async t => {
+test('moves Down from No and only confirms after a fragmented Yes redraw', async (t) => {
   const p = ptyFixture(t);
   for (const byte of noSelected) p.data(byte);
   t.mock.timers.tick(1000);
@@ -53,7 +64,7 @@ test('moves Down from No and only confirms after a fragmented Yes redraw', async
   assert.equal(p.writes.length, 2);
 });
 
-test('preserves older numbered prompts that already highlight Yes', async t => {
+test('preserves older numbered prompts that already highlight Yes', async (t) => {
   const p = ptyFixture(t);
   p.data('Do you trust this folder?\n❯ 1. Yes, proceed\n  2. No, exit\n');
   t.mock.timers.tick(1000);
@@ -62,14 +73,14 @@ test('preserves older numbered prompts that already highlight Yes', async t => {
   assert.equal((await p.result).error, null);
 });
 
-test('an already trusted directory requires no keyboard input', async t => {
+test('an already trusted directory requires no keyboard input', async (t) => {
   const p = ptyFixture(t);
   p.data('Loading stats...\nCurrent streak: 2 days');
   assert.equal((await p.result).error, null);
   assert.deepEqual(p.writes, []);
 });
 
-test('does not accept a trust prompt whose selected option is unknown', async t => {
+test('does not accept a trust prompt whose selected option is unknown', async (t) => {
   const p = ptyFixture(t);
   p.data('Do you trust this folder?\nNo, exit\nYes, I trust this folder\n');
   t.mock.timers.tick(10000);
@@ -77,7 +88,7 @@ test('does not accept a trust prompt whose selected option is unknown', async t 
   assert.deepEqual(p.writes, []);
 });
 
-test('times out instead of confirming when Down never produces a Yes selection', async t => {
+test('times out instead of confirming when Down never produces a Yes selection', async (t) => {
   const p = ptyFixture(t);
   p.data(noSelected);
   t.mock.timers.tick(1000);
@@ -88,7 +99,7 @@ test('times out instead of confirming when Down never produces a Yes selection',
 });
 
 for (const exitCode of [0, 1, 127]) {
-  test(`exit ${exitCode} before stats output fails and cancels pending trust input`, async t => {
+  test(`exit ${exitCode} before stats output fails and cancels pending trust input`, async (t) => {
     const p = ptyFixture(t);
     p.data(noSelected);
     p.exit(exitCode);
@@ -100,7 +111,7 @@ for (const exitCode of [0, 1, 127]) {
   });
 }
 
-test('reports a failed PTY write and stops the process', async t => {
+test('reports a failed PTY write and stops the process', async (t) => {
   const p = ptyFixture(t, { writeError: true });
   p.data(noSelected);
   t.mock.timers.tick(1000);
@@ -108,7 +119,7 @@ test('reports a failed PTY write and stops the process', async t => {
   assert.equal(p.kills(), 1);
 });
 
-test('a second end of the command, after stats came out, changes nothing', async t => {
+test('a second end of the command, after stats came out, changes nothing', async (t) => {
   const p = ptyFixture(t);
   p.data('Current streak: 2 days');
   p.exit(0);
@@ -116,14 +127,14 @@ test('a second end of the command, after stats came out, changes nothing', async
   assert.equal(p.kills(), 1);
 });
 
-test('a process that cannot be stopped does not hold up the answer', async t => {
+test('a process that cannot be stopped does not hold up the answer', async (t) => {
   const p = ptyFixture(t, { killError: true });
   p.data('Current streak: 2 days');
   assert.deepEqual(await p.result, { error: null });
   assert.equal(p.kills(), 1);
 });
 
-test('a Down that waits to be sent is dropped when the selection went to Yes by itself', async t => {
+test('a Down that waits to be sent is dropped when the selection went to Yes by itself', async (t) => {
   const p = ptyFixture(t);
   p.data(noSelected);
   p.data(yesSelected);
@@ -133,7 +144,7 @@ test('a Down that waits to be sent is dropped when the selection went to Yes by 
   assert.match((await p.result).error, /timed out/);
 });
 
-test('an Enter that waits to be sent is dropped when the selection went back to No', async t => {
+test('an Enter that waits to be sent is dropped when the selection went back to No', async (t) => {
   const p = ptyFixture(t);
   p.data(yesSelected);
   p.data(noSelected);
@@ -144,7 +155,11 @@ test('an Enter that waits to be sent is dropped when the selection went back to 
 });
 
 test('reports a failed spawn', async () => {
-  const result = await runStatsCommand({ spawn() { throw new Error('ENOENT'); } });
+  const result = await runStatsCommand({
+    spawn() {
+      throw new Error('ENOENT');
+    },
+  });
   assert.match(result.error, /Could not start/);
 });
 
@@ -159,66 +174,82 @@ function cacheFixture(t, date = '2026-08-20') {
   return { file, write, now: () => new Date('2026-09-07T04:00:00Z') };
 }
 
-test('reports a completed command that leaves an old cache unchanged', async t => {
+test('reports a completed command that leaves an old cache unchanged', async (t) => {
   const c = cacheFixture(t);
   const result = await refreshStatsCache(c.file, async () => ({ error: null }), c.now);
   assert.match(result.statsError, /did not advance/);
   assert.equal(result.stats.lastComputedDate, '2026-08-20');
 });
 
-test('accepts a cache date advancing even when the filesystem timestamp is unchanged', async t => {
+test('accepts a cache date advancing even when the filesystem timestamp is unchanged', async (t) => {
   const c = cacheFixture(t);
   fs.utimesSync(c.file, 1000, 1000);
-  const result = await refreshStatsCache(c.file, async () => {
-    c.write('2026-09-06');
-    fs.utimesSync(c.file, 1000, 1000);
-    return { error: null };
-  }, c.now);
+  const result = await refreshStatsCache(
+    c.file,
+    async () => {
+      c.write('2026-09-06');
+      fs.utimesSync(c.file, 1000, 1000);
+      return { error: null };
+    },
+    c.now,
+  );
   assert.equal(result.statsError, null);
   assert.equal(result.stats.lastComputedDate, '2026-09-06');
 });
 
-test('an unchanged cache through yesterday is normal on a repeat refresh', async t => {
+test('an unchanged cache through yesterday is normal on a repeat refresh', async (t) => {
   const c = cacheFixture(t, '2026-09-06');
   const result = await refreshStatsCache(c.file, async () => ({ error: null }), c.now);
   assert.equal(result.statsError, null);
 });
 
-test('a current cache does not hide a failed command', async t => {
+test('a current cache does not hide a failed command', async (t) => {
   const c = cacheFixture(t, '2026-09-06');
   const result = await refreshStatsCache(c.file, async () => ({ error: 'Stats refresh timed out.' }), c.now);
   assert.match(result.statsError, /timed out/);
   assert.equal(result.stats.lastComputedDate, '2026-09-06');
 });
 
-test('keeps the last readable cache when the refreshed file is invalid', async t => {
+test('keeps the last readable cache when the refreshed file is invalid', async (t) => {
   const c = cacheFixture(t);
-  const result = await refreshStatsCache(c.file, async () => {
-    fs.writeFileSync(c.file, '{');
-    return { error: null };
-  }, c.now);
+  const result = await refreshStatsCache(
+    c.file,
+    async () => {
+      fs.writeFileSync(c.file, '{');
+      return { error: null };
+    },
+    c.now,
+  );
   assert.match(result.statsError, /readable cache/);
   assert.equal(result.stats.lastComputedDate, '2026-08-20');
 });
 
-test('reports a missing cache for a first-time user without discarding the error', async t => {
+test('reports a missing cache for a first-time user without discarding the error', async (t) => {
   const c = cacheFixture(t, null);
   const result = await refreshStatsCache(c.file, async () => ({ error: 'Claude exited before stats finished.' }), c.now);
   assert.match(result.statsError, /exited/);
   assert.equal(result.stats, null);
 });
 
-test('a first successful cache creation succeeds', async t => {
+test('a first successful cache creation succeeds', async (t) => {
   const c = cacheFixture(t, null);
-  const result = await refreshStatsCache(c.file, async () => {
-    c.write('2026-09-06');
-    return { error: null };
-  }, c.now);
+  const result = await refreshStatsCache(
+    c.file,
+    async () => {
+      c.write('2026-09-06');
+      return { error: null };
+    },
+    c.now,
+  );
   assert.equal(result.statsError, null);
 });
 
-for (const [name, content] of [['an array', '[]'], ['null', 'null'], ['a number', '5']]) {
-  test(`a cache that holds ${name} is no cache`, async t => {
+for (const [name, content] of [
+  ['an array', '[]'],
+  ['null', 'null'],
+  ['a number', '5'],
+]) {
+  test(`a cache that holds ${name} is no cache`, async (t) => {
     const c = cacheFixture(t, null);
     fs.writeFileSync(c.file, content);
     const result = await refreshStatsCache(c.file, async () => ({ error: null }), c.now);

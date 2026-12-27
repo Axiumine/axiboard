@@ -7,21 +7,42 @@ import { describe, expect, test, vi } from 'vitest';
 const made = vi.hoisted(() => ({ tabs: [] as FakeTabs[], viewer: null as ViewerOptions | null }));
 
 /** What the test reads of the options the panel gives a tab's viewer. */
-interface ViewerOptions { onPopOut(): unknown; onClose(): unknown }
-interface FakeTabs { opts: { createPanel(el: HTMLElement, tab: { path: string }, shared: object): unknown }; calls: string[][] }
+interface ViewerOptions {
+  onPopOut(): unknown;
+  onClose(): unknown;
+}
+interface FakeTabs {
+  opts: { createPanel(el: HTMLElement, tab: { path: string }, shared: object): unknown };
+  calls: string[][];
+}
 
 vi.mock('./file-panel-page', () => ({
   page: {
     // The panel's tabs (EditorTabs) and each tab's viewer (ViewerPanel), as the page gives them.
-    editorTabs: () => class {
-      opts: FakeTabs['opts'];
-      calls: string[][] = [];
-      constructor(_host: HTMLElement, opts: FakeTabs['opts']) { this.opts = opts; made.tabs.push(this); }
-      add(path: string) { return { path, loaded: false }; }
-      openInWindow(tab: { path: string }) { this.calls.push(['window', tab.path]); return Promise.resolve(true); }
-      close(tab: { path: string }) { this.calls.push(['close', tab.path]); return Promise.resolve(); }
-    },
-    viewerPanel: () => function FakeViewer(_host: HTMLElement, opts: ViewerOptions) { made.viewer = opts; },
+    editorTabs: () =>
+      class {
+        opts: FakeTabs['opts'];
+        calls: string[][] = [];
+        constructor(_host: HTMLElement, opts: FakeTabs['opts']) {
+          this.opts = opts;
+          made.tabs.push(this);
+        }
+        add(path: string) {
+          return { path, loaded: false };
+        }
+        openInWindow(tab: { path: string }) {
+          this.calls.push(['window', tab.path]);
+          return Promise.resolve(true);
+        }
+        close(tab: { path: string }) {
+          this.calls.push(['close', tab.path]);
+          return Promise.resolve();
+        }
+      },
+    viewerPanel: () =>
+      function FakeViewer(_host: HTMLElement, opts: ViewerOptions) {
+        made.viewer = opts;
+      },
   },
 }));
 
@@ -38,6 +59,9 @@ describe('the panel beside a terminal', () => {
     expect(typeof viewer.onPopOut).toBe('function');
     viewer.onPopOut();
     viewer.onClose();
-    expect(tabs.calls).toEqual([['window', '/p/README.md'], ['close', '/p/README.md']]);
+    expect(tabs.calls).toEqual([
+      ['window', '/p/README.md'],
+      ['close', '/p/README.md'],
+    ]);
   });
 });

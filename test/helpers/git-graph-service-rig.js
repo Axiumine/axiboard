@@ -11,7 +11,7 @@ const { spawnSync } = require('child_process');
 const service = require(srcPaths.file('git-graph-service'));
 const realGit = require(srcPaths.file('git'));
 
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file)) || 'git';
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file)) || 'git';
 const haveGit = spawnSync(GIT, ['--version'], { encoding: 'utf8' }).status === 0;
 
 // A minimal in-memory settings store — the same shape as db.js's
@@ -22,7 +22,9 @@ function makeFakeDb() {
   return {
     rows,
     getSetting: (key) => (rows.has(key) ? JSON.parse(JSON.stringify(rows.get(key))) : null),
-    setSetting: (key, value) => { rows.set(key, JSON.parse(JSON.stringify(value))); },
+    setSetting: (key, value) => {
+      rows.set(key, JSON.parse(JSON.stringify(value)));
+    },
   };
 }
 
@@ -44,7 +46,9 @@ function makeRepo(prefix = 'axiboard-gg-') {
   return repo;
 }
 
-function rm(dir) { fs.rmSync(dir, { recursive: true, force: true }); }
+function rm(dir) {
+  fs.rmSync(dir, { recursive: true, force: true });
+}
 
 function setupService(extra = {}) {
   const db = makeFakeDb();

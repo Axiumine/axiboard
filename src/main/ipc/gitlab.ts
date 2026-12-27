@@ -20,7 +20,10 @@ export { remoteOf };
 export function register(ipcMain: IpcMainLike, wrappers: Pick<Wrappers, 'guarded' | 'guardedEvent'>, get: () => PipelinesDeps): void {
   const folderOf = folderChecker(get);
   // What the tab can show of a folder: glab, the project, the sign-in (status.ts).
-  ipcMain.handle('get-gitlab-status', wrappers.guarded((id: unknown, folderPath: unknown, opts: unknown) => projectStatus(folderOf(id, folderPath), remoteOf(opts))));
+  ipcMain.handle(
+    'get-gitlab-status',
+    wrappers.guarded((id: unknown, folderPath: unknown, opts: unknown) => projectStatus(folderOf(id, folderPath), remoteOf(opts))),
+  );
   // The merge requests' channels (gitlab-mrs.ts).
   registerMergeRequests(ipcMain, wrappers, folderOf);
 

@@ -14,14 +14,19 @@ const path = require('path');
 function runLaunchScenario(body) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-launch-'));
   try {
-    const r = runInElectronNode(`
+    const r = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       const db = require(${JSON.stringify(srcPaths.file('db.js'))});
       ${body}
       db.closeDb();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(r.status, 0, r.stderr || r.stdout);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 test('a launch is stored without touching the token hash or the other columns', () => {
@@ -80,7 +85,7 @@ test('rekeying a launch moves its row and its children', () => {
   `);
 });
 
-test('rekeying a launch onto an existing row keeps that row\'s other columns', () => {
+test("rekeying a launch onto an existing row keeps that row's other columns", () => {
   runLaunchScenario(`
     db.setName('real', 'Mine');
     db.toggleStar('real');
@@ -129,7 +134,8 @@ test('rekeying a launch onto itself changes nothing, and a hash is never on two 
 test('the rows of get-projects carry who launched a session and its squad name, never the hash', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-launch-rows-'));
   try {
-    const result = runInElectronNode(`
+    const result = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       const db = require(${JSON.stringify(srcPaths.file('db.js'))});
       const cache = require(${JSON.stringify(srcPaths.file('session-cache.js'))});
@@ -155,9 +161,13 @@ test('the rows of get-projects carry who launched a session and its squad name, 
       assert.ok(!text.includes('sq-secret-id'), 'the squad id reached a row');
       assert.ok(!text.includes('controlTokenHash') && !text.includes('squadId'));
       db.closeDb();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(result.status, 0, result.stderr || result.stdout);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 // opencode-tools.js: which OpenCode sessions got Axiboard's text, so that
@@ -165,7 +175,8 @@ test('the rows of get-projects carry who launched a session and its squad name, 
 test("an OpenCode session's text is recorded on its own row, without touching the rest", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-db-opencode-text-'));
   try {
-    const out = runInElectronNode(`
+    const out = runInElectronNode(
+      `
       const db = require(${JSON.stringify(srcPaths.file('db.js'))});
       db.setName('ses_named', 'Mine');
       db.setSessionAssignment('ses_named', 'p1', null);
@@ -175,7 +186,9 @@ test("an OpenCode session's text is recorded on its own row, without touching th
       db.setOpencodeText('ses_new', false);
       db.setOpencodeText('ses_none', false);
       console.log(JSON.stringify({ written, cleared: db.getMeta('ses_new'), none: db.getMeta('ses_none') }));
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(out.status, 0, out.stderr);
     const { written, cleared, none } = JSON.parse(out.stdout.trim().split('\n').pop());
     assert.deepEqual([written[0].opencodeText, written[0].name, written[0].projectId], [1, 'Mine', 'p1']);
@@ -184,5 +197,7 @@ test("an OpenCode session's text is recorded on its own row, without touching th
     assert.equal(none, null, 'clearing makes no row');
     const state = inspectDb(dir);
     assert.ok(state.metaCols.includes('opencodeText'), 'a new database has the column');
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

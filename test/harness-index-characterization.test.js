@@ -12,15 +12,15 @@ const codex = require(srcPaths.file('harnesses/codex'));
 const opencode = require(srcPaths.file('harnesses/opencode'));
 
 test('the registry exports the same names', () => {
-  assert.deepEqual(Object.keys(harnesses).sort(), [
-    'DEFAULT_HARNESS', 'HARNESSES', 'allHarnesses', 'availableHarnesses', 'getHarness',
-    'harnessForFolder', 'progressBusyState', 'transcriptPath',
-  ]);
+  assert.deepEqual(Object.keys(harnesses).sort(), ['DEFAULT_HARNESS', 'HARNESSES', 'allHarnesses', 'availableHarnesses', 'getHarness', 'harnessForFolder', 'progressBusyState', 'transcriptPath']);
 });
 
 test('registration order is claude, codex, opencode', () => {
   assert.deepEqual(Object.keys(harnesses.HARNESSES), ['claude', 'codex', 'opencode']);
-  assert.deepEqual(harnesses.allHarnesses().map(h => h.id), ['claude', 'codex', 'opencode']);
+  assert.deepEqual(
+    harnesses.allHarnesses().map((h) => h.id),
+    ['claude', 'codex', 'opencode'],
+  );
   assert.equal(harnesses.HARNESSES.claude, claude);
   assert.equal(harnesses.HARNESSES.codex, codex);
   assert.equal(harnesses.HARNESSES.opencode, opencode);
@@ -36,7 +36,7 @@ test('getHarness falls back to claude for unknown or missing ids', () => {
 });
 
 test('availableHarnesses is the subset whose available() is true', () => {
-  const expected = harnesses.allHarnesses().filter(h => h.available());
+  const expected = harnesses.allHarnesses().filter((h) => h.available());
   assert.deepEqual(harnesses.availableHarnesses(), expected);
 });
 
@@ -52,10 +52,7 @@ test('harnessForFolder reads the folder prefix', () => {
 test('transcriptPath dispatches on the row runtime', () => {
   assert.equal(harnesses.transcriptPath({ runtime: 'codex', sessionFile: '/tmp/x/rollout.jsonl' }), '/tmp/x/rollout.jsonl');
   assert.equal(harnesses.transcriptPath({ runtime: 'opencode', sessionId: 'ses_1' }), null);
-  assert.equal(
-    harnesses.transcriptPath({ sessionId: 'abc', folder: 'f', sessionFile: null }),
-    claude.transcriptPath({ sessionId: 'abc', folder: 'f', sessionFile: null }),
-  );
+  assert.equal(harnesses.transcriptPath({ sessionId: 'abc', folder: 'f', sessionFile: null }), claude.transcriptPath({ sessionId: 'abc', folder: 'f', sessionFile: null }));
 });
 
 test('progressBusyState maps OSC 9;4 levels', () => {

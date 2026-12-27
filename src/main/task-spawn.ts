@@ -5,14 +5,7 @@
 import fs from 'fs';
 
 import type { NormalizedTask } from './task-config';
-import {
-  envSourcePrefix,
-  isWslShell,
-  quoteArgForShell,
-  quoteArgvForShell,
-  shellArgs,
-  windowsToWslPath,
-} from './shell-profiles';
+import { envSourcePrefix, isWslShell, quoteArgForShell, quoteArgvForShell, shellArgs, windowsToWslPath } from './shell-profiles';
 import type { ShellProfile } from './shell-profiles';
 import { messageOf } from './task-runs';
 import type { Run, RunEnds, RunStore, TaskLogger, TaskPty } from './task-runs';
@@ -94,9 +87,15 @@ export function createSpawner(spawning: TaskSpawning, { resetRun, appendOutput }
       finishRun(run, null, null);
       throw error;
     }
-    run.exitPromise = new Promise<Run>(resolve => { run.resolveExit = resolve; });
-    run.process.onData(data => { appendOutput(run, data); });
-    run.process.onExit(({ exitCode, signal }) => { finishRun(run, exitCode, signal); });
+    run.exitPromise = new Promise<Run>((resolve) => {
+      run.resolveExit = resolve;
+    });
+    run.process.onData((data) => {
+      appendOutput(run, data);
+    });
+    run.process.onExit(({ exitCode, signal }) => {
+      finishRun(run, exitCode, signal);
+    });
     return run;
   };
 }

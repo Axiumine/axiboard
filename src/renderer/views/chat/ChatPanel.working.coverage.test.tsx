@@ -34,7 +34,9 @@ afterEach(() => {
 test('counts the time since the last message and ticks each second while busy', () => {
   render(<ChatPanel sessionId="s1" onOpenTerminal={() => {}} />);
   expect(screen.getByTestId('composer')).toHaveTextContent('10s');
-  act(() => { vi.advanceTimersByTime(1000); });
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
   expect(screen.getByTestId('composer')).toHaveTextContent('11s');
 });
 

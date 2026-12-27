@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { loadPullRequests } = require('../../testing/pull-requests-vm');
 
 function loadContext(api = {}, extra = {}) {
-  const icon = name => () => `<svg data-icon="${name}"></svg>`;
+  const icon = (name) => () => `<svg data-icon="${name}"></svg>`;
   const stored = new Map();
   const context = vm.createContext({
     window: { api },
@@ -24,17 +24,33 @@ function loadContext(api = {}, extra = {}) {
 
 // Values built in the vm are objects of its realm; a JSON round-trip makes
 // them comparable with deepEqual here.
-const plain = value => JSON.parse(JSON.stringify(value));
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 const HEAD = 'c'.repeat(40);
 
 function pr(number, extra = {}) {
   return {
-    number, title: `Change ${number}`, url: '', state: 'OPEN', isDraft: false,
-    createdAt: `2026-03-${String(number).padStart(2, '0')}T09:00:00Z`, closedAt: null, mergedAt: null,
-    author: 'dev-one', head: `feature-${number}`, headOid: HEAD, base: 'main', crossRepository: false,
-    additions: 4, deletions: 2, changedFiles: 3, mergeable: 'MERGEABLE', reviewDecision: null, checks: null,
-    viewerDidAuthor: false, ...extra,
+    number,
+    title: `Change ${number}`,
+    url: '',
+    state: 'OPEN',
+    isDraft: false,
+    createdAt: `2026-03-${String(number).padStart(2, '0')}T09:00:00Z`,
+    closedAt: null,
+    mergedAt: null,
+    author: 'dev-one',
+    head: `feature-${number}`,
+    headOid: HEAD,
+    base: 'main',
+    crossRepository: false,
+    additions: 4,
+    deletions: 2,
+    changedFiles: 3,
+    mergeable: 'MERGEABLE',
+    reviewDecision: null,
+    checks: null,
+    viewerDidAuthor: false,
+    ...extra,
   };
 }
 

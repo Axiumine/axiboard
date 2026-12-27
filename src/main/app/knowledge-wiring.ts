@@ -52,7 +52,9 @@ function followProjects({ projects, knowledge, log, addSink }: KnowledgeWiringDe
   projects.onProjectCreated((event) => knowledge.projectCreated(event));
   projects.onFolderChange((event) => knowledge.folderChanged(event));
   // A deleted project's folder keeps its files but loses its graph (when no other project has it).
-  projects.onProjectDeleted((event) => { knowledge.projectDeleted(event).catch((err: unknown) => log.warn('[knowledge] project deleted', messageIn(err))); });
+  projects.onProjectDeleted((event) => {
+    knowledge.projectDeleted(event).catch((err: unknown) => log.warn('[knowledge] project deleted', messageIn(err)));
+  });
   addSink((channel, args) => {
     if (channel === 'git-graph-repo-changed' && typeof args[0] === 'string') knowledge.scheduleRefresh(args[0]);
   });
@@ -72,7 +74,11 @@ export function createKnowledge(deps: KnowledgeWiringDeps) {
     clientInfo: { name: 'axiboard', version: app.getVersion() },
   });
   knowledge.init({
-    db: dbModule, log, projects, client: cbmClient, emit,
+    db: dbModule,
+    log,
+    projects,
+    client: cbmClient,
+    emit,
     watchRepo,
     syncBrief: (id) => projects.syncProjectBrief(id),
     cbmDir: () => path.join(app.getPath('userData'), 'cbm'),

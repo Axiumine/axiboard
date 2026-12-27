@@ -31,7 +31,7 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'api');
 });
 
-test('windows of their own exist only in the main window with the preload\'s api', () => {
+test("windows of their own exist only in the main window with the preload's api", () => {
   expect(host.sessionWindowsHere()).toBe(true);
   setProjectWindowInfo({});
   expect(host.sessionWindowsHere()).toBe(false);
@@ -47,7 +47,9 @@ test('windows of their own exist only in the main window with the preload\'s api
 
 test('an action that fails is reported and its answer is still a promise', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  await host.runSessionWindowAction('Thing', () => { throw new Error('x'); });
+  await host.runSessionWindowAction('Thing', () => {
+    throw new Error('x');
+  });
   expect(warn).toHaveBeenCalledWith('[session window] Thing failed:', expect.any(Error));
   expect(await host.runSessionWindowAction('Ok', () => 5)).toBe(5);
 });
@@ -66,7 +68,7 @@ test('Open in new window moves a session that exists and is not archived; nothin
   expect(host.popOutSession('a')).toBe(false);
 });
 
-test('Show window brings the session\'s window forward', async () => {
+test("Show window brings the session's window forward", async () => {
   await host.showSessionWindow('a');
   expect(api().focusSessionWindow).toHaveBeenCalledWith('a');
 });
@@ -102,7 +104,7 @@ test('the menu items: Open in new window, or Show window and Bring back for a se
 
   keepOpen('a', entry('a', { shadow: true }));
   const items = host.sessionWindowMenuItems({ sessionId: 'a' });
-  expect(items.map(i => i.label)).toEqual(['Show window', 'Bring back']);
+  expect(items.map((i) => i.label)).toEqual(['Show window', 'Bring back']);
   await items[0]?.onClick();
   expect(api().focusSessionWindow).toHaveBeenCalledWith('a');
   await items[1]?.onClick();
@@ -123,7 +125,7 @@ test('a placeholder button draws its label, calls its action and keeps the click
   expect(outer).not.toHaveBeenCalled();
 });
 
-test('the placeholder\'s buttons bring the session back or show its window, and drag events stop on it', async () => {
+test("the placeholder's buttons bring the session back or show its window, and drag events stop on it", async () => {
   const e = entry('a');
   const placeholder = host.buildPopOutPlaceholder(e);
   document.body.appendChild(placeholder);
@@ -157,7 +159,7 @@ test('a session shown in another window is a shadow under a placeholder, the ter
   expect(e.element.querySelectorAll('.session-popout-placeholder')).toHaveLength(1);
 });
 
-test('an Overview card\'s window button says Show window while its session is in a window of its own', () => {
+test("an Overview card's window button says Show window while its session is in a window of its own", () => {
   const card = document.createElement('div');
   card.className = 'ov-card';
   card.innerHTML = '<button class="ov-btn-window" title="Open in new window"></button>';
@@ -244,7 +246,14 @@ test('a terminal never fitted counts as laid out after its first resize', () => 
 
   const dispose = vi.fn();
   let resized: () => void = () => {};
-  const e = entry('a', { terminal: terminal({ onResize: (cb: () => void) => { resized = cb; return { dispose }; } }) });
+  const e = entry('a', {
+    terminal: terminal({
+      onResize: (cb: () => void) => {
+        resized = cb;
+        return { dispose };
+      },
+    }),
+  });
   host.markUnfitted(e);
   expect(e.unfitted).toBe(true);
   resized();
@@ -254,11 +263,25 @@ test('a terminal never fitted counts as laid out after its first resize', () => 
   const plain = entry('b');
   host.markUnfitted(plain);
   expect(plain.unfitted).toBe(true);
-  const noDispose = entry('c', { terminal: terminal({ onResize: (cb: () => void) => { resized = cb; return undefined; } }) });
+  const noDispose = entry('c', {
+    terminal: terminal({
+      onResize: (cb: () => void) => {
+        resized = cb;
+        return undefined;
+      },
+    }),
+  });
   host.markUnfitted(noDispose);
   resized();
   expect(noDispose.unfitted).toBe(false);
-  const bareDisposable = entry('d', { terminal: terminal({ onResize: (cb: () => void) => { resized = cb; return {}; } }) });
+  const bareDisposable = entry('d', {
+    terminal: terminal({
+      onResize: (cb: () => void) => {
+        resized = cb;
+        return {};
+      },
+    }),
+  });
   host.markUnfitted(bareDisposable);
   resized();
   expect(bareDisposable.unfitted).toBe(false);

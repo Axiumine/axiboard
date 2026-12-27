@@ -17,10 +17,15 @@ export function Board({ jobs, onOpen, waiting }: Readonly<BoardProps>): ReactEle
   if (jobs.length === 0) return <div className="fx-board fx-board-empty">{NO_JOBS}</div>;
   return (
     <div className="fx-board">
-      {columnsOf(jobs).map(column => (
+      {columnsOf(jobs).map((column) => (
         <section key={column.key} className={`fx-column fx-column-${column.key}`} aria-label={column.label}>
-          <h4 className="fx-column-head"><span className="fx-column-name">{column.label}</span><span className="fx-column-count">{column.jobs.length}</span></h4>
-          {column.jobs.map(job => <JobCard key={job.id} job={job} onOpen={onOpen} waiting={waiting?.(job) ?? null} />)}
+          <h4 className="fx-column-head">
+            <span className="fx-column-name">{column.label}</span>
+            <span className="fx-column-count">{column.jobs.length}</span>
+          </h4>
+          {column.jobs.map((job) => (
+            <JobCard key={job.id} job={job} onOpen={onOpen} waiting={waiting?.(job) ?? null} />
+          ))}
         </section>
       ))}
     </div>

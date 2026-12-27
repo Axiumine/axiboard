@@ -31,15 +31,15 @@ export interface HcTiming {
 const TIMING: HcTiming = { dialLimit: 15_000, callLimit: 30_000, stableAfter: 30_000 };
 
 /** A wait that a test can replace: the global timer, read when it is used. */
-const later = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** The core's `connect` process, as the pair of streams a wire speaks over. */
 export function openCore(binary: string, env: NodeJS.ProcessEnv | undefined, log: HcLog): HcConnection {
   // windowsHide: `connect` is a console program, which would open a console window on Windows.
   const child = childProcess.spawn(binary, ['connect'], { env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
-  child.on('error', err => log.error?.('[hc] connect failed', err));
+  child.on('error', (err) => log.error?.('[hc] connect failed', err));
   // A stream with no listener for its errors throws them in the main process: a write to a core that is gone ends in EPIPE.
-  for (const stream of [child.stdin, child.stdout, child.stderr]) stream.on('error', err => log.warn?.('[hc] connection stream failed', err));
+  for (const stream of [child.stdin, child.stdout, child.stderr]) stream.on('error', (err) => log.warn?.('[hc] connection stream failed', err));
   return { input: child.stdin, output: child.stdout, stderr: child.stderr, kill: () => child.kill() };
 }
 
@@ -51,14 +51,20 @@ export function openCore(binary: string, env: NodeJS.ProcessEnv | undefined, log
  */
 function boundCalls(wire: Wire, { dialLimit, callLimit }: HcTiming): void {
   const call = wire.call.bind(wire);
-  wire.call = <T = unknown>(method: string, params?: object): Promise<T> => new Promise<T>((resolve, reject) => {
-    const timer = startTimer(() => {
-      reject(Object.assign(new Error(`herdr-core did not answer ${method} in time`), { kind: 'timeout', sent: true }));
-      wire.end();
-    }, DIAL_CALLS.has(method) ? dialLimit : callLimit);
-    timer.unref();
-    call<T>(method, params).then(resolve, reject).finally(() => stopTimer(timer));
-  });
+  wire.call = <T = unknown>(method: string, params?: object): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      const timer = startTimer(
+        () => {
+          reject(Object.assign(new Error(`herdr-core did not answer ${method} in time`), { kind: 'timeout', sent: true }));
+          wire.end();
+        },
+        DIAL_CALLS.has(method) ? dialLimit : callLimit,
+      );
+      timer.unref();
+      call<T>(method, params)
+        .then(resolve, reject)
+        .finally(() => stopTimer(timer));
+    });
 }
 
 /** Attach each terminal once on the new connection; the ones the core could not attach are returned. */
@@ -90,7 +96,10 @@ export async function attachAgain(ptys: HcPty[], wire: Wire, log: HcLog): Promis
   const pauses = [...ATTACH_PAUSES];
   let left = ptys;
   for (;;) {
-    left = await attachEach(left.filter(pty => !pty._exited && !pty._detached), log);
+    left = await attachEach(
+      left.filter((pty) => !pty._exited && !pty._detached),
+      log,
+    );
     // A connection that dropped meanwhile is a new drop: the next one attaches them again.
     if (wire.closed || !left.length) return;
     const pause = pauses.shift();
@@ -139,11 +148,17 @@ export class HcLink {
   }
 
   private kill(connection: HcConnection): void {
-    try { connection.kill?.(); } catch (err) { this.options.log.warn?.('[hc] could not end a connection', err); }
+    try {
+      connection.kill?.();
+    } catch (err) {
+      this.options.log.warn?.('[hc] could not end a connection', err);
+    }
   }
 
   /** Is the link closed? A method, so that a check made again after a wait is not taken for one that cannot change. */
-  isClosing(): boolean { return this.ending; }
+  isClosing(): boolean {
+    return this.ending;
+  }
 
   /** A new connection. One that fails is ended, with its process: nothing of it is kept. */
   async connect(): Promise<void> {
@@ -151,7 +166,7 @@ export class HcLink {
     const fresh = this.options.open();
     this.conn = fresh;
     if (previous) this.kill(previous);
-    const { wire, introduce } = this.options.dial(fresh, from => this.dropped(from));
+    const { wire, introduce } = this.options.dial(fresh, (from) => this.dropped(from));
     boundCalls(wire, this.limits);
     const replacing = this.dialed;
     this.dialed = true;
@@ -184,7 +199,9 @@ export class HcLink {
   }
 
   /** Would a request made now be sent without waiting for a reconnection? */
-  isConnected(): boolean { return !this.reconnecting && !this.wire.closed; }
+  isConnected(): boolean {
+    return !this.reconnecting && !this.wire.closed;
+  }
 
   /** The reconnection a request waits for: the one that runs, or a new one when the connection is lost and none does. Null when there is none. */
   waiting(): Promise<void> | null {

@@ -33,7 +33,9 @@ function describePage(page: WebContents): string {
   try {
     const { pathname } = new URL(page.getURL());
     file = pathname.slice(pathname.lastIndexOf('/') + 1);
-  } catch { /* no page yet */ }
+  } catch {
+    /* no page yet */
+  }
   const named = file ? ` (${file})` : '';
   return `${page.getType()} ${page.id}${named}`;
 }
@@ -98,14 +100,16 @@ class PageWatch {
     const win = details.reason === 'clean-exit' ? null : this.windowToBringBack(page);
     if (!win) return;
     const at = this.now();
-    const recent = (this.reloads.get(win) ?? []).filter(time => at - time < WITHIN_MS);
+    const recent = (this.reloads.get(win) ?? []).filter((time) => at - time < WITHIN_MS);
     if (recent.length >= MAX_RELOADS) {
       attempt(log, 'page', 'the question about a window that keeps crashing', () => this.giveUp(win, page));
       return;
     }
     this.reloads.set(win, [...recent, at]);
     log.info(`[page] ${describePage(page)} loads again (${recent.length + 1} of ${MAX_RELOADS})`);
-    attempt(log, 'page', 'the reload after a crash', () => { page.reload(); });
+    attempt(log, 'page', 'the reload after a crash', () => {
+      page.reload();
+    });
   }
 
   private async askAboutHang(page: WebContents, win: BrowserWindow): Promise<void> {
@@ -156,13 +160,19 @@ class PageWatch {
 export function watchPages(deps: PageCrashDeps): void {
   const { app, log } = deps;
   const watch = new PageWatch(deps);
-  app.on('render-process-gone', (_event, page, details) => { watch.crashed(page, details); });
+  app.on('render-process-gone', (_event, page, details) => {
+    watch.crashed(page, details);
+  });
   app.on('child-process-gone', (_event, details) => {
     const name = details.name ? ` ${details.name}` : '';
     log.error(`[page] the ${details.type} process${name} is gone: ${details.reason}, exit code ${details.exitCode}`);
   });
   app.on('web-contents-created', (_event, page) => {
-    page.on('unresponsive', () => { watch.hung(page); });
-    page.on('responsive', () => { watch.answers(page); });
+    page.on('unresponsive', () => {
+      watch.hung(page);
+    });
+    page.on('responsive', () => {
+      watch.answers(page);
+    });
   });
 }

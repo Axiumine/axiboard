@@ -19,7 +19,9 @@ function Levels() {
   const shown = [...Array<number>(LEVELS - levels.length).fill(0), ...levels];
   return (
     <View style={styles.levels} testID="dictation-levels" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {shown.map((level, i) => <View key={i} style={[styles.bar, { height: Math.max(LEAST_BAR, level * BAR) }]} />)}
+      {shown.map((level, i) => (
+        <View key={i} style={[styles.bar, { height: Math.max(LEAST_BAR, level * BAR) }]} />
+      ))}
     </View>
   );
 }
@@ -35,8 +37,19 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
 function Problem({ problem }: { problem: DictationProblem }) {
   return (
     <View style={[styles.strip, styles.wrong]}>
-      <Text style={styles.wrongText} accessibilityRole="alert">{problem.text}</Text>
-      {problem.isRefused ? <Action label="Open settings" onPress={() => { openMicrophoneSettings().catch(() => { /* the text says where to go */ }); }} /> : null}
+      <Text style={styles.wrongText} accessibilityRole="alert">
+        {problem.text}
+      </Text>
+      {problem.isRefused ? (
+        <Action
+          label="Open settings"
+          onPress={() => {
+            openMicrophoneSettings().catch(() => {
+              /* the text says where to go */
+            });
+          }}
+        />
+      ) : null}
       <Pressable onPress={clearProblem} hitSlop={12} style={({ pressed }) => pressed && styles.pressed} accessibilityRole="button" accessibilityLabel="Dismiss">
         <Ionicons name="close" size={18} color={colors.textDim} />
       </Pressable>
@@ -53,7 +66,9 @@ export function DictationStrip({ sessionId, isShown }: { sessionId: string; isSh
   // Out of sight, the chat closes the microphone, whether it is left or something covers it; what was said still goes into this session's field.
   useEffect(() => {
     if (!isShown) return undefined;
-    return () => { if (useDictation.getState().sessionId === sessionId) void finishDictation(); };
+    return () => {
+      if (useDictation.getState().sessionId === sessionId) void finishDictation();
+    };
   }, [sessionId, isShown]);
 
   if (!isHere) return null;
@@ -62,7 +77,9 @@ export function DictationStrip({ sessionId, isShown }: { sessionId: string; isSh
   const isListening = phase === 'listening';
   return (
     <View style={styles.strip}>
-      <Text style={isListening ? styles.hidden : styles.text} accessibilityLiveRegion="polite">{isListening ? 'Listening' : 'Writing what you said…'}</Text>
+      <Text style={isListening ? styles.hidden : styles.text} accessibilityLiveRegion="polite">
+        {isListening ? 'Listening' : 'Writing what you said…'}
+      </Text>
       {isListening ? (
         <>
           <Levels />

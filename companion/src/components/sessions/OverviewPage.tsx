@@ -22,9 +22,7 @@ import { ListControls } from './ListControls';
 import { OverviewCard } from './OverviewCard';
 import { OverviewHeader } from './OverviewHeader';
 
-type Item =
-  | { kind: 'row'; key: string; cards: Card[] }
-  | { kind: 'older'; groupKey: string; count: number };
+type Item = { kind: 'row'; key: string; cards: Card[] } | { kind: 'older'; groupKey: string; count: number };
 
 type Section = { key: string; group: ListGroup; data: Item[] };
 type OnViewable = NonNullable<SectionListProps<Item, Section>['onViewableItemsChanged']>;
@@ -45,7 +43,11 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
  * shares its choices. With `projectId` it is that project's cards. A card's
  * Maximize gives its terminal the whole page.
  */
-export function OverviewPage({ projectId, beside = false, onShown }: {
+export function OverviewPage({
+  projectId,
+  beside = false,
+  onShown,
+}: {
   projectId?: string;
   /** The page beside the sidebar, which has the toolbar and the search. */
   beside?: boolean;
@@ -75,7 +77,9 @@ export function OverviewPage({ projectId, beside = false, onShown }: {
   // The live cards in page order, and every card on screen (one resumed in place is live without a scroll):
   // only the live ones on screen show their terminal.
   const order = useMemo(() => sections.flatMap((s) => s.data.flatMap((item) => (item.kind === 'row' ? item.cards.filter((c) => c.live).map((c) => c.id) : []))), [sections]);
-  useEffect(() => { onShown?.(order); }, [order, onShown]);
+  useEffect(() => {
+    onShown?.(order);
+  }, [order, onShown]);
   const [inView, setInView] = useState<ReadonlySet<string>>(() => new Set());
   // One function for the list's life: React Native refuses a new one later.
   const [onViewable] = useState((): OnViewable => ({ viewableItems }) => {
@@ -98,54 +102,58 @@ export function OverviewPage({ projectId, beside = false, onShown }: {
   const press = useCallback((session: Session) => open(session), [open]);
   const maximize = useCallback((session: Session) => setMaximized(session), []);
   // Resumed where it is: the card gets its terminal, and the page stays.
-  const resumable = useCallback((session: Session) => { void resume(session, true); }, [resume]);
+  const resumable = useCallback(
+    (session: Session) => {
+      void resume(session, true);
+    },
+    [resume],
+  );
 
   const pull = usePullRefresh(async () => {
     await data.refetch();
     resort();
   });
 
-  const renderItem = useCallback(({ item }: { item: Item }) => {
-    if (item.kind === 'older') {
+  const renderItem = useCallback(
+    ({ item }: { item: Item }) => {
+      if (item.kind === 'older') {
+        return (
+          <Pressable onPress={() => setExpanded((set) => new Set(set).add(item.groupKey))} style={({ pressed }) => [styles.older, pressed && styles.pressed]} accessibilityRole="button">
+            <Text style={styles.olderText}>{`+ ${item.count} older`}</Text>
+          </Pressable>
+        );
+      }
       return (
-        <Pressable
-          onPress={() => setExpanded((set) => new Set(set).add(item.groupKey))}
-          style={({ pressed }) => [styles.older, pressed && styles.pressed]}
-          accessibilityRole="button"
-        >
-          <Text style={styles.olderText}>{`+ ${item.count} older`}</Text>
-        </Pressable>
+        <View style={styles.row}>
+          {item.cards.map((card) => {
+            const session = card.session;
+            const folder = folderOf(session, projects).label;
+            const project = projectOf(session, projects)?.name;
+            return (
+              <OverviewCard
+                key={card.id}
+                session={session}
+                state={reviewing?.has(session.sessionId) ? 'attention' : rowState(session.sessionId, live[session.sessionId], notices)}
+                live={card.live}
+                width={size}
+                attach={attached.has(card.id)}
+                folder={folder}
+                project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
+                preview={card.live ? null : previewText(previews, session)}
+                earlier={card.earlier.length}
+                onOpen={press}
+                onMaximize={maximize}
+                onMore={showActions}
+                onStop={askToStopOne}
+                onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
+              />
+            );
+          })}
+        </View>
       );
-    }
-    return (
-      <View style={styles.row}>
-        {item.cards.map((card) => {
-          const session = card.session;
-          const folder = folderOf(session, projects).label;
-          const project = projectOf(session, projects)?.name;
-          return (
-            <OverviewCard
-              key={card.id}
-              session={session}
-              state={reviewing?.has(session.sessionId) ? 'attention' : rowState(session.sessionId, live[session.sessionId], notices)}
-              live={card.live}
-              width={size}
-              attach={attached.has(card.id)}
-              folder={folder}
-              project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
-              preview={card.live ? null : previewText(previews, session)}
-              earlier={card.earlier.length}
-              onOpen={press}
-              onMaximize={maximize}
-              onMore={showActions}
-              onStop={askToStopOne}
-              onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
-            />
-          );
-        })}
-      </View>
-    );
-  }, [projects, reviewing, live, notices, size, attached, inProject, applied.group.by, previews, press, maximize, showActions, resumable, setExpanded]);
+    },
+    [projects, reviewing, live, notices, size, attached, inProject, applied.group.by, previews, press, maximize, showActions, resumable, setExpanded],
+  );
 
   const chips = filterChips(applied.filters, projects);
   const running = selected ? !!live[selected.sessionId] && !live[selected.sessionId].exited : false;
@@ -158,7 +166,9 @@ export function OverviewPage({ projectId, beside = false, onShown }: {
     return (
       <View style={styles.fill}>
         <View style={styles.maximizedBar}>
-          <Text style={styles.maximizedTitle} numberOfLines={1}>{sessionTitle(maximized)}</Text>
+          <Text style={styles.maximizedTitle} numberOfLines={1}>
+            {sessionTitle(maximized)}
+          </Text>
           <Pressable onPress={() => setMaximized(null)} style={({ pressed }) => [styles.restore, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Back to the cards">
             <Ionicons name="contract-outline" size={16} color={colors.textDim} />
             <Text style={styles.restoreText}>Restore</Text>
@@ -176,15 +186,9 @@ export function OverviewPage({ projectId, beside = false, onShown }: {
         sections={sections}
         keyExtractor={keyOf}
         renderItem={renderItem}
-        renderSectionHeader={({ section }) => (grouped ? (
-          <GroupHeader
-            group={section.group}
-            background={background}
-            collapsed={applied.group.collapsed.includes(section.group.key)}
-            onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), section.group.key)] } })}
-            onMenu={() => setGroupMenu(section.group)}
-          />
-        ) : null)}
+        renderSectionHeader={({ section }) =>
+          grouped ? <GroupHeader group={section.group} background={background} collapsed={applied.group.collapsed.includes(section.group.key)} onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), section.group.key)] } })} onMenu={() => setGroupMenu(section.group)} /> : null
+        }
         stickySectionHeadersEnabled
         contentContainerStyle={styles.content}
         onViewableItemsChanged={onViewable}
@@ -193,9 +197,7 @@ export function OverviewPage({ projectId, beside = false, onShown }: {
         refreshControl={pull}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
-            <Text style={styles.empty}>
-              {!online ? '' : data.loading || !data.ready ? 'Loading sessions…' : emptyLabel(applied, search.searching)}
-            </Text>
+            <Text style={styles.empty}>{!online ? '' : data.loading || !data.ready ? 'Loading sessions…' : emptyLabel(applied, search.searching)}</Text>
             {online && data.ready && !search.searching && !includesClosed(applied) ? (
               <Pressable onPress={() => update({ includeClosed: true })} style={styles.emptyAction} accessibilityRole="button">
                 <Text style={styles.emptyActionText}>Include closed</Text>

@@ -33,8 +33,14 @@ jest.mock('@/activity/queries', () => ({
   useActivitySettings: () => ({ data: mockSettings, error: null }),
   reviewActivity: (projectId: string) => mockReview(projectId),
   saveActivitySetting: (projectId: string, use: string, on: boolean) => mockSave(projectId, use, on),
-  useTimeline: (...args: unknown[]) => { mockTimelineCalls.push(args); return mockPaged(); },
-  useActionSearch: (...args: unknown[]) => { mockSearchCalls.push(args); return mockPaged(); },
+  useTimeline: (...args: unknown[]) => {
+    mockTimelineCalls.push(args);
+    return mockPaged();
+  },
+  useActionSearch: (...args: unknown[]) => {
+    mockSearchCalls.push(args);
+    return mockPaged();
+  },
 }));
 
 function mockPaged() {
@@ -46,7 +52,9 @@ const mounted: ReturnType<typeof createRoot>[] = [];
 async function show(element: React.ReactElement) {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(element); });
+  await act(async () => {
+    renderer.render(element);
+  });
   return renderer;
 }
 
@@ -62,14 +70,16 @@ beforeEach(() => {
 });
 afterEach(async () => {
   alert.mockRestore();
-  await act(async () => { for (const renderer of mounted.splice(0)) renderer.unmount(); });
+  await act(async () => {
+    for (const renderer of mounted.splice(0)) renderer.unmount();
+  });
 });
 
 /** The button of the alert the app opened, by its text. */
 const alertButton = (text: string) => (alert.mock.calls.at(-1)?.[2] ?? []).find((button) => button.text === text);
 
 describe('Review the sessions', () => {
-  it('lists the signals in the desktop\'s words and the reviews with their todos', async () => {
+  it("lists the signals in the desktop's words and the reviews with their todos", async () => {
     const all = texts(await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview()} />));
     expect(all).toEqual(expect.arrayContaining(['npm test', 'run 6 times in 2 sessions: a script or a tool could do it', 'Reviews of the harness']));
     expect(all.join('\n')).toMatch(/20 sessions read · 1 todo proposed\n○ Add a test script/);
@@ -82,7 +92,10 @@ describe('Review the sessions', () => {
   });
 
   it('says under a tool what failed and how much it gave back', async () => {
-    const tools = [{ tool: 'Bash', count: 4, errors: 1, outputChars: 1500 }, { tool: 'Read', count: 2, errors: 0 }];
+    const tools = [
+      { tool: 'Bash', count: 4, errors: 1, outputChars: 1500 },
+      { tool: 'Read', count: 2, errors: 0 },
+    ];
     const all = texts(await show(<ActivityOverviewView onSignal={mockOnSignal} project={project()} overview={overview({ tools, commands: [] })} />));
     expect(all).toContain('1 error (25%) · 1.5 k chars of output');
   });
@@ -108,7 +121,9 @@ describe('Review the sessions', () => {
     mockReview.mockResolvedValue('s42');
     const renderer = await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview()} />);
     await pressText(renderer, 'Review the sessions');
-    await act(async () => { alertButton('Start the review')?.onPress?.(); });
+    await act(async () => {
+      alertButton('Start the review')?.onPress?.();
+    });
     expect(mockReview).toHaveBeenCalledWith('p1');
     expect(mockOpenSession).toHaveBeenCalledWith('s42');
   });
@@ -117,7 +132,9 @@ describe('Review the sessions', () => {
     mockReview.mockRejectedValue(new Error('There is nothing to review yet.'));
     const renderer = await show(<ActivityReview onSignal={mockOnSignal} project={project()} overview={overview()} />);
     await pressText(renderer, 'Review the sessions');
-    await act(async () => { alertButton('Start the review')?.onPress?.(); });
+    await act(async () => {
+      alertButton('Start the review')?.onPress?.();
+    });
     expect(alert).toHaveBeenLastCalledWith('The review did not start', 'There is nothing to review yet.');
     expect(mockOpenSession).not.toHaveBeenCalled();
   });
@@ -132,7 +149,7 @@ describe('Review the sessions', () => {
   });
 });
 
-describe('the switches of a project\'s activity', () => {
+describe("the switches of a project's activity", () => {
   it('say nothing on a computer without the tab', async () => {
     mockSupported = false;
     expect(texts(await show(<ActivitySettings project={project()} />))).toEqual([]);
@@ -157,7 +174,9 @@ describe('the switches of a project\'s activity', () => {
     await pressText(renderer, 'Index of the actions');
     expect(alert).toHaveBeenCalledWith('Turn off the index?', expect.stringMatching(/deleted/), expect.any(Array));
     expect(mockSave).not.toHaveBeenCalled();
-    await act(async () => { alertButton('Turn off and delete')?.onPress?.(); });
+    await act(async () => {
+      alertButton('Turn off and delete')?.onPress?.();
+    });
     expect(mockSave).toHaveBeenCalledWith('p1', 'index', false);
   });
 
@@ -240,7 +259,7 @@ describe('the sessions and their timeline', () => {
 });
 
 describe('the search in the actions', () => {
-  it('lists the latest actions with the session of each, and opens that session\'s timeline on a tap', async () => {
+  it("lists the latest actions with the session of each, and opens that session's timeline on a tap", async () => {
     mockPages = [{ actions: [action({ id: 7, target: 'git push' })], more: true }];
     const opened: string[] = [];
     const renderer = await show(<ActivitySearchView signal={null} onSignal={mockOnSignal} project={project()} period="30" overview={overview()} onOpen={(id) => opened.push(id)} />);
@@ -283,9 +302,13 @@ describe('the search in the actions', () => {
       mockPages = [{ actions: [], more: false }];
       const renderer = await show(<ActivitySearchView signal={null} onSignal={mockOnSignal} project={project()} period="30" overview={overview()} onOpen={() => {}} />);
       const field = renderer.container.queryAll((node) => node.type === 'TextInput')[0];
-      await act(async () => { field?.props.onChangeText('git'); });
+      await act(async () => {
+        field?.props.onChangeText('git');
+      });
       expect(mockSearchCalls.at(-1)?.[1]).toEqual(expect.objectContaining({ text: '' }));
-      await act(async () => { jest.advanceTimersByTime(500); });
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
       expect(mockSearchCalls.at(-1)?.[1]).toEqual(expect.objectContaining({ text: 'git' }));
     } finally {
       jest.useRealTimers();

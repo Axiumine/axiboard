@@ -37,7 +37,15 @@ const ESC = '\x1b';
  * improves the draft (ImproveButton), Undo taking it back. The microphone in
  * the field writes what is said into it (DictationButton); Send waits for it.
  */
-export function ChatComposer({ sessionId, session, cli, state, working, onOpenTerminal, visible = true }: {
+export function ChatComposer({
+  sessionId,
+  session,
+  cli,
+  state,
+  working,
+  onOpenTerminal,
+  visible = true,
+}: {
   sessionId: string;
   /** The session, for its CLI's command catalog. */
   session?: Pick<Session, 'type' | 'runtime'> | null;
@@ -64,7 +72,9 @@ export function ChatComposer({ sessionId, session, cli, state, working, onOpenTe
     write,
     onInsert: (text) => replaceDraft(sessionId, applyToDraft(draft.text, text)),
     // A command that opens a picker shows it in the terminal.
-    onRan: (entry) => { if (entry.flags?.includes('opensMenu')) onOpenTerminal(); },
+    onRan: (entry) => {
+      if (entry.flags?.includes('opensMenu')) onOpenTerminal();
+    },
   });
   const improve = useImproveButton({
     sessionId,
@@ -91,7 +101,9 @@ export function ChatComposer({ sessionId, session, cli, state, working, onOpenTe
       setSending(false);
     }
   };
-  const interrupt = () => { write(ESC).catch((err: any) => Alert.alert('Could not stop', err?.message || String(err))); };
+  const interrupt = () => {
+    write(ESC).catch((err: any) => Alert.alert('Could not stop', err?.message || String(err)));
+  };
 
   return (
     <View style={styles.container}>
@@ -119,9 +131,7 @@ export function ChatComposer({ sessionId, session, cli, state, working, onOpenTe
             />
             {canDictate ? <DictationButton sessionId={sessionId} /> : null}
           </View>
-          {stop ? <StopButton onPress={interrupt} /> : (
-            <SendButton onPress={submit} disabled={!canSend} busy={sending || (canAttach && attachments.uploading)} />
-          )}
+          {stop ? <StopButton onPress={interrupt} /> : <SendButton onPress={submit} disabled={!canSend} busy={sending || (canAttach && attachments.uploading)} />}
         </View>
       </View>
     </View>

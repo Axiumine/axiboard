@@ -131,7 +131,18 @@ describe('ToolRow', () => {
   });
 
   test('screenshots in the result are tiles; with nothing else there is no "No details" line', () => {
-    render(<ToolRow tool={tool({ name: 'mcp__b__shot', images: [{ uri: 'data:image/png;base64,AA==', mediaType: 'image/png' }, { uri: 'data:image/png;base64,AB==', mediaType: 'image/png' }] })} sessionId={null} />);
+    render(
+      <ToolRow
+        tool={tool({
+          name: 'mcp__b__shot',
+          images: [
+            { uri: 'data:image/png;base64,AA==', mediaType: 'image/png' },
+            { uri: 'data:image/png;base64,AB==', mediaType: 'image/png' },
+          ],
+        })}
+        sessionId={null}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: /shot/ }));
     expect(screen.getAllByRole('button', { name: 'Screenshot, opens full screen' })).toHaveLength(2);
     expect(screen.queryByText('No details')).toBeNull();

@@ -38,7 +38,11 @@ const live = (): RemoteAccessController => {
   if (!controller) throw new Error('not set up');
   return controller;
 };
-const flush = async (): Promise<void> => { await act(async () => { await vi.advanceTimersByTimeAsync(0); }); };
+const flush = async (): Promise<void> => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+};
 
 /** The dialog of a controller on the page, open, over `status` and `devices`. */
 async function openDialog(status: Status, devices: unknown[] = [TABLET]): Promise<void> {
@@ -55,7 +59,9 @@ async function openDialog(status: Status, devices: unknown[] = [TABLET]): Promis
   controller = made;
   render(<RemoteAccessDialog controller={made} />);
   await flush();
-  act(() => { made.open(); });
+  act(() => {
+    made.open();
+  });
   await flush();
 }
 
@@ -63,7 +69,10 @@ const row = (provider: string): HTMLElement => must(document.querySelector<HTMLE
 const stateText = (provider: string): string => row(provider).querySelector('.remote-tunnel-state')?.textContent ?? '';
 const click = async (element: Element | null): Promise<void> => {
   if (!element) throw new Error('nothing to click');
-  await act(async () => { fireEvent.click(element); await vi.advanceTimersByTimeAsync(0); });
+  await act(async () => {
+    fireEvent.click(element);
+    await vi.advanceTimersByTimeAsync(0);
+  });
 };
 const typeInto = (key: string, value: string): void => {
   fireEvent.change(must(document.querySelector<HTMLInputElement>(`.remote-tunnel-form input[data-key="${key}"]`)), { target: { value } });
@@ -80,7 +89,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => { if (controller?.dialog) controller.close(); });
+  act(() => {
+    if (controller?.dialog) controller.close();
+  });
   controller = null;
   cleanup();
   vi.useRealTimers();
@@ -161,14 +172,24 @@ describe('setting up and removing a way in', () => {
 
   test('submitting with Enter in a field, while it works the button says so, then the form closes and the status is kept', async () => {
     let finish!: (value: unknown) => void;
-    api.setupRemoteTunnel.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    api.setupRemoteTunnel.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     await openDialog(ON);
     await click(row('cloudflare').querySelector('[data-action="setup"]'));
     typeInto('apiToken', 'secret');
-    await act(async () => { fireEvent.keyDown(must(document.querySelector('input[data-key="apiToken"]')), { key: 'Enter' }); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      fireEvent.keyDown(must(document.querySelector('input[data-key="apiToken"]')), { key: 'Enter' });
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(document.querySelector('.remote-tunnel-submit')?.textContent).toBe('Working…');
     expect(document.querySelector<HTMLButtonElement>('.remote-tunnel-submit')?.disabled).toBe(true);
-    await act(async () => { finish({ status: { cloudflare: { configured: true, url: 'wss://new.example.com' } } }); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      finish({ status: { cloudflare: { configured: true, url: 'wss://new.example.com' } } });
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(document.querySelector('.remote-tunnel-form')).toBeNull();
     expect(stateText('cloudflare')).toBe('new.example.com');
     fireEvent.keyDown(document.body, { key: 'Enter' });
@@ -177,7 +198,10 @@ describe('setting up and removing a way in', () => {
   test('another key in a field does not submit', async () => {
     await openDialog(ON);
     await click(row('cloudflare').querySelector('[data-action="setup"]'));
-    await act(async () => { fireEvent.keyDown(must(document.querySelector('input[data-key="apiToken"]')), { key: 'a' }); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      fireEvent.keyDown(must(document.querySelector('input[data-key="apiToken"]')), { key: 'a' });
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(api.setupRemoteTunnel).not.toHaveBeenCalled();
   });
 
@@ -213,8 +237,12 @@ describe('setting up and removing a way in', () => {
 describe('drawing the dialog again', () => {
   test('with no dialog open there is nothing to draw', async () => {
     await openDialog(ON);
-    act(() => { live().close(); });
-    act(() => { live().paint(); });
+    act(() => {
+      live().close();
+    });
+    act(() => {
+      live().paint();
+    });
     expect(live().dialog).toBeNull();
   });
 
@@ -223,10 +251,14 @@ describe('drawing the dialog again', () => {
     await click(row('cloudflare').querySelector('[data-action="setup"]'));
     const cancel = document.querySelector<HTMLElement>('.remote-tunnel-cancel');
     cancel?.focus();
-    act(() => { live().paint(); });
+    act(() => {
+      live().paint();
+    });
     expect(live().dialog?.focusKey).toBeNull();
     document.querySelector<HTMLInputElement>('.remote-tunnel-form input[data-key="domain"]')?.focus();
-    act(() => { live().paint(); });
+    act(() => {
+      live().paint();
+    });
     expect(live().dialog?.focusKey).toBe('domain');
   });
 });
@@ -279,7 +311,9 @@ describe('the paired devices', () => {
     vi.mocked(confirmOnTarget).mockReturnValue(false);
     await click(document.querySelector('.remote-revoke-btn'));
     expect(api.revokeRemoteDevice).not.toHaveBeenCalled();
-    await act(async () => { await live().revoke('nobody'); });
+    await act(async () => {
+      await live().revoke('nobody');
+    });
     expect(api.revokeRemoteDevice).not.toHaveBeenCalled();
     vi.mocked(confirmOnTarget).mockReturnValue(true);
     await click(document.querySelector('.remote-revoke-btn'));
@@ -349,27 +383,43 @@ describe('the pairing link', () => {
     api.startRemotePairing.mockResolvedValueOnce(pairing({ link }));
     await click(document.querySelector('.remote-pair-btn'));
     let finish!: (value: unknown) => void;
-    api.startRemotePairing.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    api.startRemotePairing.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     const copying = live().copyLink();
-    act(() => { live().close(); });
+    act(() => {
+      live().close();
+    });
     finish(pairing({ link, expiresAt: NOW + 600_000 }));
-    await act(async () => { await copying; });
+    await act(async () => {
+      await copying;
+    });
     expect(api.writeClipboard).not.toHaveBeenCalled();
   });
 
   test('without a dialog or a link there is nothing to copy', async () => {
     await openDialog(ON, []);
-    await act(async () => { await live().copyLink(); });
+    await act(async () => {
+      await live().copyLink();
+    });
     expect(api.startRemotePairing).not.toHaveBeenCalled();
-    act(() => { live().close(); });
-    await act(async () => { await live().copyLink(); });
+    act(() => {
+      live().close();
+    });
+    await act(async () => {
+      await live().copyLink();
+    });
     expect(api.writeClipboard).not.toHaveBeenCalled();
   });
 });
 
 /** Opens the dialog again over another status and device list. */
 async function openDialogAgain(status: Status, devices: unknown[]): Promise<void> {
-  act(() => { live().close(); });
+  act(() => {
+    live().close();
+  });
   cleanup();
   await openDialog(status, devices);
 }

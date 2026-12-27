@@ -67,22 +67,19 @@ test('a category typed by hand takes the spelling of the one there is', () => {
 
 test('the list shows the chosen categories, or all of them', () => {
   const list = [entry('https://a.dev/1', 'Design'), entry('https://a.dev/2', 'Tools'), entry('https://a.dev/3', 'design')];
-  const shown = (categories: string[] | null) => M.searchInstallers(list, '', categories).map(i => i.url);
-  assert.deepEqual(shown(null), list.map(i => i.url));
+  const shown = (categories: string[] | null) => M.searchInstallers(list, '', categories).map((i) => i.url);
+  assert.deepEqual(
+    shown(null),
+    list.map((i) => i.url),
+  );
   assert.deepEqual(shown(['Design']), ['https://a.dev/1', 'https://a.dev/3']);
   assert.deepEqual(shown(['Design', 'Tools']).length, 3);
   assert.deepEqual(shown([]), []);
 });
 
 test('the search puts names before owners, categories and descriptions', () => {
-  const list = [
-    entry('https://github.com/x/other', 'Tools', 'Helps with a design of yours.'),
-    entry('https://github.com/x/redesign', 'Tools'),
-    entry('https://github.com/design/kit', 'Tools'),
-    entry('https://github.com/x/design-kit', 'Tools'),
-    entry('https://github.com/x/unrelated', 'Tools', 'Nothing here.'),
-  ];
-  const found = (query: string) => M.searchInstallers(list, query, null).map(i => i.url.split('.com/')[1]);
+  const list = [entry('https://github.com/x/other', 'Tools', 'Helps with a design of yours.'), entry('https://github.com/x/redesign', 'Tools'), entry('https://github.com/design/kit', 'Tools'), entry('https://github.com/x/design-kit', 'Tools'), entry('https://github.com/x/unrelated', 'Tools', 'Nothing here.')];
+  const found = (query: string) => M.searchInstallers(list, query, null).map((i) => i.url.split('.com/')[1]);
   assert.deepEqual(found(' Design '), ['x/design-kit', 'x/redesign', 'design/kit', 'x/other']);
   assert.deepEqual(found('yours helps'), ['x/other'], 'every word, in any order');
   assert.deepEqual(found('nothing at all'), []);

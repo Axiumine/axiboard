@@ -29,14 +29,14 @@ function Meta({ issue }: Readonly<{ issue: Issue }>): ReactElement {
       {issue.comments ? <span>{plural(issue.comments, 'comment')}</span> : null}
       {issue.mergeRequests ? <span>{plural(issue.mergeRequests, 'merge request')}</span> : null}
       {issue.dueDate ? <span>{`due ${issue.dueDate}`}</span> : null}
-      {issue.assignees.length ? <span>{`assigned to ${issue.assignees.map(person => person.login).join(', ')}`}</span> : null}
+      {issue.assignees.length ? <span>{`assigned to ${issue.assignees.map((person) => person.login).join(', ')}`}</span> : null}
     </div>
   );
 }
 
 /** The "+N" after the labels a row shows: its title lists the ones left out. */
 function MoreLabels({ labels }: Readonly<{ labels: Issue['labels'] }>): ReactElement {
-  return <span className="pr-label iss-more-labels" title={labels.map(label => label.name).join(', ')}>{`+${labels.length}`}</span>;
+  return <span className="pr-label iss-more-labels" title={labels.map((label) => label.name).join(', ')}>{`+${labels.length}`}</span>;
 }
 
 export function IssueRow({ source, issue, links, onOpen }: Readonly<{ source: IssueSource; issue: Issue; links: GitlabLink[]; onOpen: () => void }>): ReactElement {
@@ -52,15 +52,19 @@ export function IssueRow({ source, issue, links, onOpen }: Readonly<{ source: Is
         <Svg className={`pr-state pr-state--${mark.tone}`} html={mark.icon} />
         <div className="pr-main">
           <div className="pr-line">
-            <span className="pr-title" title={issue.title}>{issue.title}</span>
+            <span className="pr-title" title={issue.title}>
+              {issue.title}
+            </span>
             {issue.confidential ? <ConfidentialMark /> : null}
-            {issue.labels.slice(0, MAX_ROW_LABELS).map(label => <Label key={label.name} label={label} />)}
+            {issue.labels.slice(0, MAX_ROW_LABELS).map((label) => (
+              <Label key={label.name} label={label} />
+            ))}
             {issue.labels.length > MAX_ROW_LABELS ? <MoreLabels labels={issue.labels.slice(MAX_ROW_LABELS)} /> : null}
           </div>
           <Meta issue={issue} />
         </div>
         {/* A click on a tool or on the badge does not open the issue. */}
-        <div className="pr-actions" onClick={event => event.stopPropagation()}>
+        <div className="pr-actions" onClick={(event) => event.stopPropagation()}>
           <pageDeps.SessionBadge links={links} kind="gitlab-issues" text={issueKey(source.target.path, issue.number)} />
           <IssueTools source={source} issue={issue} />
         </div>

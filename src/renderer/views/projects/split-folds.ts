@@ -19,6 +19,10 @@ function read(): string[] {
 export const splitFolded = (id: string): boolean => read().includes(id);
 
 export function foldSplit(id: string, folded: boolean): void {
-  const others = read().filter(other => other !== id);
-  try { sessionStorage.setItem(KEY, JSON.stringify(folded ? [...others, id] : others)); } catch { /* storage may be unavailable */ }
+  const others = read().filter((other) => other !== id);
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(folded ? [...others, id] : others));
+  } catch {
+    /* storage may be unavailable */
+  }
 }

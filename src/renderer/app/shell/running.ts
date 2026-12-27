@@ -29,7 +29,6 @@ import { projectHelpers } from '../../views/projects/helpers-island';
 import { commandsMain } from '../../views/commands/CommandPalette';
 import { improverMain } from '../../views/prompt-improver/PromptImproverMain';
 
-
 // --- Stop session helper ---
 /**
  * A row for a session that never produced a transcript, and is not running.
@@ -47,11 +46,15 @@ export function dismissSession(sessionId: string): void {
   const session = sessionMap().get(sessionId);
   pendingSessions.delete(sessionId);
   // Main keeps what the session was started with, its first prompt: it is not needed once the row is gone. Not waited for.
-  void Promise.resolve().then(() => window.api.forgetSessionLaunch(sessionId)).catch(() => { /* main cannot be asked: nothing to forget */ });
+  void Promise.resolve()
+    .then(() => window.api.forgetSessionLaunch(sessionId))
+    .catch(() => {
+      /* main cannot be asked: nothing to forget */
+    });
   sessionMap().delete(sessionId);
   for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
     for (const proj of projList) {
-      proj.sessions = proj.sessions.filter(s => s.sessionId !== sessionId);
+      proj.sessions = proj.sessions.filter((s) => s.sessionId !== sessionId);
     }
   }
   projectHelpers().removeSessionFromTrees(sessionId);
@@ -106,7 +109,9 @@ const afterPollListeners = new Set<(ids: string[]) => void>();
 /** Runs `listener` after every poll of the running sessions; returns the way to stop it. */
 export function afterActiveSessionsPoll(listener: (ids: string[]) => void): () => void {
   afterPollListeners.add(listener);
-  return () => { afterPollListeners.delete(listener); };
+  return () => {
+    afterPollListeners.delete(listener);
+  };
 }
 
 export async function pollActiveSessions(): Promise<void> {
@@ -130,7 +135,7 @@ export async function pollActiveSessions(): Promise<void> {
 
 export function updateRunningIndicators(): void {
   setTabFigure('sessions', app.activePtyIds.size);
-  queryAllInPage<HTMLElement>('.session-item').forEach(item => {
+  queryAllInPage<HTMLElement>('.session-item').forEach((item) => {
     const id = String(item.dataset.sessionId);
     const running = app.activePtyIds.has(id);
     item.classList.toggle('has-running-pty', running);
@@ -145,7 +150,7 @@ export function updateRunningIndicators(): void {
     if (dot) dot.classList.toggle('running', running);
   });
   // Update slug group running dots
-  queryAllInPage('.slug-group').forEach(group => {
+  queryAllInPage('.slug-group').forEach((group) => {
     const hasRunning = group.querySelector('.session-item.has-running-pty') !== null;
     const dot = group.querySelector('.slug-group-dot');
     if (dot) dot.classList.toggle('running', hasRunning);
@@ -156,7 +161,7 @@ export function updateRunningIndicators(): void {
     const running = app.activePtyIds.has(sid);
     const busy = sessionBusyState.get(sid) || false;
     const dot = card.querySelector('.grid-card-dot');
-    if (dot) dot.className = 'grid-card-dot ' + (busy ? 'busy' : (running ? 'running' : 'stopped'));
+    if (dot) dot.className = 'grid-card-dot ' + (busy ? 'busy' : running ? 'running' : 'stopped');
     const footer = card.querySelector('.grid-card-footer');
     if (footer) footer.children[0].textContent = running ? 'Running' : 'Stopped';
     const stopBtn = card.querySelector<HTMLElement>('.grid-card-stop-btn');
@@ -175,9 +180,7 @@ export function updateTerminalHeader(): void {
   const ideLost = running && ideLostSessions.has(app.activeSessionId);
   el('terminalHeaderStatus').className = running ? 'running' : 'stopped';
   el('terminalHeaderStatus').textContent = running ? (ideLost ? 'Running · IDE off' : 'Running') : 'Stopped';
-  el('terminalHeaderStatus').title = ideLost
-    ? 'This session kept running while Axiboard was closed. Its diffs now show in the terminal; stop and resume it to bring Axiboard\'s diff view back.'
-    : '';
+  el('terminalHeaderStatus').title = ideLost ? "This session kept running while Axiboard was closed. Its diffs now show in the terminal; stop and resume it to bring Axiboard's diff view back." : '';
   el('terminalStopBtn').style.display = running ? '' : 'none';
   commandsMain()?.updateCommandCatalogButton();
   improverMain()?.updatePromptImproverButton();
@@ -194,7 +197,11 @@ export function updatePtyTitle(): void {
 
 /** Every top-level function of this range, for the tests' page globals (testing/page-names/app/shell/install.ts). */
 export const globals = {
-  isDismissibleSession, dismissSession, confirmAndStopSession, pollActiveSessions, updateRunningIndicators,
+  isDismissibleSession,
+  dismissSession,
+  confirmAndStopSession,
+  pollActiveSessions,
+  updateRunningIndicators,
   updatePtyTitle,
 };
 

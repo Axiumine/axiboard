@@ -30,7 +30,9 @@ const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
 
 // Each scenario is a fresh page: give the module fresh state too (editors, clipboard, menus).
-beforeEach(() => { vi.resetModules(); });
+beforeEach(() => {
+  vi.resetModules();
+});
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
   test(`project Files tab TypeScript equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {

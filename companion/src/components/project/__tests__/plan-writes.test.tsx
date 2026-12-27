@@ -18,24 +18,41 @@ import { PlanSection, type PlanPart } from '../PlanSection';
 let screen: ReturnType<typeof newScreen>;
 
 const phase: Phase = {
-  id: 'ph', title: 'Phase one', line: 0, headingDone: false, items: [{ id: 'it', text: 'First item', line: 1, done: false }], ticked: 0, done: false,
+  id: 'ph',
+  title: 'Phase one',
+  line: 0,
+  headingDone: false,
+  items: [{ id: 'it', text: 'First item', line: 1, done: false }],
+  ticked: 0,
+  done: false,
 };
 const lone: Phase = { id: 'lone', title: 'A lone step', line: 2, headingDone: null, items: [], ticked: 0, done: false, single: true };
 const data = {
   plan: { phases: [phase, lone], done: 0, total: 2, next: phase },
-  todos: [{ id: 'td', text: 'Write docs', line: 0, done: false }], hasPlan: true, hasTracker: true, hasTodos: true, store: 'db',
+  todos: [{ id: 'td', text: 'Write docs', line: 0, done: false }],
+  hasPlan: true,
+  hasTracker: true,
+  hasTodos: true,
+  store: 'db',
 } as unknown as ProjectPlan;
 
-const draw = (part: PlanPart) => screen.draw(
-  <QueryClientProvider client={queryClient}><PlanSection projectId="p" data={data} part={part} onChanged={() => {}} onStart={() => {}} onReveal={() => {}} /></QueryClientProvider>,
-);
+const draw = (part: PlanPart) =>
+  screen.draw(
+    <QueryClientProvider client={queryClient}>
+      <PlanSection projectId="p" data={data} part={part} onChanged={() => {}} onStart={() => {}} onReveal={() => {}} />
+    </QueryClientProvider>,
+  );
 /** Writes in the dialog that is open and submits it. */
 async function write(text: string): Promise<void> {
   const [field] = screen.all(({ type }) => type === 'TextInput').slice(-1);
   if (!field) throw new Error('No field is open');
-  await act(async () => { (field.props.onChangeText as (value: string) => void)(text); });
+  await act(async () => {
+    (field.props.onChangeText as (value: string) => void)(text);
+  });
   const [again] = screen.all(({ type }) => type === 'TextInput').slice(-1);
-  await act(async () => { (again?.props.onSubmitEditing as () => void)(); });
+  await act(async () => {
+    (again?.props.onSubmitEditing as () => void)();
+  });
 }
 type Fiber = { memoizedProps?: { onPress?: () => void } | null; return: Fiber | null };
 /** Presses the box at that place: it has no name of its own. */
@@ -44,7 +61,9 @@ const tickBox = async (at: number) => {
   while (fiber && !fiber.memoizedProps?.onPress) fiber = fiber.return;
   const press = fiber?.memoizedProps?.onPress;
   if (!press) throw new Error(`No box at ${at}`);
-  await act(async () => { press(); });
+  await act(async () => {
+    press();
+  });
 };
 const writes = () => computer.asked.map(({ method, params }) => [method, ...params]);
 

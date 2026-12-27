@@ -13,20 +13,21 @@ type Answer = Promise<OpenedFiles | null | undefined>;
 export function listChanges(apply: (state: OpenedFiles | null | undefined) => void, isPinned: (filePath: string) => boolean) {
   /** Asks main.js for a change and draws it, or says why it was not made. */
   const change = async (ask: () => Answer, failed: string): Promise<void> => {
-    try { apply(await ask()); }
-    catch (err) { alertOnTarget(errorMessage(err) || failed); }
+    try {
+      apply(await ask());
+    } catch (err) {
+      alertOnTarget(errorMessage(err) || failed);
+    }
   };
   return {
-    toggleFilePinned: (filePath: string, pinned: boolean): Promise<void> =>
-      change(() => window.api.setFilePinned(filePath, pinned), 'Could not change the pin.'),
+    toggleFilePinned: (filePath: string, pinned: boolean): Promise<void> => change(() => window.api.setFilePinned(filePath, pinned), 'Could not change the pin.'),
 
     moveFilePinned: async (filePath: string, toIndex: number | null | undefined): Promise<void> => {
       if (toIndex === null || toIndex === undefined) return;
       await change(() => window.api.movePinnedFile(filePath, toIndex), 'Could not move the file.');
     },
 
-    toggleProjectPinned: (key: string, pinned: boolean): Promise<void> =>
-      change(() => window.api.setFilesProjectPinned(key, pinned), 'Could not change the pin.'),
+    toggleProjectPinned: (key: string, pinned: boolean): Promise<void> => change(() => window.api.setFilesProjectPinned(key, pinned), 'Could not change the pin.'),
 
     moveProjectPinned: async (key: string, toIndex: number | null | undefined): Promise<void> => {
       if (toIndex === null || toIndex === undefined) return;
@@ -39,8 +40,7 @@ export function listChanges(apply: (state: OpenedFiles | null | undefined) => vo
      * already did (`confirmed`).
      */
     removeFileFromList: async (filePath: string, { confirmed = false }: { confirmed?: boolean } = {}): Promise<void> => {
-      if (!confirmed && isPinned(filePath)
-        && !confirmOnTarget(`“${fileBaseName(filePath)}” is pinned. Are you sure you want to remove it from the list?\n\nIt is unpinned too. The file itself stays on disk.`)) return;
+      if (!confirmed && isPinned(filePath) && !confirmOnTarget(`“${fileBaseName(filePath)}” is pinned. Are you sure you want to remove it from the list?\n\nIt is unpinned too. The file itself stays on disk.`)) return;
       await change(() => window.api.removeOpenedFile(filePath), 'Could not remove the file from the list.');
     },
   };

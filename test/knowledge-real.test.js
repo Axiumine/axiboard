@@ -19,20 +19,18 @@ const knowledge = require(srcPaths.file('knowledge'));
 const { buildPtyEnv } = require(srcPaths.file('pty-env'));
 
 const found = process.env.AXIBOARD_TEST_CBM === '1' ? cbmLocator.locateCbm() : null;
-const skip = process.env.AXIBOARD_TEST_CBM !== '1' ? 'set AXIBOARD_TEST_CBM=1 to run against the real codebase-memory-mcp'
-  : !found?.ok ? 'no codebase-memory-mcp recent enough on this computer' : false;
+const skip = process.env.AXIBOARD_TEST_CBM !== '1' ? 'set AXIBOARD_TEST_CBM=1 to run against the real codebase-memory-mcp' : !found?.ok ? 'no codebase-memory-mcp recent enough on this computer' : false;
 
 test('index, query, trace and delete a throwaway repository', { skip, timeout: 180000 }, async (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kn-real-')));
   const repo = path.join(root, `kn-real-${process.pid}`);
   fs.mkdirSync(path.join(repo, 'src'), { recursive: true });
-  fs.writeFileSync(path.join(repo, 'src', 'auth.js'), [
-    'function checkPassword(user, password) { return user.hash === hash(password); }',
-    'function hash(text) { return String(text).split("").reverse().join(""); }',
-    'function login(user, password) { if (!checkPassword(user, password)) throw new Error("no"); return { user }; }',
-    'module.exports = { login };',
-    '',
-  ].join('\n'));
+  fs.writeFileSync(
+    path.join(repo, 'src', 'auth.js'),
+    ['function checkPassword(user, password) { return user.hash === hash(password); }', 'function hash(text) { return String(text).split("").reverse().join(""); }', 'function login(user, password) { if (!checkPassword(user, password)) throw new Error("no"); return { user }; }', 'module.exports = { login };', ''].join(
+      '\n',
+    ),
+  );
   fs.writeFileSync(path.join(repo, 'src', 'server.js'), 'const { login } = require("./auth");\nfunction handle(req) { return login(req.user, req.password); }\nmodule.exports = { handle };\n');
   execFileSync('git', ['init', '-q'], { cwd: repo });
   execFileSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', 'add', '.'], { cwd: repo });
@@ -49,12 +47,23 @@ test('index, query, trace and delete a throwaway repository', { skip, timeout: 1
   // As main.js starts it: in the home folder, which CBM never indexes (a session in `root` would make a graph of it).
   const client = createCbmClient({ locate: () => found, env: () => buildPtyEnv(process.env), cwd: os.homedir(), log: console });
   knowledge.init({
-    db, log: console, client,
-    projects: { requireAttachedFolder: (id, p) => { if (p !== repo) throw new Error('not attached'); return { path: p }; } },
+    db,
+    log: console,
+    client,
+    projects: {
+      requireAttachedFolder: (id, p) => {
+        if (p !== repo) throw new Error('not attached');
+        return { path: p };
+      },
+    },
   });
   let name = null;
   t.after(async () => {
-    if (name) { try { await client.call('delete_project', { project: name }); } catch {} }
+    if (name) {
+      try {
+        await client.call('delete_project', { project: name });
+      } catch {}
+    }
     client.stop();
     fs.rmSync(root, { recursive: true, force: true });
   });
@@ -92,12 +101,24 @@ test('index, query, trace and delete a throwaway repository', { skip, timeout: 1
 test('one file, one graph: the project folder, folders inside others, and repositories inside', { skip, timeout: 300000 }, async (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kn-real-scope-')));
   const gitc = (cwd, ...args) => execFileSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', '-c', 'protocol.file.allow=always', ...args], { cwd, stdio: 'pipe' });
-  const js = (dir, rel, fn) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), `function ${fn}(a) { return a; }\nmodule.exports = { ${fn} };\n`); };
-  const mkrepo = (dir, files) => { for (const [rel, fn] of files) js(dir, rel, fn); gitc(dir, 'init', '-q'); gitc(dir, 'add', '.'); gitc(dir, 'commit', '-qm', 'init'); return dir; };
+  const js = (dir, rel, fn) => {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), `function ${fn}(a) { return a; }\nmodule.exports = { ${fn} };\n`);
+  };
+  const mkrepo = (dir, files) => {
+    for (const [rel, fn] of files) js(dir, rel, fn);
+    gitc(dir, 'init', '-q');
+    gitc(dir, 'add', '.');
+    gitc(dir, 'commit', '-qm', 'init');
+    return dir;
+  };
   const tag = `p${process.pid}`;
   const ax = path.join(root, 'ax');
   js(ax, 'tools/notes.js', `notes${tag}`);
-  const api = mkrepo(path.join(root, 'api'), [['src/api.js', `apiMain${tag}`], ['libs/auth/auth.js', `authCheck${tag}`]]);
+  const api = mkrepo(path.join(root, 'api'), [
+    ['src/api.js', `apiMain${tag}`],
+    ['libs/auth/auth.js', `authCheck${tag}`],
+  ]);
   const libSource = mkrepo(path.join(root, 'lib-source'), [['lib.js', `sharedLib${tag}`]]);
   fs.writeFileSync(path.join(api, '.gitignore'), 'vendor-tool/\n');
   gitc(api, 'submodule', 'add', '-q', libSource, 'libs/shared');
@@ -118,12 +139,24 @@ test('one file, one graph: the project folder, folders inside others, and reposi
   // As main.js starts it: in the home folder.
   const client = createCbmClient({ locate: () => found, env: () => buildPtyEnv(process.env), cwd: os.homedir(), log: console });
   knowledge.init({
-    db, log: console, client,
-    projects: { requireAttachedFolder: (id, p) => { const f = rows.folders.find(x => x.path === p); if (!f) throw new Error('not attached'); return f; } },
+    db,
+    log: console,
+    client,
+    projects: {
+      requireAttachedFolder: (id, p) => {
+        const f = rows.folders.find((x) => x.path === p);
+        if (!f) throw new Error('not attached');
+        return f;
+      },
+    },
   });
-  const graphsUnder = async () => ((await client.call('list_projects', { limit: 500 })).projects || []).filter(g => String(g.root_path).startsWith(root));
+  const graphsUnder = async () => ((await client.call('list_projects', { limit: 500 })).projects || []).filter((g) => String(g.root_path).startsWith(root));
   t.after(async () => {
-    for (const g of await graphsUnder().catch(() => [])) { try { await client.call('delete_project', { project: g.name }); } catch {} }
+    for (const g of await graphsUnder().catch(() => [])) {
+      try {
+        await client.call('delete_project', { project: g.name });
+      } catch {}
+    }
     // knowledge.js forgets its jobs and timers, so nothing calls (and restarts) the client after it stops.
     knowledge.init({ db: { getSetting: () => null, setSetting() {}, listProjects: () => [], getProject: () => null, listProjectFolders: () => [] }, log: console, client: { refresh: () => null, reset() {} }, projects: {} });
     client.stop();
@@ -132,12 +165,14 @@ test('one file, one graph: the project folder, folders inside others, and reposi
   const files = async (folder) => {
     const name = knowledge.settingsFor('p').names[folder];
     const r = await client.call('query_graph', { project: name, query: 'MATCH (f:File) RETURN f.file_path LIMIT 500' });
-    return (r.rows || []).map(x => (Array.isArray(x) ? x[0] : Object.values(x)[0])).sort();
+    return (r.rows || []).map((x) => (Array.isArray(x) ? x[0] : Object.values(x)[0])).sort();
   };
 
-  const step = (what) => { if (process.env.KN_REAL_DEBUG) console.error(`[kn-real] ${what}`); };
+  const step = (what) => {
+    if (process.env.KN_REAL_DEBUG) console.error(`[kn-real] ${what}`);
+  };
   // The app's session started in the home folder: no graph of it.
-  const home = ((await client.call('list_projects', { limit: 500 })).projects || []).filter(g => g.root_path === os.homedir());
+  const home = ((await client.call('list_projects', { limit: 500 })).projects || []).filter((g) => g.root_path === os.homedir());
   assert.deepEqual(home, []);
 
   // The project folder takes CBM's own name; a session that starts there finds that graph.
@@ -147,9 +182,13 @@ test('one file, one graph: the project folder, folders inside others, and reposi
   assert.ok(axName && axName !== 'ax', axName);
   const session = createCbmClient({ locate: () => found, env: () => buildPtyEnv(process.env), cwd: ax, log: console });
   await session.call('list_projects', { limit: 1 });
-  await new Promise(r => setTimeout(r, 4000));
+  await new Promise((r) => setTimeout(r, 4000));
   session.stop();
-  assert.deepEqual((await graphsUnder()).filter(g => g.root_path === ax).map(g => g.name), [axName], 'one graph of the project folder');
+  assert.deepEqual(
+    (await graphsUnder()).filter((g) => g.root_path === ax).map((g) => g.name),
+    [axName],
+    'one graph of the project folder',
+  );
 
   // The repositories inside: the submodule is in the graph, the clone its rules leave out is not.
   step("await knowledge.index('p', api, { wait: true, mode: 'fast' }");
@@ -157,7 +196,7 @@ test('one file, one graph: the project folder, folders inside others, and reposi
   assert.ok((await files(api)).includes('libs/shared/lib.js'));
   step("const mods = await knowledge.modules('p', api);");
   const mods = await knowledge.modules('p', api);
-  const state = Object.fromEntries(mods.modules.map(m => [m.rel, m.state]));
+  const state = Object.fromEntries(mods.modules.map((m) => [m.rel, m.state]));
   assert.equal(state['libs/shared'], 'in');
   assert.equal(state['vendor-tool'], 'out');
 

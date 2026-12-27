@@ -72,11 +72,12 @@ const SETUP = `
   const markOf = id => overview.marks.of(new Set([id])).get(id);
   const events = channel => emitted.filter(([name]) => name === channel).map(([, ...args]) => args);
 `;
-const underElectron = script => run(`${SETUP}\n${script}`);
+const underElectron = (script) => run(`${SETUP}\n${script}`);
 
 test('the Overview in the app', { concurrency: 2 }, async (t) => {
   await Promise.all([
-    t.test('every source of the computer answers, each through the handler of the app it asks', () => underElectron(`
+    t.test('every source of the computer answers, each through the handler of the app it asks', () =>
+      underElectron(`
       const change = (sessionId, op, targetType, targetId, projectId = 'p1') => changes.record({ sessionId, projectId, tool: 't', op, targetType, targetId, targetProjectId: 'p1', before: {}, after: {} });
       change('one', 'move', 'session', 'two');
       change('one', 'star', 'session', 'without-a-title');
@@ -105,8 +106,10 @@ test('the Overview in the app', { concurrency: 2 }, async (t) => {
       db.setSetting('global', { sessionPullRequests: false, warnAgentSetup: false });
       assert.deepEqual([(await read('sessionPulls')).state, (await read('setup')).state], ['off', 'off']);
       assert.deepEqual(warned, []);
-    `)),
-    t.test('the pull requests are asked of the remote the user chose, and again after a change made in the app', () => underElectron(`
+    `),
+    ),
+    t.test('the pull requests are asked of the remote the user chose, and again after a change made in the app', () =>
+      underElectron(`
       const choice = { projectId: 'p1', service: 'github', path: root, remote: 'upstream' };
       const first = await read('pulls');
       assert.equal(first.state, 'ready', first.message);
@@ -123,8 +126,10 @@ test('the Overview in the app', { concurrency: 2 }, async (t) => {
       await call('edit-pull-request', 'p1', root, { kind: 'merge', number: 1 });
       await again();
       assert.equal(asked.length, count + 1);
-    `)),
-    t.test('the sessions marked as unread come with the first words of their last message, unless the user keeps those words off', () => underElectron(`
+    `),
+    ),
+    t.test('the sessions marked as unread come with the first words of their last message, unless the user keeps those words off', () =>
+      underElectron(`
       const unread = async (event = WINDOW) => (await handlers.get('read-overview-source')(event, 'p1', 'marks')).value.unread.map(({ sessionId, said }) => [sessionId, said]);
       assert.deepEqual(await unread(), []);
       emit('session-notices-changed', { ready: ['one', 'two', 'aside', 5], attention: ['two'] });
@@ -137,8 +142,10 @@ test('the Overview in the app', { concurrency: 2 }, async (t) => {
       assert.deepEqual(await unread(), []);
       emit('session-notices-changed', { ready: ['two'] });
       assert.equal((await unread()).length, 1);
-    `)),
-    t.test('the end of a turn is kept as the app hears of it, and nothing of a project that was deleted meanwhile', () => underElectron(`
+    `),
+    ),
+    t.test('the end of a turn is kept as the app hears of it, and nothing of a project that was deleted meanwhile', () =>
+      underElectron(`
       mock.timers.reset();
       mock.timers.enable({ apis: ['Date', 'setTimeout'], now: START });
       activeSessions.set('two', { projectPath: root });
@@ -154,8 +161,10 @@ test('the Overview in the app', { concurrency: 2 }, async (t) => {
       activeSessions.set('new', { projectPath: root });
       emit('session-forked', 'one', 'new');
       assert.deepEqual([!!markOf('one'), !!markOf('new')], [true, false]);
-    `)),
-    t.test('a look at a project while the database is compacted is answered at once and written after, with its time', () => underElectron(`
+    `),
+    ),
+    t.test('a look at a project while the database is compacted is answered at once and written after, with its time', () =>
+      underElectron(`
       const see = (projectId = 'p1') => call('see-project', projectId, true);
       const minutes = count => mock.timers.setTime(Date.now() + count * 60_000);
       const lastSeen = () => Object.fromEntries(database.prepare('SELECT projectId, lastSeenAt FROM project_visits').all().map(({ projectId, lastSeenAt }) => [projectId, lastSeenAt]));
@@ -173,8 +182,10 @@ test('the Overview in the app', { concurrency: 2 }, async (t) => {
       startHolding();
       assert.deepEqual(await see(), { sinceAt: new Date(START).toISOString() }, 'and says since when the user was away');
       takeHeld();
-    `)),
-    t.test('a layout that is saved is told to every window, and one that cannot be read to the log', () => underElectron(`
+    `),
+    ),
+    t.test('a layout that is saved is told to every window, and one that cannot be read to the log', () =>
+      underElectron(`
       const { layout } = await call('get-overview-layout', 'p1');
       assert.equal((await call('save-overview-layout', 'p1', layout, 0)).ok, true);
       assert.equal((await call('save-overview-layout', null, layout, 0)).ok, true);
@@ -182,6 +193,7 @@ test('the Overview in the app', { concurrency: 2 }, async (t) => {
       database.prepare("UPDATE overview_layouts SET layout = 'x' WHERE projectId = 'p1'").run();
       assert.equal((await call('get-overview-layout', 'p1')).unreadable, true);
       assert.match(warned[0], /^\\[overview\\] the layout of project p1 cannot be read/);
-    `)),
+    `),
+    ),
   ]);
 });

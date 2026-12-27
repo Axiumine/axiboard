@@ -28,7 +28,9 @@ export function Missing({ status, onRefresh }: Readonly<{ status: Exclude<Gitlab
     <Empty title={title}>
       <div>{status.error}</div>
       {hint ? <div>{hint}</div> : null}
-      <button type="button" className="ws-btn ws-btn--sm" data-act="refresh" onClick={onRefresh}>Read again</button>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="refresh" onClick={onRefresh}>
+        Read again
+      </button>
     </Empty>
   );
 }
@@ -38,8 +40,10 @@ function RemoteChoice({ ctl, repo, target }: Readonly<{ ctl: GitlabController; r
   if (target.remotes.length <= 1) return null;
   return (
     <div className="gitlab-remote">
-      <select className="ws-select pr-remote" aria-label="Remote" title="Whose project is shown" value={target.remote} onChange={e => ctl.pickRemote(repo.path, e.target.value)}>
-        {target.remotes.map(remote => <option key={remote.name} value={remote.name}>{`${remote.name} (${remote.slug})`}</option>)}
+      <select className="ws-select pr-remote" aria-label="Remote" title="Whose project is shown" value={target.remote} onChange={(e) => ctl.pickRemote(repo.path, e.target.value)}>
+        {target.remotes.map((remote) => (
+          <option key={remote.name} value={remote.name}>{`${remote.name} (${remote.slug})`}</option>
+        ))}
       </select>
     </div>
   );
@@ -48,24 +52,47 @@ function RemoteChoice({ ctl, repo, target }: Readonly<{ ctl: GitlabController; r
 function Shown({ ctl, repo }: Readonly<{ ctl: GitlabController; repo: GitlabRepository }>): ReactElement {
   const { status } = ctl.repoStatus(repo.path);
   if (!status) return <Reading what="the project on GitLab" />;
-  if (status.state !== 'ready') return <Missing status={status} onRefresh={() => { void ctl.load(repo.path); }} />;
+  if (status.state !== 'ready')
+    return (
+      <Missing
+        status={status}
+        onRefresh={() => {
+          void ctl.load(repo.path);
+        }}
+      />
+    );
   const View = SUBVIEWS[ctl.state.view];
   return (
     <>
       <RemoteChoice ctl={ctl} repo={repo} target={status.target} />
-      <div id="gitlab-view"><View ctl={ctl} repo={repo} target={status.target} /></div>
+      <div id="gitlab-view">
+        <View ctl={ctl} repo={repo} target={status.target} />
+      </div>
     </>
   );
 }
 
 export function GitlabTab({ ctl }: Readonly<{ ctl: GitlabController }>): ReactElement {
   useSyncExternalStore(ctl.subscribe, ctl.getVersion);
-  useEffect(() => { void ctl.open(); }, [ctl]);
+  useEffect(() => {
+    void ctl.open();
+  }, [ctl]);
   if (!ctl.ready) return <Reading what="repositories" />;
   const repos = ctl.state.repositories || [];
   const repo = ctl.selectedRepo();
   if (!repo) return <Empty title="No folders attached">Attach a repository to this project to see it on GitLab here.</Empty>;
-  const picker = <WorkspaceRepoTabs projectId={ctl.project.id} view={GIT_VIEW_OF[ctl.state.view]} repos={repos} selection={{ primary: repo.path, paths: [repo.path] }} onOnly={picked => ctl.pickRepo(picked.path)} />;
-  if (repo.git === false) return <div className="git-tab-shell pr-shell">{picker}<Empty title="Not a Git repository">{repo.path}</Empty></div>;
-  return <>{picker}<Shown ctl={ctl} repo={repo} /></>;
+  const picker = <WorkspaceRepoTabs projectId={ctl.project.id} view={GIT_VIEW_OF[ctl.state.view]} repos={repos} selection={{ primary: repo.path, paths: [repo.path] }} onOnly={(picked) => ctl.pickRepo(picked.path)} />;
+  if (repo.git === false)
+    return (
+      <div className="git-tab-shell pr-shell">
+        {picker}
+        <Empty title="Not a Git repository">{repo.path}</Empty>
+      </div>
+    );
+  return (
+    <>
+      {picker}
+      <Shown ctl={ctl} repo={repo} />
+    </>
+  );
 }

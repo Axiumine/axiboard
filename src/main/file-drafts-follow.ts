@@ -30,7 +30,7 @@ interface DraftFollow {
 function createDraftFollow({ all, set, remove }: DraftAccess): DraftFollow {
   /** The drafts of `target`, or of the files under it when it is a folder, among `drafts` (all of them when none are given). */
   function under(target: unknown, drafts: Draft[] = all()): Draft[] {
-    return isFilePath(target) ? drafts.filter(d => d.filePath === target || d.filePath.startsWith(target + path.sep)) : [];
+    return isFilePath(target) ? drafts.filter((d) => d.filePath === target || d.filePath.startsWith(target + path.sep)) : [];
   }
 
   /** A file or folder was renamed or moved: its drafts go with it. */

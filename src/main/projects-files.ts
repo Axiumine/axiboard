@@ -30,7 +30,9 @@ export const hasNote = (root: string): boolean => isWritten(readTextOrEmpty(path
 function emptyUntouchedNote(filePath: string): void {
   try {
     if (GENERATED_NOTE.test(fs.readFileSync(filePath, 'utf8'))) fs.writeFileSync(filePath, '', 'utf8');
-  } catch { /* a note that cannot be read stays as it is */ }
+  } catch {
+    /* a note that cannot be read stays as it is */
+  }
 }
 
 /**
@@ -44,7 +46,9 @@ function fileInDatabase(project: ProjectRow, name: string, content: unknown) {
   if (name === PLAN_FILE && typeof content === 'string' && content.trim() && state.planMigration) {
     try {
       state.planMigration.addToNote(project, [{ heading: `plan.md sent on ${new Date().toISOString().slice(0, 10)}`, text: content }]);
-    } catch (err) { return { error: errMessage(err) }; }
+    } catch (err) {
+      return { error: errMessage(err) };
+    }
   }
   return { ok: true, filePath, created: false, inDatabase: true };
 }
@@ -73,15 +77,29 @@ export function createProjectFile(projectId: string, name: string, content?: unk
     if (name === NOTE_FILE) emptyUntouchedNote(filePath);
     return { ok: true, filePath, created: false };
   }
-  try { fs.writeFileSync(filePath, firstText(project, name, content), 'utf8'); } catch (err) { return { error: errMessage(err) }; }
+  try {
+    fs.writeFileSync(filePath, firstText(project, name, content), 'utf8');
+  } catch (err) {
+    return { error: errMessage(err) };
+  }
   return { ok: true, filePath, created: true };
 }
 
-interface AddedFile { name: string; relativePath: string; type: string; size: number; modified: string }
+interface AddedFile {
+  name: string;
+  relativePath: string;
+  type: string;
+  size: number;
+  modified: string;
+}
 
 function addedFile(dirPath: string, name: string): AddedFile | null {
   let stat: fs.Stats;
-  try { stat = fs.lstatSync(path.join(dirPath, name)); } catch { return null; }
+  try {
+    stat = fs.lstatSync(path.join(dirPath, name));
+  } catch {
+    return null;
+  }
   return { name, relativePath: path.join(ADDED_FILES_DIR, name), type: 'file', size: stat.size, modified: stat.mtime.toISOString() };
 }
 
@@ -92,7 +110,9 @@ export function addedFilesAtRoot(root: string): { dirPath: string; files: AddedF
   try {
     if (!fs.lstatSync(dirPath).isDirectory()) return { dirPath, files: [] };
     entries = fs.readdirSync(dirPath, { withFileTypes: true });
-  } catch { /* no folder yet: nothing was added */ }
+  } catch {
+    /* no folder yet: nothing was added */
+  }
   const files: AddedFile[] = [];
   for (const entry of entries) {
     const file = entry.isFile() ? addedFile(dirPath, entry.name) : null;
@@ -137,7 +157,11 @@ async function addedFilesFolderProblem(root: string, dirPath: string): Promise<s
 }
 
 /** What one call added, and what it could not. */
-interface Adding { root: string; added: string[]; errors: string[] }
+interface Adding {
+  root: string;
+  added: string[];
+  errors: string[];
+}
 
 const adding = (root: string): Adding => ({ root, added: [], errors: [] });
 
@@ -145,9 +169,15 @@ const adding = (root: string): Adding => ({ root, added: [], errors: [] });
 async function addDropped(into: Adding, source: string, label: string): Promise<void> {
   const dirPath = path.join(into.root, ADDED_FILES_DIR);
   try {
-    if (!(await fs.promises.lstat(source)).isFile()) { into.errors.push(`${label}: Only files can be added`); return; }
+    if (!(await fs.promises.lstat(source)).isFile()) {
+      into.errors.push(`${label}: Only files can be added`);
+      return;
+    }
     const problem = await addedFilesFolderProblem(into.root, dirPath);
-    if (problem) { into.errors.push(`${label}: ${problem}`); return; }
+    if (problem) {
+      into.errors.push(`${label}: ${problem}`);
+      return;
+    }
     const destination = uniqueAddedFilePath(dirPath, label);
     await fs.promises.copyFile(source, destination, fs.constants.COPYFILE_EXCL);
     into.added.push(path.basename(destination));
@@ -191,8 +221,7 @@ export async function addProjectFiles(projectId: string, sourcePaths: unknown) {
   return added(into);
 }
 
-const isPlainName = (name: unknown): name is string =>
-  typeof name === 'string' && !!name && name !== '.' && name !== '..' && !name.includes('\0') && path.basename(name) === name && !name.includes('\\');
+const isPlainName = (name: unknown): name is string => typeof name === 'string' && !!name && name !== '.' && name !== '..' && !name.includes('\0') && path.basename(name) === name && !name.includes('\\');
 
 async function writeAdded(into: Adding, name: string, bytes: Buffer): Promise<void> {
   const dirPath = path.join(into.root, ADDED_FILES_DIR);

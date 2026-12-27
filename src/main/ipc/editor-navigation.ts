@@ -32,17 +32,35 @@ function symbolAt(at: unknown): SymbolAt {
 
 export function registerNavigation(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => Pick<LspDeps, 'lspProjects' | 'knowledge' | 'findDefinitionInGraph'>): void {
   const context = (): GraphNavigationDeps => ({
-    folderOf: f => get().lspProjects.folderOf(f),
+    folderOf: (f) => get().lspProjects.folderOf(f),
     query: (projectId, folder, tool, args) => Promise.resolve(get().knowledge.query(projectId, folder, tool, args)),
     readText: readSourceText,
   });
   // Go to Definition through the code graph where no language server answers.
-  ipcMain.handle('editor-find-definition', guarded((filePath: unknown, word: unknown) => get().findDefinitionInGraph({
-    folderOf: f => get().lspProjects.folderOf(f),
-    query: (projectId, folder, tool, args) => get().knowledge.query(projectId, folder, tool, args),
-    readText: readSourceText,
-  }, filePath, word)));
-  ipcMain.handle('editor-find-usages', guarded((filePath: unknown, at: unknown) => findUsagesInGraph(context(), String(filePath), symbolAt(at))));
-  ipcMain.handle('editor-find-relatives', guarded((filePath: unknown, at: unknown, relation: unknown) => findRelativesInGraph(context(), String(filePath), symbolAt(at), relation === 'supers' ? 'supers' : 'implementations')));
-  ipcMain.handle('editor-usage-counts', guarded((filePath: unknown) => countUsagesInGraph(context(), String(filePath))));
+  ipcMain.handle(
+    'editor-find-definition',
+    guarded((filePath: unknown, word: unknown) =>
+      get().findDefinitionInGraph(
+        {
+          folderOf: (f) => get().lspProjects.folderOf(f),
+          query: (projectId, folder, tool, args) => get().knowledge.query(projectId, folder, tool, args),
+          readText: readSourceText,
+        },
+        filePath,
+        word,
+      ),
+    ),
+  );
+  ipcMain.handle(
+    'editor-find-usages',
+    guarded((filePath: unknown, at: unknown) => findUsagesInGraph(context(), String(filePath), symbolAt(at))),
+  );
+  ipcMain.handle(
+    'editor-find-relatives',
+    guarded((filePath: unknown, at: unknown, relation: unknown) => findRelativesInGraph(context(), String(filePath), symbolAt(at), relation === 'supers' ? 'supers' : 'implementations')),
+  );
+  ipcMain.handle(
+    'editor-usage-counts',
+    guarded((filePath: unknown) => countUsagesInGraph(context(), String(filePath))),
+  );
 }

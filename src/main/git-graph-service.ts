@@ -28,9 +28,7 @@ import { cancelRunning } from './cancel-running';
 import { getGitGraphRepoConfig } from './git-graph-config';
 import { getGitGraphGlobalPreferences } from './git-graph-preferences';
 import { graph } from './git-graph-state';
-import type {
-  Dict, GraphAvatars, GraphGit, GraphGitActions, GraphRemote, GraphServiceInitContext,
-} from './git-graph-types';
+import type { Dict, GraphAvatars, GraphGit, GraphGitActions, GraphRemote, GraphServiceInitContext } from './git-graph-types';
 
 const NETWORK_ACTION_IDS = new Set(['fetchRemote', 'fetchAllRemotes', 'fetchIntoLocalBranch', 'pullBranch', 'pullCurrentBranch', 'pushBranch']);
 const REFS_WALK_MAX_ENTRIES = 20_000;
@@ -56,7 +54,7 @@ let avatarsOverride: GraphAvatars | null | undefined;
 export function init(ctx: GraphServiceInitContext = {}): void {
   graph.db = ctx.db || null;
   graph.log = ctx.log || console;
-  graph.send = typeof ctx.send === 'function' ? ctx.send : (() => {});
+  graph.send = typeof ctx.send === 'function' ? ctx.send : () => {};
   graph.git = ctx.git || (require('./git') as GraphGit);
   gitActionsOverride = ctx.gitActions || null;
   avatarsOverride = ctx.avatars || null;
@@ -95,7 +93,7 @@ export async function getGitGraphAvatarUrl(dir: string, email: string) {
   const avatars = loadAvatars();
   try {
     const remotes = await graph.git.remoteList(dir).catch((): GraphRemote[] => []);
-    const origin = remotes.find(r => r.name === 'origin') || remotes[0] || null;
+    const origin = remotes.find((r) => r.name === 'origin') || remotes[0] || null;
     const url = await avatars.getAvatarUrl(email, { originUrl: origin ? origin.url : null, repoConfig: config });
     return { ok: true, url };
   } catch (err) {
@@ -140,9 +138,16 @@ export async function runGitGraphAction(dir: string, actionId: string, params?: 
   if (actionId === 'commitStaged') timeoutMs = COMMIT_ACTION_TIMEOUT_MS;
   const record: InFlightRecord = { actionId, controller, cancelled: false, timedOut: false };
   inFlight.set(dir, record);
-  const timer = setTimeout(() => { record.timedOut = true; controller.abort(); }, timeoutMs);
+  const timer = setTimeout(() => {
+    record.timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
-  const onProgress = (text: string): void => { try { graph.send('git-graph-action-progress', { folderPath: dir, actionId, text }); } catch {} };
+  const onProgress = (text: string): void => {
+    try {
+      graph.send('git-graph-action-progress', { folderPath: dir, actionId, text });
+    } catch {}
+  };
 
   try {
     const result = await entry.run(dir, params || {}, { signal: controller.signal, onProgress });
@@ -184,7 +189,11 @@ const watches = new Map<string, WatchState>(); // folderPath -> its watcher stat
 let idleSweepTimer: NodeJS.Timeout | null = null;
 
 function statMtime(file: string): number {
-  try { return fs.statSync(file).mtimeMs; } catch { return 0; }
+  try {
+    return fs.statSync(file).mtimeMs;
+  } catch {
+    return 0;
+  }
 }
 
 function computeFingerprint(commonDir: string, gitDir: string = commonDir): string {
@@ -198,11 +207,18 @@ function computeFingerprint(commonDir: string, gitDir: string = commonDir): stri
   while (stack.length && count < REFS_WALK_MAX_ENTRIES) {
     const current = String(stack.pop());
     let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(current, { withFileTypes: true }); } catch { continue; }
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      continue;
+    }
     for (const entry of entries) {
       if (count >= REFS_WALK_MAX_ENTRIES) break;
       const full = path.join(current, entry.name);
-      if (entry.isDirectory()) { stack.push(full); continue; }
+      if (entry.isDirectory()) {
+        stack.push(full);
+        continue;
+      }
       parts.push(`${full}:${statMtime(full)}`);
       count += 1;
     }
@@ -227,7 +243,9 @@ function watchWorkingTree(dir: string, state: WatchState): void {
     });
     state.treeWatcher = watcher;
     watcher.on('error', () => {
-      try { watcher.close(); } catch {}
+      try {
+        watcher.close();
+      } catch {}
       state.treeWatcher = null;
     });
   } catch {
@@ -238,7 +256,10 @@ function watchWorkingTree(dir: string, state: WatchState): void {
 async function readWorkingTree(folderPath: string, state: WatchState): Promise<void> {
   let signature: string;
   try {
-    signature = crypto.createHash('sha1').update(await workingTreeStatus(graph.git, folderPath)).digest('hex');
+    signature = crypto
+      .createHash('sha1')
+      .update(await workingTreeStatus(graph.git, folderPath))
+      .digest('hex');
   } catch (err) {
     graph.log.info?.('[git-graph] working tree status failed', messageOf(err));
     return;
@@ -247,7 +268,9 @@ async function readWorkingTree(folderPath: string, state: WatchState): Promise<v
   const first = state.statusSignature === null;
   state.statusSignature = signature;
   if (first) return; // the baseline, read when the watch starts
-  try { graph.send('git-graph-repo-changed', folderPath, { workingTree: true }); } catch {}
+  try {
+    graph.send('git-graph-repo-changed', folderPath, { workingTree: true });
+  } catch {}
 }
 
 const checkWorkingTree = (folderPath: string): Promise<void> => statusOnce(watches, folderPath, readWorkingTree);
@@ -256,11 +279,19 @@ function pollOnce(folderPath: string): void {
   const state = watches.get(folderPath);
   if (!state) return;
   const fp = computeFingerprint(state.commonDir, state.gitDir);
-  if (!state.primed) { state.fingerprint = fp; state.primed = true; return; }
+  if (!state.primed) {
+    state.fingerprint = fp;
+    state.primed = true;
+    return;
+  }
   if (fp === state.fingerprint) return;
   state.fingerprint = fp;
   clearTimeout(state.debounceTimer);
-  state.debounceTimer = setTimeout(() => { try { graph.send('git-graph-repo-changed', folderPath); } catch {} }, REPO_WATCH_DEBOUNCE_MS);
+  state.debounceTimer = setTimeout(() => {
+    try {
+      graph.send('git-graph-repo-changed', folderPath);
+    } catch {}
+  }, REPO_WATCH_DEBOUNCE_MS);
 }
 
 function sweepIdleWatches(): void {
@@ -273,7 +304,11 @@ const starting = new Map<string, Promise<void>>();
 /** Watches a repository, or keeps its watch: for as long as an idle one stays or, with `keepMs`, that long. Who asked for longer keeps it. */
 export async function ensureRepoWatch(dir: string, keepMs?: number): Promise<void> {
   if (!watches.has(dir)) {
-    if (!starting.has(dir)) starting.set(dir, startRepoWatch(dir).finally(() => starting.delete(dir)));
+    if (!starting.has(dir))
+      starting.set(
+        dir,
+        startRepoWatch(dir).finally(() => starting.delete(dir)),
+      );
     await starting.get(dir);
   }
   const state = watches.get(dir);
@@ -285,13 +320,18 @@ async function startRepoWatch(dir: string): Promise<void> {
   let commonDir: string;
   let gitDir: string | null;
   try {
-    [commonDir, gitDir] = await Promise.all([
-      graph.git.gitCommonDir(dir),
-      graph.git.run(['rev-parse', '--absolute-git-dir'], dir).catch(() => null),
-    ]);
-  } catch { return; }
+    [commonDir, gitDir] = await Promise.all([graph.git.gitCommonDir(dir), graph.git.run(['rev-parse', '--absolute-git-dir'], dir).catch(() => null)]);
+  } catch {
+    return;
+  }
   // The same folder can be spelled two ways (a link in the path): compare what they are.
-  const real = (p: string): string => { try { return fs.realpathSync(p); } catch { return p; } };
+  const real = (p: string): string => {
+    try {
+      return fs.realpathSync(p);
+    } catch {
+      return p;
+    }
+  };
   if (!gitDir || real(gitDir) === real(commonDir)) gitDir = commonDir;
   const timer = setInterval(() => pollOnce(dir), REPO_WATCH_POLL_MS);
   const state: WatchState = { commonDir, gitDir, fingerprint: null, primed: false, timer, debounceTimer: undefined, until: 0, statusSignature: null, statusTimer: undefined, statusRunning: false, statusAsked: 0, treeWatcher: null };
@@ -313,13 +353,20 @@ export function stopRepoWatch(dir: string): void {
   clearInterval(state.timer);
   clearTimeout(state.debounceTimer);
   clearTimeout(state.statusTimer);
-  if (state.treeWatcher) { try { state.treeWatcher.close(); } catch {} }
+  if (state.treeWatcher) {
+    try {
+      state.treeWatcher.close();
+    } catch {}
+  }
   watches.delete(dir);
 }
 
 export function stopAllRepoWatches(): void {
   for (const folderPath of [...watches.keys()]) stopRepoWatch(folderPath);
-  if (idleSweepTimer) { clearInterval(idleSweepTimer); idleSweepTimer = null; }
+  if (idleSweepTimer) {
+    clearInterval(idleSweepTimer);
+    idleSweepTimer = null;
+  }
 }
 
 /** @public The tests read these from here, by a path knip does not follow. */
@@ -327,13 +374,8 @@ export { DEFAULT_GLOBAL_PREFS, DEFAULT_REPO_CONFIG } from './git-graph-defaults'
 export { interleavePseudoCommits } from './git-graph-pseudo';
 /** @public The tests read these from here, by a path knip does not follow. */
 export { synthesizeStashPseudoCommit, synthesizeUncommittedPseudoCommit } from './git-graph-pseudo';
-export {
-  getGitGraphCommitDetail, getGitGraphCompareDetail, getGitGraphFileAtRevision, getGitGraphFileDiffBetween, getGitGraphRemotes,
-  getGitGraphTagDetails, getGitGraphUserDetails, getProjectGitGraph,
-} from './git-graph-reads';
-export {
-  exportGitGraphRepoConfig, setGitGraphAvatarsSelfHostedGitLabHost, setGitGraphRepoConfig, trustGitGraphRepoConfig
-} from './git-graph-config';
+export { getGitGraphCommitDetail, getGitGraphCompareDetail, getGitGraphFileAtRevision, getGitGraphFileDiffBetween, getGitGraphRemotes, getGitGraphTagDetails, getGitGraphUserDetails, getProjectGitGraph } from './git-graph-reads';
+export { exportGitGraphRepoConfig, setGitGraphAvatarsSelfHostedGitLabHost, setGitGraphRepoConfig, trustGitGraphRepoConfig } from './git-graph-config';
 /** @public The tests read these from here, by a path knip does not follow. */
 export { getGitGraphRepoConfig } from './git-graph-config';
 export { setGitGraphGlobalPreferences } from './git-graph-preferences';

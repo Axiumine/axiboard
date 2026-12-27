@@ -42,7 +42,7 @@ type Meant = Record<'sure' | 'likely' | 'near', Doable[]>;
 const none = (): Meant => ({ sure: [], likely: [], near: [] });
 const sure = (...doables: Doable[]): Meant => ({ ...none(), sure: doables });
 const keyOf = (doable: Doable): string => JSON.stringify('opens' in doable ? doable.opens : doable.starts);
-const once = (doables: readonly Doable[]): Doable[] => [...new Map(doables.map(doable => [keyOf(doable), doable])).values()];
+const once = (doables: readonly Doable[]): Doable[] => [...new Map(doables.map((doable) => [keyOf(doable), doable])).values()];
 
 export const goTo = ({ name, where, at, opens }: Thing): Doable => ({ action: 'Go to', name, where, ...(at && { at }), opens });
 
@@ -65,29 +65,43 @@ async function inProject({ finder }: MeaningDeps, project: Said | undefined, her
 
 async function meantBy(deps: MeaningDeps, reading: Reading, here: string | null): Promise<Meant> {
   switch (reading.do) {
-    case 'place': return sure({ action: reading.place.isAction ? reading.place.label : `Open ${reading.place.label}`, name: '', where: '', opens: reading.place.command });
-    case 'start': return inProject(deps, reading.project, here, ({ id, name }) => ({
-      action: ['New', ...(reading.cli ? [CLI_NAMES[reading.cli]] : []), 'session in'].join(' '), name, where: '', starts: { project: id, ...(reading.cli && { cli: reading.cli }) },
-    }));
-    case 'tab': return inProject(deps, reading.project, here, ({ id, name }) => ({
-      action: `Open ${TABS[reading.tab].label} of`, name, where: '', opens: { kind: 'project', projectId: id, tab: reading.tab },
-    }));
-    case 'go': return named(deps, reading, here);
+    case 'place':
+      return sure({ action: reading.place.isAction ? reading.place.label : `Open ${reading.place.label}`, name: '', where: '', opens: reading.place.command });
+    case 'start':
+      return inProject(deps, reading.project, here, ({ id, name }) => ({
+        action: ['New', ...(reading.cli ? [CLI_NAMES[reading.cli]] : []), 'session in'].join(' '),
+        name,
+        where: '',
+        starts: { project: id, ...(reading.cli && { cli: reading.cli }) },
+      }));
+    case 'tab':
+      return inProject(deps, reading.project, here, ({ id, name }) => ({
+        action: `Open ${TABS[reading.tab].label} of`,
+        name,
+        where: '',
+        opens: { kind: 'project', projectId: id, tab: reading.tab },
+      }));
+    case 'go':
+      return named(deps, reading, here);
   }
 }
 
 /** Whether the words taken for a name are more than a name nearly said: a word that was heard as two is still one. */
 function isMoreThan(near: readonly Doable[], reading: Reading): boolean {
   const { names } = (reading.do === 'go' ? reading.name : reading.project) ?? { names: [] };
-  const fewest = Math.min(...names.map(name => name.split(' ').length));
+  const fewest = Math.min(...names.map((name) => name.split(' ').length));
   return near.every(({ name }) => fewest > plain(name).split(' ').length + 1);
 }
 
 /** Why nothing was found, by the readings with the fewest words around them. */
 function whyNone(tries: readonly (readonly Reading[])[]): string {
-  if (tries.flat().some(reading => (reading.do === 'start' || reading.do === 'tab') && !reading.project)) return 'There is no project to do it in.';
+  if (tries.flat().some((reading) => (reading.do === 'start' || reading.do === 'tab') && !reading.project)) return 'There is no project to do it in.';
   // The name that was said, where the words say that it is one.
-  const said = tries.toReversed().flat().map(reading => (reading.do === 'go' ? reading.name : reading.project)).find(name => name && !name.isExact);
+  const said = tries
+    .toReversed()
+    .flat()
+    .map((reading) => (reading.do === 'go' ? reading.name : reading.project))
+    .find((name) => name && !name.isExact);
   return said ? `Nothing was found by the name "${String(said.names.at(-1))}".` : 'That is no command I know.';
 }
 
@@ -109,17 +123,24 @@ function foundIn(all: readonly Meant[]): { found: Doable[]; isWhole: boolean } {
 export async function meaningOf(text: string, deps: MeaningDeps): Promise<Meaning> {
   const { tries, isQuestion } = read(text);
   const here = tries.length ? await deps.projectInFront() : null;
-  const all = await Promise.all(tries.map(async (readings) => {
-    const meant = await Promise.all(readings.map(async (reading) => {
-      const by = await meantBy(deps, reading, here);
-      return { ...by, saysMore: isMoreThan(by.near, reading) };
-    }));
-    return {
-      sure: meant.flatMap(each => each.sure), likely: meant.flatMap(each => each.likely), near: meant.flatMap(each => each.near), saysMore: meant.every(each => each.saysMore),
-    };
-  }));
+  const all = await Promise.all(
+    tries.map(async (readings) => {
+      const meant = await Promise.all(
+        readings.map(async (reading) => {
+          const by = await meantBy(deps, reading, here);
+          return { ...by, saysMore: isMoreThan(by.near, reading) };
+        }),
+      );
+      return {
+        sure: meant.flatMap((each) => each.sure),
+        likely: meant.flatMap((each) => each.likely),
+        near: meant.flatMap((each) => each.near),
+        saysMore: meant.every((each) => each.saysMore),
+      };
+    }),
+  );
   const { found, isWhole } = foundIn(all);
-  const starts = found.some(doable => 'starts' in doable);
-  const { near, saysMore } = all.findLast(tried => tried.near.length > 0) ?? { near: [], saysMore: false };
+  const starts = found.some((doable) => 'starts' in doable);
+  const { near, saysMore } = all.findLast((tried) => tried.near.length > 0) ?? { near: [], saysMore: false };
   return { found, isClear: !starts || (isWhole && !isQuestion), near: once(near), saysMore, why: whyNone(tries) };
 }

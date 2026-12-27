@@ -18,8 +18,7 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock('./actions', () => actions);
 vi.mock('./SessionRow', () => ({
-  SessionRow: ({ row, bound, generation }: { row: SessionRowData; bound: SidebarSession | undefined; generation: number }) =>
-    createElement('div', { className: 'session-item', id: row.id, 'data-bound': bound?.sessionId ?? 'none', 'data-generation': generation }),
+  SessionRow: ({ row, bound, generation }: { row: SessionRowData; bound: SidebarSession | undefined; generation: number }) => createElement('div', { className: 'session-item', id: row.id, 'data-bound': bound?.sessionId ?? 'none', 'data-generation': generation }),
 }));
 
 import { SessionsTree } from './SessionsTree';
@@ -42,7 +41,7 @@ function find(container: HTMLElement, selector: string): HTMLElement {
   return found;
 }
 
-const ids = (container: HTMLElement, selector: string) => [...container.querySelectorAll(selector)].map(el => el.id);
+const ids = (container: HTMLElement, selector: string) => [...container.querySelectorAll(selector)].map((el) => el.id);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -55,13 +54,14 @@ describe('the lists', () => {
     expect(draw({}).container.innerHTML).toBe('');
   });
 
-  test('the flat list draws its rows, and the page\'s record of each session goes to its row', () => {
+  test("the flat list draws its rows, and the page's record of each session goes to its row", () => {
     const a = sessionData('a');
     const { container } = draw({ flat: listData('flat', 'flat', [rowData('a'), rowData('b')]) }, new Map([['a', a]]));
     const list = find(container, '#sessions-flat');
     expect(list.className).toBe('project-sessions flat-sessions');
-    expect([...list.querySelectorAll('.session-item')].map(el => [el.id, (unchecked<HTMLElement>(el)).dataset.bound, (unchecked<HTMLElement>(el)).dataset.generation])).toEqual([
-      ['si-a', 'a', '3'], ['si-b', 'none', '3'],
+    expect([...list.querySelectorAll('.session-item')].map((el) => [el.id, unchecked<HTMLElement>(el).dataset.bound, unchecked<HTMLElement>(el).dataset.generation])).toEqual([
+      ['si-a', 'a', '3'],
+      ['si-b', 'none', '3'],
     ]);
   });
 
@@ -161,18 +161,15 @@ describe('a folder', () => {
     expect(ui.isCollapsed('ph-demo')).toBe(false);
   });
 
-  test.each(['.project-new-btn', '.project-archive-btn', '.project-settings-btn', '.project-schedule-btn', '.project-task-btn'])(
-    'a click that lands on %s leaves the collapse alone',
-    (selector) => {
-      const { container } = folderView();
-      const header = find(container, '#ph-demo');
-      const inner = document.createElement('span');
-      inner.className = selector.slice(1);
-      header.append(inner);
-      fireEvent.click(inner);
-      expect(ui.isCollapsed('ph-demo')).toBe(false);
-    },
-  );
+  test.each(['.project-new-btn', '.project-archive-btn', '.project-settings-btn', '.project-schedule-btn', '.project-task-btn'])('a click that lands on %s leaves the collapse alone', (selector) => {
+    const { container } = folderView();
+    const header = find(container, '#ph-demo');
+    const inner = document.createElement('span');
+    inner.className = selector.slice(1);
+    header.append(inner);
+    fireEvent.click(inner);
+    expect(ui.isCollapsed('ph-demo')).toBe(false);
+  });
 
   test('the buttons of the header do their own thing and do not collapse it', () => {
     const { container } = folderView({
@@ -201,7 +198,7 @@ describe('a worktree under a folder', () => {
     return draw({ folders: [folder] });
   }
 
-  test('its header, name, rows and the folder\'s rows after them', () => {
+  test("its header, name, rows and the folder's rows after them", () => {
     const { container } = worktreeView();
     expect(find(container, '#feat.worktree-group .worktree-name').textContent).toBe('feat');
     expect(find(container, '#ph-feat').className).toBe('worktree-header');
@@ -323,6 +320,8 @@ describe('a slug group', () => {
 test('a change of the state draws the tree again', () => {
   const folder = folderModel('demo', listData('demo', 'folder', [rowData('a')]));
   const { container } = draw({ folders: [folder] });
-  act(() => { ui.setCollapsed('ph-demo', true); });
+  act(() => {
+    ui.setCollapsed('ph-demo', true);
+  });
   expect(find(container, '#ph-demo').className).toBe('project-header collapsed');
 });

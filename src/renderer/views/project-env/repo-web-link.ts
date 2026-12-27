@@ -67,7 +67,7 @@ function loadRepoWebLink(links: Links, folderPath: string): Promise<void> {
   };
   // A question that fails keeps what was known.
   entry.request = deps.getFolderRepoUrl(folderPath).then(
-    result => answered(result?.ok ? result.url ?? null : entry.url),
+    (result) => answered(result?.ok ? (result.url ?? null) : entry.url),
     () => answered(entry.url),
   );
   return entry.request;
@@ -80,7 +80,7 @@ function bindRepoWebLinks(links: Links, root: Root): void {
   for (const button of root?.querySelectorAll<HTMLElement>('.repo-web-link') || []) {
     const folderPath = button.dataset.repoPath || '';
     // The button sits in headers that do something of their own on a click.
-    button.onclick = event => {
+    button.onclick = (event) => {
       event.stopPropagation();
       const url = links.pages.get(folderPath)?.url;
       if (url) links.deps.openExternal(url);
@@ -121,9 +121,11 @@ export function createRepoWebLinks(deps: RepoWebLinkDeps) {
 export function pageRepoWebLinks() {
   return createRepoWebLinks({
     now: () => Date.now(),
-    getFolderRepoUrl: folderPath => window.api.getFolderRepoUrl(folderPath),
-    openExternal: url => { void window.api.openExternal(url); },
-    globe: size => ICONS.globe(size),
+    getFolderRepoUrl: (folderPath) => window.api.getFolderRepoUrl(folderPath),
+    openExternal: (url) => {
+      void window.api.openExternal(url);
+    },
+    globe: (size) => ICONS.globe(size),
     buttons: () => document.querySelectorAll<HTMLElement>('.repo-web-link'),
     escapeAttr,
   });

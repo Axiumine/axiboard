@@ -20,16 +20,21 @@ const h = knowledgeHarness();
 const P = project();
 
 const page = (extra: Record<string, unknown> = {}) => ({
-  base: 'main', changed_files: ['a.ts'], changed_total: 1, seed_symbols: 1, impacted_total: 1,
+  base: 'main',
+  changed_files: ['a.ts'],
+  changed_total: 1,
+  seed_symbols: 1,
+  impacted_total: 1,
   impacted: { cols: ['qn', 'name', 'label', 'file', 'hop', 'via_qn', 'via_edge'], rows: [['x.a', 'a', 'Function', 'a.ts', 1, 'x.b', 'CALLS']] },
-  impacted_modules: [{ module: 'x', count: 3 }], ...extra,
+  impacted_modules: [{ module: 'x', count: 3 }],
+  ...extra,
 });
 /** A new Impact data of the folder, with what a test sets in it. */
 const view = (init: Partial<ImpactView> = {}): ImpactView => {
   knowledgeTabs.delete(P.id);
   return Object.assign(knImpact(knState(P), '/work/api'), init);
 };
-const queries = () => h.calls.filter(c => c[0] === 'knowledgeQuery').map(c => fieldsOf(c[1][3]));
+const queries = () => h.calls.filter((c) => c[0] === 'knowledgeQuery').map((c) => fieldsOf(c[1][3]));
 
 describe('the arguments', () => {
   test('a depth that is not a number is 2; a reference that is empty names no base', () => {
@@ -43,7 +48,7 @@ describe('the arguments', () => {
 });
 
 describe('running the analysis', () => {
-  test('an error is the view\'s; the tests are asked for as a scope of their own', async () => {
+  test("an error is the view's; the tests are asked for as a scope of their own", async () => {
     const d = view({ scope: 'tests' });
     h.answers.knowledgeQuery = () => ({ error: 'no diff' });
     await knRunImpact(P, '/work/api', d);
@@ -146,7 +151,7 @@ describe('the form', () => {
     expect(impact().container.querySelector<HTMLInputElement>('[data-kn-field="depth"]')?.value).toBe('2');
   });
 
-  test('a branch asks for its base, and its reference is asked in the form\'s own words', async () => {
+  test("a branch asks for its base, and its reference is asked in the form's own words", async () => {
     knImpact(knState(P), '/work/api').against = 'branch';
     h.answers.knowledgeQuery = () => page();
     const { container } = impact();
@@ -184,14 +189,21 @@ describe('the form', () => {
 
   test('a view that went away while it read draws nothing more; an analysis that starts on its own runs once', async () => {
     const answers: (() => void)[] = [];
-    h.answers.knowledgeQuery = () => new Promise((resolve) => { answers.push(() => { resolve(page()); }); });
+    h.answers.knowledgeQuery = () =>
+      new Promise((resolve) => {
+        answers.push(() => {
+          resolve(page());
+        });
+      });
     const d = knImpact(knState(P), '/work/api');
     d.autorun = true;
     const first = impact();
     expect(queries()).toHaveLength(1);
     expect(d.autorun).toBe(false);
     first.unmount();
-    answers.forEach(done => { done(); });
+    answers.forEach((done) => {
+      done();
+    });
     await settle();
     expect(document.querySelector('.kn-impact-grid')).toBeNull();
   });
@@ -205,7 +217,9 @@ describe('the form', () => {
     expect(ask).toHaveBeenLastCalledWith(props.project, '/work/api', 'review', { change: 'the uncommitted changes', base_branch: '' });
     d.against = 'branch';
     d.ref = '';
-    act(() => { fireEvent.click(button()); });
+    act(() => {
+      fireEvent.click(button());
+    });
     expect(ask).toHaveBeenLastCalledWith(props.project, '/work/api', 'review', { change: 'this branch', base_branch: '' });
     d.ref = ' dev ';
     fireEvent.click(button());

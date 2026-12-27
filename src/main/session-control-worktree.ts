@@ -38,14 +38,16 @@ export interface WorktreeAsked {
  * the project as the Worktrees tab attaches one (design 11). The project's
  * post-create command goes with it only where its settings say so for agents.
  */
-export async function newWorktree(
-  createWorktree: CreateWorktree, project: { id: string } | null | undefined, asked: WorktreeAsked, refuse: (message: string) => never,
-): Promise<NewWorktree> {
+export async function newWorktree(createWorktree: CreateWorktree, project: { id: string } | null | undefined, asked: WorktreeAsked, refuse: (message: string) => never): Promise<NewWorktree> {
   if (!project) refuse(NO_REPOSITORY);
   let made: CreatedWorktree;
   try {
     made = await createWorktree(project.id, {
-      repoPath: asked.folder, mode: 'new', branch: asked.branch, attach: true, ...(asked.startPoint && { startPoint: asked.startPoint }),
+      repoPath: asked.folder,
+      mode: 'new',
+      branch: asked.branch,
+      attach: true,
+      ...(asked.startPoint && { startPoint: asked.startPoint }),
     });
   } catch {
     refuse(NO_REPOSITORY); // worktrees.js: not a repository of the project
@@ -61,9 +63,7 @@ export async function newWorktree(
 }
 
 /** Gives the new folder what Claude Code keeps for the caller's (claude-trust.ts). It never stops the start. */
-export async function carryAnswers(
-  carry: (from: string, to: string) => Promise<unknown>, from: string, to: string, log: { error(...args: unknown[]): void },
-): Promise<void> {
+export async function carryAnswers(carry: (from: string, to: string) => Promise<unknown>, from: string, to: string, log: { error(...args: unknown[]): void }): Promise<void> {
   try {
     await carry(from, to);
   } catch (err) {
@@ -80,8 +80,6 @@ export async function carryAnswers(
  * post-create command in front of it is also told where to see how it ended.
  */
 export function startingPrompt(prompt: string, setup?: WorktreeSetup): string {
-  const after = setup
-    ? "\n\nIf AXIBOARD_POST_CREATE_EXIT is set, the project's post-create command ran in this folder before you started, and that is its exit status."
-    : '';
+  const after = setup ? "\n\nIf AXIBOARD_POST_CREATE_EXIT is set, the project's post-create command ran in this folder before you started, and that is its exit status." : '';
   return `Task:\n${prompt}${after}`;
 }

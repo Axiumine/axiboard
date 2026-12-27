@@ -28,7 +28,12 @@ function shapeOf(row: Row, isNarrow: boolean): Shape {
 
 const heightOf = (shape: Shape, { fit, stacked }: CardScale): number => ({ short: fit.heights.row, tall: fit.heights.tall, stacked })[shape];
 
-const Meta = ({ children }: { children: string | undefined }) => (children ? <CardText style={styles.meta} numberOfLines={1}>{children}</CardText> : null);
+const Meta = ({ children }: { children: string | undefined }) =>
+  children ? (
+    <CardText style={styles.meta} numberOfLines={1}>
+      {children}
+    </CardText>
+  ) : null;
 
 /** A line break would hide what is after it, where there is one line. */
 const oneLine = (text: string | undefined): string | undefined => text?.replaceAll('\n', ' ');
@@ -41,9 +46,19 @@ function ShortText({ row, width }: { row: Row; width: number }) {
   const state = buttons.length > 1 && width <= tightTo ? undefined : row.state;
   return (
     <>
-      <CardText style={[styles.text, check?.done && styles.done, isHeading && styles.strong]} numberOfLines={1}>{text}</CardText>
-      {detail && width >= detailFrom ? <CardText style={styles.detail} numberOfLines={1}>{oneLine(detail)}</CardText> : null}
-      {state ? <CardText style={[styles.state, { color: TONES[tone] }]} numberOfLines={1}>{state}</CardText> : null}
+      <CardText style={[styles.text, check?.done && styles.done, isHeading && styles.strong]} numberOfLines={1}>
+        {text}
+      </CardText>
+      {detail && width >= detailFrom ? (
+        <CardText style={styles.detail} numberOfLines={1}>
+          {oneLine(detail)}
+        </CardText>
+      ) : null}
+      {state ? (
+        <CardText style={[styles.state, { color: TONES[tone] }]} numberOfLines={1}>
+          {state}
+        </CardText>
+      ) : null}
       {row.state && fit.isNarrow(width) ? null : <Meta>{meta}</Meta>}
     </>
   );
@@ -54,12 +69,20 @@ function TallText({ row: { text, detail, state, meta, tone = 'neutral' }, lines 
     <>
       <View style={styles.words}>
         <View style={styles.first}>
-          <CardText style={styles.name} numberOfLines={1}>{text}</CardText>
+          <CardText style={styles.name} numberOfLines={1}>
+            {text}
+          </CardText>
           <Meta>{meta}</Meta>
         </View>
-        <CardText style={styles.under} numberOfLines={lines}>{lines > 1 ? detail : oneLine(detail)}</CardText>
+        <CardText style={styles.under} numberOfLines={lines}>
+          {lines > 1 ? detail : oneLine(detail)}
+        </CardText>
       </View>
-      {state ? <CardText style={[styles.state, { color: TONES[tone] }]} numberOfLines={1}>{state}</CardText> : null}
+      {state ? (
+        <CardText style={[styles.state, { color: TONES[tone] }]} numberOfLines={1}>
+          {state}
+        </CardText>
+      ) : null}
     </>
   );
 }
@@ -78,15 +101,7 @@ function Tick({ row, check, title, onAction }: { row: Row; check: NonNullable<Ro
     });
   };
   return (
-    <Pressable
-      onPress={press}
-      {...(row.open ? null : wholeText(title, allOf(row)))}
-      style={({ pressed }) => [styles.tick, pressed && styles.pressed]}
-      accessibilityRole="checkbox"
-      accessibilityLabel={row.open ? row.text : allOf(row)}
-      aria-checked={isDone}
-      aria-busy={isRunning}
-    >
+    <Pressable onPress={press} {...(row.open ? null : wholeText(title, allOf(row)))} style={({ pressed }) => [styles.tick, pressed && styles.pressed]} accessibilityRole="checkbox" accessibilityLabel={row.open ? row.text : allOf(row)} aria-checked={isDone} aria-busy={isRunning}>
       <Ionicons name={isDone ? 'checkbox' : 'square-outline'} size={22} color={isDone ? colors.accent : colors.textDim} style={isRunning && styles.faded} />
       {isRunning ? <ActivityIndicator size="small" color={colors.accent} style={styles.ring} /> : null}
     </Pressable>
@@ -99,32 +114,35 @@ function Main({ row, shape, lines, width, title, onAction }: MainProps) {
   const isAtTop = shape !== 'short' && lines > 1;
   const parts = (
     <>
-      {row.check ? null : <View style={isAtTop && styles.atTop}><Mark icon={row.icon} tone={row.tone} /></View>}
+      {row.check ? null : (
+        <View style={isAtTop && styles.atTop}>
+          <Mark icon={row.icon} tone={row.tone} />
+        </View>
+      )}
       {shape === 'short' ? <ShortText row={row} width={width} /> : <TallText row={row} lines={lines} />}
     </>
   );
   // A text that takes fewer lines than it may stands in the middle of its row, and the mark with it.
   const inside = isAtTop ? <View style={styles.together}>{parts}</View> : parts;
   // What a row leaves out counts as cut.
-  if (row.open) return <ActionArea action={row.open} label={allOf(row)} style={styles.main} longPress={wholeText(title, allOf(row))} onAction={onAction}>{inside}</ActionArea>;
+  if (row.open)
+    return (
+      <ActionArea action={row.open} label={allOf(row)} style={styles.main} longPress={wholeText(title, allOf(row))} onAction={onAction}>
+        {inside}
+      </ActionArea>
+    );
   // The box of a row that has one says all of it already.
-  return <Whole isCut title={title} text={allOf(row)} isHidden={!!row.check} style={styles.main}>{inside}</Whole>;
+  return (
+    <Whole isCut title={title} text={allOf(row)} isHidden={!!row.check} style={styles.main}>
+      {inside}
+    </Whole>
+  );
 }
 
 type ButtonsProps = { row: Row; buttons: readonly RowButton[]; shape: Shape; held: boolean; onAction: RunAction };
 
-const Buttons = ({ row, buttons, shape, held, onAction }: ButtonsProps) => buttons.map(({ label, action, confirm }) => (
-  <ActionButton
-    key={label}
-    text={label}
-    label={`${label}: ${row.text}`}
-    action={action}
-    confirm={confirm}
-    boxed={shape !== 'short'}
-    held={held && action.op === 'answer-confirmation'}
-    onAction={onAction}
-  />
-));
+const Buttons = ({ row, buttons, shape, held, onAction }: ButtonsProps) =>
+  buttons.map(({ label, action, confirm }) => <ActionButton key={label} text={label} label={`${label}: ${row.text}`} action={action} confirm={confirm} boxed={shape !== 'short'} held={held && action.op === 'answer-confirmation'} onAction={onAction} />);
 
 function RowLine({ row, shape, lines, width, title, held, onAction }: MainProps & { held: boolean }) {
   const scale = useCardScale();
@@ -146,7 +164,11 @@ function RowLine({ row, shape, lines, width, title, held, onAction }: MainProps 
       {row.check ? <Tick row={row} check={row.check} title={title} onAction={onAction} /> : null}
       {main}
       {buttons}
-      {row.share === undefined ? null : <View style={styles.track}><View style={[styles.share, { width: percentOf(row.share) }]} /></View>}
+      {row.share === undefined ? null : (
+        <View style={styles.track}>
+          <View style={[styles.share, { width: percentOf(row.share) }]} />
+        </View>
+      )}
     </View>
   );
 }
@@ -166,16 +188,28 @@ export function Rows({ body, height, width, title, total, isLeast, opens, onActi
   const settled = useSettled(shown.map(({ key }) => key).join());
   return (
     <>
-      {figures && parts.includes('figures') ? <View style={{ height: figuresHeight }}><Figures figures={figures} height={figuresHeight} width={width} title={title} opens={opens} onAction={onAction} /></View> : null}
+      {figures && parts.includes('figures') ? (
+        <View style={{ height: figuresHeight }}>
+          <Figures figures={figures} height={figuresHeight} width={width} title={title} opens={opens} onAction={onAction} />
+        </View>
+      ) : null}
       {heading && parts.includes('line') ? (
         <Whole title={title} text={heading} isCut={scale.widthOf(heading, 15) > width} isHeading style={{ height: fit.heights.line }}>
-          <CardText style={[styles.heading, { height: fit.heights.line }]} numberOfLines={1}>{heading}</CardText>
+          <CardText style={[styles.heading, { height: fit.heights.line }]} numberOfLines={1}>
+            {heading}
+          </CardText>
         </Whole>
       ) : null}
-      {shown.map((row) => <RowLine key={row.key} row={row} shape={allShort ? 'short' : shapeOf(row, isNarrow)} lines={linesOf(row, lines)} width={width} title={title} held={!settled} onAction={onAction} />)}
+      {shown.map((row) => (
+        <RowLine key={row.key} row={row} shape={allShort ? 'short' : shapeOf(row, isNarrow)} lines={linesOf(row, lines)} width={width} title={title} held={!settled} onAction={onAction} />
+      ))}
       {none ? <CardText style={styles.none}>{none}</CardText> : null}
       <More more={more} shown={count} isLeast={isLeast} title={title} opens={opens} onAction={onAction} />
-      {parts.includes('field') ? <View style={styles.bottom}><TodoField onAction={onAction} /></View> : null}
+      {parts.includes('field') ? (
+        <View style={styles.bottom}>
+          <TodoField onAction={onAction} />
+        </View>
+      ) : null}
     </>
   );
 }

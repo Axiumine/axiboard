@@ -5,6 +5,8 @@
 // double click would land on it.
 import type { MouseEvent } from 'react';
 
-export const once = (does: () => void) => (event: MouseEvent): void => {
-  if (event.detail < 2) does();
-};
+export const once =
+  (does: () => void) =>
+  (event: MouseEvent): void => {
+    if (event.detail < 2) does();
+  };

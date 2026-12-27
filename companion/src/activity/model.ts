@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { ACTIVITY_USES, REVIEW_QUESTION, UNTYPED_NAME, cliLabel, costText, formatCost, formatDuration, formatTokens, shortTarget, times, tokenTotal, toolLabel, weekCost } from '@axiboard/shared/activity-text';
-import type {
-  ActionState, ActivityAction, ActivityOverview, ActivityProgress, ActivitySearch, ActivitySession, ActivitySettings, ActivityUsage, ActivityUse, ActivityWeek,
-} from '@axiboard/shared/activity-types';
+import type { ActionState, ActivityAction, ActivityOverview, ActivityProgress, ActivitySearch, ActivitySession, ActivitySettings, ActivityUsage, ActivityUse, ActivityWeek } from '@axiboard/shared/activity-types';
 
 import { projectSessions, type Project } from '@/projects/model';
 
@@ -149,7 +147,7 @@ export function actionRow(action: ActivityAction): ActionRow {
     tool,
     target: shortTarget(action.target),
     duration,
-    agent: action.agent ? type ?? `${UNTYPED_NAME} ${action.agent}` : null,
+    agent: action.agent ? (type ?? `${UNTYPED_NAME} ${action.agent}`) : null,
     label: `${hourOf(action.at)} ${tool}${action.target ? ` ${action.target}` : ''}, ${STATE_WORDS[action.state]}${duration ? `, ${duration}` : ''}${by}`,
   };
 }

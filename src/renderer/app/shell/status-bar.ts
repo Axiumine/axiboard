@@ -17,10 +17,7 @@ import { every } from './scheduler';
 import { queryInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { refreshSidebarCounts } from '../../views/sidebar/sidebar-counts';
 import { setTabFigure } from '../../views/sidebar/tab-figures';
-import {
-  StatusBar, updateStatusBar,
-  type QuotaGroupView, type QuotaRow,
-} from './StatusBar';
+import { StatusBar, updateStatusBar, type QuotaGroupView, type QuotaRow } from './StatusBar';
 import { claudeLimitReached, codexLimitReached, limitsReached } from './limit-offer';
 import { RESOURCE_STATUS_MS, app, el, projectWindow, sessionWindow } from './state';
 import { loadProjects } from './projects';
@@ -35,7 +32,6 @@ import { processViewerMain } from '../../views/task-manager/island';
 import { commandsMain } from '../../views/commands/CommandPalette';
 import { improverMain } from '../../views/prompt-improver/PromptImproverMain';
 
-
 /** The Task Manager tab's opener (the page's openProcessViewer, with the sidebar's reveal); a missing viewer throws as a call of an undefined name. */
 function openProcessViewer(): void {
   const viewer = processViewerMain();
@@ -43,14 +39,16 @@ function openProcessViewer(): void {
   viewer.open();
 }
 
-
 // Status bar
 let activityTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function renderDefaultStatus(): void {
-  const sessions = sessionCounts(app.activePtyIds.size, app.cachedAllProjects.flatMap(p => p.sessions));
+  const sessions = sessionCounts(
+    app.activePtyIds.size,
+    app.cachedAllProjects.flatMap((p) => p.sessions),
+  );
   const parts = [sessions.text, `${app.cachedAllProjects.length} folders`];
-  const projectCount = (app.cachedProjectTreeAll?.projects || []).filter(p => p.status === 'active').length;
+  const projectCount = (app.cachedProjectTreeAll?.projects || []).filter((p) => p.status === 'active').length;
   if (projectCount > 0) parts.push(`${projectCount} project${projectCount === 1 ? '' : 's'}`);
   updateStatusBar({ info: parts.join(' \u00b7 '), infoTip: sessions.title });
   setTabFigure('projects', projectCount);
@@ -110,7 +108,10 @@ export async function refreshResourceStatus(): Promise<void> {
     const status = UsageChart.resourceStatus(usage);
     setTabFigure('tasks', ramShare(usage));
     // Each part in amber or red when it gets close to its limit.
-    const parts = [[status.ram, status.ramLevel], [status.disk, status.diskLevel]].filter(([text]) => text);
+    const parts = [
+      [status.ram, status.ramLevel],
+      [status.disk, status.diskLevel],
+    ].filter(([text]) => text);
     updateStatusBar({
       resources: {
         parts: parts.map(([text, level]) => ({ text, level })),
@@ -134,12 +135,8 @@ export async function refreshResourceStatus(): Promise<void> {
 export function quotaRowsFor(usage: UsageAnswer | null | undefined, runtime: string): QuotaRow[] {
   // Prefer the API's self-describing rows; fall back to the flat 5-hour keys.
   const limits = usage?.limits;
-  const rows: QuotaRow[] = Array.isArray(limits) && limits.length
-    ? limits
-    : (usage?.session !== undefined
-      ? [{ kind: 'session', label: 'Current session', percent: usage.session, reset: usage.sessionReset }]
-      : []);
-  return rows.map(r => ({ runtime, ...r }));
+  const rows: QuotaRow[] = Array.isArray(limits) && limits.length ? limits : usage?.session !== undefined ? [{ kind: 'session', label: 'Current session', percent: usage.session, reset: usage.sessionReset }] : [];
+  return rows.map((r) => ({ runtime, ...r }));
 }
 
 /**
@@ -156,10 +153,9 @@ async function claudeQuota(): Promise<QuotaGroupView | null> {
   if (pending) return null;
   const usage = await window.api.getUsage(current).catch((err: Error): UsageAnswer => ({ _error: true, message: err.message }));
   const rows = quotaRowsFor(usage, 'claude');
-  const failed = usage?._rateLimited ? 'The usage was asked for too often. It is read again in a few minutes.'
-    : usage?._error ? 'The usage cannot be read. The sign-in may have expired: a session with this account renews it.' : undefined;
+  const failed = usage?._rateLimited ? 'The usage was asked for too often. It is read again in a few minutes.' : usage?._error ? 'The usage cannot be read. The sign-in may have expired: a session with this account renews it.' : undefined;
   if (!rows.length && !failed) return null; // Claude is switched off
-  const account = accounts.find(item => item.id === current);
+  const account = accounts.find((item) => item.id === current);
   return { runtime: 'claude', rows, account: { label: account?.label || current, dir: account?.dir || current, note: rows.length ? undefined : failed } };
 }
 
@@ -178,10 +174,7 @@ export async function refreshQuotaGauge({ sessionOnly = false }: { sessionOnly?:
   try {
     // Both CLIs, in parallel and independently: one being signed out or
     // switched off must not cost the other its bars.
-    const [claude, codexUsage] = await Promise.all([
-      claudeQuota().catch(() => null),
-      sessionOnly ? null : askCodexUsage()?.catch((): UsageAnswer => ({})) ?? NO_USAGE,
-    ]);
+    const [claude, codexUsage] = await Promise.all([claudeQuota().catch(() => null), sessionOnly ? null : (askCodexUsage()?.catch((): UsageAnswer => ({})) ?? NO_USAGE)]);
     if (codexUsage) {
       const rows = quotaRowsFor(codexUsage, 'codex');
       codexQuota = rows.length ? { runtime: 'codex', rows } : null;
@@ -192,7 +185,10 @@ export async function refreshQuotaGauge({ sessionOnly = false }: { sessionOnly?:
     limitsReached.set({ claude: claudeLimitReached(claude?.rows ?? []), codex: codexReached });
     const groups = [claude, codexQuota].filter((group): group is QuotaGroupView => !!group);
     // Nothing to show: hidden, with the bars it had.
-    if (!groups.length) { updateStatusBar({ quotaShown: false }); return; }
+    if (!groups.length) {
+      updateStatusBar({ quotaShown: false });
+      return;
+    }
 
     updateStatusBar({ quota: groups, quotaShown: true });
   } catch {}
@@ -207,16 +203,21 @@ function followStatusText(): void {
     if (activityTimer) clearTimeout(activityTimer);
     updateStatusBar({ activity: { text, className: type === 'done' ? 'status-done' : '' } });
     if (!text || type === 'done') {
-      activityTimer = setTimeout(() => {
-        updateStatusBar({ activity: { text: '', className: '' } });
-      }, type === 'done' ? 3000 : 0);
+      activityTimer = setTimeout(
+        () => {
+          updateStatusBar({ activity: { text: '', className: '' } });
+        },
+        type === 'done' ? 3000 : 0,
+      );
     }
   });
 }
 
 /** The Claude accounts: the menus offer them, and with more than one the gauge follows the session in front. */
 function followAccounts(mainWindow: boolean): void {
-  const followAccount = (): void => { if (mainWindow) void refreshQuotaGauge({ sessionOnly: true }); };
+  const followAccount = (): void => {
+    if (mainWindow) void refreshQuotaGauge({ sessionOnly: true });
+  };
   void loadClaudeAccounts();
   let several = severalAccounts();
   claudeAccounts.subscribe(() => {
@@ -228,7 +229,9 @@ function followAccounts(mainWindow: boolean): void {
     if (sessionId === null || !severalAccounts()) void loadClaudeAccounts();
     else if (sessionId === app.activeSessionId) followAccount();
   });
-  sessionInFront.subscribe(() => { if (severalAccounts()) followAccount(); });
+  sessionInFront.subscribe(() => {
+    if (severalAccounts()) followAccount();
+  });
 }
 
 /**
@@ -244,14 +247,22 @@ export function startStatusBar(): void {
   const mainWindow = !projectWindow() && !sessionWindow();
   const bar = document.getElementById('status-bar');
   if (bar) {
-    mountIsland(bar, createElement(StatusBar, {
-      onOpenResources: mainWindow ? () => openProcessViewer() : undefined,
-      onOpenQuota: () => { queryInPage<HTMLElement>('.sidebar-tab[data-tab="stats"]')?.click(); },
-    }), { sync: true });
+    mountIsland(
+      bar,
+      createElement(StatusBar, {
+        onOpenResources: mainWindow ? () => openProcessViewer() : undefined,
+        onOpenQuota: () => {
+          queryInPage<HTMLElement>('.sidebar-tab[data-tab="stats"]')?.click();
+        },
+      }),
+      { sync: true },
+    );
   }
   void refreshResourceStatus();
   every('resources', RESOURCE_STATUS_MS, refreshResourceStatus);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshResourceStatus(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void refreshResourceStatus();
+  });
 
   followStatusText();
 
@@ -273,5 +284,9 @@ export function startStatusBar(): void {
   // --- Initialize file panel (MCP bridge UI) ---
   initFilePanel();
   // The Commands button goes before the project files button initFilePanel adds.
-  void commandsMain()?.initCommandCatalog().then(() => { void improverMain()?.initPromptImprover(); });
+  void commandsMain()
+    ?.initCommandCatalog()
+    .then(() => {
+      void improverMain()?.initPromptImprover();
+    });
 }

@@ -19,8 +19,14 @@ describe('the runs of a job', () => {
 
   test('list the stage, provider, model and cost of each', () => {
     render(<JobRuns job={withRuns([run(), run({ stage: 'build', provider: 'codex', model: 'gpt-5.5', costUsd: 0.004, at: '2026-12-18T11:00:00.000Z' })])} />);
-    const rows = screen.getAllByRole('row').slice(1).map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent));
-    expect(rows).toEqual([['spec', 'Claude Code', 'opus', '$0.42'], ['build', 'Codex', 'gpt-5.5', '<$0.01']]);
+    const rows = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent));
+    expect(rows).toEqual([
+      ['spec', 'Claude Code', 'opus', '$0.42'],
+      ['build', 'Codex', 'gpt-5.5', '<$0.01'],
+    ]);
     expect(screen.getByRole('region', { name: 'Runs' })).toBeInTheDocument();
   });
 

@@ -14,16 +14,17 @@ import { partly, unchecked } from './stand-in';
 const hoisted = vi.hoisted(() => ({
   // A stand-in module: the names given, and a no-op function for any other name a neighbour imports (the real module is
   // never loaded: its imports lead back to the overview, and they would bind to the real one).
-  over: (extra: Record<string, unknown>): Record<string, unknown> => new Proxy(extra, {
-    get(target, key: string | symbol): unknown {
-      if (key in target) return Reflect.get(target, key);
-      if (typeof key === 'symbol' || key === 'then' || key === '__esModule') return undefined;
-      const stub = vi.fn();
-      target[key] = stub;
-      return stub;
-    },
-    has: () => true,
-  }),
+  over: (extra: Record<string, unknown>): Record<string, unknown> =>
+    new Proxy(extra, {
+      get(target, key: string | symbol): unknown {
+        if (key in target) return Reflect.get(target, key);
+        if (typeof key === 'symbol' || key === 'then' || key === '__esModule') return undefined;
+        const stub = vi.fn();
+        target[key] = stub;
+        return stub;
+      },
+      has: () => true,
+    }),
   showContextMenu: vi.fn(),
   openContextMenu: vi.fn((): unknown => null),
   fitAndScroll: vi.fn(),
@@ -81,34 +82,55 @@ const hoisted = vi.hoisted(() => ({
   ui: { selectedProjectId: null as string | null },
 }));
 
-
 vi.mock('../src/renderer/ui/context-menu', () => hoisted.over({ showContextMenu: hoisted.showContextMenu, openContextMenu: hoisted.openContextMenu }));
-vi.mock('../src/renderer/terminal/terminal-manager', () => hoisted.over({
-  fitAndScroll: hoisted.fitAndScroll, showSession: hoisted.showSession, wrapShowSession: hoisted.wrapShowSession, platformIsMac: hoisted.platformIsMac,
-}));
+vi.mock('../src/renderer/terminal/terminal-manager', () =>
+  hoisted.over({
+    fitAndScroll: hoisted.fitAndScroll,
+    showSession: hoisted.showSession,
+    wrapShowSession: hoisted.wrapShowSession,
+    platformIsMac: hoisted.platformIsMac,
+  }),
+);
 vi.mock('../src/renderer/views/sessions-tab/sessions-tab', () => hoisted.over({ leaveProjectCards: hoisted.leaveProjectCards, refreshSessionsBar: hoisted.refreshSessionsBar }));
 vi.mock('../src/renderer/views/plans/controller', () => hoisted.over({ hideAllViewers: hoisted.hideAllViewers }));
 vi.mock('../src/renderer/views/project-page/routing', () => hoisted.over({ showProjectHome: hoisted.showProjectHome }));
-vi.mock('../src/renderer/views/task-runner/task-runner', () => hoisted.over({
-  activeTaskView: hoisted.activeTaskView, leaveTaskLogView: hoisted.leaveTaskLogView, findProject: hoisted.findProject,
-  runningTaskCount: hoisted.runningTaskCount, showTaskPopover: hoisted.showTaskPopover,
-}));
+vi.mock('../src/renderer/views/task-runner/task-runner', () =>
+  hoisted.over({
+    activeTaskView: hoisted.activeTaskView,
+    leaveTaskLogView: hoisted.leaveTaskLogView,
+    findProject: hoisted.findProject,
+    runningTaskCount: hoisted.runningTaskCount,
+    showTaskPopover: hoisted.showTaskPopover,
+  }),
+);
 vi.mock('../src/renderer/views/session-window/host', () => hoisted.over({ popOutSession: hoisted.popOutSession, sessionWindowMenuItems: hoisted.sessionWindowMenuItems }));
-vi.mock('../src/renderer/views/commands/page-calls', () => hoisted.over({
-  closeCommandPalette: hoisted.closeCommandPalette, commandPaletteOpenAt: hoisted.commandPaletteOpenAt, openCommandPalette: hoisted.openCommandPalette,
-  openPromptImprover: hoisted.openPromptImprover, promptImproverMade: hoisted.promptImproverMade, sessionCanImprove: hoisted.sessionCanImprove,
-  sessionHasCommandCatalog: hoisted.sessionHasCommandCatalog,
-}));
+vi.mock('../src/renderer/views/commands/page-calls', () =>
+  hoisted.over({
+    closeCommandPalette: hoisted.closeCommandPalette,
+    commandPaletteOpenAt: hoisted.commandPaletteOpenAt,
+    openCommandPalette: hoisted.openCommandPalette,
+    openPromptImprover: hoisted.openPromptImprover,
+    promptImproverMade: hoisted.promptImproverMade,
+    sessionCanImprove: hoisted.sessionCanImprove,
+    sessionHasCommandCatalog: hoisted.sessionHasCommandCatalog,
+  }),
+);
 vi.mock('../src/renderer/app/shell/running', () => hoisted.over({ confirmAndStopSession: hoisted.confirmAndStopSession, updateRunningIndicators: hoisted.updateRunningIndicators }));
 vi.mock('../src/renderer/app/shell/core', () => hoisted.over({ setActiveSession: hoisted.setActiveSession }));
-vi.mock('../src/renderer/app/shell/activity', () => hoisted.over({
-  clearNotifications: hoisted.clearNotifications,
-  sessionEventTime: (session: { modified?: string }) => Date.parse(session.modified ?? '') || 0,
-}));
+vi.mock('../src/renderer/app/shell/activity', () =>
+  hoisted.over({
+    clearNotifications: hoisted.clearNotifications,
+    sessionEventTime: (session: { modified?: string }) => Date.parse(session.modified ?? '') || 0,
+  }),
+);
 vi.mock('../src/renderer/app/shell/projects', () => hoisted.over({ loadProjects: hoisted.loadProjects }));
-vi.mock('../src/renderer/views/projects/menus-items', () => hoisted.over({
-  sessionMenuItems: hoisted.sessionMenuItems, newSessionItems: hoisted.newSessionItems, projectMenuItems: hoisted.projectMenuItems,
-}));
+vi.mock('../src/renderer/views/projects/menus-items', () =>
+  hoisted.over({
+    sessionMenuItems: hoisted.sessionMenuItems,
+    newSessionItems: hoisted.newSessionItems,
+    projectMenuItems: hoisted.projectMenuItems,
+  }),
+);
 vi.mock('../src/renderer/views/projects/session-launches', () => hoisted.over({ launchChip: hoisted.launchChip, launchGroupOf: hoisted.launchGroupOf }));
 vi.mock('../src/renderer/app/shell/open-session', () => hoisted.over({ openSession: hoisted.openSession }));
 vi.mock('../src/renderer/views/schedules/schedules-model', () => hoisted.over({ scheduleMenuItems: hoisted.scheduleMenuItems, schedulesForFolder: hoisted.schedulesForFolder }));
@@ -117,13 +139,18 @@ vi.mock('../src/renderer/views/settings/SettingsPanel', () => hoisted.over({ set
 vi.mock('../src/renderer/views/sidebar/sessions/actions', () => hoisted.over({ archiveFolderSessions: hoisted.archiveFolderSessions, hideWorktree: hoisted.hideWorktree }));
 vi.mock('../src/renderer/views/project-env/island', () => hoisted.over({ repoWebLinks: hoisted.repoWebLinks }));
 vi.mock('../src/renderer/views/dialogs/new-session-popover', () => hoisted.over({ showNewSessionPopover: hoisted.showNewSessionPopover }));
-vi.mock('../src/renderer/views/project-flows/island', () => hoisted.over({
-  projectFlows: () => ({ isProjectSnoozed: () => false, confirmStopWork: vi.fn(() => Promise.resolve(true)), stopRunningWork: vi.fn(() => Promise.resolve()) }),
-}));
+vi.mock('../src/renderer/views/project-flows/island', () =>
+  hoisted.over({
+    projectFlows: () => ({ isProjectSnoozed: () => false, confirmStopWork: vi.fn(() => Promise.resolve(true)), stopRunningWork: vi.fn(() => Promise.resolve()) }),
+  }),
+);
 vi.mock('../src/renderer/views/split/session-split', () => hoisted.over({ splitKindItems: hoisted.splitKindItems, splitSession: hoisted.splitSession }));
-vi.mock('../src/renderer/views/projects/helpers-island', () => hoisted.over({
-  projectHelpers: () => hoisted.helpers, projectsUi: () => hoisted.ui,
-}));
+vi.mock('../src/renderer/views/projects/helpers-island', () =>
+  hoisted.over({
+    projectHelpers: () => hoisted.helpers,
+    projectsUi: () => hoisted.ui,
+  }),
+);
 
 /** The stand-ins, to program and to read. */
 export const mocks = hoisted;
@@ -142,19 +169,37 @@ export const observers = {
 class FakeResizeObserver {
   readonly seen: Element[] = [];
   readonly callback: ResizeObserverCallback;
-  constructor(callback: ResizeObserverCallback) { this.callback = callback; observers.resize.push(this); }
-  observe(target: Element): void { this.seen.push(target); }
-  unobserve(target: Element): void { this.seen.splice(this.seen.indexOf(target), 1); }
-  disconnect(): void { this.seen.length = 0; }
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+    observers.resize.push(this);
+  }
+  observe(target: Element): void {
+    this.seen.push(target);
+  }
+  unobserve(target: Element): void {
+    this.seen.splice(this.seen.indexOf(target), 1);
+  }
+  disconnect(): void {
+    this.seen.length = 0;
+  }
 }
 
 class FakeIntersectionObserver {
   readonly seen: Element[] = [];
   readonly callback: IntersectionObserverCallback;
-  constructor(callback: IntersectionObserverCallback) { this.callback = callback; observers.intersection.push(this); }
-  observe(target: Element): void { this.seen.push(target); }
-  unobserve(target: Element): void { this.seen.splice(this.seen.indexOf(target), 1); }
-  disconnect(): void { this.seen.length = 0; }
+  constructor(callback: IntersectionObserverCallback) {
+    this.callback = callback;
+    observers.intersection.push(this);
+  }
+  observe(target: Element): void {
+    this.seen.push(target);
+  }
+  unobserve(target: Element): void {
+    this.seen.splice(this.seen.indexOf(target), 1);
+  }
+  disconnect(): void {
+    this.seen.length = 0;
+  }
 }
 
 const isCards = (node: Element): boolean => node.classList.contains('ov-cards');
@@ -173,13 +218,26 @@ export function installBrowserParts(): void {
     }
     return { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) };
   };
-  Object.defineProperty(proto, 'clientWidth', { configurable: true, get(this: HTMLElement) { return isCards(this) ? geometry.width : 0; } });
-  Object.defineProperty(proto, 'clientHeight', { configurable: true, get(this: HTMLElement) { return isCards(this) ? geometry.height : 0; } });
-  Object.defineProperty(proto, 'offsetHeight', { configurable: true, get(this: HTMLElement) { return this.classList.contains('ov-group-header') ? 28 : 0; } });
+  Object.defineProperty(proto, 'clientWidth', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return isCards(this) ? geometry.width : 0;
+    },
+  });
+  Object.defineProperty(proto, 'clientHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return isCards(this) ? geometry.height : 0;
+    },
+  });
+  Object.defineProperty(proto, 'offsetHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.classList.contains('ov-group-header') ? 28 : 0;
+    },
+  });
   const realStyle = window.getComputedStyle.bind(window);
-  vi.spyOn(window, 'getComputedStyle').mockImplementation((node: Element, pseudo?: string | null) => (isCards(node)
-    ? partly<CSSStyleDeclaration>({ paddingLeft: '8px', paddingRight: '8px', paddingTop: '8px', paddingBottom: '8px' })
-    : realStyle(node, pseudo)));
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((node: Element, pseudo?: string | null) => (isCards(node) ? partly<CSSStyleDeclaration>({ paddingLeft: '8px', paddingRight: '8px', paddingTop: '8px', paddingBottom: '8px' }) : realStyle(node, pseudo)));
   proto.scrollIntoView = vi.fn();
   proto.setPointerCapture = vi.fn();
   byName(document).elementsFromPoint = vi.fn(() => []);
@@ -218,8 +276,13 @@ export interface DemoSession {
 /** Session `i`: folders and runtimes in a fixed pattern, one hour apart. */
 export function makeSession(i: number, more: Record<string, unknown> = {}): DemoSession {
   return {
-    sessionId: `S${i + 1}-0000`, name: `Session ${i + 1}`, projectPath: FOLDERS[i % FOLDERS.length] ?? '/demo/alpha',
-    runtime: i % 3 === 2 ? 'codex' : 'claude', modified: new Date(BASE_TIME - i * 3600_000).toISOString(), messageCount: 3 + i, ...more,
+    sessionId: `S${i + 1}-0000`,
+    name: `Session ${i + 1}`,
+    projectPath: FOLDERS[i % FOLDERS.length] ?? '/demo/alpha',
+    runtime: i % 3 === 2 ? 'codex' : 'claude',
+    modified: new Date(BASE_TIME - i * 3600_000).toISOString(),
+    messageCount: 3 + i,
+    ...more,
   };
 }
 
@@ -242,10 +305,14 @@ export function openTerminal(session: DemoSession, closed = false): HTMLElement 
 /** Puts a session in the state a test wants. */
 export function setState(id: string, next: DemoState): void {
   const live = next !== 'stopped' && next !== 'closed';
-  if (live) app.activePtyIds.add(id); else app.activePtyIds.delete(id);
-  if (next === 'busy') sessionBusyState.set(id, true); else sessionBusyState.delete(id);
-  if (next === 'attention') attentionSessions.add(id); else attentionSessions.delete(id);
-  if (next === 'ready') responseReadySessions.add(id); else responseReadySessions.delete(id);
+  if (live) app.activePtyIds.add(id);
+  else app.activePtyIds.delete(id);
+  if (next === 'busy') sessionBusyState.set(id, true);
+  else sessionBusyState.delete(id);
+  if (next === 'attention') attentionSessions.add(id);
+  else attentionSessions.delete(id);
+  if (next === 'ready') responseReadySessions.add(id);
+  else responseReadySessions.delete(id);
   const entry = openSessions.get(id);
   if (entry) Object.assign(entry, { closed: next === 'stopped' });
 }
@@ -253,12 +320,12 @@ export function setState(id: string, next: DemoState): void {
 /** The folders list the page reads (app.cachedAllProjects), rebuilt from the sessions known. */
 export function syncFolders(): void {
   const all = unchecked<DemoSession[]>([...sessionMap().values()]);
-  const paths = [...new Set(all.map(session => session.projectPath))];
-  app.cachedAllProjects = paths.map(projectPath => ({ projectPath, folder: projectPath.replace(/\//g, '-'), sessions: all.filter(s => s.projectPath === projectPath) }));
+  const paths = [...new Set(all.map((session) => session.projectPath))];
+  app.cachedAllProjects = paths.map((projectPath) => ({ projectPath, folder: projectPath.replace(/\//g, '-'), sessions: all.filter((s) => s.projectPath === projectPath) }));
 }
 
 /** `count` sessions, each with a terminal in the state `state(i)` (default: a mix), or none for 'closed'. */
-export function demoSessions(count: number, state: (i: number) => DemoState = i => (['running', 'busy', 'running', 'attention', 'stopped', 'ready'] as const)[i % 6] ?? 'running'): DemoSession[] {
+export function demoSessions(count: number, state: (i: number) => DemoState = (i) => (['running', 'busy', 'running', 'attention', 'stopped', 'ready'] as const)[i % 6] ?? 'running'): DemoSession[] {
   const made: DemoSession[] = [];
   for (let i = 0; i < count; i++) {
     const session = makeSession(i);
@@ -286,7 +353,7 @@ export function resetWorld(): void {
   responseReadySessions.clear();
   app.activePtyIds = new Set();
   app.cachedAllProjects = [];
-  app.cachedProjectTreeAll = { projects: PROJECTS.map(project => ({ ...project, root: project.path, sessions: [] })) };
+  app.cachedProjectTreeAll = { projects: PROJECTS.map((project) => ({ ...project, root: project.path, sessions: [] })) };
   app.activeSessionId = null;
   app.activeTab = 'sessions';
   app.visibleSessionCount = 10;
@@ -301,7 +368,7 @@ export function resetWorld(): void {
     if (vi.isMockFunction(value)) value.mockReset();
   }
   for (const value of Object.values(hoisted.helpers)) if (vi.isMockFunction(value)) value.mockReset();
-  hoisted.helpers.sessionTitle.mockImplementation(session => session.name ?? '');
+  hoisted.helpers.sessionTitle.mockImplementation((session) => session.name ?? '');
   hoisted.platformIsMac.mockReturnValue(false);
   hoisted.promptImproverMade.mockReturnValue(true);
   hoisted.sessionCanImprove.mockReturnValue(true);
@@ -313,12 +380,10 @@ export function resetWorld(): void {
   hoisted.ui.selectedProjectId = null;
   hoisted.helpers.projectForSession.mockImplementation((session: unknown) => {
     const path = unchecked<{ projectPath?: string }>(session).projectPath ?? '';
-    const project = PROJECTS.find(item => path === item.path || path.startsWith(`${item.path}/`));
+    const project = PROJECTS.find((item) => path === item.path || path.startsWith(`${item.path}/`));
     return project ? { project } : null;
   });
-  hoisted.sessionMenuItems.mockImplementation((session: unknown) => [
-    { label: 'Split', splitItem: true }, { label: `Rename ${unchecked<DemoSession>(session).sessionId}` }, { label: 'Pin session' },
-  ]);
+  hoisted.sessionMenuItems.mockImplementation((session: unknown) => [{ label: 'Split', splitItem: true }, { label: `Rename ${unchecked<DemoSession>(session).sessionId}` }, { label: 'Pin session' }]);
 }
 
 /** One of the page variables the tests' worlds read and write (accessors bound to the overview module's own `let`s). */
@@ -354,5 +419,9 @@ export function withoutHelper(name: keyof typeof hoisted.helpers, run: () => voi
   const helpers = hoisted.helpers as Record<string, unknown>;
   const kept = helpers[name];
   helpers[name] = undefined;
-  try { run(); } finally { helpers[name] = kept; }
+  try {
+    run();
+  } finally {
+    helpers[name] = kept;
+  }
 }

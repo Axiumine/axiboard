@@ -74,7 +74,10 @@ test('it compiles the pinned commit with the lock file of the repository, four j
   assert.ok(files.bin.startsWith(path.join(cache, `${GIT_MQ_REV}-`)));
   assert.equal(fs.readFileSync(files.bin, 'utf8'), 'program\n');
   assert.equal(fs.readFileSync(files.license, 'utf8'), 'git-mq licence\n');
-  assert.deepEqual(calls.map((c) => c.file), ['git', 'git', 'git', 'cargo']);
+  assert.deepEqual(
+    calls.map((c) => c.file),
+    ['git', 'git', 'git', 'cargo'],
+  );
   assert.ok(calls[1].args.includes(GIT_MQ_REV));
   const cargo = calls[3];
   assert.deepEqual(cargo.args.slice(0, 3), ['install', '--locked', '--force']);
@@ -96,14 +99,21 @@ test('without git or cargo the build says which is missing', (t) => {
   assert.throws(() => buildGitMq('x86_64-apple-darwin', { env: { PATH: cache, Path: cache, GIT_MQ_CACHE: cache } }), /git/);
 });
 
-test('afterPack puts the arch\'s git-mq in the app as bin/git-mq, executable, with its licence', async (t) => {
+test("afterPack puts the arch's git-mq in the app as bin/git-mq, executable, with its licence", async (t) => {
   for (const [platform, arch, target, resources] of [
     ['darwin', 3, 'aarch64-apple-darwin', ['Axiboard.app', 'Contents', 'Resources']],
     ['linux', 1, 'x86_64-unknown-linux-musl', ['resources']],
   ]) {
     const { context, appOutDir, built } = packed(t, platform, arch);
     const asked = [];
-    const dest = await afterPack(context, { build: (wanted) => { asked.push(wanted); return built; }, env: {}, log: () => {} });
+    const dest = await afterPack(context, {
+      build: (wanted) => {
+        asked.push(wanted);
+        return built;
+      },
+      env: {},
+      log: () => {},
+    });
     const bin = path.join(appOutDir, ...resources, 'bin');
     assert.deepEqual(asked, [target]);
     assert.equal(dest, path.join(bin, 'git-mq'));
@@ -114,10 +124,11 @@ test('afterPack puts the arch\'s git-mq in the app as bin/git-mq, executable, wi
 
 test('a build that cannot make it stops, in a release and on a computer, unless it is left out on purpose', async (t) => {
   const { context } = packed(t, 'linux', 1);
-  const failing = () => { throw new Error('spawnSync cargo ENOENT'); };
+  const failing = () => {
+    throw new Error('spawnSync cargo ENOENT');
+  };
   for (const env of [{ AXIBOARD_RELEASE_BUILD: '1' }, {}]) {
-    await assert.rejects(afterPack(context, { build: failing, env, log: () => {} }),
-      /x86_64-unknown-linux-musl.*cargo ENOENT.*rustup target add x86_64-unknown-linux-musl.*AXIBOARD_SKIP_GIT_MQ=1/s);
+    await assert.rejects(afterPack(context, { build: failing, env, log: () => {} }), /x86_64-unknown-linux-musl.*cargo ENOENT.*rustup target add x86_64-unknown-linux-musl.*AXIBOARD_SKIP_GIT_MQ=1/s);
   }
   const said = [];
   assert.equal(await afterPack(context, { build: failing, env: { AXIBOARD_SKIP_GIT_MQ: '1' }, log: (line) => said.push(line) }), null);

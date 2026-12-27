@@ -4,11 +4,7 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const {
-  validFilesFilter, loadFilesFilter, saveFilesFilter, FILES_FILTER_KEY,
-  buildFilesSections, filesSectionsEmpty, pinnedStep, pinnedDropIndex,
-  pinnedShownStep, selectionAfterClick, FILES_FILTERS,
-} = require(srcPaths.file('public/files-list'));
+const { validFilesFilter, loadFilesFilter, saveFilesFilter, FILES_FILTER_KEY, buildFilesSections, filesSectionsEmpty, pinnedStep, pinnedDropIndex, pinnedShownStep, selectionAfterClick, FILES_FILTERS } = require(srcPaths.file('public/files-list'));
 
 const file = (filePath, extra = {}) => ({ filePath, filename: filePath.split('/').pop(), ...extra });
 
@@ -24,8 +20,8 @@ const opened = {
   pinned: [],
 };
 
-const paths = (list) => list.map(f => f.filePath);
-const groupPaths = (groups) => groups.map(g => [g.key, paths(g.files)]);
+const paths = (list) => list.map((f) => f.filePath);
+const groupPaths = (groups) => groups.map((g) => [g.key, paths(g.files)]);
 
 test('the filter is one of the three, All when unknown', () => {
   assert.equal(validFilesFilter('agents'), 'agents');
@@ -36,14 +32,21 @@ test('the filter is one of the three, All when unknown', () => {
 
 test('the filter is kept in storage, and a broken storage means All', () => {
   const store = new Map();
-  const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
   assert.equal(loadFilesFilter(storage), 'all');
   saveFilesFilter(storage, 'opened');
   assert.equal(store.get(FILES_FILTER_KEY), 'opened');
   assert.equal(loadFilesFilter(storage), 'opened');
   saveFilesFilter(storage, 'nonsense');
   assert.equal(loadFilesFilter(storage), 'all');
-  assert.equal(loadFilesFilter({ getItem: () => { throw new Error('denied'); } }), 'all');
+  assert.equal(
+    loadFilesFilter({
+      getItem: () => {
+        throw new Error('denied');
+      },
+    }),
+    'all',
+  );
   assert.equal(loadFilesFilter(null), 'all');
 });
 
@@ -51,9 +54,14 @@ test('All shows the agent files in their groups and every opened file under Open
   const sections = buildFilesSections({ agents, opened, filter: 'all' });
   assert.deepEqual(sections.pinned, []);
   // The dropped CLAUDE.md has a project name, so it comes before the others.
-  assert.deepEqual(sections.opened.map(f => [f.projectName, f.filename]), [
-    ['demo/app', 'CLAUDE.md'], ['', 'plan.ts'], ['', 'todo.txt'],
-  ]);
+  assert.deepEqual(
+    sections.opened.map((f) => [f.projectName, f.filename]),
+    [
+      ['demo/app', 'CLAUDE.md'],
+      ['', 'plan.ts'],
+      ['', 'todo.txt'],
+    ],
+  );
   assert.deepEqual(groupPaths(sections.groups), [
     ['__global__', ['/demo/.claude/CLAUDE.md']],
     ['-demo-app', ['/demo/app/CLAUDE.md', '/demo/app/AGENTS.md']],
@@ -78,8 +86,7 @@ test('a pinned file stays in its group, first, with every filter; one of no proj
   for (const filter of ['all', 'agents']) {
     const sections = buildFilesSections({ agents, opened: withPins, filter });
     assert.deepEqual(paths(sections.pinned), ['/demo/notes/plan.ts', '/demo/elsewhere/x.md'], filter);
-    assert.deepEqual(paths(sections.groups.find(g => g.key === '-demo-app').files),
-      ['/demo/app/AGENTS.md', '/demo/app/CLAUDE.md'], filter);
+    assert.deepEqual(paths(sections.groups.find((g) => g.key === '-demo-app').files), ['/demo/app/AGENTS.md', '/demo/app/CLAUDE.md'], filter);
   }
   const bare = buildFilesSections({ agents, opened: withPins, filter: 'opened' });
   assert.deepEqual(paths(bare.pinned), ['/demo/notes/plan.ts', '/demo/app/AGENTS.md', '/demo/elsewhere/x.md']);
@@ -89,13 +96,13 @@ test('a pinned file stays in its group, first, with every filter; one of no proj
 test('a project keeps its group when its only file is pinned', () => {
   const sections = buildFilesSections({ agents, opened: { opened: [], pinned: [file('/demo/site/CLAUDE.md')] }, filter: 'all' });
   assert.deepEqual(sections.pinned, []);
-  assert.deepEqual(paths(sections.groups.find(g => g.key === '-demo-site').files), ['/demo/site/CLAUDE.md']);
+  assert.deepEqual(paths(sections.groups.find((g) => g.key === '-demo-site').files), ['/demo/site/CLAUDE.md']);
 });
 
 test('a pinned agent file keeps the place its group shows', () => {
   const withPins = { opened: [], pinned: [file('/demo/.claude/CLAUDE.md', { displayPath: '/demo/.claude' })] };
   const sections = buildFilesSections({ agents, opened: withPins, filter: 'all' });
-  assert.equal(sections.groups.find(g => g.key === '__global__').files[0].displayPath, '~/.claude');
+  assert.equal(sections.groups.find((g) => g.key === '__global__').files[0].displayPath, '~/.claude');
 });
 
 test('a search narrows every section, the pinned one too', () => {
@@ -142,8 +149,16 @@ test('pinned projects come apart, in their order, with the filters that show gro
   const withPins = { ...opened, pinnedProjects: ['-demo-site', '-demo-gone', '-demo-app'] };
   for (const filter of ['all', 'agents']) {
     const sections = buildFilesSections({ agents, opened: withPins, filter });
-    assert.deepEqual(sections.pinnedGroups.map(g => g.key), ['-demo-site', '-demo-app'], filter);
-    assert.deepEqual(sections.groups.map(g => g.key), ['__global__'], filter);
+    assert.deepEqual(
+      sections.pinnedGroups.map((g) => g.key),
+      ['-demo-site', '-demo-app'],
+      filter,
+    );
+    assert.deepEqual(
+      sections.groups.map((g) => g.key),
+      ['__global__'],
+      filter,
+    );
   }
   assert.deepEqual(buildFilesSections({ agents, opened: withPins, filter: 'opened' }).pinnedGroups, []);
 });
@@ -201,18 +216,26 @@ const none = { opened: [], pinned: [] };
 
 test('Opened files lists every open file under its project, one with nothing open left out', () => {
   const sections = buildFilesSections({ agents, opened: none, filter: 'opened', open, projects });
-  assert.deepEqual(sections.groups.map(g => [g.label, paths(g.files)]), [
-    ['App', ['/demo/app/src/main.js', '/demo/lib/util.js']],
-    ['Site', ['/demo/site/index.html', '/demo/site/CLAUDE.md']],
-  ]);
+  assert.deepEqual(
+    sections.groups.map((g) => [g.label, paths(g.files)]),
+    [
+      ['App', ['/demo/app/src/main.js', '/demo/lib/util.js']],
+      ['Site', ['/demo/site/index.html', '/demo/site/CLAUDE.md']],
+    ],
+  );
   assert.deepEqual(sections.opened, []);
-  assert.deepEqual(sections.groups[0].files.map(f => f.displayPath), ['src/', 'lib/']);
+  assert.deepEqual(
+    sections.groups[0].files.map((f) => f.displayPath),
+    ['src/', 'lib/'],
+  );
   assert.equal(sections.groups[1].files[0].displayPath, './');
 });
 
 test('an open or dropped file of no project stays under Opened, each file once', () => {
   const sections = buildFilesSections({
-    agents, filter: 'opened', projects,
+    agents,
+    filter: 'opened',
+    projects,
     opened: { opened: [file('/demo/notes/todo.txt'), file('/demo/app/src/main.js')], pinned: [] },
     open: [...open, { filePath: '/demo/notes/todo.txt', projectId: null }],
   });
@@ -220,39 +243,42 @@ test('an open or dropped file of no project stays under Opened, each file once',
   assert.deepEqual(paths(sections.groups[0].files), ['/demo/app/src/main.js', '/demo/lib/util.js']);
 });
 
-test('a file opened in a project\'s Files tab is listed under that project, wherever it is', () => {
+test("a file opened in a project's Files tab is listed under that project, wherever it is", () => {
   const sections = buildFilesSections({
-    opened: none, filter: 'opened', projects, open: [{ filePath: '/demo/site/shared.js', projectId: 1 }],
+    opened: none,
+    filter: 'opened',
+    projects,
+    open: [{ filePath: '/demo/site/shared.js', projectId: 1 }],
   });
-  assert.deepEqual(sections.groups.map(g => g.label), ['App']);
+  assert.deepEqual(
+    sections.groups.map((g) => g.label),
+    ['App'],
+  );
 });
 
-test('All files lists every open file under Opened with its project\'s name, by project then file name', () => {
-  const more = [
-    { filePath: '/demo/site/about.html', projectId: 2 },
-    { filePath: '/demo/loose/b.txt', projectId: null },
-    ...open,
-    { filePath: '/demo/loose/a.txt', projectId: null },
-    { filePath: '/demo/.claude/CLAUDE.md', projectId: null },
-  ];
+test("All files lists every open file under Opened with its project's name, by project then file name", () => {
+  const more = [{ filePath: '/demo/site/about.html', projectId: 2 }, { filePath: '/demo/loose/b.txt', projectId: null }, ...open, { filePath: '/demo/loose/a.txt', projectId: null }, { filePath: '/demo/.claude/CLAUDE.md', projectId: null }];
   const sections = buildFilesSections({ agents, opened: none, filter: 'all', open: more, projects });
-  assert.deepEqual(sections.opened.map(f => `${f.projectName}|${f.filename}`), [
-    'App|main.js', 'App|util.js', 'Global|CLAUDE.md', 'Site|about.html', 'Site|CLAUDE.md', 'Site|index.html',
-    '|a.txt', '|b.txt',
-  ]);
+  assert.deepEqual(
+    sections.opened.map((f) => `${f.projectName}|${f.filename}`),
+    ['App|main.js', 'App|util.js', 'Global|CLAUDE.md', 'Site|about.html', 'Site|CLAUDE.md', 'Site|index.html', '|a.txt', '|b.txt'],
+  );
   assert.deepEqual(buildFilesSections({ agents, opened: none, filter: 'agents', open, projects }).opened, []);
 });
 
 test('under Opened the pinned files come first, in the order the user gave, whatever their names', () => {
-  const pins = ['/demo/loose/z.txt', '/demo/site/index.html', '/demo/lib/util.js'].map(p => file(p));
+  const pins = ['/demo/loose/z.txt', '/demo/site/index.html', '/demo/lib/util.js'].map((p) => file(p));
   const sections = buildFilesSections({
-    agents, filter: 'all', projects, opened: { opened: [], pinned: pins },
+    agents,
+    filter: 'all',
+    projects,
+    opened: { opened: [], pinned: pins },
     open: [...open, { filePath: '/demo/loose/a.txt', projectId: null }, { filePath: '/demo/loose/z.txt', projectId: null }],
   });
-  assert.deepEqual(sections.opened.map(f => `${f.projectName}|${f.filename}`), [
-    '|z.txt', 'Site|index.html', 'App|util.js',
-    'App|main.js', 'Site|CLAUDE.md', '|a.txt',
-  ]);
+  assert.deepEqual(
+    sections.opened.map((f) => `${f.projectName}|${f.filename}`),
+    ['|z.txt', 'Site|index.html', 'App|util.js', 'App|main.js', 'Site|CLAUDE.md', '|a.txt'],
+  );
 });
 
 const agentsWithFolders = {
@@ -263,48 +289,77 @@ const agentsWithFolders = {
   ],
 };
 
-test('a pinned file stays in its project\'s group, in All files too', () => {
-  const pins = ['/demo/lib/util.js', '/demo/site/index.html', '/demo/app/src/main.js', '/demo/loose.txt'].map(p => file(p));
+test("a pinned file stays in its project's group, in All files too", () => {
+  const pins = ['/demo/lib/util.js', '/demo/site/index.html', '/demo/app/src/main.js', '/demo/loose.txt'].map((p) => file(p));
   const sections = buildFilesSections({
-    agents: agentsWithFolders, opened: { opened: [], pinned: pins }, filter: 'all', open, projects,
+    agents: agentsWithFolders,
+    opened: { opened: [], pinned: pins },
+    filter: 'all',
+    open,
+    projects,
   });
-  const byLabel = Object.fromEntries(sections.groups.map(g => [g.label, paths(g.files)]));
+  const byLabel = Object.fromEntries(sections.groups.map((g) => [g.label, paths(g.files)]));
   // The attached folder's file goes with its project's agent files, ahead of them.
   assert.deepEqual(byLabel['demo/app'], ['/demo/lib/util.js', '/demo/app/src/main.js', '/demo/app/CLAUDE.md', '/demo/app/AGENTS.md']);
   // A project without agent files has a group of its own, deeper than the folder around it.
   assert.deepEqual(byLabel.Site, ['/demo/site/index.html']);
   assert.deepEqual(byLabel['demo/home'], ['/demo/loose.txt', '/demo/AGENTS.md']);
   assert.deepEqual(sections.pinned, []);
-  assert.equal(sections.groups.find(g => g.label === 'Site').files[0].displayPath, './');
+  assert.equal(sections.groups.find((g) => g.label === 'Site').files[0].displayPath, './');
 });
 
-test('a pinned file stays in its project\'s group among the opened ones, open or not', () => {
-  const pins = ['/demo/site/notes.md', '/demo/app/src/main.js', '/demo/loose.txt'].map(p => file(p));
+test("a pinned file stays in its project's group among the opened ones, open or not", () => {
+  const pins = ['/demo/site/notes.md', '/demo/app/src/main.js', '/demo/loose.txt'].map((p) => file(p));
   const sections = buildFilesSections({ opened: { opened: [], pinned: pins }, filter: 'opened', open, projects });
-  assert.deepEqual(sections.groups.map(g => [g.label, paths(g.files)]), [
-    ['App', ['/demo/app/src/main.js', '/demo/lib/util.js']],
-    ['Site', ['/demo/site/notes.md', '/demo/site/index.html', '/demo/site/CLAUDE.md']],
-  ]);
+  assert.deepEqual(
+    sections.groups.map((g) => [g.label, paths(g.files)]),
+    [
+      ['App', ['/demo/app/src/main.js', '/demo/lib/util.js']],
+      ['Site', ['/demo/site/notes.md', '/demo/site/index.html', '/demo/site/CLAUDE.md']],
+    ],
+  );
   assert.deepEqual(paths(sections.pinned), ['/demo/loose.txt']);
 });
 
 test('a project pinned among the agent files is pinned among the opened ones too', () => {
-  const withPaths = { ...agents, projects: agents.projects.map(p => ({ ...p, projectPath: `/demo/${p.shortName.split('/')[1]}` })) };
+  const withPaths = { ...agents, projects: agents.projects.map((p) => ({ ...p, projectPath: `/demo/${p.shortName.split('/')[1]}` })) };
   const sections = buildFilesSections({
-    agents: withPaths, filter: 'opened', projects, open, opened: { ...none, pinnedProjects: ['-demo-site'] },
+    agents: withPaths,
+    filter: 'opened',
+    projects,
+    open,
+    opened: { ...none, pinnedProjects: ['-demo-site'] },
   });
-  assert.deepEqual(sections.pinnedGroups.map(g => [g.label, g.pinKey]), [['Site', '-demo-site']]);
-  assert.deepEqual(sections.groups.map(g => [g.label, g.pinKey]), [['App', '-demo-app']]);
+  assert.deepEqual(
+    sections.pinnedGroups.map((g) => [g.label, g.pinKey]),
+    [['Site', '-demo-site']],
+  );
+  assert.deepEqual(
+    sections.groups.map((g) => [g.label, g.pinKey]),
+    [['App', '-demo-app']],
+  );
   // Without agent files, the project's folder is its key.
   const bare = buildFilesSections({ filter: 'opened', projects, open, opened: { ...none, pinnedProjects: ['/demo/site'] } });
-  assert.deepEqual(bare.pinnedGroups.map(g => g.label), ['Site']);
+  assert.deepEqual(
+    bare.pinnedGroups.map((g) => g.label),
+    ['Site'],
+  );
 });
 
 test('a search finds an open file by its path', () => {
   const sections = buildFilesSections({
-    agents, opened: none, filter: 'opened', projects, open, matchIds: new Set(), query: 'UTIL',
+    agents,
+    opened: none,
+    filter: 'opened',
+    projects,
+    open,
+    matchIds: new Set(),
+    query: 'UTIL',
   });
-  assert.deepEqual(sections.groups.map(g => paths(g.files)), [['/demo/lib/util.js']]);
+  assert.deepEqual(
+    sections.groups.map((g) => paths(g.files)),
+    [['/demo/lib/util.js']],
+  );
 });
 
 test('two open files of one name and no project are listed by their path', () => {
@@ -320,16 +375,23 @@ test('an agent group with no list of files still takes a pinned file of its fold
   assert.deepEqual(sections.pinned, []);
 });
 
-test('a pinned file open in another project\'s Files tab stays with the agent files of the folder around it', () => {
+test("a pinned file open in another project's Files tab stays with the agent files of the folder around it", () => {
   const withSite = { projects: [{ folder: '-demo-site', shortName: 'demo/site', projectPath: '/demo/site', files: [] }] };
   const sections = buildFilesSections({
-    agents: withSite, opened: { opened: [], pinned: [file('/demo/site/notes.md')] },
-    projects, open: [{ filePath: '/demo/site/notes.md', projectId: 1 }], filter: 'agents',
+    agents: withSite,
+    opened: { opened: [], pinned: [file('/demo/site/notes.md')] },
+    projects,
+    open: [{ filePath: '/demo/site/notes.md', projectId: 1 }],
+    filter: 'agents',
   });
   assert.deepEqual(groupPaths(sections.groups), [['-demo-site', ['/demo/site/notes.md']]]);
 });
 
 test('the filter combo offers the three filters, each one accepted', () => {
-  assert.deepEqual(FILES_FILTERS, [['all', 'All files'], ['agents', 'Agent files'], ['opened', 'Opened files']]);
+  assert.deepEqual(FILES_FILTERS, [
+    ['all', 'All files'],
+    ['agents', 'Agent files'],
+    ['opened', 'Opened files'],
+  ]);
   for (const [value] of FILES_FILTERS) assert.equal(validFilesFilter(value), value);
 });

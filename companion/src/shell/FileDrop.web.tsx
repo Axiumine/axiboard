@@ -11,9 +11,7 @@ const hasFiles = (event: DragEvent) => !!event.dataTransfer?.types.includes('Fil
 
 /** The files of a drop or a paste, without the folders, which have no bytes of their own. */
 export function filesOf(transfer: DataTransfer | null): File[] {
-  return [...(transfer?.items ?? [])]
-    .filter((item) => item.kind === 'file' && !item.webkitGetAsEntry?.()?.isDirectory)
-    .flatMap((item) => item.getAsFile() ?? []);
+  return [...(transfer?.items ?? [])].filter((item) => item.kind === 'file' && !item.webkitGetAsEntry?.()?.isDirectory).flatMap((item) => item.getAsFile() ?? []);
 }
 
 /** A pasted picture has no name of its own ("image.png" from every program). */
@@ -30,14 +28,31 @@ export function FileDrop({ label, onFiles, paste = false }: { label: string; onF
   const [dragging, setDragging] = useState(false);
   const [over, setOver] = useState(false);
   const take = useRef(onFiles);
-  useEffect(() => { take.current = onFiles; }, [onFiles]);
+  useEffect(() => {
+    take.current = onFiles;
+  }, [onFiles]);
 
   useEffect(() => {
     // Entering a child leaves its parent: only the count says when the files are out of the window.
     let inside = 0;
-    const enter = (event: DragEvent) => { if (hasFiles(event)) { inside++; setDragging(true); } };
-    const leave = (event: DragEvent) => { if (hasFiles(event) && --inside <= 0) { inside = 0; setDragging(false); setOver(false); } };
-    const end = () => { inside = 0; setDragging(false); setOver(false); };
+    const enter = (event: DragEvent) => {
+      if (hasFiles(event)) {
+        inside++;
+        setDragging(true);
+      }
+    };
+    const leave = (event: DragEvent) => {
+      if (hasFiles(event) && --inside <= 0) {
+        inside = 0;
+        setDragging(false);
+        setOver(false);
+      }
+    };
+    const end = () => {
+      inside = 0;
+      setDragging(false);
+      setOver(false);
+    };
     const pasted = (event: ClipboardEvent) => {
       const host = (marker.current as unknown as HTMLElement | null)?.parentElement;
       if (!host?.contains(event.target as Node)) return;
@@ -101,8 +116,16 @@ export function FileDrop({ label, onFiles, paste = false }: { label: string; onF
 const styles = StyleSheet.create({
   marker: { display: 'none' },
   layer: {
-    ...StyleSheet.absoluteFill, zIndex: 10, margin: spacing.sm, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.border,
-    backgroundColor: 'rgba(17,17,24,0.82)', alignItems: 'center', justifyContent: 'center',
+    ...StyleSheet.absoluteFill,
+    zIndex: 10,
+    margin: spacing.sm,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    backgroundColor: 'rgba(17,17,24,0.82)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   over: { borderColor: colors.accent },
   label: { color: colors.text, fontSize: 16, fontWeight: '600' },

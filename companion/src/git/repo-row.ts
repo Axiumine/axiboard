@@ -21,7 +21,10 @@ const SEVERAL: readonly GitView[] = ['history', 'worktrees', 'pulls'];
 
 /** The worktrees' repositories where the other views have them; the ones the project does not list (inside a folder) last. */
 function inProjectOrder<T extends Group>(groups: readonly T[], available: readonly string[]): T[] {
-  const place = (group: T) => { const at = available.indexOf(groupKey(group)); return at < 0 ? available.length : at; };
+  const place = (group: T) => {
+    const at = available.indexOf(groupKey(group));
+    return at < 0 ? available.length : at;
+  };
   return [...groups].sort((a, b) => place(a) - place(b));
 }
 
@@ -43,9 +46,7 @@ function worktreesRow(groups: readonly Group[], available: readonly string[], { 
  * The row of `view`. `groups` are the worktrees' repositories once they are read: until then their view has the row of
  * the others. Pull Requests shows, of the repositories chosen, those `onGithub`.
  */
-export function repoRow({ view, repositories, groups, ui, onGithub }: {
-  view: GitView; repositories: readonly RepoRef[]; groups: readonly Group[] | undefined; ui: RepoUi; onGithub: (path: string) => boolean;
-}): RepoRow {
+export function repoRow({ view, repositories, groups, ui, onGithub }: { view: GitView; repositories: readonly RepoRef[]; groups: readonly Group[] | undefined; ui: RepoUi; onGithub: (path: string) => boolean }): RepoRow {
   const available = repositories.map((repo) => repo.path);
   if (view === 'worktrees' && groups) return worktreesRow(groups, available, ui);
   const chosen = chooseRepos(repositories, ui.gitRepos, ui.gitRepo);

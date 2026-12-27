@@ -16,7 +16,10 @@ import type { GlobalSettingsInfo } from './types';
 
 type CodexModels = Parameters<typeof cliChoices>[1];
 /** A name of a list; '' is the default one. */
-export interface WorkName { key: string; label: string }
+export interface WorkName {
+  key: string;
+  label: string;
+}
 
 const WORK_FIELD = /^(workReasoning|workSessions)(Model|Effort)$/;
 const DEFAULT: WorkName = { key: '', label: 'Default' };
@@ -30,11 +33,21 @@ export function useCliChoices(info: GlobalSettingsInfo | undefined): CliChoices[
   const local = useLocalModels(!!info);
   if (!info) return [];
   const off = info.values.disabledHarnesses;
-  const clis = cliChoices(info.options.harnesses.map(({ id }) => ({ id, enabled: !off.includes(id) })), Array.isArray(data) ? data : []);
-  return withLocalModels(clis, (local.data?.models ?? []).map(({ name }) => name));
+  const clis = cliChoices(
+    info.options.harnesses.map(({ id }) => ({ id, enabled: !off.includes(id) })),
+    Array.isArray(data) ? data : [],
+  );
+  return withLocalModels(
+    clis,
+    (local.data?.models ?? []).map(({ name }) => name),
+  );
 }
 
-interface WorkPart { role: WorkRole; part: 'Model' | 'Effort'; options: (model?: string) => WorkOptions }
+interface WorkPart {
+  role: WorkRole;
+  part: 'Model' | 'Effort';
+  options: (model?: string) => WorkOptions;
+}
 
 function partOf({ key }: SettingsField, info: GlobalSettingsInfo, clis: readonly CliChoices[]): WorkPart | null {
   const [, role, part] = WORK_FIELD.exec(key) ?? [];

@@ -178,8 +178,10 @@ test('a known session without a reset does not borrow the week reset', async () 
 
 test('with only one window known, it pauses when it reaches its threshold, and not before', async () => {
   const cases = [
-    [{ limits: [sessionRow(80)] }, 'quota'], [{ limits: [sessionRow(79)] }, null],
-    [{ limits: [weekly(95)] }, 'quota'], [{ limits: [weekly(94)] }, null],
+    [{ limits: [sessionRow(80)] }, 'quota'],
+    [{ limits: [sessionRow(79)] }, null],
+    [{ limits: [weekly(95)] }, 'quota'],
+    [{ limits: [weekly(94)] }, null],
     [{ seven_day: { utilization: 99 } }, 'quota'],
   ];
   for (const [answer, pausedBy] of cases) assert.equal((await setup({ answers: [answer] }).gate.check('p')).pausedBy, pausedBy);
@@ -214,7 +216,13 @@ test('a good reading is saved with its time, one per config folder', async () =>
   const { gate, clock } = setup({ answers: [usage(30, 5), usage(40, 6)], stored, dirs: { a: '/cfg/a' } });
   await gate.check('p');
   await gate.check('a');
-  assert.deepEqual(saved.map(([key, good]) => [key, good.at, good.reading.sessionPercent]), [['\0default', clock.t, 30], ['/cfg/a', clock.t, 40]]);
+  assert.deepEqual(
+    saved.map(([key, good]) => [key, good.at, good.reading.sessionPercent]),
+    [
+      ['\0default', clock.t, 30],
+      ['/cfg/a', clock.t, 40],
+    ],
+  );
 });
 
 test('after a restart a 429 right at the start uses the stored reading instead of pausing as unreadable', async () => {
@@ -243,12 +251,28 @@ test('a stored reading older than 15 minutes is no stand-in: unreadable, as with
 });
 
 test('a stored value of another shape is ignored, and a store that throws changes nothing', async () => {
-  const bad = [undefined, null, 'x', { at: 'now', reading: {} }, { at: 1 }, { at: 1_000_000, reading: { sessionPercent: 'x', weekPercent: null, resetsAt: null } }, { at: 1_000_000, reading: { sessionPercent: null, weekPercent: 'x', resetsAt: null } }, { at: 1_000_000, reading: { sessionPercent: null, weekPercent: 1, resetsAt: 5 } }];
+  const bad = [
+    undefined,
+    null,
+    'x',
+    { at: 'now', reading: {} },
+    { at: 1 },
+    { at: 1_000_000, reading: { sessionPercent: 'x', weekPercent: null, resetsAt: null } },
+    { at: 1_000_000, reading: { sessionPercent: null, weekPercent: 'x', resetsAt: null } },
+    { at: 1_000_000, reading: { sessionPercent: null, weekPercent: 1, resetsAt: 5 } },
+  ];
   for (const value of bad) {
     const { gate } = setup({ answers: [new Error('x')], stored: memory({ '\0default': value }).stored });
     assert.equal((await gate.check('p')).pausedBy, 'unreadable');
   }
-  const broken = { load: () => { throw new Error('db'); }, save: () => { throw new Error('db'); } };
+  const broken = {
+    load: () => {
+      throw new Error('db');
+    },
+    save: () => {
+      throw new Error('db');
+    },
+  };
   const { gate } = setup({ answers: [usage(30, 5), new Error('x')], stored: broken });
   assert.equal((await gate.check('p')).sessionPercent, 30);
 });
@@ -289,13 +313,27 @@ test('one source for each provider: the usage a stage waits for is the one of th
   const view = (percent) => ({ sessionPercent: percent, weekPercent: null, resetsAt: null, pausedBy: null });
   const asked = [];
   const sources = createQuotaSources({
-    claude: { check: async (id) => { asked.push(['claude', id]); return view(1); } },
-    codex: { check: async (id) => { asked.push(['codex', id]); return view(2); } },
+    claude: {
+      check: async (id) => {
+        asked.push(['claude', id]);
+        return view(1);
+      },
+    },
+    codex: {
+      check: async (id) => {
+        asked.push(['codex', id]);
+        return view(2);
+      },
+    },
   });
   assert.equal((await sources.check('p')).sessionPercent, 1);
   assert.equal((await sources.check('p', 'claude')).sessionPercent, 1);
   assert.equal((await sources.check('p', 'codex')).sessionPercent, 2);
-  assert.deepEqual(asked, [['claude', 'p'], ['claude', 'p'], ['codex', 'p']]);
+  assert.deepEqual(asked, [
+    ['claude', 'p'],
+    ['claude', 'p'],
+    ['codex', 'p'],
+  ]);
   assert.deepEqual(await sources.check('p', 'opencode'), { sessionPercent: null, weekPercent: null, resetsAt: null, pausedBy: null }, 'no source: never paused by itself');
   assert.equal((await createQuotaSources({}).check('p')).pausedBy, null);
 });

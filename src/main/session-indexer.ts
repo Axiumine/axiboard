@@ -26,10 +26,7 @@ interface IndexResult {
   [field: string]: unknown;
 }
 
-type WorkerMessage =
-  | { type: 'progress'; text: string }
-  | ({ type: 'done' } & IndexResult)
-  | { type: string; [field: string]: unknown };
+type WorkerMessage = { type: 'progress'; text: string } | ({ type: 'done' } & IndexResult) | { type: string; [field: string]: unknown };
 
 interface Job {
   key: string;
@@ -131,10 +128,16 @@ class SessionIndexer {
     if (populate) return populate.promise;
     return this.enqueue('reconcile', {});
   }
-  folder(folder: string): Promise<IndexResult> { return this.enqueue(`folder:${folder}`, { folders: [folder] }); }
-  titles(harnessId: string): Promise<IndexResult> { return this.enqueue(`titles:${harnessId}`, { harnessId }); }
+  folder(folder: string): Promise<IndexResult> {
+    return this.enqueue(`folder:${folder}`, { folders: [folder] });
+  }
+  titles(harnessId: string): Promise<IndexResult> {
+    return this.enqueue(`titles:${harnessId}`, { harnessId });
+  }
   /** Reads the actions in the transcripts, those of every session when `scope` is 'all'. The lists of sessions come first, always. */
-  activity(scope: 'found' | 'all' = 'found'): Promise<IndexResult> { return this.enqueue(`activity:${scope}`, { activity: scope }); }
+  activity(scope: 'found' | 'all' = 'found'): Promise<IndexResult> {
+    return this.enqueue(`activity:${scope}`, { activity: scope });
+  }
 
   /** Does some work on the database, between the other jobs. */
   async maintain(job: MaintenanceJob): Promise<MaintenanceResult> {
@@ -146,7 +149,9 @@ class SessionIndexer {
     const queued = this.pending.get(key);
     if (queued) return queued.promise;
     let resolve!: (result: IndexResult) => void;
-    const promise = new Promise<IndexResult>(r => { resolve = r; });
+    const promise = new Promise<IndexResult>((r) => {
+      resolve = r;
+    });
     this.pending.set(key, { key, args, resolve, promise });
     this.start();
     return promise;
@@ -202,7 +207,7 @@ class SessionIndexer {
   /** The job that waits the longest; the reading of the actions only when nothing else does. */
   next(): Job | undefined {
     const waiting = [...this.pending.values()];
-    return waiting.find(job => !job.args.activity) ?? waiting[0];
+    return waiting.find((job) => !job.args.activity) ?? waiting[0];
   }
 
   /** Waits for the pause after a failure to end, then starts what has queued up meanwhile. */
@@ -220,8 +225,12 @@ class SessionIndexer {
       workerData: this.options,
     });
     this.worker = worker;
-    worker.on('message', (message: WorkerMessage) => { if (this.worker === worker) this.receive(message); });
-    worker.on('error', (err: Error) => { if (this.worker === worker) this.fail(err); });
+    worker.on('message', (message: WorkerMessage) => {
+      if (this.worker === worker) this.receive(message);
+    });
+    worker.on('error', (err: Error) => {
+      if (this.worker === worker) this.fail(err);
+    });
     worker.on('exit', (code: number) => {
       if (this.worker === worker) this.fail(new Error(`Indexing worker exited (${code})`));
     });

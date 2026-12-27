@@ -12,10 +12,11 @@ const saved = { layout: { version: 1, items: [{ id: 'tracks', x: 0, y: 0, w: 12,
 /** The counts of the Tracks widget (the `tree` source), as main reads them of a project. @param {number} now @param {ProjectRow | undefined} project */
 function treeAnswer(now, project) {
   const tracks = project?.tracks ?? [];
-  const sessions = [project, ...tracks].flatMap(holder => holder?.sessions ?? []);
-  const archived = sessions.filter(session => session.archived).length;
+  const sessions = [project, ...tracks].flatMap((holder) => holder?.sessions ?? []);
+  const archived = sessions.filter((session) => session.archived).length;
   return {
-    state: 'ready', readAt: now,
+    state: 'ready',
+    readAt: now,
     value: { total: sessions.length - archived, archived, tracks: tracks.length, recent: [], squads: [], squadsTotal: 0, membersTotal: 0 },
   };
 }
@@ -41,10 +42,20 @@ function showOverview(w) {
     IntersectionObserver: class {
       /** @type {Seen} */ seen = () => {};
       /** @param {Seen} callback */
-      constructor(callback) { this.seen = callback; }
+      constructor(callback) {
+        this.seen = callback;
+      }
       /** @param {Element} target */
-      observe(target) { queueMicrotask(() => { this.seen([{ target, isIntersecting: true }]); }); }
-      unobserve() {} disconnect() {} takeRecords() { return []; }
+      observe(target) {
+        queueMicrotask(() => {
+          this.seen([{ target, isIntersecting: true }]);
+        });
+      }
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
     },
     setImmediate: (/** @type {(...given: unknown[]) => void} */ fn, /** @type {unknown[]} */ ...args) => setImmediate(fn, ...args),
   });

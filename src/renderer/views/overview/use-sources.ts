@@ -15,7 +15,9 @@ export function useSources(projectId: string, names: readonly SourceName[]): Wid
   const [viewer] = useState(() => Symbol('viewer'));
   const answers = useSyncExternalStore(store.subscribe, store.answers, store.answers);
   useEffect(() => {
-    const onVisibility = (): void => { if (document.visibilityState === 'visible') store.back(); };
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'visible') store.back();
+    };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
@@ -27,8 +29,12 @@ export function useSources(projectId: string, names: readonly SourceName[]): Wid
     const timer = setInterval(() => store.tick(), pace);
     return () => clearInterval(timer);
   }, [store, pace]);
-  useEffect(() => { store.show(viewer, names); }, [store, viewer, names]);
-  useIpcEvent(optionalApi()?.onOverviewSourceChanged, (changed, sources) => { if (changed === null || changed === projectId) store.changed(sources); });
+  useEffect(() => {
+    store.show(viewer, names);
+  }, [store, viewer, names]);
+  useIpcEvent(optionalApi()?.onOverviewSourceChanged, (changed, sources) => {
+    if (changed === null || changed === projectId) store.changed(sources);
+  });
   return answers;
 }
 

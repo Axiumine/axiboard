@@ -18,7 +18,11 @@ async function projectWorktreesWithState(project: FlowProject): Promise<Worktree
   const worktrees = (project.folders || []).filter((folder) => folder.mode === 'worktree');
   if (!worktrees.length) return [];
   let byPath: Record<string, unknown> = {};
-  try { byPath = fieldsIn(fieldsIn(await window.api.getProjectGitStatus(project.id, { force: true })).byPath); } catch { /* the git state is a hint */ }
+  try {
+    byPath = fieldsIn(fieldsIn(await window.api.getProjectGitStatus(project.id, { force: true })).byPath);
+  } catch {
+    /* the git state is a hint */
+  }
   return worktrees.map((folder) => ({ path: folder.path, branch: folder.branch || '', dirty: isDirty(byPath[folder.path]) }));
 }
 
@@ -59,11 +63,19 @@ const anyRunningWork = (running: RunningWork): boolean => running.sessions.lengt
 /** Stop every running session and task in one project. */
 async function stopRunningWork(env: FlowsEnv, running: RunningWork): Promise<void> {
   for (const session of running.sessions) {
-    try { await window.api.stopSession(session.sessionId); } catch { /* already gone */ }
+    try {
+      await window.api.stopSession(session.sessionId);
+    } catch {
+      /* already gone */
+    }
     env.activePtyIds.delete(session.sessionId);
   }
   for (const task of running.tasks) {
-    try { await window.api.stopTask(task.projectPath, task.label); } catch { /* already gone */ }
+    try {
+      await window.api.stopTask(task.projectPath, task.label);
+    } catch {
+      /* already gone */
+    }
   }
   env.pollActiveSessions();
 }
@@ -71,10 +83,7 @@ async function stopRunningWork(env: FlowsEnv, running: RunningWork): Promise<voi
 /** Running sessions (mid-turn ones marked) and tasks, one line each. */
 function runningWorkLines(env: FlowsEnv, running: RunningWork): string[] {
   const busyIds = new Set((running.busy || []).map((s) => s.sessionId));
-  return [
-    ...running.sessions.map((s) => busyIds.has(s.sessionId) ? `${env.sessionTitle(s)}  · working` : env.sessionTitle(s)),
-    ...running.tasks.map((t) => t.label),
-  ];
+  return [...running.sessions.map((s) => (busyIds.has(s.sessionId) ? `${env.sessionTitle(s)}  · working` : env.sessionTitle(s))), ...running.tasks.map((t) => t.label)];
 }
 
 /** Mid-turn sessions are called out, since stopping those interrupts work in progress. */
@@ -108,11 +117,7 @@ function confirmStopWork({ dialogs, flows }: FlowContext, running: RunningWork, 
  * project can be reopened later exactly as it was. Cancel changes nothing.
  * Resolves { deleteWorktrees } to go ahead, or null.
  */
-function confirmMarkDone(
-  { env, dialogs, flows }: FlowContext,
-  project: FlowProject,
-  { running, schedules, worktrees }: { running: RunningWork; schedules: readonly FlowSchedule[]; worktrees: readonly WorktreeState[] },
-): Promise<{ deleteWorktrees: boolean } | null> {
+function confirmMarkDone({ env, dialogs, flows }: FlowContext, project: FlowProject, { running, schedules, worktrees }: { running: RunningWork; schedules: readonly FlowSchedule[]; worktrees: readonly WorktreeState[] }): Promise<{ deleteWorktrees: boolean } | null> {
   const line = (w: WorktreeState): string => {
     const branch = w.branch ? ` · ${w.branch}` : '';
     return `${env.pathBasename(w.path)}${branch}${w.dirty ? '  · uncommitted changes' : ''}`;
@@ -135,10 +140,10 @@ export function workFlows(context: FlowContext): WorkFlows {
   return {
     projectWorktreesWithState,
     deleteProjectWorktrees,
-    runningWorkInProject: project => runningWorkInProject(env, project),
+    runningWorkInProject: (project) => runningWorkInProject(env, project),
     anyRunningWork,
-    stopRunningWork: running => stopRunningWork(env, running),
-    runningWorkLines: running => runningWorkLines(env, running),
+    stopRunningWork: (running) => stopRunningWork(env, running),
+    runningWorkLines: (running) => runningWorkLines(env, running),
     busyNote,
     confirmStopWork: (project, running, { where = `in ${project?.name}` } = {}) => confirmStopWork(context, running, where),
     confirmMarkDone: (project, info) => confirmMarkDone(context, project, info),

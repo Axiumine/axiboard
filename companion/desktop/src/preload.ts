@@ -23,13 +23,18 @@ function heard<T>(channel: string) {
   const listeners = new Set<(value: T) => void>();
   const waiting: T[] = [];
   ipcRenderer.on(channel, (_event, value: T) => {
-    if (!listeners.size) { waiting.push(value); return; }
+    if (!listeners.size) {
+      waiting.push(value);
+      return;
+    }
     for (const listener of listeners) listener(value);
   });
   return (listener: (value: T) => void) => {
     listeners.add(listener);
     for (const value of waiting.splice(0)) listener(value);
-    return () => { listeners.delete(listener); };
+    return () => {
+      listeners.delete(listener);
+    };
   };
 }
 
@@ -106,7 +111,9 @@ const shell: AxiboardShell = {
   focused: () => focused,
   onFocus(listener) {
     focusListeners.add(listener);
-    return () => { focusListeners.delete(listener); };
+    return () => {
+      focusListeners.delete(listener);
+    };
   },
   onCommand,
 };

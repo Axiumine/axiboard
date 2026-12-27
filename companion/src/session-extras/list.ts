@@ -19,8 +19,11 @@ export function useListExtras(): Pick<SessionFacts, 'isSetAside' | 'pullRequests
   const pulls = useSessionPullRequests().bySession;
   // By what they hold: the maps are new at each render while there is nothing.
   const key = JSON.stringify([later, pulls]);
-  return useMemo(() => ({
-    isSetAside: (session) => !!later[session.sessionId],
-    pullRequestsOf: (id) => pulls[id] ?? [],
-  }), [key]); // eslint-disable-line react-hooks/exhaustive-deps -- `key` stands for both maps
+  return useMemo(
+    () => ({
+      isSetAside: (session) => !!later[session.sessionId],
+      pullRequestsOf: (id) => pulls[id] ?? [],
+    }),
+    [key],
+  ); // eslint-disable-line react-hooks/exhaustive-deps -- `key` stands for both maps
 }

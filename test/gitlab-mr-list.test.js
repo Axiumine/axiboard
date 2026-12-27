@@ -13,19 +13,45 @@ const mrs = require(srcPaths.file('src/main/gitlab/merge-requests'));
 const target = require(srcPaths.file('src/main/gitlab/mr-target'));
 
 let current = null;
-afterEach(() => { current?.stop(); current = null; });
-const setup = (routes, options) => { current = rig(routes, options); return current; };
+afterEach(() => {
+  current?.stop();
+  current = null;
+});
+const setup = (routes, options) => {
+  current = rig(routes, options);
+  return current;
+};
 
 const ann = { id: 7, username: 'ann', name: 'Ann Lee', avatar_url: '/uploads/-/system/user/avatar/7/a.png', web_url: 'https://gitlab.com/ann' };
 const bob = { id: 8, username: 'bob', name: 'Bob Ray', avatar_url: 'https://gitlab.com/b.png' };
 
 const mr = (extra = {}) => ({
-  id: 901, iid: 12, title: 'Add widgets', description: 'text', state: 'opened', draft: false, work_in_progress: false,
-  created_at: '2026-12-01T10:00:00.000Z', updated_at: '2026-12-02T10:00:00.000Z', merged_at: null, closed_at: null,
-  target_branch: 'main', source_branch: 'feat/widgets', user_notes_count: 3, upvotes: 1, author: ann, assignees: [ann], reviewers: [bob],
-  labels: [{ id: 1, name: 'bug', color: '#D9534F', description: 'Broken' }, 'plain'], milestone: { id: 4, iid: 2, title: '1.0', state: 'active', due_date: '2027-01-01' },
-  detailed_merge_status: 'mergeable', has_conflicts: false, sha: 'a'.repeat(40), web_url: 'https://gitlab.com/acme/widgets/-/merge_requests/12',
-  references: { full: 'acme/widgets!12' }, ...extra,
+  id: 901,
+  iid: 12,
+  title: 'Add widgets',
+  description: 'text',
+  state: 'opened',
+  draft: false,
+  work_in_progress: false,
+  created_at: '2026-12-01T10:00:00.000Z',
+  updated_at: '2026-12-02T10:00:00.000Z',
+  merged_at: null,
+  closed_at: null,
+  target_branch: 'main',
+  source_branch: 'feat/widgets',
+  user_notes_count: 3,
+  upvotes: 1,
+  author: ann,
+  assignees: [ann],
+  reviewers: [bob],
+  labels: [{ id: 1, name: 'bug', color: '#D9534F', description: 'Broken' }, 'plain'],
+  milestone: { id: 4, iid: 2, title: '1.0', state: 'active', due_date: '2027-01-01' },
+  detailed_merge_status: 'mergeable',
+  has_conflicts: false,
+  sha: 'a'.repeat(40),
+  web_url: 'https://gitlab.com/acme/widgets/-/merge_requests/12',
+  references: { full: 'acme/widgets!12' },
+  ...extra,
 });
 
 test('the filters are checked, and make a query string with every value encoded', () => {
@@ -39,7 +65,7 @@ test('the filters are checked, and make a query string with every value encoded'
   assert.match(filters.queryOf({ assignee: 'ann', reviewer: 'Any' }, { state: 'all', page: 1, perPage: 5 }), /assignee_username=ann&reviewer_id=Any/);
 });
 
-test('a filter that is not one of the view\'s is refused by name', () => {
+test("a filter that is not one of the view's is refused by name", () => {
   const bad = { state: 'locked', page: 0, author: 'a b', assignee: 'x/y', reviewer: '', labels: ['a,b'], milestone: 'x'.repeat(256), draft: 'maybe', target: '-x', search: 'a\nb', sort: 'rand' };
   for (const [key, value] of Object.entries(bad)) {
     if (key === 'reviewer') continue;
@@ -69,7 +95,10 @@ test('a row has what the list draws: people with absolute avatars, labels with c
   assert.equal(row.ref, 'acme/widgets!12');
   assert.deepEqual(row.author, { id: 7, username: 'ann', name: 'Ann Lee', avatar: 'https://gitlab.com/uploads/-/system/user/avatar/7/a.png' });
   assert.equal(row.reviewers[0].avatar, 'https://gitlab.com/b.png');
-  assert.deepEqual(row.labels, [{ name: 'bug', color: 'D9534F', description: 'Broken' }, { name: 'plain', color: '', description: '' }]);
+  assert.deepEqual(row.labels, [
+    { name: 'bug', color: 'D9534F', description: 'Broken' },
+    { name: 'plain', color: '', description: '' },
+  ]);
   assert.deepEqual(row.milestone, { id: 4, iid: 2, title: '1.0', state: 'active', dueDate: '2027-01-01' });
   assert.deepEqual(row.pipeline, { id: 5, status: 'running', url: 'https://gitlab.com/p/5' });
   assert.equal(row.mergeability.tone, 'ok');
@@ -95,11 +124,23 @@ const listRoutes = (extra = []) => [
 test('a page of the list comes with the counts of the three states, the next page and the pipelines GraphQL knows', async () => {
   const gql = ({ input }) => {
     assert.deepEqual(input.variables, { path: 'acme/widgets', iids: ['12', '13'] });
-    return { stdout: JSON.stringify({ data: { project: { mergeRequests: { nodes: [
-      { iid: '12', approved: true, approvalsLeft: 0, approvedBy: { nodes: [{ username: 'bob' }] }, headPipeline: { status: 'SUCCESS' } },
-      { iid: '13', approved: false, approvalsLeft: null, headPipeline: null },
-      { iid: '99', approved: true },
-    ] } } } }), stderr: '', code: 0 };
+    return {
+      stdout: JSON.stringify({
+        data: {
+          project: {
+            mergeRequests: {
+              nodes: [
+                { iid: '12', approved: true, approvalsLeft: 0, approvedBy: { nodes: [{ username: 'bob' }] }, headPipeline: { status: 'SUCCESS' } },
+                { iid: '13', approved: false, approvalsLeft: null, headPipeline: null },
+                { iid: '99', approved: true },
+              ],
+            },
+          },
+        },
+      }),
+      stderr: '',
+      code: 0,
+    };
   };
   const { calls } = setup(listRoutes([[/^POST graphql/, gql]]));
   const answer = await mrs.list('/code/w', { remote: null, state: 'opened', author: 'ann' });
@@ -107,11 +148,17 @@ test('a page of the list comes with the counts of the three states, the next pag
   assert.deepEqual([answer.state, answer.page, answer.nextPage, answer.total, answer.decorated], ['opened', 1, 2, 42, true]);
   assert.deepEqual(answer.counts, { opened: 7, merged: 30, closed: 5, all: 42 });
   assert.deepEqual([answer.remote, answer.host, answer.fullPath, answer.remotes], ['origin', 'gitlab.com', 'acme/widgets', [{ name: 'origin', slug: 'acme/widgets' }]]);
-  assert.deepEqual(answer.items.map(item => [item.iid, item.draft, item.pipeline?.status ?? null, item.approval]), [[12, false, 'success', { approved: true, left: 0 }], [13, true, null, null]]);
-  const lists = calls.filter(call => call.endpoint.includes('merge_requests?'));
+  assert.deepEqual(
+    answer.items.map((item) => [item.iid, item.draft, item.pipeline?.status ?? null, item.approval]),
+    [
+      [12, false, 'success', { approved: true, left: 0 }],
+      [13, true, null, null],
+    ],
+  );
+  const lists = calls.filter((call) => call.endpoint.includes('merge_requests?'));
   assert.equal(lists.length, 4);
   assert.match(lists[0].endpoint, /author_username=ann/);
-  assert.equal(calls.filter(call => call.endpoint === 'graphql').length, 1);
+  assert.equal(calls.filter((call) => call.endpoint === 'graphql').length, 1);
 });
 
 test('a merge request is approved only when somebody approved it: where no approval is required GitLab says so of every one', async () => {
@@ -121,8 +168,11 @@ test('a merge request is approved only when somebody approved it: where no appro
   ];
   const { calls } = setup(listRoutes([[/^POST graphql/, { stdout: JSON.stringify({ data: { project: { mergeRequests: { nodes } } } }), stderr: '', code: 0 }]]));
   const answer = await mrs.list('/code/w', {});
-  assert.deepEqual(answer.items.map(item => item.approval), [null, { approved: false, left: 2 }]);
-  assert.match(calls.find(call => call.endpoint === 'graphql').input.query, /approvedBy\(first: 1\)/);
+  assert.deepEqual(
+    answer.items.map((item) => item.approval),
+    [null, { approved: false, left: 2 }],
+  );
+  assert.match(calls.find((call) => call.endpoint === 'graphql').input.query, /approvedBy\(first: 1\)/);
 });
 
 test('a list without GraphQL, a count that fails and a list that is no list are still a list', async () => {
@@ -164,16 +214,23 @@ test('a refusal of GitLab, a bad filter and no project are errors in words, with
 });
 
 test('the project of a folder is found once a minute, and an error is not kept', async () => {
-  const { calls } = setup([[/merge_requests/, ok([], { 'X-Total': '0' })], [/^POST graphql/, ok(undefined)]]);
+  const { calls } = setup([
+    [/merge_requests/, ok([], { 'X-Total': '0' })],
+    [/^POST graphql/, ok(undefined)],
+  ]);
   await mrs.list('/code/w', {});
   await mrs.list('/code/w', {});
-  assert.equal(calls.filter(call => call.args[0] === 'auth').length, 0, 'the auth call is not an api call');
+  assert.equal(calls.filter((call) => call.args[0] === 'auth').length, 0, 'the auth call is not an api call');
   const first = await target.targetFor('/code/w', null);
   const again = await target.targetFor('/code/w', null);
   assert.equal(first.target, again.target);
   const realNow = Date.now;
   Date.now = () => realNow() + target.TARGET_TTL_MS + 1;
-  try { assert.notEqual((await target.targetFor('/code/w', null)).target, first.target, 'a stale one is read again'); } finally { Date.now = realNow; }
+  try {
+    assert.notEqual((await target.targetFor('/code/w', null)).target, first.target, 'a stale one is read again');
+  } finally {
+    Date.now = realNow;
+  }
 });
 
 test('the status of a folder that is not ready is an error with the status code in it', async () => {
@@ -183,11 +240,22 @@ test('the status of a folder that is not ready is an error with the status code 
   current.stop();
   setup([], { hosts: '{"hosts": []}' });
   const glab = require(srcPaths.file('src/main/gitlab/glab'));
-  glab.init({ runGlab: async () => { throw Object.assign(new Error('x'), { code: 'glab-missing' }); } });
+  glab.init({
+    runGlab: async () => {
+      throw Object.assign(new Error('x'), { code: 'glab-missing' });
+    },
+  });
   assert.equal((await target.targetFor('/code/w', null)).failure.code, 'glab-missing');
   const remote = require(srcPaths.file('src/main/gitlab/remote'));
   glab.init({ runGlab: async () => ({ stdout: JSON.stringify({ hosts: [{ host: 'gitlab.com', token_source: 'keyring', state: 'success' }] }), stderr: '', code: 0 }) });
-  remote.init({ git: { remoteList: async () => { throw new Error('not a git folder'); }, configListIncludes: async () => [] } });
+  remote.init({
+    git: {
+      remoteList: async () => {
+        throw new Error('not a git folder');
+      },
+      configListIncludes: async () => [],
+    },
+  });
   assert.deepEqual((await target.targetFor('/code/w', null)).failure, { error: 'not a git folder', code: 'git-failed' });
 });
 

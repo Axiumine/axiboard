@@ -16,10 +16,7 @@ const { findRepositories, SKIP_DIRS } = require(srcPaths.file('repo-scan'));
 const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file));
 const skip = GIT ? false : 'git is not installed';
 
-const git = (cwd, ...args) => execFileSync(GIT, [
-  '-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'protocol.file.allow=always',
-  '-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', ...args,
-], { cwd, stdio: 'pipe' });
+const git = (cwd, ...args) => execFileSync(GIT, ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'protocol.file.allow=always', '-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', ...args], { cwd, stdio: 'pipe' });
 
 function tmp(t) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-scan-cov-')));
@@ -40,7 +37,10 @@ test('a .gitmodules that names no submodule leaves the walk as it was', { skip }
   fs.writeFileSync(path.join(root, '.gitmodules'), '');
   repo(path.join(root, 'tools', 'inner'));
   const result = await findRepositories(root);
-  assert.deepEqual(result.repos.map((r) => [r.rel, r.kind]), [['tools/inner', 'clone']]);
+  assert.deepEqual(
+    result.repos.map((r) => [r.rel, r.kind]),
+    [['tools/inner', 'clone']],
+  );
 });
 
 test('a submodule inside a folder that looks like a virtual environment is still found, and the other folders of it are not searched', { skip }, async (t) => {
@@ -55,7 +55,10 @@ test('a submodule inside a folder that looks like a virtual environment is still
   fs.writeFileSync(path.join(root, 'cache', 'CACHEDIR.TAG'), 'Signature: 8a477f597d28d172789f06886806bc55\n');
   repo(path.join(root, 'cache', 'clone'));
   const result = await findRepositories(root);
-  assert.deepEqual(result.repos.map((r) => [r.rel, r.kind]), [['env/mod', 'submodule']]);
+  assert.deepEqual(
+    result.repos.map((r) => [r.rel, r.kind]),
+    [['env/mod', 'submodule']],
+  );
   assert.equal(SKIP_DIRS.has('node_modules'), true);
 });
 
@@ -70,5 +73,8 @@ test('a .git file without a gitdir line is no checkout, and a common dir that is
   fs.writeFileSync(path.join(base, 'store', 'linked', 'HEAD'), 'ref: refs/heads/main\n');
   fs.writeFileSync(path.join(base, 'store', 'linked', 'commondir'), '../missing\n');
   const result = await findRepositories(root);
-  assert.deepEqual(result.repos.map((r) => [r.rel, r.kind]), [['linked', 'checkout']]);
+  assert.deepEqual(
+    result.repos.map((r) => [r.rel, r.kind]),
+    [['linked', 'checkout']],
+  );
 });

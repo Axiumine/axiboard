@@ -39,11 +39,7 @@ export type ProjectResult = { project: Project; sessions: Session[] };
  * left out of this search are gone; a project whose sessions were all left
  * out still shows, as it was found.
  */
-export function projectSearchResults(
-  projects: Project[],
-  { query, matchIds, excludedProjects = new Set(), excludedSessions = new Set(), isRunning }:
-  { query: string; matchIds: Set<string>; excludedProjects?: Set<string>; excludedSessions?: Set<string>; isRunning: (id: string) => boolean },
-): ProjectResult[] {
+export function projectSearchResults(projects: Project[], { query, matchIds, excludedProjects = new Set(), excludedSessions = new Set(), isRunning }: { query: string; matchIds: Set<string>; excludedProjects?: Set<string>; excludedSessions?: Set<string>; isRunning: (id: string) => boolean }): ProjectResult[] {
   const q = query.trim().toLowerCase();
   const results: ProjectResult[] = [];
   for (const project of projects) {
@@ -51,8 +47,7 @@ export function projectSearchResults(
     const nameMatched = !!q && project.name.toLowerCase().includes(q);
     const all = projectSessions(project);
     if (!nameMatched && !all.some((s) => matchIds.has(s.sessionId))) continue;
-    const sessions = all.filter((s) => !excludedSessions.has(s.sessionId)
-      && (matchIds.has(s.sessionId) || (nameMatched && isRunning(s.sessionId))));
+    const sessions = all.filter((s) => !excludedSessions.has(s.sessionId) && (matchIds.has(s.sessionId) || (nameMatched && isRunning(s.sessionId))));
     results.push({ project, sessions });
   }
   return results;

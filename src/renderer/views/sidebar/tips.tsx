@@ -110,7 +110,10 @@ function listenToTab(tips: Tips, tab: HTMLElement, on: On): void {
     clearTimeout(tips.hideTimer);
     if (tips.current === tab) return;
     // Already reading tooltips along the strip: the next one shows at once.
-    if (tips.current) { showTip(tips, tab); return; }
+    if (tips.current) {
+      showTip(tips, tab);
+      return;
+    }
     clearTimeout(tips.showTimer);
     tips.showTimer = setTimeout(() => showTip(tips, tab), SHOW_AFTER_MS);
   });
@@ -121,7 +124,9 @@ function listenToTab(tips: Tips, tab: HTMLElement, on: On): void {
   // The click opens the tab; its tooltip would only cover what opens.
   on(tab, 'click', () => hideTip(tips));
   // Keyboard focus shows the name too (and reaches the window button with Tab).
-  on(tab, 'focus', () => { if (tab.matches(':focus-visible')) showTip(tips, tab); });
+  on(tab, 'focus', () => {
+    if (tab.matches(':focus-visible')) showTip(tips, tab);
+  });
   on(tab, 'blur', (event) => {
     if (!tips.node?.contains(nodeOf(event.relatedTarget))) hideTipSoon(tips);
   });
@@ -135,7 +140,9 @@ function listenToStrip(tips: Tips, strip: HTMLElement): () => void {
     removers.push(() => el.removeEventListener(type, fn));
   };
   for (const tab of Array.from(strip.querySelectorAll<HTMLElement>('.sidebar-tab[data-tip]'))) listenToTab(tips, tab, on);
-  return () => { for (const remove of removers) remove(); };
+  return () => {
+    for (const remove of removers) remove();
+  };
 }
 
 /** The button that opens the tab's page in a window of its own. */
@@ -165,21 +172,16 @@ export function SidebarTips({ strip }: { strip: HTMLElement }) {
 
   useLayoutEffect(() => listenToStrip(tips, strip), [tips, strip]);
 
-  useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => { if (event.key === 'Escape' && tips.current) hide(); });
+  useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && tips.current) hide();
+  });
   useGlobalEvent('window', 'blur', hide);
   useGlobalEvent('window', 'resize', hide);
 
   const { kind } = state;
   const style = state.left === null || state.top === null ? undefined : { left: `${state.left}px`, top: `${state.top}px` };
   return createPortal(
-    <div
-      className={kind ? 'sidebar-tip with-action' : 'sidebar-tip'}
-      role="tooltip"
-      id={state.named ? TIP_ID : undefined}
-      hidden={state.hidden}
-      style={style}
-      ref={tipRef}
-    >
+    <div className={kind ? 'sidebar-tip with-action' : 'sidebar-tip'} role="tooltip" id={state.named ? TIP_ID : undefined} hidden={state.hidden} style={style} ref={tipRef}>
       {state.named && <span className="sidebar-tip-label">{state.label}</span>}
       {state.named && kind && <WindowButton label={state.label} kind={kind} hide={hide} />}
     </div>,

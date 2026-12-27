@@ -22,11 +22,32 @@ export interface SchedulesDeps {
 }
 
 export function register(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guarded'>, get: () => SchedulesDeps): void {
-  ipcMain.handle('list-schedules', guarded(() => get().projects.listSchedules()));
-  ipcMain.handle('create-schedule', guarded((spec: unknown) => get().projects.createSchedule(spec || {})));
-  ipcMain.handle('update-schedule', guarded((id: unknown, patch: unknown) => get().projects.updateSchedule(id, patch || {})));
-  ipcMain.handle('delete-schedule', guarded((id: unknown) => get().projects.deleteSchedule(id)));
-  ipcMain.handle('resolve-schedule-launch', guarded((id: unknown) => get().projects.resolveScheduleLaunch(id)));
-  ipcMain.handle('get-schedule-context', guarded((spec: unknown) => get().projects.resolveScheduleContext(spec || {})));
-  ipcMain.handle('test-schedule-check', guarded((spec: unknown) => get().testCheck(spec)));
+  ipcMain.handle(
+    'list-schedules',
+    guarded(() => get().projects.listSchedules()),
+  );
+  ipcMain.handle(
+    'create-schedule',
+    guarded((spec: unknown) => get().projects.createSchedule(spec || {})),
+  );
+  ipcMain.handle(
+    'update-schedule',
+    guarded((id: unknown, patch: unknown) => get().projects.updateSchedule(id, patch || {})),
+  );
+  ipcMain.handle(
+    'delete-schedule',
+    guarded((id: unknown) => get().projects.deleteSchedule(id)),
+  );
+  ipcMain.handle(
+    'resolve-schedule-launch',
+    guarded((id: unknown) => get().projects.resolveScheduleLaunch(id)),
+  );
+  ipcMain.handle(
+    'get-schedule-context',
+    guarded((spec: unknown) => get().projects.resolveScheduleContext(spec || {})),
+  );
+  ipcMain.handle(
+    'test-schedule-check',
+    guarded((spec: unknown) => get().testCheck(spec)),
+  );
 }

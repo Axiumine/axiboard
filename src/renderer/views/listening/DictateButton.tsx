@@ -25,8 +25,19 @@ export function DictateButton({ sessionId, className = 'chat-attach' }: Readonly
   if (!listening?.hasEngine) return null;
   const isOpen = now !== null && 'sessionId' in now && now.sessionId === sessionId;
   return (
-    <button type="button" className={`${className} dictate-btn`} aria-label="Dictate" aria-pressed={isOpen} title={titleOf(isOpen)}
-      onMouseDown={(event) => { event.preventDefault(); }} onClick={() => { toggleDictation(sessionId); }}>
+    <button
+      type="button"
+      className={`${className} dictate-btn`}
+      aria-label="Dictate"
+      aria-pressed={isOpen}
+      title={titleOf(isOpen)}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
+      onClick={() => {
+        toggleDictation(sessionId);
+      }}
+    >
       <Icon name="mic" size={16} />
     </button>
   );

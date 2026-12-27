@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { trashProjectEntries } = require(srcPaths.file('file-management'));
 
-test('trashProjectEntries tells apart a pick that vanished while the question was open and one the Trash refused', async t => {
+test('trashProjectEntries tells apart a pick that vanished while the question was open and one the Trash refused', async (t) => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-trash-failures-'));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
   const root = path.join(temp, 'project');
@@ -27,5 +27,8 @@ test('trashProjectEntries tells apart a pick that vanished while the question wa
     },
   });
   assert.deepEqual(result.removed, ['b.md']);
-  assert.deepEqual(result.failed, [{ rel: 'a.md', error: 'No longer exists' }, { rel: 'c.md', error: 'The Trash is full' }]);
+  assert.deepEqual(result.failed, [
+    { rel: 'a.md', error: 'No longer exists' },
+    { rel: 'c.md', error: 'The Trash is full' },
+  ]);
 });

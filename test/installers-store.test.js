@@ -21,17 +21,23 @@ function setup({ db = memoryDatabase(), defaults = [ONE, TWO] } = {}) {
   let clock = 1000;
   return { db, store: new InstallerStore(db, { defaults, newId: () => `own-${++ids}`, now: () => ++clock }) };
 }
-const shown = store => store.list().map(({ url, origin }) => `${url.split('.com/')[1]} ${origin}`);
+const shown = (store) => store.list().map(({ url, origin }) => `${url.split('.com/')[1]} ${origin}`);
 
 test("a new database has the app's entries, in the order of the JSON", () => {
   const { store } = setup();
-  assert.deepEqual(store.list(), [{ id: ID_ONE, origin: 'default', ...ONE }, { id: ID_TWO, origin: 'default', ...TWO }]);
+  assert.deepEqual(store.list(), [
+    { id: ID_ONE, origin: 'default', ...ONE },
+    { id: ID_TWO, origin: 'default', ...TWO },
+  ]);
   assert.equal(store.changedDefaults(), 0);
 });
 
 test('without entries given, they are the ones of default-installers.json', () => {
   const packed = require(paths.file('src/common/installers/default-installers.json')).installers;
-  assert.deepEqual(new InstallerStore(memoryDatabase()).list().map(({ url }) => url), packed.map(({ url }) => url));
+  assert.deepEqual(
+    new InstallerStore(memoryDatabase()).list().map(({ url }) => url),
+    packed.map(({ url }) => url),
+  );
 });
 
 test("the user's entries come after, in the order they were added", () => {
@@ -114,8 +120,20 @@ test('an entry the app no longer brings stays when the user changed it', () => {
 test('several entries are added at once', () => {
   const { store } = setup();
   store.addAll([MINE, { ...MINE, url: 'https://a.dev/x', category: 'DESIGN' }]);
-  assert.deepEqual(store.list().slice(2).map(({ id, category }) => [id, category]), [['own-1', 'Games'], ['own-2', 'Design']]);
-  assert.deepEqual(store.own().map(({ id }) => id), ['own-1', 'own-2']);
+  assert.deepEqual(
+    store
+      .list()
+      .slice(2)
+      .map(({ id, category }) => [id, category]),
+    [
+      ['own-1', 'Games'],
+      ['own-2', 'Design'],
+    ],
+  );
+  assert.deepEqual(
+    store.own().map(({ id }) => id),
+    ['own-1', 'own-2'],
+  );
 });
 
 test('the last run of an entry is kept, and goes with it', () => {

@@ -24,7 +24,8 @@ const timeOf = ({ modified, created }: Session): number => Date.parse(modified |
 export function trackGroups(project: Project, later: Readonly<Record<string, unknown>>): TrackGroup[] {
   const isAside = ({ sessionId }: Session): number => Number(Object.hasOwn(later, sessionId));
   const groupOf = (track: Track | null): TrackGroup => ({
-    track, sessions: (track ?? project).sessions.filter(({ archived }) => !archived).sort((a, b) => isAside(a) - isAside(b) || timeOf(b) - timeOf(a)),
+    track,
+    sessions: (track ?? project).sessions.filter(({ archived }) => !archived).sort((a, b) => isAside(a) - isAside(b) || timeOf(b) - timeOf(a)),
   });
   const isDone = (track: Track) => track.status === 'done';
   return [groupOf(null), ...project.tracks.filter((track) => !isDone(track)).map(groupOf), ...project.tracks.filter(isDone).map(groupOf)];

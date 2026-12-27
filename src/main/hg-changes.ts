@@ -9,15 +9,12 @@ import { readHg, runHg } from './hg-exec';
 import { hgChoose, hgStatus } from './hg-status';
 import { pathsOf, repoPaths, rootOf, withPatterns, workingDir } from './hg-repo';
 import type { PorcelainChange } from './git-parse';
-import type {
-  discardFiles as gitDiscardFiles, ignorePaths as gitIgnorePaths, stageLines as gitStageLines,
-} from './git';
+import type { discardFiles as gitDiscardFiles, ignorePaths as gitIgnorePaths, stageLines as gitStageLines } from './git';
 import * as ChangeActions from '../../shared/src/git-change-actions';
 import { codeOf, messageOf } from '../common/unknown-values';
 
 const NO_TRASH = 'Untracked files cannot be moved to the Trash here';
-const MERGING = 'A merge is in progress: Mercurial cannot discard single files without losing what was merged. '
-  + 'Commit or abort the merge first.';
+const MERGING = 'A merge is in progress: Mercurial cannot discard single files without losing what was merged. ' + 'Commit or abort the merge first.';
 
 const covers = (folder: string, file: string): boolean => file === folder || file.startsWith(`${folder}/`);
 
@@ -43,12 +40,15 @@ async function stageFiles(dir: string, paths: string[] | null, stage: boolean): 
     if (wanted && !picked.length) throw new Error('File is not currently changed');
     await markResolved(root, picked);
   }
-  hgChoose(root, picked.map((change) => change.path), stage);
+  hgChoose(
+    root,
+    picked.map((change) => change.path),
+    stage,
+  );
 }
 
 /** Mercurial commits whole files: there is nothing to write some lines of one to. */
-const stageLines: (...args: Parameters<typeof gitStageLines>) => Promise<never> = () =>
-  Promise.reject(new Error('Mercurial commits whole files: lines cannot be picked. Stage or unstage the whole file.'));
+const stageLines: (...args: Parameters<typeof gitStageLines>) => Promise<never> = () => Promise.reject(new Error('Mercurial commits whole files: lines cannot be picked. Stage or unstage the whole file.'));
 
 // --- Discard ----------------------------------------------------------------
 
@@ -58,8 +58,7 @@ type Trash = (abs: string) => unknown;
 /** What a Discard reaches: the files not chosen and not in conflict (git-change-actions.ts). */
 function discardReach(root: string, changes: PorcelainChange[], paths: string[] | null): PorcelainChange[] {
   if (paths === null) return ChangeActions.discardTargets(changes, null);
-  const targets = repoPaths(root, paths, 'No files to discard')
-    .flatMap((wanted) => ChangeActions.discardTargets(changes, { path: wanted, dir: true }));
+  const targets = repoPaths(root, paths, 'No files to discard').flatMap((wanted) => ChangeActions.discardTargets(changes, { path: wanted, dir: true }));
   return [...new Set(targets)];
 }
 
@@ -69,8 +68,14 @@ async function removedOnDisk(root: string, changes: readonly PorcelainChange[]):
     if (change.status === 'renamed') return pathsOf(change).slice(0, -1);
     return change.status === 'deleted' ? [change.path] : [];
   });
-  const found = await Promise.all(removed.map((relative) => fs.promises.lstat(path.join(root, relative))
-    .then((stat) => (stat.isDirectory() ? null : relative), () => null)));
+  const found = await Promise.all(
+    removed.map((relative) =>
+      fs.promises.lstat(path.join(root, relative)).then(
+        (stat) => (stat.isDirectory() ? null : relative),
+        () => null,
+      ),
+    ),
+  );
   return found.filter((relative) => relative !== null);
 }
 
@@ -78,7 +83,11 @@ async function removedOnDisk(root: string, changes: readonly PorcelainChange[]):
 async function pruneEmptyFolders(abs: string, root: string): Promise<void> {
   let folder = path.dirname(abs);
   while (folder !== root) {
-    try { await fs.promises.rmdir(folder); } catch { return; }
+    try {
+      await fs.promises.rmdir(folder);
+    } catch {
+      return;
+    }
     folder = path.dirname(folder);
   }
 }
@@ -132,15 +141,20 @@ async function discardFiles(dir: string, paths: string[] | null, { trash }: { tr
 function ignoreLine(relative: string): string {
   if (/[\n\r]/.test(relative)) throw new Error('A name with a line break cannot be written in .hgignore');
   // `#` starts a comment, and the end of a line is trimmed.
-  const literal = relative.replace(/[\\*?[\]{}]/g, '\\$&').replaceAll('#', '\\#').replace(/[ \t\v\f]$/, '[$&]');
+  const literal = relative
+    .replace(/[\\*?[\]{}]/g, '\\$&')
+    .replaceAll('#', '\\#')
+    .replace(/[ \t\v\f]$/, '[$&]');
   return `rootglob:${literal}`;
 }
 
 /** Stop tracking what Mercurial tracks under the paths, the files staying on disk; the removal is chosen. */
 async function forget(root: string, paths: readonly string[]): Promise<number> {
-  const listed = await withPatterns(paths, (pattern) =>
-    readHg(['files', '--print0', '--', pattern], root, { raw: true, allowExitCodes: [1] }));
-  const tracked = listed.split('\0').filter(Boolean).map((file) => file.split(path.sep).join('/'));
+  const listed = await withPatterns(paths, (pattern) => readHg(['files', '--print0', '--', pattern], root, { raw: true, allowExitCodes: [1] }));
+  const tracked = listed
+    .split('\0')
+    .filter(Boolean)
+    .map((file) => file.split(path.sep).join('/'));
   if (!tracked.length) return 0;
   await withPatterns(tracked, (pattern) => runHg(['forget', '--', pattern], root));
   hgChoose(root, tracked, true);
@@ -150,7 +164,11 @@ async function forget(root: string, paths: readonly string[]): Promise<number> {
 /** Add the lines the file does not have yet, and give them. */
 async function appendLines(file: string, wanted: readonly string[]): Promise<string[]> {
   let text = '';
-  try { text = await fs.promises.readFile(file, 'utf8'); } catch (err) { if (codeOf(err) !== 'ENOENT') throw err; }
+  try {
+    text = await fs.promises.readFile(file, 'utf8');
+  } catch (err) {
+    if (codeOf(err) !== 'ENOENT') throw err;
+  }
   const present = new Set(text.split('\n').map((line) => line.replace(/\r$/, '')));
   const lines = [...new Set(wanted)].filter((line) => !present.has(line));
   if (lines.length) {
@@ -165,9 +183,7 @@ async function appendLines(file: string, wanted: readonly string[]): Promise<str
  * what Mercurial tracks under them is forgotten first. The status names every untracked file, so there is no
  * folder to ask about, as git.ts may have to.
  */
-async function ignorePaths(
-  dir: string, paths: string[], { untrack = false }: { untrack?: boolean } = {},
-): ReturnType<typeof gitIgnorePaths> {
+async function ignorePaths(dir: string, paths: string[], { untrack = false }: { untrack?: boolean } = {}): ReturnType<typeof gitIgnorePaths> {
   const root = rootOf(dir);
   const relatives = repoPaths(root, paths, 'No files to add to .hgignore');
   const wanted = relatives.map(ignoreLine);

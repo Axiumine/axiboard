@@ -16,13 +16,23 @@ let mockIsLeft: boolean;
 const mockLeave = jest.fn(async () => mockIsLeft);
 let mockPick: (name: string) => void = () => {};
 
-jest.mock('expo-router', () => ({ get router() { return mockRouter; }, TabRouter: {}, withLayoutContext: (navigator: unknown) => navigator }));
+jest.mock('expo-router', () => ({
+  get router() {
+    return mockRouter;
+  },
+  TabRouter: {},
+  withLayoutContext: (navigator: unknown) => navigator,
+}));
 jest.mock('expo-router/react-navigation', () => ({
-  CommonActions: { preload: (name: string) => ({ preload: name }) }, TabActions: { jumpTo: (name: string) => ({ jumpTo: name }) },
-  createNavigatorFactory: (Navigator: unknown) => () => ({ Navigator }), Header: () => null, getHeaderTitle: () => '',
+  CommonActions: { preload: (name: string) => ({ preload: name }) },
+  TabActions: { jumpTo: (name: string) => ({ jumpTo: name }) },
+  createNavigatorFactory: (Navigator: unknown) => () => ({ Navigator }),
+  Header: () => null,
+  getHeaderTitle: () => '',
   useNavigationBuilder: () => ({
     state: { index: 0, routes: [{ key: 'projects', name: 'projects' }], routeNames: ['projects', 'stats'] },
-    navigation: { dispatch: mockDispatch }, descriptors: { projects: { options: {}, route: { name: 'projects' }, render: () => null } },
+    navigation: { dispatch: mockDispatch },
+    descriptors: { projects: { options: {}, route: { name: 'projects' }, render: () => null } },
     NavigationContent: ({ children }: { children: ReactNode }) => children,
   }),
 }));
@@ -38,7 +48,9 @@ jest.mock('../SideStrip', () => ({
 
 const Tabs = SideTabs as unknown as ComponentType<object>;
 const pick = async (name: string) => {
-  await act(async () => { mockPick(name); });
+  await act(async () => {
+    mockPick(name);
+  });
   return mockDispatch.mock.calls.some(([action]) => 'jumpTo' in action && action.jumpTo === name);
 };
 
@@ -48,7 +60,9 @@ beforeEach(async () => {
   mockRouter.canDismiss = jest.fn(() => true);
   for (const mock of [mockDispatch, mockRouter.dismissAll, mockLeave]) mock.mockClear();
   useReloadHolds.setState({ count: 0 });
-  await act(async () => { createRoot().render(<Tabs />); });
+  await act(async () => {
+    createRoot().render(<Tabs />);
+  });
 });
 
 describe('a tab of the workspace, with screens over it', () => {
@@ -72,7 +86,9 @@ describe('a tab of the workspace, with screens over it', () => {
     useReloadHolds.setState({ count: 1 });
     expect(await pick('stats')).toBe(false);
     expect(alerts.texts()).toEqual(['Leave this screen?: It has edits that were not saved. They are lost when it closes.']);
-    await act(async () => { alerts.press('Leave'); });
+    await act(async () => {
+      alerts.press('Leave');
+    });
     expect(mockRouter.dismissAll).toHaveBeenCalledTimes(1);
   });
 });

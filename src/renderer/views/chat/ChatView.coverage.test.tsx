@@ -35,14 +35,22 @@ const pics = (n: number) => Array.from({ length: n }, (_, i) => ({ uri: `data:im
 type Props = React.ComponentProps<typeof ChatView>;
 const base = (extra: Partial<Props> = {}): Props => ({ items: [user('u1', 'Hello'), assistant('a1', 'Hi')], error: '', busy: false, active: false, sessionId: 's1', ...extra });
 const view = (extra: Partial<Props> = {}) => (
-  <div className="chat-panel"><ChatView {...base(extra)} /></div>
+  <div className="chat-panel">
+    <ChatView {...base(extra)} />
+  </div>
 );
 
 /** A scroller whose metrics the test sets: jsdom lays nothing out. */
 function metrics(el: HTMLElement, values: { scrollHeight: number; clientHeight: number; scrollTop: number }) {
   const state = { ...values };
   for (const key of ['scrollHeight', 'clientHeight', 'scrollTop'] as const) {
-    Object.defineProperty(el, key, { configurable: true, get: () => state[key], set: (value: number) => { state[key] = value; } });
+    Object.defineProperty(el, key, {
+      configurable: true,
+      get: () => state[key],
+      set: (value: number) => {
+        state[key] = value;
+      },
+    });
   }
   return state;
 }
@@ -58,9 +66,16 @@ beforeEach(() => {
   window.api = partly<typeof window.api>({ getSetting: () => Promise.resolve({ promptNavigation: false }), onGlobalSettingsChanged: () => () => {} });
   class FakeResizeObserver {
     private readonly entry: Observer;
-    constructor(callback: () => void) { this.entry = { callback, observed: [], disconnect: vi.fn<() => void>() }; observers.push(this.entry); }
-    observe(el: Element) { this.entry.observed.push(el); }
-    disconnect() { this.entry.disconnect(); }
+    constructor(callback: () => void) {
+      this.entry = { callback, observed: [], disconnect: vi.fn<() => void>() };
+      observers.push(this.entry);
+    }
+    observe(el: Element) {
+      this.entry.observed.push(el);
+    }
+    disconnect() {
+      this.entry.disconnect();
+    }
   }
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
 });
@@ -239,9 +254,18 @@ describe('what the view shows', () => {
   test('the clock moves on every minute', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-07T10:00:00Z'));
-    render(view({ items: [{ ...user('u1', 'Hello'), time: '2026-12-07T09:59:00Z' }, { ...assistant('a1', 'Hi'), time: '2026-12-07T10:30:00Z' }] }));
+    render(
+      view({
+        items: [
+          { ...user('u1', 'Hello'), time: '2026-12-07T09:59:00Z' },
+          { ...assistant('a1', 'Hi'), time: '2026-12-07T10:30:00Z' },
+        ],
+      }),
+    );
     const before = screen.getAllByRole('separator').map((el) => el.textContent);
-    act(() => { vi.advanceTimersByTime(60_000); });
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
     const after = screen.getAllByRole('separator').map((el) => el.textContent);
     expect(after).toHaveLength(before.length);
   });
@@ -319,7 +343,12 @@ describe('Find keys', () => {
   });
 
   test('the focus goes back to where it was when the bar closes, unless that element is gone', () => {
-    render(<div className="chat-panel"><button type="button">before</button><ChatView {...base()} /></div>);
+    render(
+      <div className="chat-panel">
+        <button type="button">before</button>
+        <ChatView {...base()} />
+      </div>,
+    );
     const before = screen.getByRole('button', { name: 'before' });
     before.focus();
     fireEvent.keyDown(before, { key: 'f', ctrlKey: true });

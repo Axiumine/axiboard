@@ -9,17 +9,28 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const load = name => require(srcPaths.file(name));
+const load = (name) => require(srcPaths.file(name));
 const { createClaudeAccounts } = load('claude-accounts');
 
 let home, work, accounts;
-const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); return file; };
+const write = (file, text) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+  return file;
+};
 const transcript = (id, cwd) => `${JSON.stringify({ type: 'user', cwd, sessionId: id, timestamp: '2026-01-01T00:00:00Z', message: { role: 'user', content: `hello ${id}` } })}\n`;
 
 beforeEach(() => {
   home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'accounts-app-')));
   const settings = {};
-  accounts = createClaudeAccounts({ home, env: {}, getSetting: k => settings[k] ?? null, setSetting: (k, v) => { settings[k] = v; } });
+  accounts = createClaudeAccounts({
+    home,
+    env: {},
+    getSetting: (k) => settings[k] ?? null,
+    setSetting: (k, v) => {
+      settings[k] = v;
+    },
+  });
   fs.mkdirSync(path.join(home, '.claude', 'projects'), { recursive: true });
   work = accounts.add('~/.claude-work').id;
 });
@@ -29,16 +40,47 @@ function appHandlers(over = {}) {
   const handlers = {};
   const claude = load('harnesses/claude');
   const plans = load('plans-source');
-  load('ipc/app').register({ handle: (channel, fn) => { handlers[channel] = (...args) => fn(null, ...args); }, on() {} }, {
-    claudeAccounts: accounts, claudeAccountPrefix: load('shell-profiles').claudeAccountPrefix, DEFAULT_HARNESS: 'claude', harnessEnabled: () => true,
-    PLANS_DIR: path.join(home, '.claude', 'plans'), PROJECTS_DIR: path.join(home, '.claude', 'projects'), CLAUDE_DIR: path.join(home, '.claude'),
-    STATS_CACHE_PATH: path.join(home, '.claude', 'stats-cache.json'),
-    console, fs, path, os, log: console, dbModule: { getSlugSessions: () => [], listProjects: () => [] }, projects: {},
-    readPlans: plans.readPlans, linkPlans: plans.linkPlans, projectResolver: plans.projectResolver, deleteSearchType() {}, upsertSearchEntries() {},
-    getSetting: () => ({}), deriveProjectPath: claude.deriveProjectPath, folderToShortPath: f => f,
-    scanMdFiles: dir => (fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => ({ filename: f, filePath: path.join(dir, f), modified: '2026-01-01T00:00:00Z' })) : []),
-    ...over,
-  });
+  load('ipc/app').register(
+    {
+      handle: (channel, fn) => {
+        handlers[channel] = (...args) => fn(null, ...args);
+      },
+      on() {},
+    },
+    {
+      claudeAccounts: accounts,
+      claudeAccountPrefix: load('shell-profiles').claudeAccountPrefix,
+      DEFAULT_HARNESS: 'claude',
+      harnessEnabled: () => true,
+      PLANS_DIR: path.join(home, '.claude', 'plans'),
+      PROJECTS_DIR: path.join(home, '.claude', 'projects'),
+      CLAUDE_DIR: path.join(home, '.claude'),
+      STATS_CACHE_PATH: path.join(home, '.claude', 'stats-cache.json'),
+      console,
+      fs,
+      path,
+      os,
+      log: console,
+      dbModule: { getSlugSessions: () => [], listProjects: () => [] },
+      projects: {},
+      readPlans: plans.readPlans,
+      linkPlans: plans.linkPlans,
+      projectResolver: plans.projectResolver,
+      deleteSearchType() {},
+      upsertSearchEntries() {},
+      getSetting: () => ({}),
+      deriveProjectPath: claude.deriveProjectPath,
+      folderToShortPath: (f) => f,
+      scanMdFiles: (dir) =>
+        fs.existsSync(dir)
+          ? fs
+              .readdirSync(dir)
+              .filter((f) => f.endsWith('.md'))
+              .map((f) => ({ filename: f, filePath: path.join(dir, f), modified: '2026-01-01T00:00:00Z' }))
+          : [],
+      ...over,
+    },
+  );
   return handlers;
 }
 
@@ -51,14 +93,29 @@ test('the conversations of every account are indexed, and those of a closed one 
   const theirs = write(path.join(work, 'projects', '-app', 'theirs.jsonl'), transcript('theirs', '/app'));
   const nothing = () => {};
   cache.init({
-    PROJECTS_DIR: root, claudeRoots: () => accounts.projectsRoots().map(r => r.root), activeSessions: new Map(), log: console,
+    PROJECTS_DIR: root,
+    claudeRoots: () => accounts.projectsRoots().map((r) => r.root),
+    activeSessions: new Map(),
+    log: console,
     db: {
-      getCachedByFolder: f => [...rows.values()].filter(r => r.folder === f), getCachedSession: id => rows.get(id) || null,
-      upsertCachedSessions: list => list.forEach(r => rows.set(r.sessionId, r)), deleteCachedSession: id => rows.delete(id), deleteCachedFolder: nothing,
-      deleteSearchFolder: nothing, deleteSearchSession: nothing, upsertSearchEntries: nothing, updateSearchTitle: nothing, updateCachedAiTitle: () => 0,
-      setFolderMeta: (f, projectPath, indexMtimeMs) => meta.set(f, { projectPath, indexMtimeMs }), getAllFolderMeta: () => meta,
-      getAllMeta: () => new Map(), getAllCached: () => [...rows.values()], getMeta: () => null, setName: nothing,
-      getSetting: () => ({ disabledHarnesses: ['codex', 'opencode'] }), setSetting: nothing,
+      getCachedByFolder: (f) => [...rows.values()].filter((r) => r.folder === f),
+      getCachedSession: (id) => rows.get(id) || null,
+      upsertCachedSessions: (list) => list.forEach((r) => rows.set(r.sessionId, r)),
+      deleteCachedSession: (id) => rows.delete(id),
+      deleteCachedFolder: nothing,
+      deleteSearchFolder: nothing,
+      deleteSearchSession: nothing,
+      upsertSearchEntries: nothing,
+      updateSearchTitle: nothing,
+      updateCachedAiTitle: () => 0,
+      setFolderMeta: (f, projectPath, indexMtimeMs) => meta.set(f, { projectPath, indexMtimeMs }),
+      getAllFolderMeta: () => meta,
+      getAllMeta: () => new Map(),
+      getAllCached: () => [...rows.values()],
+      getMeta: () => null,
+      setName: nothing,
+      getSetting: () => ({ disabledHarnesses: ['codex', 'opencode'] }),
+      setSetting: nothing,
     },
   });
   await cache.reconcileCacheFromFilesystem();
@@ -67,17 +124,24 @@ test('the conversations of every account are indexed, and those of a closed one 
   assert.equal(rows.get('theirs').sessionFile, theirs);
   assert.equal(accounts.idOfFolder(rows.get('theirs').folder), work);
   const projects = cache.buildProjectsFromCache();
-  assert.deepEqual(projects.map(p => [p.projectPath, p.sessions.length]), [['/app', 2]], 'one group for the project');
+  assert.deepEqual(
+    projects.map((p) => [p.projectPath, p.sessions.length]),
+    [['/app', 2]],
+    'one group for the project',
+  );
 });
 
 test('a plan of each account is read, also with the same file name, and saved only in a plans folder', async () => {
   const mine = write(path.join(home, '.claude', 'plans', 'otter.md'), '# Mine');
   const theirs = write(path.join(work, 'plans', 'otter.md'), '# Theirs');
   const indexed = [];
-  const app = appHandlers({ upsertSearchEntries: list => indexed.push(...list.map(e => e.id)) });
+  const app = appHandlers({ upsertSearchEntries: (list) => indexed.push(...list.map((e) => e.id)) });
   const plans = app['get-plans']();
   assert.deepEqual(indexed.sort(), [path.join(work, 'plans', 'otter.md'), 'otter.md'].sort(), 'each is found in the search by its own key');
-  assert.deepEqual(plans.map(p => [p.title, p.dir]).sort(), [['Mine', undefined], ['Theirs', path.join(work, 'plans')]]);
+  assert.deepEqual(plans.map((p) => [p.title, p.dir]).sort(), [
+    ['Mine', undefined],
+    ['Theirs', path.join(work, 'plans')],
+  ]);
   assert.equal(app['read-plan']('otter.md').filePath, mine);
   assert.equal(app['read-plan']('otter.md', path.join(work, 'plans')).filePath, theirs);
   assert.equal(app['read-plan']('otter.md', home).filePath, mine, 'a folder that is no account is not read');
@@ -86,26 +150,49 @@ test('a plan of each account is read, also with the same file name, and saved on
 });
 
 test('the memories of a project used with two accounts are one group', () => {
-  for (const [root, id] of [[path.join(home, '.claude'), 'a'], [work, 'b']]) {
+  for (const [root, id] of [
+    [path.join(home, '.claude'), 'a'],
+    [work, 'b'],
+  ]) {
     write(path.join(root, 'projects', '-app', `${id}.jsonl`), transcript(id, '/app'));
     write(path.join(root, 'projects', '-app', 'memory', 'MEMORY.md'), id);
     write(path.join(root, 'CLAUDE.md'), id);
   }
   const { global, projects } = appHandlers()['get-memories']();
-  assert.deepEqual(global.files.map(f => f.displayPath), ['~/.claude', '~/.claude-work']);
+  assert.deepEqual(
+    global.files.map((f) => f.displayPath),
+    ['~/.claude', '~/.claude-work'],
+  );
   assert.equal(projects.length, 1);
-  assert.deepEqual(projects[0].files.map(f => f.displayPath), ['~/.claude', '~/.claude-work']);
+  assert.deepEqual(
+    projects[0].files.map((f) => f.displayPath),
+    ['~/.claude', '~/.claude-work'],
+  );
 });
 
 test("an account's usage is its own, asked once a minute, and an unknown account has none: never another's", async (t) => {
   const asked = [];
   const refreshed = [];
   const { claudeUsage, createUsageCache } = load('usage-cache');
-  const usage = createUsageCache({ fetchRaw: async (dir) => { asked.push(dir ?? null); return { session: 1 }; }, transform: (raw) => raw, now: () => 1_000_000 });
+  const usage = createUsageCache({
+    fetchRaw: async (dir) => {
+      asked.push(dir ?? null);
+      return { session: 1 };
+    },
+    transform: (raw) => raw,
+    now: () => 1_000_000,
+  });
   const real = claudeUsage.transformed;
   claudeUsage.transformed = usage.transformed;
-  t.after(() => { claudeUsage.transformed = real; });
-  const app = appHandlers({ fetchAndTransformUsage: async (dir) => { refreshed.push(dir); return { session: 1 }; } });
+  t.after(() => {
+    claudeUsage.transformed = real;
+  });
+  const app = appHandlers({
+    fetchAndTransformUsage: async (dir) => {
+      refreshed.push(dir);
+      return { session: 1 };
+    },
+  });
   await app['get-usage'](work);
   await app['get-usage'](work);
   await app['get-usage']('default');
@@ -126,7 +213,7 @@ test("an account's usage is its own, asked once a minute, and an unknown account
 
 test('the side questions of every account are read', () => {
   const { sideQuestionReader } = load('side-questions');
-  const ask = sessionId => `${JSON.stringify({ display: '/btw why?', sessionId, timestamp: 1 })}\n`;
+  const ask = (sessionId) => `${JSON.stringify({ display: '/btw why?', sessionId, timestamp: 1 })}\n`;
   write(accounts.historyFile('default'), ask('mine'));
   write(accounts.historyFile(work), ask('theirs'));
   const read = sideQuestionReader(() => accounts.ids().map(accounts.historyFile));
@@ -139,10 +226,23 @@ test('a forgotten account takes its conversations out of the index, unless somet
   let projects = [{ name: 'App', claudeConfigDir: work }];
   let schedules = [];
   const key = path.join(work, 'projects', '-app');
-  load('ipc/claude-accounts').register({ handle: (channel, fn) => { handlers[channel] = (...args) => fn(null, ...args); } }, () => ({
-    accounts, DEFAULT_HARNESS: 'claude', liveSessions: () => [], listProjects: () => projects, listSchedules: () => schedules,
-    indexedFolders: () => ['-app', key, 'codex/2026/01/01', '/elsewhere/projects/-app'], removeIndexedFolder: f => removed.push(f), accountsChanged() {},
-  }));
+  load('ipc/claude-accounts').register(
+    {
+      handle: (channel, fn) => {
+        handlers[channel] = (...args) => fn(null, ...args);
+      },
+    },
+    () => ({
+      accounts,
+      DEFAULT_HARNESS: 'claude',
+      liveSessions: () => [],
+      listProjects: () => projects,
+      listSchedules: () => schedules,
+      indexedFolders: () => ['-app', key, 'codex/2026/01/01', '/elsewhere/projects/-app'],
+      removeIndexedFolder: (f) => removed.push(f),
+      accountsChanged() {},
+    }),
+  );
   assert.match(handlers['forget-claude-folder'](work).error, /App/);
   projects = [];
   schedules = [{ name: 'Nightly', sessionConfig: { claude: { claudeConfigDir: work } } }];

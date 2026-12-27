@@ -46,6 +46,6 @@ export class Clipboard {
 
   /** Whether it still has what was copied here, in this app. */
   async isOurs(app: string): Promise<boolean> {
-    return this.#ours?.app === app && await this.count() === this.#ours.count;
+    return this.#ours?.app === app && (await this.count()) === this.#ours.count;
   }
 }

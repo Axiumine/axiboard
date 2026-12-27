@@ -44,8 +44,7 @@ const HAS_OPPOSITE = new Set(['set', 'set_track', 'add_track', 'disable_schedule
  * voice's and there is a way back. An agent may not undo what the user wanted;
  * of the voice it is the user who says "undo the last thing".
  */
-export const isFinal = ({ sessionId, op, confirmed }: Pick<Change, 'sessionId' | 'op' | 'confirmed'>): boolean =>
-  confirmed && !(originOf(sessionId) === 'voice' && (isSessionOp(op) || HAS_OPPOSITE.has(op)));
+export const isFinal = ({ sessionId, op, confirmed }: Pick<Change, 'sessionId' | 'op' | 'confirmed'>): boolean => confirmed && !(originOf(sessionId) === 'voice' && (isSessionOp(op) || HAS_OPPOSITE.has(op)));
 
 /** A snooze whose time has passed is not given back: the app takes only one to come. */
 function restored({ snoozedUntil, ...values }: Values): Values {
@@ -89,7 +88,7 @@ export class UndoChange {
   private async ofSchedule({ targetId }: Change): Promise<{ error: string } | null> {
     const { app, byUser } = this.deps;
     if (!byUser) return { error: NEEDS_YES };
-    if (app.schedules().find(row => row.id === targetId)?.enabled !== false) return { error: CHANGED };
+    if (app.schedules().find((row) => row.id === targetId)?.enabled !== false) return { error: CHANGED };
     const error = await refusedBy(app.ask, 'update-schedule', targetId, { enabled: true });
     return error ? { error } : null;
   }

@@ -23,15 +23,19 @@ function runInElectronNode(code, dataDir) {
 test('a one-shot schedule keeps its date across restarts, and a table from before the date gets its column', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-schedule-once-'));
   try {
-    const made = runInElectronNode(`
+    const made = runInElectronNode(
+      `
       const Database = require('better-sqlite3');
       const old = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'));
       old.exec('CREATE TABLE schedules (id TEXT PRIMARY KEY, name TEXT NOT NULL, projectId TEXT, trackId TEXT, cwd TEXT, prompt TEXT NOT NULL, every TEXT NOT NULL, atHour INTEGER, atMinute INTEGER, weekday INTEGER, cron TEXT, cli TEXT, enabled INTEGER NOT NULL DEFAULT 1, catchUp INTEGER NOT NULL DEFAULT 0, sourceFile TEXT, lastRunAt TEXT, lastSessionId TEXT, created TEXT NOT NULL, sessionConfig TEXT)');
       old.prepare("INSERT INTO schedules (id, name, prompt, every, created) VALUES ('daily', 'Daily', 'Do', 'day', '2026-09-01T00:00:00Z')").run();
       old.close();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(made.status, 0, made.stderr);
-    const r = runInElectronNode(`
+    const r = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       let db = require(${JSON.stringify(srcPaths.file('db'))});
       assert.equal(db.getSchedule('daily').runAt, null, 'the old row has no date');
@@ -45,8 +49,11 @@ test('a one-shot schedule keeps its date across restarts, and a table from befor
       db.updateSchedule('once', { every: 'day', runAt: null });
       assert.equal(db.getSchedule('once').runAt, null);
       db.closeDb();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(r.status, 0, r.stderr);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
-

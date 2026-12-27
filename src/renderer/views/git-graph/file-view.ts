@@ -18,9 +18,7 @@ import { gitGraphDetailsKey } from './paint';
 import { gitGraphPlainHash } from './render';
 import { gitGraphDraw, gitGraphDrawInBody, gitGraphUndraw, gitGraphUndrawInBody } from './root';
 import { dropKeptFileView, holdFileViewer, parkFileViewer, releaseFileViewer, releaseFileViewersIn, releaseGoneFileViewers, unparkFileViewer } from './file-viewers';
-import {
-  GgDetailsDiffNone, GgDiffHost, GgFileWindow, GgLoading, gitGraphOpenFileFor, gitGraphRenderDetailsPanel,
-} from './details';
+import { GgDetailsDiffNone, GgDiffHost, GgFileWindow, GgLoading, gitGraphOpenFileFor, gitGraphRenderDetailsPanel } from './details';
 
 type Viewer = unknown;
 
@@ -41,20 +39,20 @@ export function gitGraphFileRevs(state: GgState, kind: string): { fromRev: strin
     const rev = data.mode === 'single' ? plain(data.hash) : plain(data.toHash);
     return rev && rev !== '#uncommitted' ? { fromRev: null, toRev: rev } : null;
   }
-  const fromRev = data.mode === 'compare'
-    ? (plain(data.fromHash) === '#uncommitted' ? null : plain(data.fromHash))
-    : (data.kind === 'uncommitted' ? (gitGraphDetailsView(state).headHash || 'HEAD') : `${plain(data.hash)}^`);
+  const fromRev = data.mode === 'compare' ? (plain(data.fromHash) === '#uncommitted' ? null : plain(data.fromHash)) : data.kind === 'uncommitted' ? gitGraphDetailsView(state).headHash || 'HEAD' : `${plain(data.hash)}^`;
   let toRev: string | null | undefined = null;
   if (kind !== 'working') {
-    toRev = data.mode === 'compare'
-      ? (plain(data.toHash) === '#uncommitted' ? null : plain(data.toHash))
-      : (data.kind === 'uncommitted' ? null : plain(data.hash));
+    toRev = data.mode === 'compare' ? (plain(data.toHash) === '#uncommitted' ? null : plain(data.toHash)) : data.kind === 'uncommitted' ? null : plain(data.hash);
   }
   return { fromRev, toRev };
 }
 
 /** A file of the open record to open: whose it is, its path and as what (gitGraphFileRevs). */
-export interface GgFileTarget { repo: GgRepo | null | undefined; filePath: string | null | undefined; kind?: string }
+export interface GgFileTarget {
+  repo: GgRepo | null | undefined;
+  filePath: string | null | undefined;
+  kind?: string;
+}
 
 /** Opens `filePath` of the open record under the commit's text, as `kind`. */
 export function gitGraphOpenFileIn(project: GgProject, state: GgState, body: GgBody, { repo, filePath, kind = 'diff' }: GgFileTarget): GgOpenFile | null {
@@ -62,13 +60,21 @@ export function gitGraphOpenFileIn(project: GgProject, state: GgState, body: GgB
   if (!repo || !filePath || !data || state.detailsLoading) return null;
   const revs = gitGraphFileRevs(state, kind);
   if (!revs) return null;
-  const listed: Partial<GgFileChange> = (data.files || []).find(f => f.path === filePath) || {};
+  const listed: Partial<GgFileChange> = (data.files || []).find((f) => f.path === filePath) || {};
   const detailsKey = gitGraphDetailsKey(state);
   const file: GgOpenFile = {
-    key: `${detailsKey}\n${kind}\n${filePath}`, detailsKey, kind, repoPath: repo.path,
-    path: filePath, oldPath: listed.oldPath || null, status: listed.status || null,
-    fromRev: revs.fromRev, toRev: revs.toRev,
-    loading: true, result: null, error: null,
+    key: `${detailsKey}\n${kind}\n${filePath}`,
+    detailsKey,
+    kind,
+    repoPath: repo.path,
+    path: filePath,
+    oldPath: listed.oldPath || null,
+    status: listed.status || null,
+    fromRev: revs.fromRev,
+    toRev: revs.toRev,
+    loading: true,
+    result: null,
+    error: null,
   };
   state.openFile = file;
   gitGraphNoteFileViewed(project, state, body, filePath);
@@ -116,8 +122,14 @@ export function gitGraphMountFileView(host: HTMLElement, file: GgOpenFile): void
   // The slot of a panel drawn with keep stays the same element across draws and files:
   // what the last viewer put in it goes before the next draw of the slot.
   if (hadViewer && typeof slot.replaceChildren === 'function') slot.replaceChildren();
-  if (file.loading) { gitGraphDraw(slot, createElement(GgLoading), { keep: true }); return; }
-  if (file.error) { gitGraphDraw(slot, createElement(GgDetailsDiffNone, { message: file.error }), { keep: true }); return; }
+  if (file.loading) {
+    gitGraphDraw(slot, createElement(GgLoading), { keep: true });
+    return;
+  }
+  if (file.error) {
+    gitGraphDraw(slot, createElement(GgDetailsDiffNone, { message: file.error }), { keep: true });
+    return;
+  }
   // The viewer fills an empty slot (CodeMirror hosts stay imperative).
   gitGraphUndraw(slot);
   slot.replaceChildren();
@@ -147,7 +159,10 @@ function placeKeptFileView(slot: HTMLElement, kept: GgKeptFileView | null, file:
   if (!kept || kept.key !== file.key || typeof slot.replaceWith !== 'function') return false;
   slot.replaceWith(kept.host);
   unparkFileViewer(kept.host);
-  for (const [el, top, left] of kept.scrolls) { el.scrollTop = top; el.scrollLeft = left; }
+  for (const [el, top, left] of kept.scrolls) {
+    el.scrollTop = top;
+    el.scrollLeft = left;
+  }
   return true;
 }
 
@@ -180,20 +195,37 @@ export function gitGraphExpandOpenFile(state: GgState): boolean {
 
 /** What a window of its own needs to show `file` (main.js openGitFileWindow): the
  * revisions it is read at, and the commit's short hash and title for its header. */
-export function gitGraphFileWindowSpec(state: GgState, file: GgOpenFile): {
-  repo: string; path: string; oldPath: string | null; status: string | null; kind: string;
-  fromRev: string | null | undefined; toRev: string | null | undefined; label: string; subject: string;
+export function gitGraphFileWindowSpec(
+  state: GgState,
+  file: GgOpenFile,
+): {
+  repo: string;
+  path: string;
+  oldPath: string | null;
+  status: string | null;
+  kind: string;
+  fromRev: string | null | undefined;
+  toRev: string | null | undefined;
+  label: string;
+  subject: string;
 } {
   const data: GgDetailsData = detailsOf(state) || {};
   const key = data.mode === 'single' ? data.hash : data.toHash;
-  const row = (state.rows || []).find(r => r.hash === key);
+  const row = (state.rows || []).find((r) => r.hash === key);
   const hash = gitGraphPlainHash(key);
   const uncommitted = hash === '#uncommitted';
-  const label = uncommitted ? 'Uncommitted' : ((row && row.shortHash) || (data.commit && data.commit.shortHash) || String(hash || '').slice(0, 8));
-  const subject = uncommitted ? 'Uncommitted Changes' : ((data.commit && data.commit.subject) || (row && row.subject) || '');
+  const label = uncommitted ? 'Uncommitted' : (row && row.shortHash) || (data.commit && data.commit.shortHash) || String(hash || '').slice(0, 8);
+  const subject = uncommitted ? 'Uncommitted Changes' : (data.commit && data.commit.subject) || (row && row.subject) || '';
   return {
-    repo: file.repoPath, path: file.path, oldPath: file.oldPath, status: file.status,
-    kind: file.kind, fromRev: file.fromRev, toRev: file.toRev, label, subject,
+    repo: file.repoPath,
+    path: file.path,
+    oldPath: file.oldPath,
+    status: file.status,
+    kind: file.kind,
+    fromRev: file.fromRev,
+    toRev: file.toRev,
+    label,
+    subject,
   };
 }
 
@@ -215,15 +247,33 @@ export function gitGraphCloseOpenFile(project: GgProject, state: GgState, body: 
 
 /** A file in a window of its own (main.js openGitFileWindow, then projects-view.js
  * with PROJECT_WINDOW.file): its commit and path on top, its diff filling the window. */
-export function gitGraphRenderFileWindow(host: HTMLElement, projectId: string, spec: {
-  kind?: string; repo: string; path: string; oldPath?: string | null; status?: string | null;
-  fromRev?: string | null; toRev?: string | null; label?: string; subject?: string;
-}): Promise<GgOpenFile> {
+export function gitGraphRenderFileWindow(
+  host: HTMLElement,
+  projectId: string,
+  spec: {
+    kind?: string;
+    repo: string;
+    path: string;
+    oldPath?: string | null;
+    status?: string | null;
+    fromRev?: string | null;
+    toRev?: string | null;
+    label?: string;
+    subject?: string;
+  },
+): Promise<GgOpenFile> {
   const file: GgOpenFile = {
-    key: 'window', kind: spec.kind || 'diff', repoPath: spec.repo, path: spec.path,
-    oldPath: spec.oldPath || null, status: spec.status || null,
-    fromRev: spec.fromRev || null, toRev: spec.toRev || null,
-    loading: true, result: null, error: null,
+    key: 'window',
+    kind: spec.kind || 'diff',
+    repoPath: spec.repo,
+    path: spec.path,
+    oldPath: spec.oldPath || null,
+    status: spec.status || null,
+    fromRev: spec.fromRev || null,
+    toRev: spec.toRev || null,
+    loading: true,
+    result: null,
+    error: null,
   };
   gitGraphDraw(host, createElement(GgFileWindow, { file, spec }), { keep: true });
   const slot = present(host.querySelector<HTMLElement>('#gg-file-window-body'), 'body of the file window');

@@ -48,7 +48,10 @@ export function readNewSessionSignals(filePath: string): NewSessionSignals {
     for (const line of lines) {
       const entry = JSON.parse(line) as TranscriptEntry;
       // Skip snapshot lines — they carry no fork/session signals
-      if (entry.type === 'file-history-snapshot') { signals.hasSnapshots = true; continue; }
+      if (entry.type === 'file-history-snapshot') {
+        signals.hasSnapshots = true;
+        continue;
+      }
       takeRow(entry, signals);
       // Stop after finding a user or assistant message
       if (entry.type === 'user' || entry.type === 'assistant') break;

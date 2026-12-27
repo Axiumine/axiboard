@@ -15,7 +15,13 @@ function setup({ saved, mac = true } = {}) {
   const handlers = new Map();
   const reads = [];
   const shortcuts = createShortcuts({
-    getSetting: (key) => { reads.push(key); return settings.get(key) ?? null; }, setSetting: (key, value) => settings.set(key, value), emit: (...args) => sent.push(args), mac,
+    getSetting: (key) => {
+      reads.push(key);
+      return settings.get(key) ?? null;
+    },
+    setSetting: (key, value) => settings.set(key, value),
+    emit: (...args) => sent.push(args),
+    mac,
   });
   shortcuts.register({ handle: (channel, run) => handlers.set(channel, run) });
   const call = (channel, ...args) => handlers.get(channel)({ sender: 'page' }, ...args);
@@ -93,7 +99,7 @@ test('the main process recognizes a command by its keys now', () => {
   assert.equal(linux.isFor('new-untitled-file', { key: 'N', code: 'KeyN', ctrlKey: true, shiftKey: true }, 'page'), true);
 });
 
-test('while a page records a shortcut its presses are its own, the other windows\' are not', () => {
+test("while a page records a shortcut its presses are its own, the other windows' are not", () => {
   const { shortcuts, call } = setup();
   call('pause-shortcuts', true);
   assert.equal(shortcuts.isFor('new-untitled-file', N, 'page'), false);
@@ -111,7 +117,7 @@ test('a press reads no setting: the keys are kept in memory, and follow what is 
   assert.equal(shortcuts.isFor('new-untitled-file', N, 'page'), true);
 });
 
-test('a page that starts does not end another one\'s recording', () => {
+test("a page that starts does not end another one's recording", () => {
   const { shortcuts, call, handlers } = setup();
   call('pause-shortcuts', true);
   handlers.get('pause-shortcuts')({ sender: 'another' }, false);

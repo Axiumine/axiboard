@@ -79,7 +79,7 @@ describe('the arrows', () => {
     arrow('ArrowDown');
     expect(lastFocus()).toBe('S1-0000');
     ov.ovState.cardsEl?.replaceChildren();
-    ov.ovState.root?.querySelectorAll('.ov-card').forEach(card => card.remove());
+    ov.ovState.root?.querySelectorAll('.ov-card').forEach((card) => card.remove());
     mocks.setActiveSession.mockClear();
     ov.navigateOverview('left');
     expect(mocks.setActiveSession).not.toHaveBeenCalled();
@@ -178,8 +178,8 @@ describe('Esc', () => {
   });
 });
 
-describe('the page variables of the tests\' worlds', () => {
-  test('read and write the module\'s own variables', () => {
+describe("the page variables of the tests' worlds", () => {
+  test("read and write the module's own variables", () => {
     const overviewPrefs = pageVariable('overviewPrefs');
     const overviewScope = pageVariable('overviewScope');
     const sessionOverviewReady = pageVariable('sessionOverviewReady');

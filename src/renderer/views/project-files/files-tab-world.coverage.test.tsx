@@ -20,7 +20,7 @@ const pathsCall = (name: string, ...args: unknown[]): unknown => invoke(filesPat
 describe('pointFilesEnvAt', () => {
   test('a name the scope has is called, one it has not answers nothing, but every entry is managed', () => {
     const scope: Record<string, unknown> = { selectedProject: (id: string) => `P${id}`, PICONS: { icon: 1 }, folderChipLabel: (a: string) => `chip ${a}` };
-    pointFilesEnvAt(name => scope[name]);
+    pointFilesEnvAt((name) => scope[name]);
     expect(call('selectedProject', '1')).toBe('P1');
     expect(env('PICONS')).toEqual({ icon: 1 });
     expect(env('cachedProjectTreeAll')).toBeUndefined();
@@ -30,12 +30,12 @@ describe('pointFilesEnvAt', () => {
     expect(pathsCall('pathBasename', '/a/b')).toBeUndefined();
   });
 
-  test('the two windows are the scope\'s, or null', () => {
+  test("the two windows are the scope's, or null", () => {
     pointFilesEnvAt(() => undefined);
     expect(call('projectWindow')).toBeNull();
     expect(call('sessionWindow')).toBeNull();
     const scope: Record<string, unknown> = { PROJECT_WINDOW: { project: 1 }, SESSION_WINDOW: { session: 1 }, pathBasename: () => 'base' };
-    pointFilesEnvAt(name => scope[name]);
+    pointFilesEnvAt((name) => scope[name]);
     expect(call('projectWindow')).toEqual({ project: 1 });
     expect(call('sessionWindow')).toEqual({ session: 1 });
     expect(pathsCall('pathBasename', '/a/b')).toBe('base');
@@ -51,7 +51,10 @@ describe('openPage', () => {
     const view = partly<View>({ window: pageWindow, document: document_, fake: partly<View['fake']>({ take: vi.fn(() => []) }) });
     const page = partly<View>({ fake: partly<View['fake']>({ take: vi.fn(() => []) }) });
     const golden: Golden = {
-      loadLegacy: vi.fn((opts: object) => { loaded.push(opts); return Promise.resolve(view); }),
+      loadLegacy: vi.fn((opts: object) => {
+        loaded.push(opts);
+        return Promise.resolve(view);
+      }),
       renderReact: vi.fn(() => Promise.resolve(page)),
     };
     return { golden, loaded, view, page, document_ };
@@ -73,7 +76,7 @@ describe('openPage', () => {
     Reflect.deleteProperty(window, 'api');
   });
 
-  test('uses the viewer the page has, and a project, file system and sessions of the scenario\'s own', async () => {
+  test("uses the viewer the page has, and a project, file system and sessions of the scenario's own", async () => {
     Reflect.set(window, 'api', {});
     const { golden, loaded, document_ } = stubs(true);
     const viewer = must(document_.getElementById('project-viewer'));

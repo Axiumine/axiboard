@@ -14,9 +14,15 @@ const { createSessionNotices } = require(srcPaths.file('session-notices'));
 function contents(id) {
   const handlers = {};
   return {
-    id, destroyed: false, sent: [],
-    isDestroyed() { return this.destroyed; },
-    send(channel, ...args) { this.sent.push([channel, ...args]); },
+    id,
+    destroyed: false,
+    sent: [],
+    isDestroyed() {
+      return this.destroyed;
+    },
+    send(channel, ...args) {
+      this.sent.push([channel, ...args]);
+    },
     once(event, fn) {
       handlers[event] ||= [];
       handlers[event].push(fn);
@@ -34,13 +40,21 @@ function contents(id) {
 function fakeWindow(webContents, bounds, load) {
   const handlers = {};
   return {
-    webContents, bounds, loaded: null, closed: false,
+    webContents,
+    bounds,
+    loaded: null,
+    closed: false,
     on(event, fn) {
       handlers[event] ||= [];
       handlers[event].push(fn);
     },
-    isDestroyed() { return this.closed; },
-    loadFile(file, options) { this.loaded = { file, options }; return load(this); },
+    isDestroyed() {
+      return this.closed;
+    },
+    loadFile(file, options) {
+      this.loaded = { file, options };
+      return load(this);
+    },
     close() {
       if (this.closed) return;
       this.closed = true;
@@ -62,7 +76,9 @@ function setup() {
   let nextId = 2;
   // The broadcast: the main window's sink, as main.js adds it, then the session windows'.
   const sinks = [];
-  const emit = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
+  const emit = (channel, ...args) => {
+    for (const sink of sinks) sink(channel, args);
+  };
   const sessionNotices = createSessionNotices({ emit });
   const windows = createSessionWindows({
     createPageWindow: (kind, spec, options) => {
@@ -74,10 +90,14 @@ function setup() {
     activeSessions,
     sessionNotices,
     emit,
-    bringForward: (win) => forward.push(win), changed() {}, quitting: () => false,
+    bringForward: (win) => forward.push(win),
+    changed() {},
+    quitting: () => false,
     log: { error: (...args) => logged.push(args.join(' ')) },
   });
-  sinks.push((channel, args) => { if (!windows.routesAway(channel, args)) main.send(channel, ...args); });
+  sinks.push((channel, args) => {
+    if (!windows.routesAway(channel, args)) main.send(channel, ...args);
+  });
   sinks.push(windows.windowSink);
 
   function session(id, extra = {}) {
@@ -97,7 +117,9 @@ function setup() {
   }
   const take = (wc) => wc.sent.splice(0);
   const data = (wc) => wc.sent.filter(([channel]) => channel === 'terminal-data');
-  const loadWith = (fn) => { load = fn; };
+  const loadWith = (fn) => {
+    load = fn;
+  };
   return { windows, main, mainWindow, activeSessions, sessionNotices, created, forward, logged, loadWith, emit, session, output, popOut, take, data };
 }
 

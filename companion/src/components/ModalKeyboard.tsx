@@ -16,10 +16,7 @@ export function ModalKeyboard({ style, children }: { style?: StyleProp<ViewStyle
   const keyboard = useModalKeyboard();
   const own = StyleSheet.flatten(style)?.paddingBottom;
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[style, keyboard > 0 && { paddingBottom: roomUnder(typeof own === 'number' ? own : 0, keyboard) }]}
-    >
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[style, keyboard > 0 && { paddingBottom: roomUnder(typeof own === 'number' ? own : 0, keyboard) }]}>
       {children}
     </KeyboardAvoidingView>
   );

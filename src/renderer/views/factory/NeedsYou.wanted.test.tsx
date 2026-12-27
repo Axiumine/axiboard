@@ -23,7 +23,11 @@ beforeEach(() => {
     if (this.matches('.fx-row')) scrolled(this.getAttribute('data-job'), options);
   });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); restore(); });
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  restore();
+});
 
 const question = makeJob({ id: 'q', stage: 'needs-info', question: 'Which one?' });
 const review = makeJob({ id: 'r', stage: 'needs-human', humanReason: 'spec-review', question: 'Is it right?' });
@@ -57,7 +61,10 @@ test('for the spec, it is open and in sight again once it is read, as it makes t
   expect(readFactoryJobFile).toHaveBeenCalledWith('p1', 'r', 'spec.md');
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(scrolled).toHaveBeenCalledTimes(1);
-  await act(async () => { answer.resolve({ names: ['spec.md'], text: 'The spec.' }); await answer.promise; });
+  await act(async () => {
+    answer.resolve({ names: ['spec.md'], text: 'The spec.' });
+    await answer.promise;
+  });
   expect(screen.getByText('The spec.')).toBeInTheDocument();
   expect(scrolled.mock.calls.map(([job]) => job)).toEqual(['r', 'r']);
 });
@@ -78,14 +85,18 @@ describe('what is asked', () => {
     wantJob('p1', 'other');
     wantAsk('p1', 'q', 'answer');
     expect([wantedAsk('p1', 'q'), wantedAsk('p1', 'r'), wantedAsk('p2', 'q'), wantedJob('p1')]).toEqual(['answer', null, null, null]);
-    function Drawer() { return <output>{useTabState<string | null>('p1', DRAWER, null)[0] ?? 'closed'}</output>; }
+    function Drawer() {
+      return <output>{useTabState<string | null>('p1', DRAWER, null)[0] ?? 'closed'}</output>;
+    }
     render(<Drawer />);
     expect(screen.getByRole('status')).toHaveTextContent('closed');
   });
 
   test('of an entry that is never drawn, its box is not found open another day', () => {
     wantAsk('p1', 'gone', 'answer');
-    function Mode() { return <output>{useTabState<string | null>('p1', modeKey('gone'), null)[0] ?? 'closed'}</output>; }
+    function Mode() {
+      return <output>{useTabState<string | null>('p1', modeKey('gone'), null)[0] ?? 'closed'}</output>;
+    }
     inbox();
     render(<Mode />);
     expect(screen.getByRole('status')).toHaveTextContent('closed');

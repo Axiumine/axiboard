@@ -63,10 +63,7 @@ export function resizeRect(start: Rect, dx: number, dy: number, bounds: Bounds):
   return clampRect({ ...start, width, height }, bounds);
 }
 
-export type SaveOutcome =
-  | { kind: 'saved'; version?: string }
-  | { kind: 'changed'; version?: string }
-  | { kind: 'failed'; message: string };
+export type SaveOutcome = { kind: 'saved'; version?: string } | { kind: 'changed'; version?: string } | { kind: 'failed'; message: string };
 
 /**
  * What the computer answered to save-project-file: saved (with the file's new
@@ -74,7 +71,7 @@ export type SaveOutcome =
  * (with the version now there), or refused.
  */
 export function saveOutcome(result: unknown): SaveOutcome {
-  const answer = result && typeof result === 'object' ? result as Record<string, unknown> : {};
+  const answer = result && typeof result === 'object' ? (result as Record<string, unknown>) : {};
   const version = typeof answer.version === 'string' ? answer.version : undefined;
   if (answer.ok === true) return { kind: 'saved', version };
   if (answer.code === 'CHANGED') return { kind: 'changed', version };

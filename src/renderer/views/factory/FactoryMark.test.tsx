@@ -34,7 +34,11 @@ describe('FactoryMark', () => {
   test('an unmarked item offers to mark it, and a click marks it without reaching the row', async () => {
     const api = installApi({ factoryAction: vi.fn().mockResolvedValue({ ok: true }) });
     const onRow = vi.fn();
-    render(<div onClick={onRow}><FactoryMark projectId="p1" itemKey="todo:1" factory={project()} /></div>);
+    render(
+      <div onClick={onRow}>
+        <FactoryMark projectId="p1" itemKey="todo:1" factory={project()} />
+      </div>,
+    );
     const button = screen.getByTitle('Mark for the factory');
     expect(button.getAttribute('aria-pressed')).toBe('false');
     expect(button.className).toBe('fx-mark');

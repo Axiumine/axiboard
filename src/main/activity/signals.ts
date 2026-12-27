@@ -21,7 +21,7 @@ type Row = Omit<ActivitySignal, 'kind' | 'actions'> & { actions: string };
 export type FindSignals = (range: Range, kinds?: readonly SignalKind[]) => ActivitySignal[];
 
 export function createSignals(db: Database.Database): FindSignals {
-  const statements = SIGNAL_KINDS.map(kind => ({
+  const statements = SIGNAL_KINDS.map((kind) => ({
     kind,
     find: db.prepare<[Record<string, unknown>], Row>(`
       SELECT ${KINDS[kind].subject} AS subject, ${COUNTS}, json_group_array(a.id) AS actions
@@ -29,6 +29,5 @@ export function createSignals(db: Database.Database): FindSignals {
       GROUP BY subject HAVING ${KINDS[kind].having} ORDER BY sessions DESC, count DESC, subject LIMIT ${EACH}`),
   }));
   const newest = (ids: string): number[] => (JSON.parse(ids) as number[]).sort((a, b) => b - a).slice(0, SAMPLES);
-  return ({ sessionIds, since = '', until = '9999' }, kinds = SIGNAL_KINDS) => statements.filter(({ kind }) => kinds.includes(kind)).flatMap(({ kind, find }) => (
-    find.all({ ids: JSON.stringify(sessionIds), since, until }).map(row => ({ kind, ...row, actions: newest(row.actions) }))));
+  return ({ sessionIds, since = '', until = '9999' }, kinds = SIGNAL_KINDS) => statements.filter(({ kind }) => kinds.includes(kind)).flatMap(({ kind, find }) => find.all({ ids: JSON.stringify(sessionIds), since, until }).map((row) => ({ kind, ...row, actions: newest(row.actions) })));
 }

@@ -30,8 +30,12 @@ interface VersionFs {
   readFileSync(file: string, encoding: 'utf8'): string;
 }
 
-interface FsOptions { fsImpl?: VersionFs }
-interface HomeOptions extends FsOptions { home?: string }
+interface FsOptions {
+  fsImpl?: VersionFs;
+}
+interface HomeOptions extends FsOptions {
+  home?: string;
+}
 
 /** The versions of a session: what its transcript says and what is installed. */
 export interface Versions {
@@ -58,7 +62,10 @@ export function lastVersionInFile(file: string, { tailBytes = TAIL_BYTES, fsImpl
   } catch {
     return null;
   } finally {
-    if (fd !== undefined) try { fsImpl.closeSync(fd); } catch {}
+    if (fd !== undefined)
+      try {
+        fsImpl.closeSync(fd);
+      } catch {}
   }
 }
 
@@ -86,7 +93,10 @@ export function codexSessionVersion(file: string, { fsImpl = fs as VersionFs }: 
   } catch {
     return null;
   } finally {
-    if (fd !== undefined) try { fsImpl.closeSync(fd); } catch {}
+    if (fd !== undefined)
+      try {
+        fsImpl.closeSync(fd);
+      } catch {}
   }
 }
 

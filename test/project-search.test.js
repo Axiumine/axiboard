@@ -36,7 +36,10 @@ test('buildSearchRegExp: match case, whole word, regex, and a readable error', (
   assert.equal(plain.test('axb'), false);
   assert.equal(textSearch.buildSearchRegExp({ query: 'a.b', matchCase: true }).test('A.B'), false);
   const word = textSearch.buildSearchRegExp({ query: 'cat', wholeWord: true });
-  assert.deepEqual(textSearch.matchesInLine(word, 'cat concat cat_ (cat) città').map(m => m.column), [0, 17]);
+  assert.deepEqual(
+    textSearch.matchesInLine(word, 'cat concat cat_ (cat) città').map((m) => m.column),
+    [0, 17],
+  );
   assert.equal(textSearch.buildSearchRegExp({ query: 'a.b', isRegex: true }).test('axb'), true);
   assert.throws(() => textSearch.buildSearchRegExp({ query: '(', isRegex: true }), /Invalid regular expression/);
   assert.throws(() => textSearch.buildSearchRegExp({ query: '' }), /Type something/);
@@ -57,7 +60,7 @@ test('a regex replacement takes \\n, \\t, \\\\ and the case of a group (\\u \\l 
   assert.equal(textSearch.replacementFor({ query: 'abc' }, 'abc', '\\U$1\\n'), '\\U$1\\n');
 });
 
-test('preserveCase writes the replacement in the case of the match, as VS Code\'s Preserve Case', () => {
+test("preserveCase writes the replacement in the case of the match, as VS Code's Preserve Case", () => {
   assert.equal(textSearch.preserveCase('cart', 'Basket'), 'basket');
   assert.equal(textSearch.preserveCase('CART', 'basket'), 'BASKET');
   assert.equal(textSearch.preserveCase('Cart', 'basket'), 'Basket');
@@ -70,7 +73,13 @@ test('preserveCase writes the replacement in the case of the match, as VS Code\'
 
 test('matchesInLine skips empty matches and replacementFor expands groups only for a regex', () => {
   const re = textSearch.buildSearchRegExp({ query: 'x*', isRegex: true });
-  assert.deepEqual(textSearch.matchesInLine(re, 'axxbx').map(m => [m.column, m.text]), [[1, 'xx'], [4, 'x']]);
+  assert.deepEqual(
+    textSearch.matchesInLine(re, 'axxbx').map((m) => [m.column, m.text]),
+    [
+      [1, 'xx'],
+      [4, 'x'],
+    ],
+  );
   const opts = { query: '(\\w+)@(\\w+)', isRegex: true };
   assert.equal(textSearch.replacementFor(opts, 'me@host', '$2 at $1 ($&) $$'), 'host at me (me@host) $');
   assert.equal(textSearch.replacementFor({ query: 'me' }, 'me', '$1 $&'), '$1 $&');
@@ -103,13 +112,22 @@ test('searchRoot finds matches by line with context, honours include/exclude and
   try {
     const all = search.searchRoot(root, { query: 'foo' });
     assert.equal(all.ok, true);
-    assert.deepEqual(all.files.map(f => f.path), ['a.txt', 'src/b.js']);
+    assert.deepEqual(
+      all.files.map((f) => f.path),
+      ['a.txt', 'src/b.js'],
+    );
     assert.equal(all.matchCount, 5);
     assert.deepEqual(all.files[0].matches[0], { line: 1, column: 4, length: 3, text: 'Foo', before: 'one ', after: '' });
     assert.equal(all.files[1].matches[1].before, 'const foo = 1; // ');
     assert.deepEqual(search.searchRoot(root, { query: 'foo', matchCase: true }).matchCount, 4);
-    assert.deepEqual(search.searchRoot(root, { query: 'foo', include: 'src' }).files.map(f => f.path), ['src/b.js']);
-    assert.deepEqual(search.searchRoot(root, { query: 'foo', exclude: '*.js' }).files.map(f => f.path), ['a.txt']);
+    assert.deepEqual(
+      search.searchRoot(root, { query: 'foo', include: 'src' }).files.map((f) => f.path),
+      ['src/b.js'],
+    );
+    assert.deepEqual(
+      search.searchRoot(root, { query: 'foo', exclude: '*.js' }).files.map((f) => f.path),
+      ['a.txt'],
+    );
     const limited = search.searchRoot(root, { query: 'foo', maxResults: 2 });
     assert.equal(limited.matchCount, 2);
     assert.equal(limited.limitHit, true);
@@ -123,7 +141,10 @@ test('in a Git checkout the search leaves out what .gitignore ignores', { skip: 
   const root = makeFolder({ '.gitignore': 'out/\n', 'out/x.txt': 'needle\n', 'in.txt': 'needle\n', 'new.txt': 'needle\n' });
   try {
     gitCheckout(root, ['in.txt', '.gitignore']);
-    assert.deepEqual(search.searchRoot(root, { query: 'needle' }).files.map(f => f.path), ['in.txt', 'new.txt']);
+    assert.deepEqual(
+      search.searchRoot(root, { query: 'needle' }).files.map((f) => f.path),
+      ['in.txt', 'new.txt'],
+    );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -132,12 +153,16 @@ test('in a Git checkout the search leaves out what .gitignore ignores', { skip: 
 test('with includeIgnored the search reads what .gitignore ignores too, but not the dependency and build folders', { skip: !haveGit && 'git not installed' }, () => {
   const root = makeFolder({
     '.gitignore': '.env\nlocal/\nnode_modules/\ndist/\n.venv/\n',
-    '.env': 'API_KEY=needle\n', 'local/build': 'needle\n', 'in.txt': 'needle\n',
-    'node_modules/dep/a.js': 'needle\n', 'dist/app.js': 'needle\n', 'pkg/.venv/lib.py': 'needle\n',
+    '.env': 'API_KEY=needle\n',
+    'local/build': 'needle\n',
+    'in.txt': 'needle\n',
+    'node_modules/dep/a.js': 'needle\n',
+    'dist/app.js': 'needle\n',
+    'pkg/.venv/lib.py': 'needle\n',
   });
   try {
     gitCheckout(root, ['in.txt', '.gitignore']);
-    const paths = options => search.searchRoot(root, { query: 'needle', ...options }).files.map(f => f.path);
+    const paths = (options) => search.searchRoot(root, { query: 'needle', ...options }).files.map((f) => f.path);
     assert.deepEqual(paths({}), ['in.txt']);
     assert.deepEqual(paths({ includeIgnored: true }), ['.env', 'in.txt', 'local/build']);
     assert.deepEqual(paths({ includeIgnored: true, include: '.env' }), ['.env']);
@@ -153,7 +178,10 @@ test('an ignored list Git could not give is empty', () => {
 test('with includeIgnored a folder outside Git is searched as before', () => {
   const root = makeFolder({ '.env': 'needle\n', 'node_modules/dep/a.js': 'needle\n' });
   try {
-    assert.deepEqual(search.searchRoot(root, { query: 'needle', includeIgnored: true }).files.map(f => f.path), ['.env']);
+    assert.deepEqual(
+      search.searchRoot(root, { query: 'needle', includeIgnored: true }).files.map((f) => f.path),
+      ['.env'],
+    );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -163,10 +191,11 @@ test('replaceInRoot replaces every match, or only the given ones, and keeps line
   const root = makeFolder({ 'a.txt': 'foo bar\r\nfoo foo\r\n', 'b.txt': 'x foo\n', 'c.txt': 'foo\n' });
   try {
     const one = search.searchRoot(root, { query: 'foo' });
-    const a = one.files.find(f => f.path === 'a.txt');
+    const a = one.files.find((f) => f.path === 'a.txt');
     // Only the second match of line 2 in a.txt, and every match of b.txt.
     const result = search.replaceInRoot(root, {
-      query: 'foo', replace: 'baz',
+      query: 'foo',
+      replace: 'baz',
       files: [{ path: 'a.txt', matches: [a.matches[2]] }, { path: 'b.txt' }],
     });
     assert.deepEqual(result, { ok: true, replaced: 2, files: 2, skipped: [] });
@@ -184,12 +213,14 @@ test('replaceInRoot expands regex groups, skips changed matches and files outsid
     const found = search.searchRoot(root, { query: '(\\w+)=(\\w+)', isRegex: true });
     fs.writeFileSync(path.join(root, 'a.txt'), 'name=one\nname=TWO\n');
     const result = search.replaceInRoot(root, {
-      query: '(\\w+)=(\\w+)', isRegex: true, replace: '$2: $1',
+      query: '(\\w+)=(\\w+)',
+      isRegex: true,
+      replace: '$2: $1',
       files: [{ path: 'a.txt', matches: found.files[0].matches }, { path: '../escape.txt' }],
     });
     assert.equal(read(root, 'a.txt'), 'one: name\nname=TWO\n');
     assert.equal(result.replaced, 1);
-    assert.deepEqual(result.skipped.map(s => s.path).sort(), ['../escape.txt', 'a.txt']);
+    assert.deepEqual(result.skipped.map((s) => s.path).sort(), ['../escape.txt', 'a.txt']);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -199,9 +230,11 @@ test('replaceInRoot keeps the case of each match with Preserve Case, whole files
   const root = makeFolder({ 'a.txt': 'color Color COLOR\n', 'b.txt': 'Color\n' });
   try {
     const found = search.searchRoot(root, { query: 'color' });
-    const b = found.files.find(f => f.path === 'b.txt');
+    const b = found.files.find((f) => f.path === 'b.txt');
     const result = search.replaceInRoot(root, {
-      query: 'color', replace: 'shade', preserveCase: true,
+      query: 'color',
+      replace: 'shade',
+      preserveCase: true,
       files: [{ path: 'a.txt' }, { path: 'b.txt', matches: b.matches }],
     });
     assert.equal(result.replaced, 4);
@@ -228,17 +261,27 @@ test('search and replace run in a worker thread', async () => {
 
 // ── A whole document: the editors' find bars (desktop and phone) ────
 
-test('a document\'s matches: ^ at every line, inside a scope, empty ones skipped', () => {
+test("a document's matches: ^ at every line, inside a scope, empty ones skipped", () => {
   const regex = textSearch.documentRegExp({ query: '^a', isRegex: true });
   assert.ok(regex.flags.includes('m') && regex.flags.includes('g'));
-  assert.deepEqual(textSearch.findAllMatches('ab\nab\nxa', regex), [{ from: 0, to: 1 }, { from: 3, to: 4 }]);
-  assert.deepEqual(textSearch.findAllMatches('ab\nab\nab', regex, [{ from: 3, to: 9 }]), [{ from: 3, to: 4 }, { from: 6, to: 7 }]);
+  assert.deepEqual(textSearch.findAllMatches('ab\nab\nxa', regex), [
+    { from: 0, to: 1 },
+    { from: 3, to: 4 },
+  ]);
+  assert.deepEqual(textSearch.findAllMatches('ab\nab\nab', regex, [{ from: 3, to: 9 }]), [
+    { from: 3, to: 4 },
+    { from: 6, to: 7 },
+  ]);
   assert.deepEqual(textSearch.findAllMatches('abc', textSearch.documentRegExp({ query: 'x*', isRegex: true })), []);
   assert.equal(textSearch.findAllMatches('aaaa', textSearch.documentRegExp({ query: 'a' }), null, 2).length, 2);
 });
 
 test('next and previous go round the end of the document', () => {
-  const matches = [{ from: 0, to: 1 }, { from: 5, to: 6 }, { from: 9, to: 10 }];
+  const matches = [
+    { from: 0, to: 1 },
+    { from: 5, to: 6 },
+    { from: 9, to: 10 },
+  ];
   assert.equal(textSearch.nextMatchIndex(matches, 5, 6, 1), 2);
   assert.equal(textSearch.nextMatchIndex(matches, 9, 10, 1), 0);
   assert.equal(textSearch.nextMatchIndex(matches, 0, 1, -1), 2);
@@ -256,7 +299,7 @@ test('a replacement in a document: groups, case changes and Preserve Case', () =
   assert.equal(textSearch.documentReplacement(plain, { preserveCase: true }, { text: 'FOOBAR', match: { from: 0, to: 6 } }, 'bazqux'), 'BAZQUX');
 });
 
-test('replacementFor keeps the match\'s case with preserveCase (the Files tab\'s Search & Replace)', () => {
+test("replacementFor keeps the match's case with preserveCase (the Files tab's Search & Replace)", () => {
   assert.equal(textSearch.replacementFor({ query: 'color', preserveCase: true }, 'Color', 'shade'), 'Shade');
   assert.equal(textSearch.replacementFor({ query: 'color', preserveCase: true }, 'COLOR', 'shade'), 'SHADE');
   assert.equal(textSearch.replacementFor({ query: 'color' }, 'COLOR', 'shade'), 'shade', 'off: as typed');

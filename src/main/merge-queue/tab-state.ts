@@ -58,7 +58,12 @@ async function cardOf({ engine }: TabStateDeps, root: string, entryId: string): 
 /** The files a conflict's summary names: "rebase conflict in a.txt, src/b.js". */
 function conflictFiles(reason: QueueRejection, summary: string): string[] {
   const named = reason === 'conflict' ? summary.split(' conflict in ').at(1) : undefined;
-  return named ? named.split(',').map(file => file.trim()).filter(Boolean) : [];
+  return named
+    ? named
+        .split(',')
+        .map((file) => file.trim())
+        .filter(Boolean)
+    : [];
 }
 
 /** An entry the tab shows: one that was withdrawn, or whose state this version does not know, is left out. */
@@ -70,15 +75,20 @@ function failureOf(entry: Listed, card: FailureCard | null): QueueFailure {
   const reason = entry.reason ?? 'unknown';
   const summary = card?.summary || entry.summary || '';
   return {
-    reason, summary, gate: card?.gate ?? null, failedTest: card?.failedTest ?? null,
-    files: conflictFiles(reason, summary), hasLog: !!card?.logPath, retry: !isLapsed(entry, Date.now()),
+    reason,
+    summary,
+    gate: card?.gate ?? null,
+    failedTest: card?.failedTest ?? null,
+    files: conflictFiles(reason, summary),
+    hasLog: !!card?.logPath,
+    retry: !isLapsed(entry, Date.now()),
   };
 }
 
 /** Who sent an entry, and the session when it is still known. */
 function senderOf(host: TabStateDeps['host'], { submittedBy, session }: QueueEntry): Pick<QueueItem, 'sender' | 'sessionId'> {
   const address = addressOf(submittedBy ?? '');
-  const member = address ? host.squadMembers(address.squadId).find(one => one.squadName === address.name) : undefined;
+  const member = address ? host.squadMembers(address.squadId).find((one) => one.squadName === address.name) : undefined;
   const linked = session?.startsWith(LINK) ? session.slice(LINK.length) : null;
   return { sender: address?.name ?? submittedBy, sessionId: member?.sessionId ?? linked };
 }
@@ -90,18 +100,22 @@ async function itemOf(deps: TabStateDeps, root: string, status: QueueStatus, ent
   return {
     ...(fix ? { fix } : {}),
     ...(entry.branch ? { branch: entry.branch } : {}),
-    id: entry.id, title: entry.title ?? entry.name, state: entry.state, ...senderOf(deps.host, entry), failure,
+    id: entry.id,
+    title: entry.title ?? entry.name,
+    state: entry.state,
+    ...senderOf(deps.host, entry),
+    failure,
     since: (isOver ? entry.finishedAt : null) ?? entry.submittedAt,
-    blockedBy: status.blocked.find(row => row.id === entry.id)?.blockedBy ?? null,
+    blockedBy: status.blocked.find((row) => row.id === entry.id)?.blockedBy ?? null,
   };
 }
 
 /** The entries in the queue's order, without those withdrawn and with only the last that landed. */
 function listed({ entries }: QueueStatus): Listed[] {
   const known = entries.filter(isListed);
-  const landed = known.filter(entry => entry.state === 'landed').sort((a, b) => Number(a.finishedAt) - Number(b.finishedAt));
+  const landed = known.filter((entry) => entry.state === 'landed').sort((a, b) => Number(a.finishedAt) - Number(b.finishedAt));
   const old = new Set(landed.slice(0, -LANDED_LISTED));
-  return known.filter(entry => !old.has(entry));
+  return known.filter((entry) => !old.has(entry));
 }
 
 const leaves = (node: BisectionNode): BisectionNode[] => (node.children.length ? node.children.flatMap(leaves) : [node]);
@@ -110,7 +124,7 @@ const leaves = (node: BisectionNode): BisectionNode[] => (node.children.length ?
 function searchOf(root: BisectionNode | null): QueueSearch | null {
   if (!root?.children.length) return null;
   const found = leaves(root);
-  const entriesOf = (...outcomes: BisectionNode['outcome'][]): string[] => found.filter(node => outcomes.includes(node.outcome)).flatMap(node => node.entries);
+  const entriesOf = (...outcomes: BisectionNode['outcome'][]): string[] => found.filter((node) => outcomes.includes(node.outcome)).flatMap((node) => node.entries);
   return { testing: entriesOf('testing'), passed: entriesOf('landed'), failed: entriesOf('rejected'), waiting: entriesOf('split', 'other') };
 }
 
@@ -126,12 +140,18 @@ export async function queueState(deps: TabStateDeps, projectId: string): Promise
   const view = deps.service.view(projectId);
   const { enabled, unsupported, repository, landing, status, mainFolder, engine } = view;
   const root = String(repository);
-  const items = status ? await Promise.all(listed(status).map(entry => itemOf(deps, root, status, entry))) : [];
+  const items = status ? await Promise.all(listed(status).map((entry) => itemOf(deps, root, status, entry))) : [];
   return {
-    enabled, unsupported, repository, landing, items, ...statusPart(status), autoFixer: deps.fixers.auto(projectId),
+    enabled,
+    unsupported,
+    repository,
+    landing,
+    items,
+    ...statusPart(status),
+    autoFixer: deps.fixers.auto(projectId),
     ...(status ? { landedToday: landedToday(status.entries, Date.now(), engine === 'native' ? MAX_OVER : undefined) } : {}),
     ...(engine === 'native' ? { ownEngine: true } : {}),
-    sharedWith: enabled ? deps.service.sharing(projectId, root).map(other => other.name) : [],
+    sharedWith: enabled ? deps.service.sharing(projectId, root).map((other) => other.name) : [],
     drain: view.drain ?? 'idle',
     problem: view.problem ?? null,
     mainFolder: mainFolder && mainFolder.state !== 'synced' ? mainFolder.message : null,
@@ -154,7 +174,7 @@ async function ownConfigOf({ git }: SetupDeps, root: string, branch: string | nu
   const onBranch = await git(['cat-file', 'blob', `refs/remotes/origin/${String(branch)}:.mq.toml`], root);
   if (onBranch.code === 0) return onBranch.stdout;
   const local = textOf(path.join(root, '.mq.toml'));
-  return others.some(other => other.config === local) ? null : local;
+  return others.some((other) => other.config === local) ? null : local;
 }
 
 /** What turning the queue on for one repository would meet there. */
@@ -166,11 +186,13 @@ async function repositorySetup(deps: SetupDeps, projectId: string, root: string)
   const others = deps.service.sharing(projectId, root);
   const first = others.at(0);
   return {
-    root, branch, check: command,
+    root,
+    branch,
+    check: command,
     gate: command ? gateCommand(root, command, deps.platform) : '',
     ownConfig: await ownConfigOf(deps, root, branch, others),
     noHooks: await noGuards(deps.git, found, defaultEngine(deps.platform)),
-    shared: first ? { projects: others.map(other => other.name), landing: first.landing } : null,
+    shared: first ? { projects: others.map((other) => other.name), landing: first.landing } : null,
   };
 }
 

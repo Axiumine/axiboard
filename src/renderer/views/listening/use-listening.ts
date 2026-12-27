@@ -15,8 +15,12 @@ export function useListening(): ListeningNow | null {
   React.useEffect(() => {
     let isShown = true;
     // What was told meanwhile is newer than the answer.
-    void Promise.resolve(optionalApi()?.getListening?.()).then((asked) => { if (isShown && asked) setNow(told => told ?? asked); });
-    return () => { isShown = false; };
+    void Promise.resolve(optionalApi()?.getListening?.()).then((asked) => {
+      if (isShown && asked) setNow((told) => told ?? asked);
+    });
+    return () => {
+      isShown = false;
+    };
   }, []);
   return now;
 }

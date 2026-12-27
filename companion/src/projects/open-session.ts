@@ -92,10 +92,13 @@ export const ProjectSessionContext = createContext<((sessionId: string, view?: S
  */
 export function useOpenSession(): (sessionId: string, view?: SessionView) => void {
   const inProject = useContext(ProjectSessionContext);
-  return useCallback((sessionId: string, view?: SessionView) => {
-    if (inProject) inProject(sessionId, view);
-    else router.push({ pathname: '/session/[id]', params: { id: sessionId, ...(view ? { tab: view } : {}) } });
-  }, [inProject]);
+  return useCallback(
+    (sessionId: string, view?: SessionView) => {
+      if (inProject) inProject(sessionId, view);
+      else router.push({ pathname: '/session/[id]', params: { id: sessionId, ...(view ? { tab: view } : {}) } });
+    },
+    [inProject],
+  );
 }
 
 /**
@@ -109,12 +112,7 @@ export function useOpenSession(): (sessionId: string, view?: SessionView) => voi
  * tabs ask for `inProject`: a project's session opens on its project's page,
  * which Back leaves for the list.
  */
-export function openSessionFromTabs(
-  navigation: Navigator | undefined,
-  session: { sessionId: string; projectPath?: string | null },
-  projectId: string | null | undefined,
-  { inProject = twoPanesNow(), view }: { inProject?: boolean; view?: SessionView } = {},
-): void {
+export function openSessionFromTabs(navigation: Navigator | undefined, session: { sessionId: string; projectPath?: string | null }, projectId: string | null | undefined, { inProject = twoPanesNow(), view }: { inProject?: boolean; view?: SessionView } = {}): void {
   const project = projectId ?? projectOfSession(session.sessionId);
   // From a tab: on a Surface Duo the left screen turns to Projects first, then
   // the session opens, a frame later, so the two never move at once.

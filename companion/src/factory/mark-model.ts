@@ -31,9 +31,7 @@ export function itemKeyOf(source: 'plan' | 'todo', id: string | undefined): stri
 }
 
 /** What a row draws: the stage of the job that works on the item, or the mark (on or off). Nothing when the factory is off. */
-export type MarkView =
-  | { kind: 'chip'; text: string; title: string }
-  | { kind: 'mark'; key: string; on: boolean; title: string; request: FactoryRemoteAction };
+export type MarkView = { kind: 'chip'; text: string; title: string } | { kind: 'mark'; key: string; on: boolean; title: string; request: FactoryRemoteAction };
 
 export function markView(factory: FactoryMarks | null, key: string | null): MarkView | null {
   if (!factory?.enabled || key === null) return null;

@@ -46,16 +46,14 @@ export default function UsageScreen() {
   const s: any = stats.data;
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      refreshControl={pull}
-    >
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} refreshControl={pull}>
       {accounts.length ? (
         <View style={styles.accounts} accessibilityRole="radiogroup" accessibilityLabel="Claude account">
           {accounts.map((a) => (
             <Pressable key={a.id} onPress={() => setChosen(a.id)} style={[styles.account, a.id === account && styles.accountOn]} accessibilityRole="radio" accessibilityState={{ selected: a.id === account }}>
-              <Text style={[styles.accountText, a.id === account && styles.accountTextOn]} numberOfLines={1}>{a.label}</Text>
+              <Text style={[styles.accountText, a.id === account && styles.accountTextOn]} numberOfLines={1}>
+                {a.label}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -67,10 +65,7 @@ export default function UsageScreen() {
       {s ? (
         <View style={styles.block}>
           <Text style={styles.title}>Claude activity</Text>
-          <Text style={styles.meta}>
-            {[s.totalSessions != null ? `${s.totalSessions} sessions` : null, s.totalMessages != null ? `${s.totalMessages} messages` : null,
-              s.firstSessionDate ? `since ${new Date(s.firstSessionDate).toLocaleDateString()}` : null].filter(Boolean).join(' · ')}
-          </Text>
+          <Text style={styles.meta}>{[s.totalSessions != null ? `${s.totalSessions} sessions` : null, s.totalMessages != null ? `${s.totalMessages} messages` : null, s.firstSessionDate ? `since ${new Date(s.firstSessionDate).toLocaleDateString()}` : null].filter(Boolean).join(' · ')}</Text>
           <View style={styles.chart} accessibilityLabel={`Messages per day, last ${DAYS} days`}>
             {days.map((day) => (
               <View key={day.date} style={styles.barSlot}>
@@ -78,7 +73,9 @@ export default function UsageScreen() {
               </View>
             ))}
           </View>
-          <Text style={styles.meta}>Messages per day, {DAYS} days{s.lastComputedDate ? ` up to ${new Date(s.lastComputedDate).toLocaleDateString()}` : ''}</Text>
+          <Text style={styles.meta}>
+            Messages per day, {DAYS} days{s.lastComputedDate ? ` up to ${new Date(s.lastComputedDate).toLocaleDateString()}` : ''}
+          </Text>
         </View>
       ) : null}
     </ScrollView>
@@ -110,7 +107,9 @@ function Limits({ title, loading, usage }: { title: string; loading: boolean; us
       <Text style={styles.title}>{title}</Text>
       {loading ? <ActivityIndicator color={colors.accent} /> : null}
       {!loading && note ? <Text style={styles.meta}>{note}</Text> : null}
-      {rows.map((row) => <LimitBar key={row.label} row={row} />)}
+      {rows.map((row) => (
+        <LimitBar key={row.label} row={row} />
+      ))}
     </View>
   );
 }

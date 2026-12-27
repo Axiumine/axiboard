@@ -4,14 +4,12 @@
 // finds nothing, makes its slices when it first needs them, and a slice without remotes has none.
 import { expect, test } from 'vitest';
 import type { GgState } from './types';
-import {
-  gitGraphDetailsRepo, gitGraphMirrorPrimary, gitGraphNoRowsText, gitGraphRepoByTag, gitGraphRepoName, gitGraphRepoTag, gitGraphSyncSlices,
-} from './state';
+import { gitGraphDetailsRepo, gitGraphMirrorPrimary, gitGraphNoRowsText, gitGraphRepoByTag, gitGraphRepoName, gitGraphRepoTag, gitGraphSyncSlices } from './state';
 import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const state = (over: object = {}): GgState => stateWith(over);
 
-test('a repository is called by its label, else its folder\'s name, else its path; a state with none knows none', () => {
+test("a repository is called by its label, else its folder's name, else its path; a state with none knows none", () => {
   const known = state({ repositories: [{ path: '/work/shop', label: 'project' }, { path: '/work/api' }] });
   expect(gitGraphRepoName(known, '/work/shop')).toBe('project');
   expect(gitGraphRepoName(known, '/work/api')).toBe('api');
@@ -19,7 +17,7 @@ test('a repository is called by its label, else its folder\'s name, else its pat
   expect(gitGraphRepoName(state(), '')).toBe('');
 });
 
-test('a tag is the position among the tabs, and names the repository back; a tag that is no one\'s is no repository', () => {
+test("a tag is the position among the tabs, and names the repository back; a tag that is no one's is no repository", () => {
   const known = state({ repositories: [{ path: '/a' }, { path: '/b' }] });
   expect(gitGraphRepoTag(known, '/b')).toBe('r1');
   expect(gitGraphRepoTag(known, '/c')).toBeNull();
@@ -45,7 +43,7 @@ test('a state with no slices yet makes them for the repositories shown', () => {
   expect((first.slices as Map<string, { tag: string | null }>).get('/a')?.tag).toBe('r0');
 });
 
-test('the primary\'s slice with no remotes gives the state none', () => {
+test("the primary's slice with no remotes gives the state none", () => {
   const slice = { stashes: [], uncommitted: null, headHash: 'h', headBranchName: 'main', rawCommits: [] };
   const mirrored = state({ selectedRepo: '/a', slices: new Map([['/a', slice]]), remotes: ['old'] });
   gitGraphMirrorPrimary(mirrored);

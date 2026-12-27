@@ -6,18 +6,7 @@
 import { baseRefOf, openParent } from '../../common/factory/base-ref';
 import { afterHuman, afterOutcome, FINAL_STAGES } from '../../common/factory/transitions';
 import { defaultFolderSettings } from '../../common/factory/settings';
-import type {
-  FactoryJob,
-  FactorySettings,
-  FactoryStage,
-  FolderSettings,
-  FolderView,
-  HumanReason,
-  ProviderPause,
-  QuotaView,
-  StageProvider,
-  StageSpan,
-} from '../../common/factory/types';
+import type { FactoryJob, FactorySettings, FactoryStage, FolderSettings, FolderView, HumanReason, ProviderPause, QuotaView, StageProvider, StageSpan } from '../../common/factory/types';
 import { configChanged } from './builder-guard';
 import { trackBreaker } from './engine-breaker';
 import { addSpend } from './engine-budget';
@@ -164,11 +153,7 @@ function moveTo(job: Pick<FactoryJob, 'round' | 'roundLimit'>, stage: FactorySta
   return { stage, round: job.round, roundLimit: job.roundLimit };
 }
 
-function needsHuman(
-  job: Pick<FactoryJob, 'round' | 'roundLimit'>,
-  humanReason: HumanReason,
-  question: string,
-): Moved {
+function needsHuman(job: Pick<FactoryJob, 'round' | 'roundLimit'>, humanReason: HumanReason, question: string): Moved {
   return { ...moveTo(job, 'needs-human'), humanReason, question };
 }
 
@@ -183,11 +168,7 @@ function rounds(ctx: EngineCtx, projectId: string): { maxRounds: number } {
 }
 
 /** The move after a stage reported `outcome`. */
-function outcomeMove(
-  ctx: EngineCtx,
-  job: FactoryJob,
-  outcome: Parameters<typeof afterOutcome>[1],
-): Moved {
+function outcomeMove(ctx: EngineCtx, job: FactoryJob, outcome: Parameters<typeof afterOutcome>[1]): Moved {
   return accepted(afterOutcome(job, outcome, rounds(ctx, job.projectId)));
 }
 
@@ -257,9 +238,7 @@ function without(job: FactoryJob, keys: readonly string[]): FactoryJob {
  * final one. A job saved before the spans existed starts from its creation.
  */
 function spansAfter(current: FactoryJob, stage: FactoryStage, now: string): StageSpan[] {
-  const spans = (current.stages ?? [{ stage: current.stage, startedAt: current.createdAt }]).map(
-    (span) => (span.endedAt === undefined ? { ...span, endedAt: now } : span),
-  );
+  const spans = (current.stages ?? [{ stage: current.stage, startedAt: current.createdAt }]).map((span) => (span.endedAt === undefined ? { ...span, endedAt: now } : span));
   return FINAL_STAGES.has(stage) ? spans : [...spans, { stage, startedAt: now }];
 }
 
@@ -386,7 +365,10 @@ async function removeTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   });
   // The graphs CBM made of it go too (the ones the factory asked for, and the ones CBM's own auto_index made).
   const { graph } = ctx.deps;
-  if (graph !== undefined) await guard(ctx, `forget the code graph of ${worktree}`, async () => { await graph.forget(worktree); });
+  if (graph !== undefined)
+    await guard(ctx, `forget the code graph of ${worktree}`, async () => {
+      await graph.forget(worktree);
+    });
 }
 
 /** A job whose pull request was closed without a merge is rejected: its worktree goes. */
@@ -400,32 +382,4 @@ async function rejectClosed(ctx: EngineCtx, job: FactoryJob): Promise<void> {
 }
 
 export type { Change, Droppable, EngineCtx, FolderViews, Moved, Run };
-export {
-  Abandoned,
-  accepted,
-  apply,
-  baseRefFor,
-  cachedPreflight,
-  commit,
-  createCtx,
-  currentJob,
-  folderOf,
-  folderSettings,
-  freshPreflight,
-  guard,
-  interruptKey,
-  jobKey,
-  killOpts,
-  messageOf,
-  moveTo,
-  needsHuman,
-  outcomeMove,
-  outdated,
-  rejectClosed,
-  removeTree,
-  rounds,
-  stackedParent,
-  startOfDay,
-  tellRunning,
-  treeOf,
-};
+export { Abandoned, accepted, apply, baseRefFor, cachedPreflight, commit, createCtx, currentJob, folderOf, folderSettings, freshPreflight, guard, interruptKey, jobKey, killOpts, messageOf, moveTo, needsHuman, outcomeMove, outdated, rejectClosed, removeTree, rounds, stackedParent, startOfDay, tellRunning, treeOf };

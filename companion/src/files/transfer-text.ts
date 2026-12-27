@@ -26,9 +26,7 @@ export function uploadClashQuestion(names: string[], max = 5): { title: string; 
   const listed = one ? '' : `\n\n${names.slice(0, max).join('\n')}${names.length > max ? `\n…and ${names.length - max} more` : ''}`;
   return {
     title: one ? `“${names[0]}” is already there` : `${names.length} files are already there`,
-    detail: one
-      ? 'Replace it (the old one goes to the Trash on the computer), or keep both, the new one under another name?'
-      : `Replace them (the old ones go to the Trash on the computer), or keep both, the new ones under other names?${listed}`,
+    detail: one ? 'Replace it (the old one goes to the Trash on the computer), or keep both, the new one under another name?' : `Replace them (the old ones go to the Trash on the computer), or keep both, the new ones under other names?${listed}`,
   };
 }
 

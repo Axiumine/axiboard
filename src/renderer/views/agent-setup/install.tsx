@@ -13,11 +13,19 @@ import { ChangesDialog } from './ChangesDialog';
 function AgentSetupDialog(): ReactElement | null {
   const [asked, setAsked] = useState<{ projectId: string; time: number } | null>(null);
   useIpcEvent(window.api.onOpenAgentSetup, (projectId: string) => {
-    setAsked(before => ({ projectId, time: (before?.time ?? 0) + 1 }));
+    setAsked((before) => ({ projectId, time: (before?.time ?? 0) + 1 }));
   });
   if (!asked) return null;
   // A key of its own for each click: the dialog reads the files anew.
-  return <ChangesDialog key={asked.time} projectId={asked.projectId} onClose={() => { setAsked(null); }} />;
+  return (
+    <ChangesDialog
+      key={asked.time}
+      projectId={asked.projectId}
+      onClose={() => {
+        setAsked(null);
+      }}
+    />
+  );
 }
 
 /** Called by islands/index.tsx. A project's or a session's window is not where the notification leads. */

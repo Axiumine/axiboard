@@ -9,9 +9,17 @@ import { isFromEngine } from './engine-protocol';
 import type { FromEngine, StreamEvent, StreamMode, ToEngine } from './engine-protocol';
 
 /** `program`: what runs a Core ML model, whose folder is then `engine`. */
-export interface EngineFiles { engine: string; detector: string; program?: string }
+export interface EngineFiles {
+  engine: string;
+  detector: string;
+  program?: string;
+}
 
-export interface StreamOptions { mode: StreamMode; language?: string; vocabulary: string[] }
+export interface StreamOptions {
+  mode: StreamMode;
+  language?: string;
+  vocabulary: string[];
+}
 
 /** What this uses of Electron's UtilityProcess. */
 export interface EngineChild {
@@ -30,9 +38,15 @@ interface EngineProcessDeps {
   onUnusable: (files: EngineFiles) => void;
 }
 
-interface Stream { mode: StreamMode; onEvent: (event: StreamEvent) => void }
+interface Stream {
+  mode: StreamMode;
+  onEvent: (event: StreamEvent) => void;
+}
 
-interface Probe { answer: (gpu: boolean) => void; fail: (err: Error) => void }
+interface Probe {
+  answer: (gpu: boolean) => void;
+  fail: (err: Error) => void;
+}
 
 interface Running {
   child: EngineChild;
@@ -143,10 +157,16 @@ export class EngineProcess {
 
   private start(): Running {
     const child = this.deps.fork();
-    const gone = new Promise<void>((resolve) => { child.on('exit', () => { resolve(); }); });
+    const gone = new Promise<void>((resolve) => {
+      child.on('exit', () => {
+        resolve();
+      });
+    });
     const running: Running = { child, files: null, loaded: false, streams: new Map(), probe: null, gone };
     // One that was left says nothing more to anyone.
-    child.on('message', (message) => { if (this.running === running && isFromEngine(message)) this.hear(running, message); });
+    child.on('message', (message) => {
+      if (this.running === running && isFromEngine(message)) this.hear(running, message);
+    });
     child.on('exit', () => {
       if (this.running !== running) return;
       this.running = null;
@@ -158,13 +178,18 @@ export class EngineProcess {
 
   private hear(running: Running, message: FromEngine): void {
     switch (message.type) {
-      case 'probed': running.probe?.answer(message.gpu); break;
-      case 'loaded': running.loaded = true; break;
+      case 'probed':
+        running.probe?.answer(message.gpu);
+        break;
+      case 'loaded':
+        running.loaded = true;
+        break;
       case 'unusable':
         this.leave(running, message.message);
         if (running.files) this.deps.onUnusable(running.files);
         break;
-      default: this.tell(running, message);
+      default:
+        this.tell(running, message);
     }
   }
 
@@ -195,6 +220,8 @@ export class EngineProcess {
     clearTimeout(this.idle);
     const { running } = this;
     if (!running || [...running.streams.values()].some((stream) => stream.mode !== 'dictation')) return;
-    this.idle = setTimeout(() => { this.leave(running, STOPPED); }, this.deps.idleMs);
+    this.idle = setTimeout(() => {
+      this.leave(running, STOPPED);
+    }, this.deps.idleMs);
   }
 }

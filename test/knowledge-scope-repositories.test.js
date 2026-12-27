@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // knowledge.ts: repositories inside a folder, graphs of subfolders, the brief as a routing table and its check.
 const srcPaths = require('../testing/paths');
-const {
-  quiet, tmp, fakeDb, fakeProjects, cbmWorld, fakeLocator, setup, settingsWith, git, repo,
-} = require('./helpers/knowledge-scope-rig');
+const { quiet, tmp, fakeDb, fakeProjects, cbmWorld, fakeLocator, setup, settingsWith, git, repo } = require('./helpers/knowledge-scope-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -46,21 +44,23 @@ test('repositories inside a folder: submodules, clones and checkouts of other re
 test('a graph CBM made of a subfolder is named in the status, and only such a graph can be deleted from the tab', async () => {
   const db = fakeDb();
   db.addProject('p1', { root: '/work/ax/p1', folders: ['/work/api'] });
-  const { client, world } = cbmWorld({ graphs: [
-    { name: 'api', root_path: '/work/api' },
-    { name: 'work-api-backend', root_path: '/work/api/backend' },
-    { name: 'work-ax-p1-tools-x', root_path: '/work/ax/p1/tools/x' },
-    { name: 'elsewhere', root_path: '/work/other' },
-  ] });
+  const { client, world } = cbmWorld({
+    graphs: [
+      { name: 'api', root_path: '/work/api' },
+      { name: 'work-api-backend', root_path: '/work/api/backend' },
+      { name: 'work-ax-p1-tools-x', root_path: '/work/ax/p1/tools/x' },
+      { name: 'elsewhere', root_path: '/work/other' },
+    ],
+  });
   setup({ db, client });
   const st = await knowledge.status('p1');
-  const byPath = Object.fromEntries(st.folders.map(f => [f.path, f.inner.map(g => [g.name, g.rel])]));
+  const byPath = Object.fromEntries(st.folders.map((f) => [f.path, f.inner.map((g) => [g.name, g.rel])]));
   assert.deepEqual(byPath['/work/api'], [['work-api-backend', 'backend']]);
   assert.deepEqual(byPath['/work/ax/p1'], [['work-ax-p1-tools-x', 'tools/x']]);
   await assert.rejects(knowledge.deleteInnerGraph('p1', '/work/api', 'elsewhere'), /not one inside this folder/);
   await assert.rejects(knowledge.deleteInnerGraph('p1', '/work/api', 'api'), /not one inside this folder/);
   await knowledge.deleteInnerGraph('p1', '/work/api', 'work-api-backend');
-  assert.deepEqual(world.graphs.map(g => g.name).sort(), ['api', 'elsewhere', 'work-ax-p1-tools-x']);
+  assert.deepEqual(world.graphs.map((g) => g.name).sort(), ['api', 'elsewhere', 'work-ax-p1-tools-x']);
 });
 
 // --- The brief ---
@@ -94,9 +94,7 @@ test('the routing check reads the brief the way the agents do', async (t) => {
   for (const d of ['in-repo', 'ignored']) fs.mkdirSync(path.join(parent, d, '.git'), { recursive: true });
   const db = fakeDb();
   db.addProject('p1', { root: path.join(root, 'ax'), folders: [parent] });
-  const coverage = (args) => ({ scopes: args.scopes.map(scope => (scope === 'ignored'
-    ? { requested_scope: scope, total: 1, entries: [{ path: 'ignored', kind: 'not_indexed_dir' }] }
-    : { requested_scope: scope, total: 0, entries: [] })) });
+  const coverage = (args) => ({ scopes: args.scopes.map((scope) => (scope === 'ignored' ? { requested_scope: scope, total: 1, entries: [{ path: 'ignored', kind: 'not_indexed_dir' }] } : { requested_scope: scope, total: 0, entries: [] })) });
   const { client } = cbmWorld({ coverage });
   setup({ db, client });
   settingsWith(db, 'p1', { enabled: true });
@@ -105,6 +103,18 @@ test('the routing check reads the brief the way the agents do', async (t) => {
   await knowledge.modules('p1', parent);
   const { graphs, modules } = parseTable(knowledge.briefSection('p1'));
   const names = knowledge.settingsFor('p1').names;
-  assert.deepEqual(graphs.map(g => [g.folder, g.name]), [[path.join(root, 'ax'), names[path.join(root, 'ax')]], [parent, names[parent]]]);
-  assert.deepEqual(modules.map(m => [m.path, m.where, m.graph]), [[path.join(parent, 'ignored'), 'out', null], [path.join(parent, 'in-repo'), 'in', names[parent]]]);
+  assert.deepEqual(
+    graphs.map((g) => [g.folder, g.name]),
+    [
+      [path.join(root, 'ax'), names[path.join(root, 'ax')]],
+      [parent, names[parent]],
+    ],
+  );
+  assert.deepEqual(
+    modules.map((m) => [m.path, m.where, m.graph]),
+    [
+      [path.join(parent, 'ignored'), 'out', null],
+      [path.join(parent, 'in-repo'), 'in', names[parent]],
+    ],
+  );
 });

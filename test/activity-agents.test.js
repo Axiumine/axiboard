@@ -26,12 +26,19 @@ function folder(t) {
   return dir;
 }
 
-const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); return file; };
+const write = (file, text) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+  return file;
+};
 
 test('the file beside a transcript says the type, the task in one line and the model', (t) => {
   const dir = folder(t);
   const transcript = path.join(dir, 'agent-a.jsonl');
-  const metaOf = (meta) => { write(path.join(dir, 'agent-a.meta.json'), typeof meta === 'string' ? meta : JSON.stringify(meta)); return agentMetaOf(transcript); };
+  const metaOf = (meta) => {
+    write(path.join(dir, 'agent-a.meta.json'), typeof meta === 'string' ? meta : JSON.stringify(meta));
+    return agentMetaOf(transcript);
+  };
   assert.equal(agentMetaOf(transcript), null, 'no file');
   assert.deepEqual(metaOf({ agentType: 'Explore', description: ' Find\n  the parser ', model: 'model-a', finished: true }), EXPLORE);
   assert.deepEqual(metaOf({ agentType: 'Explore', description: 7 }), { type: 'Explore', task: null, model: null });
@@ -63,8 +70,10 @@ test('the worker keeps what the file says of a subagent with its actions, and no
   agent('idle', `${JSON.stringify({ type: 'user', timestamp: '2026-12-01T10:00:00.000Z', message: { content: 'hello' } })}\n`, { agentType: 'Plan' });
   const { database, store } = activityDb();
   const scan = new ActivityScan({
-    store, rest: async () => undefined, log: console,
-    getHarness: () => ({ id: 'claude', available: () => false, transcriptPath: row => row.sessionFile }),
+    store,
+    rest: async () => undefined,
+    log: console,
+    getHarness: () => ({ id: 'claude', available: () => false, transcriptPath: (row) => row.sessionFile }),
     db: { listProjects: () => [{ id: 'p1', root: dir }], getAllMeta: () => new Map(), getAllCached: () => [{ sessionId: 's1', folder: 'f', projectPath: dir, runtime: 'claude', sessionFile: file }] },
   });
   scan.note();
@@ -75,7 +84,9 @@ test('the worker keeps what the file says of a subagent with its actions, and no
 /** A session with its own action, two subagents of one type and one of no known type. */
 function world() {
   const service = new ActivityService({
-    database: memoryDatabase(), todosOf: () => [], progress: () => null,
+    database: memoryDatabase(),
+    todosOf: () => [],
+    progress: () => null,
     db: { listProjects: () => [{ id: 'p1', root: APP }], getAllMeta: () => new Map(), getMeta: () => null, getCachedSessionInfo: () => null },
   });
   const { store } = service;
@@ -91,19 +102,25 @@ function world() {
   return { service, keep };
 }
 
-const targets = page => page.actions.map(({ target }) => target);
+const targets = (page) => page.actions.map(({ target }) => target);
 
 test('an action says what is known of the subagent that did it', () => {
   const { service } = world();
   const actions = plain(service.search('p1', { sessionId: 's1' })).actions;
-  assert.deepEqual(actions.map(({ agent, subagent }) => [agent, subagent]), [
-    [null, undefined], ['e1', EXPLORE], ['e2', { type: 'Explore', task: null, model: null }], ['u1', undefined],
-  ]);
+  assert.deepEqual(
+    actions.map(({ agent, subagent }) => [agent, subagent]),
+    [
+      [null, undefined],
+      ['e1', EXPLORE],
+      ['e2', { type: 'Explore', task: null, model: null }],
+      ['u1', undefined],
+    ],
+  );
 });
 
 test('a search asks for the main agent, a type of subagent, or those of no known type', () => {
   const { service } = world();
-  const of = agentType => targets(service.search('p1', { sessionId: 's1', agentType }));
+  const of = (agentType) => targets(service.search('p1', { sessionId: 's1', agentType }));
   assert.deepEqual(of(':main'), ['ls']);
   assert.deepEqual(of('Explore'), ['pwd', 'a.js']);
   assert.deepEqual(of(':other'), ['id']);
@@ -112,8 +129,12 @@ test('a search asks for the main agent, a type of subagent, or those of no known
 
 test('a first page counts the subagents of all it is about, whatever else is asked; a next one does not', () => {
   const { service } = world();
-  const agents = search => plain(service.search('p1', search)).agents;
-  const all = [{ type: 'Explore', count: 2, errors: 1 }, { type: null, count: 1, errors: 0 }, { type: 'code-reviewer', count: 1, errors: 0 }];
+  const agents = (search) => plain(service.search('p1', search)).agents;
+  const all = [
+    { type: 'Explore', count: 2, errors: 1 },
+    { type: null, count: 1, errors: 0 },
+    { type: 'code-reviewer', count: 1, errors: 0 },
+  ];
   assert.deepEqual(agents({ limit: 1 }), all);
   assert.deepEqual(agents({ text: 'nothing', agentType: ':main', state: 'error' }), all);
   assert.deepEqual(agents({ sessionId: 's2' }), [{ type: 'code-reviewer', count: 1, errors: 0 }]);
@@ -139,7 +160,10 @@ test('a subagent goes with its last action, and with the index of its project', 
 test('deleting the past of a project deletes the subagents it leaves with nothing', async () => {
   const database = memoryDatabase();
   const service = new ActivityService({ database, todosOf: () => [], progress: () => null, db: {} });
-  for (const [agent, day] of [['old', 1], ['new', 5]]) {
+  for (const [agent, day] of [
+    ['old', 1],
+    ['new', 5],
+  ]) {
     const cursor = service.store.open(`/t/${agent}`, { sessionId: 's1', agent, head: 'h', size: 10 });
     service.store.commit({ ...cursor, stamp: 's' }, { sessionId: 's1', cli: 'claude', projectPath: APP, title: null }, [by(agent, call(agent, at(day), 'Bash', 'ls'))], EXPLORE);
   }
@@ -159,7 +183,7 @@ test('the subagents are counted from an index alone, so a long history does not 
   const prepare = t.mock.method(database, 'prepare');
   const { queries } = new ActivityService({ database, todosOf: () => [], progress: () => null, db: {} });
   assert.deepEqual(queries.agents({ sessionIds: [] }), []);
-  const counting = prepare.mock.calls.map(({ arguments: [sql] }) => sql).find(sql => sql.includes('GROUP BY g.type'));
+  const counting = prepare.mock.calls.map(({ arguments: [sql] }) => sql).find((sql) => sql.includes('GROUP BY g.type'));
   const plan = database.prepare(`EXPLAIN QUERY PLAN ${counting}`).all({ ids: '[]', since: '', until: '9' });
-  assert.match(plan.map(step => Object(step).detail).join('\n'), /activity_actions USING COVERING INDEX activity_actions_agents/);
+  assert.match(plan.map((step) => Object(step).detail).join('\n'), /activity_actions USING COVERING INDEX activity_actions_agents/);
 });

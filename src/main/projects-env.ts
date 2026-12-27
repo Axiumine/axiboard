@@ -19,7 +19,10 @@ import type { ProjectFolderRow, ProjectRow } from './projects-types';
 /** The name the preload file had before: renamed once at startup, and still answered to an older phone that asks for it. */
 export const LEGACY_ENV_FILE_NAME = 'local.env.sh';
 
-interface EnvDir { path: string; kind: string }
+interface EnvDir {
+  path: string;
+  kind: string;
+}
 
 /** The project folder, then each attached folder in its order, once each: where an environment file can be. */
 function envFileDirs(project: ProjectRow): EnvDir[] {
@@ -42,7 +45,11 @@ async function renameLegacyEnvFile(dir: string): Promise<void> {
   const wasIgnored = await localFiles.isIgnored(dir, LEGACY_ENV_FILE_NAME);
   fs.renameSync(legacy, current);
   if (wasIgnored && (await localFiles.isIgnored(dir, ENV_FILE_NAME)) === false) {
-    try { await localFiles.excludeLocally(dir, ENV_FILE_NAME); } catch { /* the file is renamed all the same */ }
+    try {
+      await localFiles.excludeLocally(dir, ENV_FILE_NAME);
+    } catch {
+      /* the file is renamed all the same */
+    }
   }
 }
 
@@ -78,12 +85,18 @@ export function ensureProjectEnvFile(project: { root?: string } | null | undefin
  */
 async function worktreeOwner(realCwd: string, folders: ProjectFolderRow[]): Promise<ProjectFolderRow[]> {
   let common: string;
-  try { common = realOrResolved(await git.gitCommonDir(realCwd)); } catch { return []; }
+  try {
+    common = realOrResolved(await git.gitCommonDir(realCwd));
+  } catch {
+    return [];
+  }
   const owners: ProjectFolderRow[] = [];
   for (const folder of folders) {
     try {
       if (realOrResolved(await git.gitCommonDir(folder.path)) === common) owners.push(folder);
-    } catch { /* not a repository */ }
+    } catch {
+      /* not a repository */
+    }
   }
   owners.sort((a, b) => Number(a.mode === 'worktree') - Number(b.mode === 'worktree'));
   return owners.slice(0, 1);
@@ -92,7 +105,7 @@ async function worktreeOwner(realCwd: string, folders: ProjectFolderRow[]): Prom
 /** The attached folders whose files a session in `real` sources, outermost first. */
 async function ownersOf(project: ProjectRow, real: string): Promise<ProjectFolderRow[]> {
   const folders = state.db.listProjectFolders(project.id);
-  let owners = folders.filter(folder => isInside(real, realOrResolved(folder.path)));
+  let owners = folders.filter((folder) => isInside(real, realOrResolved(folder.path)));
   if (!owners.length && !isInside(real, realOrResolved(project.root))) owners = await worktreeOwner(real, folders);
   return owners.sort((a, b) => realOrResolved(a.path).length - realOrResolved(b.path).length);
 }
@@ -111,7 +124,7 @@ export async function envFilesFor(projectId: string, cwd?: string | null): Promi
   const owners = await ownersOf(project, realOrResolved(cwd || project.root));
   const files: string[] = [];
   const seen = new Set<string>();
-  for (const dir of [project.root, ...owners.map(folder => folder.path)]) {
+  for (const dir of [project.root, ...owners.map((folder) => folder.path)]) {
     const filePath = path.join(dir, ENV_FILE_NAME);
     const key = realOrResolved(filePath);
     if (seen.has(key) || !isFile(filePath)) continue;
@@ -129,17 +142,19 @@ export async function envFilesFor(projectId: string, cwd?: string | null): Promi
 export async function envFilesState(projectId: string) {
   const project = state.db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
-  const entries = await Promise.all(envFileDirs(project).map(async dir => {
-    const filePath = path.join(dir.path, ENV_FILE_NAME);
-    return { ...dir, filePath, exists: isFile(filePath), gitIgnored: await localFiles.isIgnored(dir.path, ENV_FILE_NAME) };
-  }));
+  const entries = await Promise.all(
+    envFileDirs(project).map(async (dir) => {
+      const filePath = path.join(dir.path, ENV_FILE_NAME);
+      return { ...dir, filePath, exists: isFile(filePath), gitIgnored: await localFiles.isIgnored(dir.path, ENV_FILE_NAME) };
+    }),
+  );
   return { ok: true, fileName: ENV_FILE_NAME, entries };
 }
 
 function envFileDir(projectId: string, folderPath: unknown): { dir: EnvDir; error?: undefined } | { error: string; dir?: undefined } {
   const project = state.db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
-  const dir = typeof folderPath === 'string' ? envFileDirs(project).find(item => item.path === folderPath) : null;
+  const dir = typeof folderPath === 'string' ? envFileDirs(project).find((item) => item.path === folderPath) : null;
   if (!dir) return { error: 'Not the project folder or one of its folders' };
   return { dir };
 }

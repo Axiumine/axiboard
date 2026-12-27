@@ -88,7 +88,7 @@ test('the working tree of an attached repository: stage and unstage, the message
   assert.equal(fs.existsSync(path.join(repo, 'a.txt')), false);
 });
 
-test('the lines of a diff that are staged: one whose diff changed meanwhile is stale, any other failure is the caller\'s', { skip }, async (t) => {
+test("the lines of a diff that are staged: one whose diff changed meanwhile is stale, any other failure is the caller's", { skip }, async (t) => {
   const { id, repo } = await projectWith(t);
   fs.writeFileSync(path.join(repo, 'README.md'), '# hello\nmore\n');
   const stale = await projects.stageProjectGitLines(id, repo, { filePath: 'README.md', side: 'unstaged', diffId: 'a-diff-id-that-is-not-current', lines: [1] });
@@ -109,19 +109,45 @@ test('the host of the avatars is set for the repository, and a name that is no h
 test('every call of the Pull Requests and Actions tabs checks the folder first, then goes to its module with what it was given', { skip }, async (t) => {
   const { id, repo } = await projectWith(t);
   const asked = [];
-  pullRequests.init({ runGh: (args) => { asked.push(args); return Promise.resolve({ code: 4, stdout: '', stderr: 'gh auth login' }); } });
+  pullRequests.init({
+    runGh: (args) => {
+      asked.push(args);
+      return Promise.resolve({ code: 4, stdout: '', stderr: 'gh auth login' });
+    },
+  });
   t.after(() => pullRequests.init({}));
   const number = { number: 7 };
   const calls = {
-    projectPullRequests: [{}], projectPullRequestsPage: [{}], projectPullRequestFiles: [number], projectPullRequestFileDiff: [{ number: 7, path: 'a.txt' }],
-    runProjectPullRequestAction: [{ number: 7, action: 'close' }], projectPullRequestConversation: [number], projectPullRequestCommits: [number],
-    projectPullRequestCommitFiles: [{ sha: 'a'.repeat(40) }], projectPullRequestChecks: [number], projectPullRequestJobLog: [{ jobId: 5 }],
-    projectPullRequestViewed: [number], projectPullRequestBranches: [{}], projectPullRequestCandidates: [{ kind: 'reviewers' }],
-    renderProjectPullRequestMarkdown: [{ text: 'a **text**' }], projectPullRequestTexts: [{ numbers: [7] }], editProjectPullRequest: [{ kind: 'title', pullRequestId: 'PR_7', title: 'New' }],
-    projectActionsWorkflows: [{}], projectActionsRuns: [{}], projectActionsRun: [{ runId: 1 }], projectActionsJob: [{ jobId: 1 }],
-    projectActionsStepLog: [{ jobId: 1, step: 1 }], projectActionsJobLog: [{ jobId: 1 }], projectActionsWorkflowFile: [{ path: '.github/workflows/ci.yml' }],
-    projectActionsDispatchForm: [{ path: '.github/workflows/ci.yml' }], projectActionsRefs: [{}], projectActionsCaches: [{}], projectActionsRunners: [{}],
-    projectActionsDeployments: [{}], editProjectActions: [{ kind: 'rerun', runId: 1 }], downloadProjectActionsArtifact: [{ artifactId: 1, dir: os.tmpdir() }],
+    projectPullRequests: [{}],
+    projectPullRequestsPage: [{}],
+    projectPullRequestFiles: [number],
+    projectPullRequestFileDiff: [{ number: 7, path: 'a.txt' }],
+    runProjectPullRequestAction: [{ number: 7, action: 'close' }],
+    projectPullRequestConversation: [number],
+    projectPullRequestCommits: [number],
+    projectPullRequestCommitFiles: [{ sha: 'a'.repeat(40) }],
+    projectPullRequestChecks: [number],
+    projectPullRequestJobLog: [{ jobId: 5 }],
+    projectPullRequestViewed: [number],
+    projectPullRequestBranches: [{}],
+    projectPullRequestCandidates: [{ kind: 'reviewers' }],
+    renderProjectPullRequestMarkdown: [{ text: 'a **text**' }],
+    projectPullRequestTexts: [{ numbers: [7] }],
+    editProjectPullRequest: [{ kind: 'title', pullRequestId: 'PR_7', title: 'New' }],
+    projectActionsWorkflows: [{}],
+    projectActionsRuns: [{}],
+    projectActionsRun: [{ runId: 1 }],
+    projectActionsJob: [{ jobId: 1 }],
+    projectActionsStepLog: [{ jobId: 1, step: 1 }],
+    projectActionsJobLog: [{ jobId: 1 }],
+    projectActionsWorkflowFile: [{ path: '.github/workflows/ci.yml' }],
+    projectActionsDispatchForm: [{ path: '.github/workflows/ci.yml' }],
+    projectActionsRefs: [{}],
+    projectActionsCaches: [{}],
+    projectActionsRunners: [{}],
+    projectActionsDeployments: [{}],
+    editProjectActions: [{ kind: 'rerun', runId: 1 }],
+    downloadProjectActionsArtifact: [{ artifactId: 1, dir: os.tmpdir() }],
     saveProjectActionsLog: [{ jobId: 1, file: path.join(os.tmpdir(), 'axiboard-cov-log.txt') }],
   };
   for (const [name, args] of Object.entries(calls)) {

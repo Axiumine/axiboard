@@ -18,7 +18,9 @@ export const STATUS_ARGS: string[] = ['status', '--porcelain=v1', '-z', '--untra
 
 /** The output of git, or `fallback` when git says no. A git that did not answer in time is not a no: it rejects. */
 export async function runOr(args: string[], cwd: string, fallback = ''): Promise<string> {
-  try { return await runRaw(args, cwd); } catch (err) {
+  try {
+    return await runRaw(args, cwd);
+  } catch (err) {
     if (didNotAnswer(err)) throw err;
     return fallback;
   }

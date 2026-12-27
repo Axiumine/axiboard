@@ -16,27 +16,44 @@ function setup({ boxThrows = false, logFileThrows = false, realClock = false, re
   const seen = { lines: [], boxes: [], exits: [] };
   let clock = 1000;
   let becomeReady = () => {};
-  const readiness = new Promise((resolve) => { becomeReady = resolve; });
+  const readiness = new Promise((resolve) => {
+    becomeReady = resolve;
+  });
   const fail = installCrashGuard({
     process: proc,
     app: { exit: (code) => seen.exits.push(code), isReady: () => ready, whenReady: () => readiness },
     dialog: {
       showErrorBox: (title, text) => {
-        if (boxThrows) { throw new Error('no display'); }
+        if (boxThrows) {
+          throw new Error('no display');
+        }
         seen.boxes.push([title, text]);
       },
     },
     log: { error: (...args) => seen.lines.push(args) },
     logFile: () => {
-      if (logFileThrows) { throw new Error('no log'); }
+      if (logFileThrows) {
+        throw new Error('no log');
+      }
       return '/logs/main.log';
     },
     ...(realClock ? {} : { now: () => clock }),
   });
-  return { proc, seen, fail, becomeReady, tick: (ms) => { clock += ms; } };
+  return {
+    proc,
+    seen,
+    fail,
+    becomeReady,
+    tick: (ms) => {
+      clock += ms;
+    },
+  };
 }
 
-const soon = () => new Promise((resolve) => { setImmediate(resolve); });
+const soon = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 // First on purpose: the guard keeps where a failed start goes, and nothing has installed one yet.
 test('without a guard, a failed start goes up to whoever started it', () => {
@@ -52,7 +69,10 @@ test('an error nobody caught while the app starts is logged and the start goes o
   assert.deepEqual(seen.exits, []);
   assert.deepEqual(seen.boxes, []);
   assert.equal(startFailed(), false);
-  assert.deepEqual(seen.lines, [['[main] uncaught error', err], ['[main] uncaught error', 'plain words']]);
+  assert.deepEqual(seen.lines, [
+    ['[main] uncaught error', err],
+    ['[main] uncaught error', 'plain words'],
+  ]);
 });
 
 test('a start that fails ends the app with a box that says what failed and where the log is', () => {
@@ -146,13 +166,23 @@ test('once started, an error is logged with its stack and the app goes on', () =
   proc.emit('unhandledRejection', 'a string');
   assert.deepEqual(seen.exits, []);
   assert.deepEqual(seen.boxes, []);
-  assert.deepEqual(seen.lines, [['[main] uncaught error', err], ['[main] uncaught error', 'a string']]);
+  assert.deepEqual(seen.lines, [
+    ['[main] uncaught error', err],
+    ['[main] uncaught error', 'a string'],
+  ]);
 });
 
 test('an error that repeats is logged once a minute, with how many times it was left out', () => {
   const { proc, seen, tick } = setup();
-  const again = () => { const err = new Error('loop'); err.stack = 'Error: loop\n    at tick (a.js:1:1)'; return err; };
-  for (let i = 0; i < 5; i += 1) { proc.emit('uncaughtException', again()); tick(1000); }
+  const again = () => {
+    const err = new Error('loop');
+    err.stack = 'Error: loop\n    at tick (a.js:1:1)';
+    return err;
+  };
+  for (let i = 0; i < 5; i += 1) {
+    proc.emit('uncaughtException', again());
+    tick(1000);
+  }
   assert.equal(seen.lines.length, 1);
   tick(60_000);
   proc.emit('uncaughtException', again());

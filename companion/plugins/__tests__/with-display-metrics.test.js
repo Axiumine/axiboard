@@ -41,7 +41,11 @@ class MainActivity : ReactActivity() {
 `;
 
 /** The lines of a Kotlin source, trimmed, without the blank ones. */
-const lines = (src) => src.split('\n').map((l) => l.trim()).filter(Boolean);
+const lines = (src) =>
+  src
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
 
 describe('the display metrics plugin', () => {
   it('reads the metrics of the activity’s display right after super.onCreate', () => {
@@ -59,10 +63,7 @@ describe('the display metrics plugin', () => {
     const at = out.indexOf('override fun onConfigurationChanged(newConfig: Configuration) {');
     expect(at).toBeGreaterThan(-1);
     const body = out.slice(at + 1, out.indexOf('}', at));
-    expect(body.filter((l) => !l.startsWith('//'))).toEqual([
-      'super.onConfigurationChanged(newConfig)',
-      'DisplayMetricsHolder.initDisplayMetrics(this)',
-    ]);
+    expect(body.filter((l) => !l.startsWith('//'))).toEqual(['super.onConfigurationChanged(newConfig)', 'DisplayMetricsHolder.initDisplayMetrics(this)']);
   });
 
   it('adds the imports it needs after the package line', () => {
@@ -84,20 +85,14 @@ describe('the display metrics plugin', () => {
   });
 
   it('does not add an import that is already there', () => {
-    const withImport = TEMPLATE.replace(
-      'import android.os.Bundle',
-      'import android.os.Bundle\nimport android.content.res.Configuration',
-    );
+    const withImport = TEMPLATE.replace('import android.os.Bundle', 'import android.os.Bundle\nimport android.content.res.Configuration');
     const out = lines(patchMainActivity(withImport));
     expect(out.filter((l) => l === 'import android.content.res.Configuration')).toHaveLength(1);
   });
 
   it('fails loudly on a MainActivity it does not know how to change', () => {
     expect(() => patchMainActivity(TEMPLATE.replace('super.onCreate(null)', ''))).toThrow(/super\.onCreate/);
-    const withOwn = TEMPLATE.replace(
-      'override fun getMainComponentName',
-      'override fun onConfigurationChanged(newConfig: Configuration) {}\n  override fun getMainComponentName',
-    );
+    const withOwn = TEMPLATE.replace('override fun getMainComponentName', 'override fun onConfigurationChanged(newConfig: Configuration) {}\n  override fun getMainComponentName');
     expect(() => patchMainActivity(withOwn)).toThrow(/onConfigurationChanged/);
   });
 });

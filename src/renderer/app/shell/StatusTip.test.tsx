@@ -11,18 +11,26 @@ const api = { openToolWindow: vi.fn() };
 const open = vi.fn();
 const openQuota = vi.fn();
 const tip = (): HTMLElement | null => document.querySelector<HTMLElement>('.status-tip');
-const pass = (ms: number): void => { act(() => { vi.advanceTimersByTime(ms); }); };
+const pass = (ms: number): void => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
 
 function bar(): (selector: string) => HTMLElement {
   const { container } = render(<StatusBar onOpenResources={open} onOpenQuota={openQuota} />);
-  return selector => first(container, selector);
+  return (selector) => first(container, selector);
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
   setApi(api);
   statusBarView.set({
-    info: '1/2 sessions', infoTip: '1 running out of 2 sessions', quotaShown: true, activity: { text: '' }, updater: '',
+    info: '1/2 sessions',
+    infoTip: '1 running out of 2 sessions',
+    quotaShown: true,
+    activity: { text: '' },
+    updater: '',
     resources: { parts: [{ text: 'RAM 4 GB', level: 'ok' }], title: 'RAM: 4 GB\nClick to open the Task Manager' },
     quota: [{ runtime: 'claude', rows: [{ kind: 'session', label: 'Session', percent: 20, runtime: 'claude' }] }],
   });
@@ -81,7 +89,11 @@ test('the counts say what they are, with no window to open; what has no message 
 
 test('Escape, another window in front and a click on the part close it', () => {
   const part = bar();
-  const show = (): void => { fireEvent.mouseOver(part('.quota-fill')); pass(350); expect(tip()).not.toBeNull(); };
+  const show = (): void => {
+    fireEvent.mouseOver(part('.quota-fill'));
+    pass(350);
+    expect(tip()).not.toBeNull();
+  };
   show();
   fireEvent.keyDown(document, { key: 'a' });
   expect(tip()).not.toBeNull();

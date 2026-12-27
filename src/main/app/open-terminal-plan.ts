@@ -5,9 +5,7 @@
 
 import { claudeFolderPath, otherAccountFolder } from '../claude-accounts';
 import { fieldOf } from '../../common/unknown-values';
-import type {
-  ChosenAccount, ChosenCli, LaunchRequest, LaunchShell, OpenResult, OpenTerminalDeps, Options, StartOptions, TranscriptSnapshot,
-} from './open-terminal-types';
+import type { ChosenAccount, ChosenCli, LaunchRequest, LaunchShell, OpenResult, OpenTerminalDeps, Options, StartOptions, TranscriptSnapshot } from './open-terminal-types';
 
 /** What the account of a session is chosen from. */
 export type AccountQuestion = LaunchRequest & StartOptions & ChosenCli & { envProjectId: string | null };
@@ -20,9 +18,7 @@ function requestedAccount({ deps, isClaudeSession, sessionOptions, envProjectId 
 }
 
 function goneAccount(chosen: string, forThisSession: boolean): string {
-  return forThisSession
-    ? `The Claude folder ${chosen} is not known or no longer exists. Choose another account.`
-    : `The Claude folder of this project, ${chosen}, no longer exists. Choose another one in the project's menu, Claude account…`;
+  return forThisSession ? `The Claude folder ${chosen} is not known or no longer exists. Choose another account.` : `The Claude folder of this project, ${chosen}, no longer exists. Choose another one in the project's menu, Claude account…`;
 }
 
 /** The account chosen for this session, else for its project; refused when a new one would have to use another. */
@@ -69,7 +65,10 @@ export const asText = (value: unknown): string => String(value);
 /** The folders of an --add-dir list. */
 export function addedDirs(addDirs: unknown): string[] {
   if (!addDirs) return [];
-  return asText(addDirs).split(',').map(d => d.trim()).filter(Boolean);
+  return asText(addDirs)
+    .split(',')
+    .map((d) => d.trim())
+    .filter(Boolean);
 }
 
 /**
@@ -89,9 +88,7 @@ export function launchShell({ deps, projectPath }: LaunchRequest, isPlainTermina
   // WSL profiles only work for plain terminals — Claude CLI sessions need the
   // Windows shell because session data lives on the Windows filesystem.
   const requestedProfile = deps.resolveShell(effectiveProfileId);
-  const shellProfile = (deps.isWslShell(requestedProfile.path) && !isPlainTerminal)
-    ? deps.resolveShell('auto')
-    : requestedProfile;
+  const shellProfile = deps.isWslShell(requestedProfile.path) && !isPlainTerminal ? deps.resolveShell('auto') : requestedProfile;
   const shell = shellProfile.path;
   const shellExtraArgs = [...(shellProfile.args || [])];
   const isWsl = deps.isWslShell(shell);
@@ -128,15 +125,12 @@ export function transcriptSnapshot(request: LaunchRequest, options: StartOptions
   const { deps, sessionId, projectPath } = request;
   const { cachedSession, startFresh } = options;
   const { accounts, fs, path, PROJECTS_DIR } = deps;
-  const projectFolder = otherAccountFolder(!startFresh ? cachedSession?.folder : null)
-    || accounts.folderKey(expectedAccount, deps.encodeProjectPath(projectPath));
+  const projectFolder = otherAccountFolder(!startFresh ? cachedSession?.folder : null) || accounts.folderKey(expectedAccount, deps.encodeProjectPath(projectPath));
   const claudeProjectDir = claudeFolderPath(PROJECTS_DIR, projectFolder);
   let knownJsonlFiles = new Set<string>();
   if (fs.existsSync(claudeProjectDir)) {
     try {
-      knownJsonlFiles = new Set(
-        fs.readdirSync(claudeProjectDir).filter(f => f.endsWith('.jsonl'))
-      );
+      knownJsonlFiles = new Set(fs.readdirSync(claudeProjectDir).filter((f) => f.endsWith('.jsonl')));
     } catch {
       // A folder that cannot be listed: nothing is known.
     }
@@ -155,7 +149,7 @@ export function launchIdOf({ harness }: ChosenCli, { startFresh }: StartOptions,
   // A CLI that takes an id it did not make (OpenCode) is started on one in its
   // own format. The session stays under the id the caller knows until the CLI
   // records it, and is then re-keyed onto this one (resolvePendingLaunches).
-  return (startFresh && harness?.newSessionId) ? harness.newSessionId() : sessionId;
+  return startFresh && harness?.newSessionId ? harness.newSessionId() : sessionId;
 }
 
 /** Whether the desktop is asked to trust the folders of these options. */

@@ -18,8 +18,14 @@ import { TAG_ACTIONS } from './hg-actions-tags';
 import { cancelRunning } from './cancel-running';
 
 const ACTIONS: Readonly<Record<string, HgAction>> = {
-  ...BRANCH_ACTIONS, ...COMBINE_ACTIONS, ...CONFIG_ACTIONS, ...FILE_ACTIONS, ...NETWORK_ACTIONS, ...RESET_ACTIONS,
-  ...SHELVE_ACTIONS, ...TAG_ACTIONS,
+  ...BRANCH_ACTIONS,
+  ...COMBINE_ACTIONS,
+  ...CONFIG_ACTIONS,
+  ...FILE_ACTIONS,
+  ...NETWORK_ACTIONS,
+  ...RESET_ACTIONS,
+  ...SHELVE_ACTIONS,
+  ...TAG_ACTIONS,
 };
 
 const DEFAULT_ACTION_TIMEOUT_MS = 30_000;
@@ -36,7 +42,12 @@ export interface HgActionOptions {
 /** What an action answers: `ok` with what it did, or `error`. */
 export type HgActionResult = { ok: true; [key: string]: unknown } | { error: string };
 
-interface Running { actionId: string; controller: AbortController; cancelled: boolean; timedOut: boolean }
+interface Running {
+  actionId: string;
+  controller: AbortController;
+  cancelled: boolean;
+  timedOut: boolean;
+}
 
 const inFlight = new Map<string, Running>(); // folder -> the running action
 
@@ -59,7 +70,13 @@ export async function runHgAction(dir: string, actionId: string, params?: Params
 
   const running: Running = { actionId, controller: new AbortController(), cancelled: false, timedOut: false };
   inFlight.set(dir, running);
-  const timer = setTimeout(() => { running.timedOut = true; running.controller.abort(); }, options.timeoutMs ?? timeoutOf(actionId));
+  const timer = setTimeout(
+    () => {
+      running.timedOut = true;
+      running.controller.abort();
+    },
+    options.timeoutMs ?? timeoutOf(actionId),
+  );
   try {
     const ctx = { dir, signal: running.controller.signal, onProgress: options.onProgress };
     return { ok: true, ...(await action(ctx, params ?? {})) };

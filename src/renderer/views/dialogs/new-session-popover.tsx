@@ -31,13 +31,18 @@ interface Harness {
 
 const terminalIcon = (size: number, cls: string): string => ICONS.terminal(size, cls);
 
-interface PopoverOption { key: string; html: string; className: string; onClick(): void }
+interface PopoverOption {
+  key: string;
+  html: string;
+  className: string;
+  onClick(): void;
+}
 
 /** The popover's rows (the HTML of each, its icon then its label, as the legacy rows had). */
 function NewSessionPopover({ options, popoverRef }: { options: PopoverOption[]; popoverRef(el: HTMLDivElement | null): void }) {
   return (
     <div ref={popoverRef} className="new-session-popover" data-react-owned="">
-      {options.map(o => (
+      {options.map((o) => (
         <button key={o.key} className={'popover-option ' + o.className} onClick={o.onClick} dangerouslySetInnerHTML={{ __html: o.html }} />
       ))}
     </div>
@@ -60,14 +65,25 @@ function accountOptions(label: string, icon: string, start: Start, close: () => 
   const options: PopoverOption[] = [];
   for (const account of claudeAccounts.get()) {
     options.push({
-      key: `claude-account-${account.id}`, className: 'popover-option-claude',
+      key: `claude-account-${account.id}`,
+      className: 'popover-option-claude',
       html: `${icon} ${escapeHtml(label)} <span class="popover-option-account">${escapeHtml(account.label)}</span>`,
-      onClick: () => { close(); void start(account.id); },
+      onClick: () => {
+        close();
+        void start(account.id);
+      },
     });
   }
   options.push({
-    key: 'claude-new-account', html: `${icon} ${escapeHtml(label)}, new account…`, className: 'popover-option-claude',
-    onClick: () => { close(); openNewAccountDialog(id => { void start(id); }); },
+    key: 'claude-new-account',
+    html: `${icon} ${escapeHtml(label)}, new account…`,
+    className: 'popover-option-claude',
+    onClick: () => {
+      close();
+      openNewAccountDialog((id) => {
+        void start(id);
+      });
+    },
   });
   return options;
 }
@@ -83,13 +99,23 @@ function harnessOptions(project: LaunchProject, h: Harness, close: () => void): 
   };
   return [
     {
-      key: `${h.id}-launch`, html: `${icon} ${escapeHtml(h.label)}`, className: 'popover-option-' + h.id,
-      onClick: async () => { close(); await start(); },
+      key: `${h.id}-launch`,
+      html: `${icon} ${escapeHtml(h.label)}`,
+      className: 'popover-option-' + h.id,
+      onClick: async () => {
+        close();
+        await start();
+      },
     },
     ...(h.id === 'claude' && severalAccounts() ? accountOptions(h.label, icon, start, close) : []),
     {
-      key: `${h.id}-configure`, html: `${icon} ${escapeHtml(h.label)} (Configure...)`, className: 'popover-option-' + h.id,
-      onClick: () => { close(); void showNewSessionDialog(project, h.id); },
+      key: `${h.id}-configure`,
+      html: `${icon} ${escapeHtml(h.label)} (Configure...)`,
+      className: 'popover-option-' + h.id,
+      onClick: () => {
+        close();
+        void showNewSessionDialog(project, h.id);
+      },
     },
   ];
 }
@@ -101,11 +127,16 @@ function harnessOptions(project: LaunchProject, h: Harness, close: () => void): 
  */
 function popoverOptions(project: LaunchProject, harnesses: Harness[], close: () => void): PopoverOption[] {
   const terminal: PopoverOption = {
-    key: 'terminal', html: terminalIcon(16, 'popover-option-icon terminal-icon') + ' Terminal', className: 'popover-option-terminal',
+    key: 'terminal',
+    html: terminalIcon(16, 'popover-option-icon terminal-icon') + ' Terminal',
+    className: 'popover-option-terminal',
     // As the page's global did (island.ts): from the detached sidebar, the main window comes forward first.
-    onClick: () => { close(); void withReveal('launchTerminalSession', launchTerminalSession)(project); },
+    onClick: () => {
+      close();
+      void withReveal('launchTerminalSession', launchTerminalSession)(project);
+    },
   };
-  return [...harnesses.flatMap(h => harnessOptions(project, h, close)), terminal];
+  return [...harnesses.flatMap((h) => harnessOptions(project, h, close)), terminal];
 }
 
 /** Where it goes: measured once drawn (the ref is set when it is in the page), as the legacy popover was. */
@@ -114,9 +145,9 @@ function position(el: HTMLDivElement, anchorEl: HTMLElement): void {
   const popoverHeight = el.offsetHeight;
   const view = el.ownerDocument?.defaultView || window;
   if (rect.bottom + 4 + popoverHeight > view.innerHeight) {
-    el.style.top = (rect.top - popoverHeight - 4) + 'px';
+    el.style.top = rect.top - popoverHeight - 4 + 'px';
   } else {
-    el.style.top = (rect.bottom + 4) + 'px';
+    el.style.top = rect.bottom + 4 + 'px';
   }
   el.style.left = Math.max(0, Math.min(rect.left, view.innerWidth - el.offsetWidth - 8)) + 'px';
 }
@@ -130,7 +161,9 @@ function closeOnOutside(popover: () => HTMLDivElement | null, anchorEl: HTMLElem
       stopOutside?.();
     }
   }
-  setTimeout(() => { stopOutside = listenOnBothWindows('document', 'mousedown', onClickOutside); }, 0);
+  setTimeout(() => {
+    stopOutside = listenOnBothWindows('document', 'mousedown', onClickOutside);
+  }, 0);
 }
 
 export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElement): void {
@@ -148,19 +181,25 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
 
   function render(harnesses: Harness[]): void {
     const options = popoverOptions(project, harnesses, close);
-    const placed = (el: HTMLDivElement | null): void => { if (el) { popover = el; position(el, anchorEl); } };
+    const placed = (el: HTMLDivElement | null): void => {
+      if (el) {
+        popover = el;
+        position(el, anchorEl);
+      }
+    };
     mountIsland(root, createPortal(<NewSessionPopover options={options} popoverRef={placed} />, target.body), { sync: true });
   }
 
   // Claude alone until main answers, so the popover never renders empty.
   render([{ id: 'claude', label: 'Claude' }]);
-  window.api.getHarnesses()
+  window.api
+    .getHarnesses()
     .then((list) => {
       // Every switched-on CLI is offered. Whether its binary is actually
       // installed is not something the main process can tell — sessions run
       // through a login shell with a different PATH — so launching is what
       // finds out, and the shell's own error lands in the terminal.
-      const usable = (maybe(list) || []).filter(h => h.enabled);
+      const usable = (maybe(list) || []).filter((h) => h.enabled);
       if (openRoot === root && usable.length) render(usable);
     })
     .catch(() => {});

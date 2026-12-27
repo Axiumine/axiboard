@@ -31,8 +31,7 @@ export interface RepoWiringDeps {
   dialog: ElectronMain['dialog'];
   wrappers: Wrappers;
   dbModule: DbModule;
-  projects: GithubDeps['projects'] & Parameters<typeof wireVcs>[2]['git'] & Parameters<typeof worktrees.init>[0]['projects']
-    & ReturnType<Parameters<typeof registerProjectFiles>[2]>['projects'];
+  projects: GithubDeps['projects'] & Parameters<typeof wireVcs>[2]['git'] & Parameters<typeof worktrees.init>[0]['projects'] & ReturnType<Parameters<typeof registerProjectFiles>[2]>['projects'];
   log: GithubDeps['log'] & NonNullable<Parameters<typeof worktrees.init>[0]['log']>;
   emit: (channel: string, ...args: unknown[]) => void;
   getSetting: GithubDeps['getSetting'];
@@ -49,7 +48,13 @@ export function createRepoIpc(deps: RepoWiringDeps) {
   registerGit(ipcMain, wrappers, () => ({ projects: vcs.projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow: late().mainWindow, path }));
   // The Pull Requests tab (pull-requests.ts, through the GitHub CLI).
   registerGithub(forgeIpc(ipcMain), wrappers, () => ({
-    projects, dialog, BrowserWindow, mainWindow: late().mainWindow, shell, getSetting, log,
+    projects,
+    dialog,
+    BrowserWindow,
+    mainWindow: late().mainWindow,
+    shell,
+    getSetting,
+    log,
   }));
   // A project's files, its Preload tab and its plan (ipc/project-files.ts).
   registerProjectFiles(ipcMain, { guarded }, () => ({ projects, emit, openPath: (dir: string) => shell.openPath(dir) }));

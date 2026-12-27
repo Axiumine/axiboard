@@ -38,7 +38,12 @@ export function MarkdownPreview({ root, path, content, section }: { root: string
   const styles = useMemo(() => scaleTextStyles(markdownStyles, size / FONT_DEFAULT), [size]);
   const [sections] = useState(() => sectionScroller<ComponentRef<typeof View>>(section));
   const links = useMemo(() => {
-    const openFile = canLocate && root ? (ref: string, anchor?: string) => { openPath(ref, joinPath(root, parentRelative(path || '')), anchor); } : null;
+    const openFile =
+      canLocate && root
+        ? (ref: string, anchor?: string) => {
+            openPath(ref, joinPath(root, parentRelative(path || '')), anchor);
+          }
+        : null;
     return {
       rules: { code_inline: pathCodeRule(openFile), list_item: taskItemRule, ...headingRules(sections) },
       onLinkPress: fileLinkPress(openFile, (anchor) => sections.show(anchor)),
@@ -47,7 +52,9 @@ export function MarkdownPreview({ root, path, content, section }: { root: string
   return (
     <ScrollView ref={(view) => sections.setScroller(view)} contentContainerStyle={layout.content}>
       <View ref={(view) => sections.setBody(view)} collapsable={false} onLayout={() => sections.laidOut()}>
-        <Markdown style={styles} rules={links.rules} onLinkPress={links.onLinkPress} markdownit={markdownParser}>{content}</Markdown>
+        <Markdown style={styles} rules={links.rules} onLinkPress={links.onLinkPress} markdownit={markdownParser}>
+          {content}
+        </Markdown>
       </View>
     </ScrollView>
   );

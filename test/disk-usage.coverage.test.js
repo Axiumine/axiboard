@@ -15,9 +15,17 @@ test('the root of a disk has no folder name, so its path names it, and what is i
   const inner = path.join(temp, 'inner');
   fs.mkdirSync(inner);
   const disk = path.parse(temp).root;
-  const sizes = new Map([[disk, 1000], [inner, 10]]);
+  const sizes = new Map([
+    [disk, 1000],
+    [inner, 10],
+  ]);
   const { projects } = summarize([{ id: 'p', name: 'Everything', root: inner, folders: [disk] }], sizes);
-  const folders = Object.fromEntries(projects.map(project => project.folders).flat().map(folder => [folder.path, folder]));
+  const folders = Object.fromEntries(
+    projects
+      .map((project) => project.folders)
+      .flat()
+      .map((folder) => [folder.path, folder]),
+  );
   assert.equal(folders[disk].name, disk);
   assert.equal(folders[disk].inside, null);
   assert.equal(folders[inner].inside, disk);

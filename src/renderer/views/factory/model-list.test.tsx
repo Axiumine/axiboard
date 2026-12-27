@@ -9,12 +9,12 @@ describe('the filter', () => {
 
   test('lets everything through with no words, and only free models when asked', () => {
     expect(filterModels(models, false, '')).toHaveLength(2);
-    expect(filterModels(models, true, '').map(model => model.id)).toEqual(['beta/chat:free']);
+    expect(filterModels(models, true, '').map((model) => model.id)).toEqual(['beta/chat:free']);
   });
 
   test('keeps the models whose name or id holds every word, in any case', () => {
-    expect(filterModels(models, false, 'CODER').map(model => model.id)).toEqual(['acme/coder']);
-    expect(filterModels(models, false, 'beta free').map(model => model.id)).toEqual(['beta/chat:free']);
+    expect(filterModels(models, false, 'CODER').map((model) => model.id)).toEqual(['acme/coder']);
+    expect(filterModels(models, false, 'beta free').map((model) => model.id)).toEqual(['beta/chat:free']);
     expect(filterModels(models, false, 'acme beta')).toEqual([]);
   });
 });

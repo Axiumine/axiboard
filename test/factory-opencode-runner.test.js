@@ -10,8 +10,18 @@ const { runOpenCodeStage } = require(srcPaths.file('factory/opencode-runner'));
 const SENTINEL = 'sk-or-v1-SENTINEL-KEY-0123456789';
 const SCHEMA = { type: 'object', properties: { decision: { type: 'string', enum: ['ACCEPT', 'REJECT'] } }, required: ['decision'], additionalProperties: false };
 const SPEC = {
-  provider: 'opencode', mode: 'judge', cwd: '/work', prompt: 'JUDGE THIS', model: 'openrouter/z-ai/glm-5.3:free', jsonSchema: JSON.stringify(SCHEMA),
-  maxBudgetUsd: 1, addDirs: ['/jobs/j1'], env: { PATH: '/bin', GH_TOKEN: 'gh-secret' }, launch: { shell: '/bin/zsh' }, timeoutMs: 600_000, logFile: '/jobs/j1/log/intake.log',
+  provider: 'opencode',
+  mode: 'judge',
+  cwd: '/work',
+  prompt: 'JUDGE THIS',
+  model: 'openrouter/z-ai/glm-5.3:free',
+  jsonSchema: JSON.stringify(SCHEMA),
+  maxBudgetUsd: 1,
+  addDirs: ['/jobs/j1'],
+  env: { PATH: '/bin', GH_TOKEN: 'gh-secret' },
+  launch: { shell: '/bin/zsh' },
+  timeoutMs: 600_000,
+  logFile: '/jobs/j1/log/intake.log',
 };
 
 const line = (object) => `${JSON.stringify(object)}\n`;
@@ -41,10 +51,21 @@ function setup({ rounds, key = SENTINEL, folder, spec = {}, deps = {} } = {}) {
     binary: () => '/usr/bin/opencode',
     appendLog: (file, chunk) => logs.push([file, chunk]),
     apiKey: async () => key,
-    inspect: (cwd, allowed) => { calls.push({ inspected: [cwd, allowed] }); return folder ?? { links: [], secrets: [], tooBig: false }; },
-    scratch: { make: () => { scratch.made += 1; return '/scratch/run1'; }, remove: (dir) => scratch.removed.push(dir) },
+    inspect: (cwd, allowed) => {
+      calls.push({ inspected: [cwd, allowed] });
+      return folder ?? { links: [], secrets: [], tooBig: false };
+    },
+    scratch: {
+      make: () => {
+        scratch.made += 1;
+        return '/scratch/run1';
+      },
+      remove: (dir) => scratch.removed.push(dir),
+    },
     newId: () => 'abc123',
-    lease: async () => { throw new Error('a judge leases nothing'); },
+    lease: async () => {
+      throw new Error('a judge leases nothing');
+    },
     now: () => clock.t,
     ...deps,
   };
@@ -57,8 +78,18 @@ test('a good run: the structured answer, the cost and tokens added up, the provi
   const { run, calls, scratch } = setup({ rounds: [answer({ decision: 'ACCEPT' }, 0.0123)] });
   const result = await run();
   assert.deepEqual(result, {
-    ok: true, structured: { decision: 'ACCEPT' }, costUsd: 0.0123, sessionId: null, denials: [], durationMs: 0, error: null,
-    timedOut: false, cancelled: false, provider: 'opencode', usage: { input: 10, cachedInput: 2, output: 5, reasoning: 1 }, costEstimated: true,
+    ok: true,
+    structured: { decision: 'ACCEPT' },
+    costUsd: 0.0123,
+    sessionId: null,
+    denials: [],
+    durationMs: 0,
+    error: null,
+    timedOut: false,
+    cancelled: false,
+    provider: 'opencode',
+    usage: { input: 10, cachedInput: 2, output: 5, reasoning: 1 },
+    costEstimated: true,
   });
   assert.deepEqual(calls[0], { inspected: ['/work', ['/jobs/j1']] });
   const [shell] = shellCalls(calls);
@@ -141,7 +172,10 @@ test('a quota or rate limit tells the factory how long the provider asks to wait
   await setup({ rounds: [failure({ type: 'provider.rate-limit', status: 429, message: 'x' })], deps: { onLimit } }).run();
   await setup({ rounds: [failure({ type: 'provider.auth', status: 401, message: 'x' })], deps: { onLimit } }).run();
   await setup({ rounds: [failure({ type: 'provider.quota', status: 402, message: 'x' })] }).run();
-  assert.deepEqual(heard, [{ kind: 'quota', retryAfterMs: 4_430_000 }, { kind: 'rate', retryAfterMs: null }]);
+  assert.deepEqual(heard, [
+    { kind: 'quota', retryAfterMs: 4_430_000 },
+    { kind: 'rate', retryAfterMs: null },
+  ]);
 });
 
 /** A runner whose shell calls `script(shellSpec)` and answers as a killed run (cancelled). */
@@ -150,12 +184,18 @@ function killable(script) {
   const deps = {
     run: async (shellSpec) => {
       state.rounds += 1;
-      shellSpec.onKill(() => { state.stopped += 1; });
+      shellSpec.onKill(() => {
+        state.stopped += 1;
+      });
       const extra = script(shellSpec, state) ?? {};
       return { code: -1, stdout: '', stderr: '', timedOut: false, cancelled: true, ...extra };
     },
-    binary: () => 'opencode', apiKey: async () => SENTINEL, inspect: () => ({ links: [], secrets: [], tooBig: false }),
-    scratch: { make: () => '/s', remove: () => {} }, newId: () => 'id', now: () => 0,
+    binary: () => 'opencode',
+    apiKey: async () => SENTINEL,
+    inspect: () => ({ links: [], secrets: [], tooBig: false }),
+    scratch: { make: () => '/s', remove: () => {} },
+    newId: () => 'id',
+    now: () => 0,
   };
   return { state, run: (spec = SPEC) => runOpenCodeStage(spec, deps) };
 }
@@ -204,9 +244,17 @@ test('timed out and cancelled runs say so, with the cost so far', async () => {
 });
 
 test('the second round gets the time that is left, and at least a second', async () => {
-  const { run, calls } = setup({ rounds: [{ stdout: answer('no json'), chunks: [answer('no json')], advance: 590_000 }, { stdout: answer({ decision: 'ACCEPT' }), advance: 20_000 }] });
+  const { run, calls } = setup({
+    rounds: [
+      { stdout: answer('no json'), chunks: [answer('no json')], advance: 590_000 },
+      { stdout: answer({ decision: 'ACCEPT' }), advance: 20_000 },
+    ],
+  });
   await run();
-  assert.deepEqual(shellCalls(calls).map((call) => call.timeoutMs), [600_000, 10_000]);
+  assert.deepEqual(
+    shellCalls(calls).map((call) => call.timeoutMs),
+    [600_000, 10_000],
+  );
   const late = setup({ rounds: [{ stdout: answer('no json'), advance: 700_000 }, answer({ decision: 'ACCEPT' })] });
   await late.run();
   assert.equal(shellCalls(late.calls)[1].timeoutMs, 1000);
@@ -241,10 +289,7 @@ test('the log gets the stream as it comes; no log file or no log function means 
 });
 
 test('a sentinel key reaches only the environment of the run: not the arguments, the config, the stdin, the log, the result or the errors', async () => {
-  const rounds = [
-    { chunks: [answer({ decision: 'MAYBE' })] },
-    { chunks: [failure({ type: 'unknown', message: `stop ${SENTINEL} now` })] },
-  ];
+  const rounds = [{ chunks: [answer({ decision: 'MAYBE' })] }, { chunks: [failure({ type: 'unknown', message: `stop ${SENTINEL} now` })] }];
   const { run, calls, logs } = setup({ rounds });
   const result = await run();
   for (const shell of shellCalls(calls)) {
@@ -290,11 +335,40 @@ test('a folder too big to check for links, or a failure of the run itself, ends 
   const bigResult = await big.run();
   assert.match(bigResult.error, /too big to check for links/);
   assert.deepEqual(big.scratch.removed, ['/scratch/run1']);
-  const broken = setup({ rounds: [], deps: { scratch: { make: () => { throw new Error('disk full'); }, remove: () => { throw new Error('never'); } } } });
+  const broken = setup({
+    rounds: [],
+    deps: {
+      scratch: {
+        make: () => {
+          throw new Error('disk full');
+        },
+        remove: () => {
+          throw new Error('never');
+        },
+      },
+    },
+  });
   assert.equal((await broken.run()).error, 'OpenCode could not run: disk full');
-  const stuck = setup({ rounds: [answer({ decision: 'ACCEPT' })], deps: { scratch: { make: () => '/s', remove: () => { throw new Error('busy'); } } } });
+  const stuck = setup({
+    rounds: [answer({ decision: 'ACCEPT' })],
+    deps: {
+      scratch: {
+        make: () => '/s',
+        remove: () => {
+          throw new Error('busy');
+        },
+      },
+    },
+  });
   assert.equal((await stuck.run()).ok, true);
-  const crashed = setup({ rounds: [], deps: { run: async () => { throw new Error('spawn failed'); } } });
+  const crashed = setup({
+    rounds: [],
+    deps: {
+      run: async () => {
+        throw new Error('spawn failed');
+      },
+    },
+  });
   assert.equal((await crashed.run()).error, 'OpenCode could not run: spawn failed');
   assert.deepEqual(crashed.scratch.removed, ['/scratch/run1']);
   const badSchema = await setup({ rounds: [], spec: { jsonSchema: 'not json' } }).run();
@@ -313,7 +387,14 @@ test('the denials of the rules and the folder scan reach the rules; a link in th
 
 test('the caller can stop the run: its onKill gets the function that kills the shell', async () => {
   let handed = null;
-  const { run } = setup({ rounds: [{ then: (shell) => shell.onKill(() => 'killed'), stdout: answer({ decision: 'ACCEPT' }) }], spec: { onKill: (kill) => { handed = kill; } } });
+  const { run } = setup({
+    rounds: [{ then: (shell) => shell.onKill(() => 'killed'), stdout: answer({ decision: 'ACCEPT' }) }],
+    spec: {
+      onKill: (kill) => {
+        handed = kill;
+      },
+    },
+  });
   await run();
   assert.equal(handed(), 'killed');
 });

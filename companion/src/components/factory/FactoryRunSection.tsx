@@ -27,22 +27,45 @@ export function FactoryRunSection({ project, state, onPick }: { project: Project
   const ask = useFactoryAsk(project.id, send, busy);
   const openNote = openAppNote(view.autonomy, state.platform);
 
-  const stopAll = () => Alert.alert(RUN_TEXT.stopQuestion, undefined, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: RUN_TEXT.stopAll, style: 'destructive', onPress: () => { void send(STOP_ALL); } },
-  ]);
+  const stopAll = () =>
+    Alert.alert(RUN_TEXT.stopQuestion, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: RUN_TEXT.stopAll,
+        style: 'destructive',
+        onPress: () => {
+          void send(STOP_ALL);
+        },
+      },
+    ]);
 
   return (
     <>
       <Section title="Factory">
         <Text style={styles.status}>{view.headline}</Text>
-        {view.notes.map((note) => <Text key={note} style={styles.why}>{note}</Text>)}
-        {view.providerPauses.map((pause) => <Text key={pause.key} style={styles.why}>{pauseLine(pause)}</Text>)}
-        <Text style={styles.meta}>{view.slots} · {view.quota} · {view.today}</Text>
+        {view.notes.map((note) => (
+          <Text key={note} style={styles.why}>
+            {note}
+          </Text>
+        ))}
+        {view.providerPauses.map((pause) => (
+          <Text key={pause.key} style={styles.why}>
+            {pauseLine(pause)}
+          </Text>
+        ))}
+        <Text style={styles.meta}>
+          {view.slots} · {view.quota} · {view.today}
+        </Text>
         <View style={styles.actions}>
           {onPick ? <FactoryButton label={RUN_TEXT.queue} disabled={busy} onPress={() => onPick('queue')} /> : null}
           {onPick ? <FactoryButton label={RUN_TEXT.one} disabled={busy} onPress={() => onPick('one')} /> : null}
-          <FactoryButton label={view.pauseLabel} disabled={busy} onPress={() => { void send(pauseRequest(!state.paused)); }} />
+          <FactoryButton
+            label={view.pauseLabel}
+            disabled={busy}
+            onPress={() => {
+              void send(pauseRequest(!state.paused));
+            }}
+          />
           {view.canStop ? <FactoryButton label={RUN_TEXT.stopAll} danger disabled={busy} onPress={stopAll} /> : null}
           {ask.button}
         </View>

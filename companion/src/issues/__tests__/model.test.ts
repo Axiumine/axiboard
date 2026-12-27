@@ -8,19 +8,50 @@ import type { PullRequestMessage } from '@axiboard/shared/remote/dto-review';
 import { countsText, factsOf, GITHUB_QUERIES, githubChanges, githubEntry, githubLine, githubPage, marksOf, mayComment } from '../model';
 
 const message = (extra: Partial<PullRequestMessage> = {}): PullRequestMessage => ({
-  kind: 'comment', id: 'IC_1', url: 'https://github.com/acme/app/issues/7#1', author: 'ann', avatar: null, association: 'MEMBER', body: 'It **breaks**.', bodyHtml: '',
-  createdAt: '2026-12-01T10:00:00Z', editedAt: null, mine: false, can: { update: false, delete: false, minimize: false, react: true }, minimized: null, reactions: [], ...extra,
+  kind: 'comment',
+  id: 'IC_1',
+  url: 'https://github.com/acme/app/issues/7#1',
+  author: 'ann',
+  avatar: null,
+  association: 'MEMBER',
+  body: 'It **breaks**.',
+  bodyHtml: '',
+  createdAt: '2026-12-01T10:00:00Z',
+  editedAt: null,
+  mine: false,
+  can: { update: false, delete: false, minimize: false, react: true },
+  minimized: null,
+  reactions: [],
+  ...extra,
 });
 
 const head = (extra: Partial<GithubIssueHead> = {}): GithubIssueHead => ({
-  id: 'I_7', number: 7, title: 'Broken', url: 'https://github.com/acme/app/issues/7', state: 'OPEN', stateReason: null, locked: false, lockReason: null, pinned: false,
-  createdAt: '2026-12-01T10:00:00Z', closedAt: null, message: message(), commentCount: 0, labels: [{ id: 'L', name: 'bug', color: 'd73a4a', description: '' }],
-  assignees: [{ id: 'U', login: 'bob', name: 'Bob', avatar: null }], milestone: { id: 'M', number: 1, title: '1.0', dueOn: null, state: 'OPEN' },
-  participants: { totalCount: 1, items: [] }, can: { update: true, close: true, reopen: true, react: true, label: true, delete: false, write: true }, ...extra,
+  id: 'I_7',
+  number: 7,
+  title: 'Broken',
+  url: 'https://github.com/acme/app/issues/7',
+  state: 'OPEN',
+  stateReason: null,
+  locked: false,
+  lockReason: null,
+  pinned: false,
+  createdAt: '2026-12-01T10:00:00Z',
+  closedAt: null,
+  message: message(),
+  commentCount: 0,
+  labels: [{ id: 'L', name: 'bug', color: 'd73a4a', description: '' }],
+  assignees: [{ id: 'U', login: 'bob', name: 'Bob', avatar: null }],
+  milestone: { id: 'M', number: 1, title: '1.0', dueOn: null, state: 'OPEN' },
+  participants: { totalCount: 1, items: [] },
+  can: { update: true, close: true, reopen: true, react: true, label: true, delete: false, write: true },
+  ...extra,
 });
 
 const event = (type: string, extra: Partial<GithubIssueEvent> = {}): GithubIssueEvent => ({ kind: 'event', type, actor: 'ann', createdAt: '2026-12-02T10:00:00Z', ...extra });
-const line = (type: string, extra: Partial<GithubIssueEvent> = {}) => { const entry = githubEntry(event(type, extra), 0); return entry.kind === 'event' ? entry.text : ''; };
+const line = (type: string, extra: Partial<GithubIssueEvent> = {}) => {
+  const entry = githubEntry(event(type, extra), 0);
+  return entry.kind === 'event' ? entry.text : '';
+};
 
 describe('the list', () => {
   it('asks GitHub for a state, both when it is All', () => {
@@ -29,8 +60,22 @@ describe('the list', () => {
 
   it('has a row for each issue, with when it last changed', () => {
     const row = {
-      id: 'I_7', number: 7, title: 'Broken', url: '', state: 'CLOSED' as const, stateReason: null, createdAt: '2026-12-01T10:00:00Z', closedAt: null, updatedAt: '2026-12-03T10:00:00Z',
-      pinned: false, author: 'ann', authorAvatar: null, comments: 2, labels: [{ id: 'L', name: 'bug', color: 'd73a4a' }], assignees: [{ login: 'bob', avatar: null }], milestone: null,
+      id: 'I_7',
+      number: 7,
+      title: 'Broken',
+      url: '',
+      state: 'CLOSED' as const,
+      stateReason: null,
+      createdAt: '2026-12-01T10:00:00Z',
+      closedAt: null,
+      updatedAt: '2026-12-03T10:00:00Z',
+      pinned: false,
+      author: 'ann',
+      authorAvatar: null,
+      comments: 2,
+      labels: [{ id: 'L', name: 'bug', color: 'd73a4a' }],
+      assignees: [{ login: 'bob', avatar: null }],
+      milestone: null,
     };
     expect(githubLine(row)).toMatchObject({ number: 7, open: false, author: 'ann', at: '2026-12-03T10:00:00Z', comments: 2, assignees: ['bob'], confidential: false });
     expect(githubLine({ ...row, updatedAt: null, state: 'OPEN' })).toMatchObject({ open: true, at: '2026-12-01T10:00:00Z' });
@@ -60,7 +105,8 @@ describe('the page', () => {
 
   it('closes it as completed or as not planned, or opens it again, as far as the account may', () => {
     expect(githubChanges(head()).map((change) => [change.confirm, change.params])).toEqual([
-      ['As completed', { kind: 'close', issueId: 'I_7', reason: 'COMPLETED' }], ['As not planned', { kind: 'close', issueId: 'I_7', reason: 'NOT_PLANNED' }],
+      ['As completed', { kind: 'close', issueId: 'I_7', reason: 'COMPLETED' }],
+      ['As not planned', { kind: 'close', issueId: 'I_7', reason: 'NOT_PLANNED' }],
     ]);
     expect(githubChanges(head({ state: 'CLOSED' })).map((change) => change.params)).toEqual([{ kind: 'reopen', issueId: 'I_7' }]);
     const none = { ...head().can, close: false, reopen: false, write: false };
@@ -77,13 +123,30 @@ describe('the page', () => {
 
 describe('the timeline', () => {
   it('has the comments with their reactions, and why a hidden one is hidden', () => {
-    expect(githubEntry(message({ editedAt: '2026-12-02T10:00:00Z', reactions: [{ content: 'THUMBS_UP', count: 2, mine: false }, { content: 'NEW' as never, count: 1, mine: false }] }), 0)).toEqual({
-      kind: 'comment', key: 'mIC_1', byline: 'ann', at: '2026-12-01T10:00:00Z', marks: ' · edited', body: 'It **breaks**.', reactions: '👍 2  NEW 1',
+    expect(
+      githubEntry(
+        message({
+          editedAt: '2026-12-02T10:00:00Z',
+          reactions: [
+            { content: 'THUMBS_UP', count: 2, mine: false },
+            { content: 'NEW' as never, count: 1, mine: false },
+          ],
+        }),
+        0,
+      ),
+    ).toEqual({
+      kind: 'comment',
+      key: 'mIC_1',
+      byline: 'ann',
+      at: '2026-12-01T10:00:00Z',
+      marks: ' · edited',
+      body: 'It **breaks**.',
+      reactions: '👍 2  NEW 1',
     });
     expect(githubEntry(message({ minimized: 'off-topic' }), 0)).toMatchObject({ body: '*This comment was hidden: off topic.*' });
   });
 
-  it('has one line for an event, in the desktop\'s words', () => {
+  it("has one line for an event, in the desktop's words", () => {
     expect(line('labeled', { label: { name: 'bug', color: '' } })).toBe('ann added the bug label');
     expect(line('unlabeled', { label: { name: 'bug', color: '' } })).toBe('ann removed the bug label');
     expect(line('assigned', { subject: 'ann' })).toBe('ann self-assigned this');

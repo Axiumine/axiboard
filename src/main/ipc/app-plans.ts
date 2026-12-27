@@ -12,19 +12,23 @@ type ListedPlan = ReturnType<typeof PlansSourceModule.readPlans>[number] & { dir
 
 /** The plans folder of each Claude account, ~/.claude's first. */
 function planDirs(ctx: AppDeps): string[] {
-  return ctx.claudeAccounts.each(id => (id === 'default' ? ctx.PLANS_DIR : ctx.claudeAccounts.plansDir(id))).map(({ path: dir }) => dir);
+  return ctx.claudeAccounts.each((id) => (id === 'default' ? ctx.PLANS_DIR : ctx.claudeAccounts.plansDir(id))).map(({ path: dir }) => dir);
 }
 
 /** Index plans for FTS. */
 function indexPlans(ctx: AppDeps, plans: ListedPlan[]): void {
   try {
     ctx.deleteSearchType('plan');
-    ctx.upsertSearchEntries(plans.map(p => ({
-      // As the list tells them apart (views/plans/plan-key.ts).
-      id: p.dir ? `${p.dir}/${p.filename}` : p.filename, type: 'plan', folder: null,
-      title: p.title,
-      body: p.content,
-    })));
+    ctx.upsertSearchEntries(
+      plans.map((p) => ({
+        // As the list tells them apart (views/plans/plan-key.ts).
+        id: p.dir ? `${p.dir}/${p.filename}` : p.filename,
+        type: 'plan',
+        folder: null,
+        title: p.title,
+        body: p.content,
+      })),
+    );
   } catch {
     // The list does not wait for the search: the next look indexes them again.
   }
@@ -41,13 +45,18 @@ function linked(ctx: AppDeps, plans: ListedPlan[]): unknown {
   } catch (err) {
     console.error('Error linking plans to sessions:', err);
   }
-  return linkPlans(plans, slugSessions, projectResolver(projectRows, (cwd, rows) => projects.projectForCwd(cwd, rows)));
+  return linkPlans(
+    plans,
+    slugSessions,
+    projectResolver(projectRows, (cwd, rows) => projects.projectForCwd(cwd, rows)),
+  );
 }
 
 function listPlans(ctx: AppDeps): unknown {
   const { PLANS_DIR, console, readPlans } = ctx;
   try {
-    const plans = planDirs(ctx).flatMap(dir => readPlans(dir).map(plan => (dir === PLANS_DIR ? plan : { ...plan, dir })))
+    const plans = planDirs(ctx)
+      .flatMap((dir) => readPlans(dir).map((plan) => (dir === PLANS_DIR ? plan : { ...plan, dir })))
       .sort((a, b) => new Date(b.modified).getTime() - new Date(a.modified).getTime());
 
     indexPlans(ctx, plans);
@@ -61,7 +70,7 @@ function listPlans(ctx: AppDeps): unknown {
 function readPlan(ctx: AppDeps, filename: string, dir: unknown): { content: string; filePath: string } {
   const { PLANS_DIR, console, fs, path } = ctx;
   try {
-    const filePath = path.join(planDirs(ctx).find(known => known === dir) || PLANS_DIR, path.basename(filename));
+    const filePath = path.join(planDirs(ctx).find((known) => known === dir) || PLANS_DIR, path.basename(filename));
     const content = fs.readFileSync(filePath, 'utf8');
     return { content, filePath };
   } catch (err) {
@@ -74,7 +83,7 @@ function savePlan(ctx: AppDeps, filePath: string, content: string): Saved {
   const { console, fs, path } = ctx;
   try {
     const resolved = path.resolve(filePath);
-    if (!planDirs(ctx).some(dir => resolved.startsWith(dir + path.sep))) {
+    if (!planDirs(ctx).some((dir) => resolved.startsWith(dir + path.sep))) {
       return { ok: false, error: 'path outside plans directory' };
     }
     fs.writeFileSync(resolved, content, 'utf8');

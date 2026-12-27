@@ -5,11 +5,14 @@ import { describe, expect, it } from '@jest/globals';
 import { activityChangedKey, factoryChangedKey, knowledgeChangedKeys, mergeQueueChangedKey, settingsChangedKeys } from '../connection';
 
 describe('knowledgeChangedKeys', () => {
-  it('a project\'s change reads that project\'s Node Knowledge again', () => {
-    expect(knowledgeChangedKeys({ projectId: 'p1', reason: 'job' })).toEqual([['knowledge', 'p1'], ['knowledge-data', 'p1']]);
+  it("a project's change reads that project's Node Knowledge again", () => {
+    expect(knowledgeChangedKeys({ projectId: 'p1', reason: 'job' })).toEqual([
+      ['knowledge', 'p1'],
+      ['knowledge-data', 'p1'],
+    ]);
   });
 
-  it('a change of CBM\'s settings or program also reads Settings › Node Knowledge again', () => {
+  it("a change of CBM's settings or program also reads Settings › Node Knowledge again", () => {
     const all = [['knowledge'], ['knowledge-data'], ['knowledge-config'], ['knowledge-binary']];
     for (const reason of ['config', 'binary', 'download', 'latest']) {
       expect(knowledgeChangedKeys({ projectId: null, reason })).toEqual(all);
@@ -26,7 +29,7 @@ describe('settingsChangedKeys', () => {
 });
 
 describe('factoryChangedKey', () => {
-  it('reads one project\'s factory again for its id, and every project\'s without one', () => {
+  it("reads one project's factory again for its id, and every project's without one", () => {
     expect(factoryChangedKey('p1')).toEqual(['factory', 'p1']);
     expect(factoryChangedKey(undefined)).toEqual(['factory']);
     expect(factoryChangedKey('')).toEqual(['factory']);
@@ -35,7 +38,7 @@ describe('factoryChangedKey', () => {
 });
 
 describe('activityChangedKey', () => {
-  it('reads one project\'s activity again for its id, and every project\'s without one (null is what the computer sends for all)', () => {
+  it("reads one project's activity again for its id, and every project's without one (null is what the computer sends for all)", () => {
     expect(activityChangedKey('p1')).toEqual(['activity', 'p1']);
     expect(activityChangedKey(null)).toEqual(['activity']);
     expect(activityChangedKey('')).toEqual(['activity']);
@@ -44,7 +47,7 @@ describe('activityChangedKey', () => {
 });
 
 describe('mergeQueueChangedKey', () => {
-  it('reads one project\'s queue again for its id, and every project\'s without one', () => {
+  it("reads one project's queue again for its id, and every project's without one", () => {
     expect(mergeQueueChangedKey('p1')).toEqual(['merge-queue', 'p1']);
     expect(mergeQueueChangedKey(undefined)).toEqual(['merge-queue']);
     expect(mergeQueueChangedKey('')).toEqual(['merge-queue']);

@@ -32,7 +32,7 @@ interface ListedMemories {
 }
 
 function memoryPaths(memories: ListedMemories): string[] {
-  return [...(memories.global?.files || []), ...(memories.projects || []).flatMap(project => project.files || [])].map(file => file.filePath);
+  return [...(memories.global?.files || []), ...(memories.projects || []).flatMap((project) => project.files || [])].map((file) => file.filePath);
 }
 
 /** The agent files a phone was last answered with, and the files its Files tab may read, save and pin. */
@@ -47,29 +47,32 @@ function createPhoneListedFiles({ getHandler, readOpenedFilesState }: PhoneFiles
   const listedFiles = createListedFiles({
     listed: () => {
       const state = readOpenedFilesState();
-      return [...state.opened.map(entry => entry.filePath), ...state.pinned, ...phoneMemoryFiles()];
+      return [...state.opened.map((entry) => entry.filePath), ...state.pinned, ...phoneMemoryFiles()];
     },
-    pinnable: () => [...readOpenedFilesState().opened.map(entry => entry.filePath), ...phoneMemoryFiles()],
+    pinnable: () => [...readOpenedFilesState().opened.map((entry) => entry.filePath), ...phoneMemoryFiles()],
   });
   return { phoneMemories, listedFiles };
 }
 
 /** A phone's files, with the plan's three files answered from the database. */
 function createPlanFiles(phoneFiles: ReturnType<typeof createPhoneFiles>, roots: () => string[], { projects, claudePlanDirs }: PhoneFilesWiringDeps) {
-  return withPlanFiles({
-    'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, projects.phoneEnvFilePath(projectPath, relativePath)),
-    'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
-    'save-project-file': (_client: unknown, projectPath: string, ...rest: [relativePath: string, content: string, expectedVersion?: string]) => {
-      const [relativePath, content, expectedVersion] = rest;
-      return phoneFiles.save(projectPath, projects.phoneEnvFilePath(projectPath, relativePath), content, expectedVersion);
+  return withPlanFiles(
+    {
+      'read-project-file': (_client, projectPath, relativePath) => phoneFiles.read(projectPath, projects.phoneEnvFilePath(projectPath, relativePath)),
+      'read-project-file-chunk': (_client, projectPath, relativePath, offset) => phoneFiles.chunk(projectPath, relativePath, offset),
+      'save-project-file': (_client: unknown, projectPath: string, ...rest: [relativePath: string, content: string, expectedVersion?: string]) => {
+        const [relativePath, content, expectedVersion] = rest;
+        return phoneFiles.save(projectPath, projects.phoneEnvFilePath(projectPath, relativePath), content, expectedVersion);
+      },
+      'locate-file': (_client, filePath, cwd) => phoneFiles.locate(planPathForPhone(filePath, claudePlanDirs()), cwd),
     },
-    'locate-file': (_client, filePath, cwd) => phoneFiles.locate(planPathForPhone(filePath, claudePlanDirs()), cwd),
-  }, { projects, roots });
+    { projects, roots },
+  );
 }
 
 export function createPhoneFileAccess(deps: PhoneFilesWiringDeps) {
   const { dbModule, claudePlanDirs, shell, uploadsDir } = deps;
-  const phoneRoots = () => [...dbModule.listProjects().map(p => p.root), ...dbModule.listAllProjectFolders().map(f => f.path)];
+  const phoneRoots = () => [...dbModule.listProjects().map((p) => p.root), ...dbModule.listAllProjectFolders().map((f) => f.path)];
   const phoneFiles = createPhoneFiles({ roots: phoneRoots, readRoots: claudePlanDirs, shell, uploadsDir });
   const listed = createPhoneListedFiles(deps);
   const phonePlanFiles = createPlanFiles(phoneFiles, phoneRoots, deps);

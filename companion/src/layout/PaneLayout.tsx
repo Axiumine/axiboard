@@ -18,7 +18,11 @@ export function usePaneMode(minWidth: number): PaneMode {
  * that is the next screen of the carousel), otherwise the two side by side.
  */
 export function PaneLayout({
-  list, detail, placeholder, minWidth, listWidth,
+  list,
+  detail,
+  placeholder,
+  minWidth,
+  listWidth,
 }: {
   list: ReactNode;
   /** The detail, or null when nothing is picked. */

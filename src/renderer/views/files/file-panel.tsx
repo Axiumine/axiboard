@@ -14,19 +14,11 @@
 // Nothing is looked up at load: initFilePanel() finds the page's elements.
 import type { FileActionChange } from '../viewer/file-actions';
 import { refreshProjectBrowser, renderProjectBrowser, toggleProjectBrowser } from './file-panel-browser';
-import {
-  closeAllDiffs, closeDiffByDiffId, destroyCurrentTab, handleDiffModeToggle, handleDiffSave, leaveDiffTab, openDiffTab,
-  renderDiffContent,
-} from './file-panel-diff';
+import { closeAllDiffs, closeDiffByDiffId, destroyCurrentTab, handleDiffModeToggle, handleDiffSave, leaveDiffTab, openDiffTab, renderDiffContent } from './file-panel-diff';
 import { openFileInPanel, openFileTab, openProjectFile } from './file-panel-open';
 import { page } from './file-panel-page';
-import {
-  addHeaderControls, buildSplit, hidePanel, paintShell, removeSessionHost, resetSkeleton, setHostDisplay, showPanel,
-  updateMcpIndicator, updateProjectBrowserToggle, view,
-} from './file-panel-skeleton';
-import {
-  api, basename, bindPanelCalls, currentPanel, filePanelState, fileTabsKey, getSessionState, resetPanelStore,
-} from './file-panel-store';
+import { addHeaderControls, buildSplit, hidePanel, paintShell, removeSessionHost, resetSkeleton, setHostDisplay, showPanel, updateMcpIndicator, updateProjectBrowserToggle, view } from './file-panel-skeleton';
+import { api, basename, bindPanelCalls, currentPanel, filePanelState, fileTabsKey, getSessionState, resetPanelStore } from './file-panel-store';
 import { closeEmptyPanel, restoreFileTabs, showFileTab } from './file-panel-tabs';
 import type { FileTab } from './file-panel-tabs';
 import type { CurrentTab, SessionState } from './file-panel-types';
@@ -234,8 +226,7 @@ function renderTabContent(sessionId: string, tab: CurrentTab | null): void {
 /** False while a diff waiting for an answer is of a file this change would move or delete. */
 export function canManageBrowserEntry(root: string, relativePath: string): boolean {
   const change: FileActionChange = { projectPath: root, relativePath, filePath: page.projectEntryPath(root, relativePath) };
-  return ![...filePanelState.values()].some(state => state.currentTab?.type === 'diff'
-    && !state.currentTab.resolved && page.remapFileActionPath(state.currentTab.filePath, change) === null);
+  return ![...filePanelState.values()].some((state) => state.currentTab?.type === 'diff' && !state.currentTab.resolved && page.remapFileActionPath(state.currentTab.filePath, change) === null);
 }
 
 /** The folders are read again, and what is selected and open follows the change. */
@@ -252,7 +243,10 @@ function followInBrowser(state: SessionState, change: FileActionChange): void {
 /** A tab follows its file to `next`; with none, it went to the Trash. */
 async function followTab(state: SessionState, tab: FileTab, next: string | null | undefined): Promise<void> {
   // To the Trash: the tab goes, and its unsaved edits with it, as the question said.
-  if (!next) { state.editors?.remove(tab, { discard: true }); return; }
+  if (!next) {
+    state.editors?.remove(tab, { discard: true });
+    return;
+  }
   if (state.currentTab?.type === 'file' && state.currentTab.filePath === tab.path) {
     state.currentTab = { type: 'file', filePath: next };
   }
@@ -304,7 +298,9 @@ export async function applyBrowserFileAction(change: FileActionChange): Promise<
 
 bindPanelCalls({
   // Read when asked for: file-panel-page.ts is in an import cycle with this module, which may load first.
-  get page() { return page; },
+  get page() {
+    return page;
+  },
   renderPanel,
   renderTabContent,
   openFileInPanel,

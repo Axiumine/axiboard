@@ -57,7 +57,12 @@ export const STOP_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" fill="
 // A row of a React tree draws its state again when updateProjectStatusDots says the sessions changed.
 let statusVersion = 0;
 const statusListeners = new Set<() => void>();
-const subscribeStatus = (listener: () => void): (() => void) => { statusListeners.add(listener); return () => { statusListeners.delete(listener); }; };
+const subscribeStatus = (listener: () => void): (() => void) => {
+  statusListeners.add(listener);
+  return () => {
+    statusListeners.delete(listener);
+  };
+};
 /** The sessions' states changed: the rows of the React trees draw them again. */
 /**
  * The app's colour of a row's star, as paintPaneStar (helpers.ts) last wrote it on the row's own
@@ -77,7 +82,7 @@ export function useSessionStatusVersion(): number {
 
 /** True for an element a React tree renders (updated by rendering, not by hand). */
 export function isReactOwned(el: Element): boolean {
-  return Object.keys(el).some(key => key.startsWith('__reactFiber$'));
+  return Object.keys(el).some((key) => key.startsWith('__reactFiber$'));
 }
 
 export interface SessionRowHandlers {
@@ -92,7 +97,16 @@ const canStop = (env: HelpersEnv, session: PSession): boolean => session.type ==
 function StopButton({ shown, noArchive, onStop }: Readonly<{ shown: boolean; noArchive: boolean | undefined; onStop: () => void }>): ReactElement | null {
   if (!shown || noArchive) return null;
   return (
-    <button type="button" className="pane-row-archive pane-row-stop" title="Stop terminal" aria-label="Stop terminal" onClick={(e) => { e.stopPropagation(); onStop(); }}>
+    <button
+      type="button"
+      className="pane-row-archive pane-row-stop"
+      title="Stop terminal"
+      aria-label="Stop terminal"
+      onClick={(e) => {
+        e.stopPropagation();
+        onStop();
+      }}
+    >
       {htmlNodes(STOP_ICON)}
     </button>
   );
@@ -114,7 +128,9 @@ function rowStateClasses(env: HelpersEnv, id: string): string {
     env.responseReadySessions !== undefined && env.responseReadySessions.has(id) ? 'response-ready' : '',
     env.sessionBusyState !== undefined && env.sessionBusyState.get(id) === true ? 'cli-busy' : '',
     env.sessionSubagentState !== undefined && env.sessionSubagentState.get(id) === true ? 'subagent-busy' : '',
-  ].filter(Boolean).join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 const dotHtml = (state: string): string => `<span class="session-status-dot pane-dot${state === 'running' ? ' running' : ''}${state === 'attention' ? ' needs-attention' : ''}"></span>`;
@@ -157,7 +173,7 @@ function rowButtons(env: HelpersEnv, session: PSession): Pick<SessionRowModel, '
     dismissible,
     // A session that never started has nothing to archive.
     archive: dismissible || session.type !== 'terminal',
-    archiveTitle: dismissible ? 'Dismiss' : (session.archived ? 'Unarchive' : 'Archive'),
+    archiveTitle: dismissible ? 'Dismiss' : session.archived ? 'Unarchive' : 'Archive',
     fork: !dismissible && session.type !== 'terminal' && cliCanFork(session.runtime),
   };
 }
@@ -199,8 +215,14 @@ function rowModel(deps: RowDeps, project: SessionRowProject, session: PSession, 
   const star = rowStar(env, session);
   const { ram, hasRam } = rowRam(env, id);
   return {
-    id, className: rowClass + (buttons.fork ? ' has-fork' : '') + (hasRam ? ' has-ram' : ''), title, metaHtml,
-    ...buttons, stop: canStop(env, session), ...star, ram,
+    id,
+    className: rowClass + (buttons.fork ? ' has-fork' : '') + (hasRam ? ' has-ram' : ''),
+    title,
+    metaHtml,
+    ...buttons,
+    stop: canStop(env, session),
+    ...star,
+    ram,
   };
 }
 
@@ -208,9 +230,21 @@ function rowModel(deps: RowDeps, project: SessionRowProject, session: PSession, 
 function rowHandlers({ env, h, hover }: RowDeps, session: PSession, model: SessionRowModel, hoverPreview: boolean): SessionRowHandlers {
   const id = session.sessionId;
   return {
-    onArchive(e) { e.stopPropagation(); if (model.dismissible) env.dismissSession(id); else void h.toggleArchiveSession(session); },
-    onFork(e) { e.stopPropagation(); if (hoverPreview) hover.hideSessionHoverPreview(id); env.forkSessionInPlace(session); },
-    onPin(e) { e.stopPropagation(); if (hoverPreview) hover.hideSessionHoverPreview(id); env.toggleSessionStar(session); },
+    onArchive(e) {
+      e.stopPropagation();
+      if (model.dismissible) env.dismissSession(id);
+      else void h.toggleArchiveSession(session);
+    },
+    onFork(e) {
+      e.stopPropagation();
+      if (hoverPreview) hover.hideSessionHoverPreview(id);
+      env.forkSessionInPlace(session);
+    },
+    onPin(e) {
+      e.stopPropagation();
+      if (hoverPreview) hover.hideSessionHoverPreview(id);
+      env.toggleSessionStar(session);
+    },
   };
 }
 
@@ -235,25 +269,39 @@ function makeRowParts({ env, hover }: RowDeps) {
     return (
       <>
         <span className="pane-title">{model.title}</span>
-        <span className="pane-meta">{htmlNodes(model.metaHtml)}<ContextMeter sessionId={model.id} /><QuietMark sessionId={model.id} /><PullRequestMark sessionId={model.id} /><LaterMark sessionId={model.id} /></span>
+        <span className="pane-meta">
+          {htmlNodes(model.metaHtml)}
+          <ContextMeter sessionId={model.id} />
+          <QuietMark sessionId={model.id} />
+          <PullRequestMark sessionId={model.id} />
+          <LaterMark sessionId={model.id} />
+        </span>
         {model.archive && !noArchive ? (
           <button type="button" className="pane-row-archive" title={model.archiveTitle} onClick={handlers.onArchive}>
             {htmlNodes(model.dismissible ? env.PICONS.x(12) : env.PICONS.archive(12))}
           </button>
         ) : null}
-        <StopButton shown={model.stop} noArchive={noArchive} onStop={() => { hover.hideSessionHoverPreview(model.id); env.confirmAndStopSession(model.id); }} />
+        <StopButton
+          shown={model.stop}
+          noArchive={noArchive}
+          onStop={() => {
+            hover.hideSessionHoverPreview(model.id);
+            env.confirmAndStopSession(model.id);
+          }}
+        />
         {model.fork ? (
-          <button type="button" className="pane-row-fork" title="Fork session" aria-label="Fork session" onClick={handlers.onFork}>{htmlNodes(env.PICONS.fork(12))}</button>
+          <button type="button" className="pane-row-fork" title="Fork session" aria-label="Fork session" onClick={handlers.onFork}>
+            {htmlNodes(env.PICONS.fork(12))}
+          </button>
         ) : null}
-        <button
-          type="button" className={'pane-pin' + (model.pinned ? ' pinned' : '')} title={model.pinTitle} aria-label={model.pinTitle}
-          aria-pressed={model.pinned} style={pinColor ? painter.style({ color: pinColor }) : undefined} onClick={handlers.onPin} ref={pin}
-        >{htmlNodes(model.starSvg)}</button>
+        <button type="button" className={'pane-pin' + (model.pinned ? ' pinned' : '')} title={model.pinTitle} aria-label={model.pinTitle} aria-pressed={model.pinned} style={pinColor ? painter.style({ color: pinColor }) : undefined} onClick={handlers.onPin} ref={pin}>
+          {htmlNodes(model.starSvg)}
+        </button>
         <span {...model.ram.props}>{model.ram.text || null}</span>
         {children}
       </>
     );
-  }
+  };
 }
 
 type RowParts = ReturnType<typeof makeRowParts>;
@@ -266,8 +314,12 @@ function makeRowView(deps: RowDeps, SessionRowParts: RowParts) {
     const id = session.sessionId;
     return (
       <div
-        className={model.className + (extraClass ? ' ' + extraClass : '')} data-session-id={id}
-        onClick={() => { if (hoverPreview) hover.hideSessionHoverPreview(id); env.selectSession(session); }}
+        className={model.className + (extraClass ? ' ' + extraClass : '')}
+        data-session-id={id}
+        onClick={() => {
+          if (hoverPreview) hover.hideSessionHoverPreview(id);
+          env.selectSession(session);
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -278,10 +330,12 @@ function makeRowView(deps: RowDeps, SessionRowParts: RowParts) {
         onMouseLeave={hoverPreview ? () => hover.hideSessionHoverPreview(id) : undefined}
         {...rowProps}
       >
-        <SessionRowParts model={model} handlers={handlers} noArchive={noArchive}>{children}</SessionRowParts>
+        <SessionRowParts model={model} handlers={handlers} noArchive={noArchive}>
+          {children}
+        </SessionRowParts>
       </div>
     );
-  }
+  };
 }
 
 type RowView = ReturnType<typeof makeRowView>;
@@ -302,13 +356,17 @@ function makeSessionRow(deps: RowDeps, SessionRowView: RowView) {
     if (!drawn.current || drawn.current.props !== props) drawn.current = { props, model: rowModel(deps, project, session, { showTrack, className }) };
     else drawn.current = { props, model: patchedRowModel(deps, drawn.current.model) };
     return <SessionRowView session={session} model={drawn.current.model} {...rest} />;
-  }
+  };
 }
 
 function makeArchivedSections({ env, h }: RowDeps, SessionRowView: RowView, SessionRow: ReturnType<typeof makeSessionRow>) {
   /** The closed-by-default "Archived · N" section: a hairline, a toggle line, and the dimmed rows when open. */
   function ArchivedSection(props: ArchivedSectionProps): ReactElement {
-    return <div className="archived-sec"><ArchivedSectionParts {...props} /></div>;
+    return (
+      <div className="archived-sec">
+        <ArchivedSectionParts {...props} />
+      </div>
+    );
   }
 
   /** What the section holds: its toggle, and its rows when open. */
@@ -317,16 +375,20 @@ function makeArchivedSections({ env, h }: RowDeps, SessionRowView: RowView, Sess
     return (
       <>
         <button
-          type="button" className={'archived-toggle' + (open ? ' open' : '')}
+          type="button"
+          className={'archived-toggle' + (open ? ' open' : '')}
           onClick={() => {
-            if (open) delete env.projectsUi.archivedOpen[sectionKey]; else env.projectsUi.archivedOpen[sectionKey] = true;
+            if (open) delete env.projectsUi.archivedOpen[sectionKey];
+            else env.projectsUi.archivedOpen[sectionKey] = true;
             h.saveProjectsUi();
             env.refreshProjectViews({ reason: 'sessions' });
           }}
-        >{htmlNodes(env.PICONS.chevronRight(9))}<span>Archived</span><b>{sessions.length}</b></button>
-        {!open ? null : rowModels
-          ? sessions.map((s, i) => <SessionRowView key={s.sessionId} session={s} model={rowModels[i]} />)
-          : sessions.map(s => <SessionRow key={s.sessionId} project={project} session={s} showTrack={showTrack} className={rowClass} />)}
+        >
+          {htmlNodes(env.PICONS.chevronRight(9))}
+          <span>Archived</span>
+          <b>{sessions.length}</b>
+        </button>
+        {!open ? null : rowModels ? sessions.map((s, i) => <SessionRowView key={s.sessionId} session={s} model={rowModels[i]} />) : sessions.map((s) => <SessionRow key={s.sessionId} project={project} session={s} showTrack={showTrack} className={rowClass} />)}
       </>
     );
   }
@@ -353,4 +415,3 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
 }
 
 export type SessionRowViewsOf = ReturnType<typeof createSessionRowViews>;
-

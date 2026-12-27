@@ -19,24 +19,18 @@ export const REPO_SETS: Record<string, RepoTabRepo[] | null | undefined> = {
   two: [A, B],
   three: [A, B, C],
   four: [A, B, C, D],
-  longNames: [
-    { path: '/a/' + 'very-long-repository-name-'.repeat(8), title: 'T'.repeat(200) },
-    { path: '/b', label: 'L'.repeat(120) },
-    { path: '/c' },
-  ],
+  longNames: [{ path: '/a/' + 'very-long-repository-name-'.repeat(8), title: 'T'.repeat(200) }, { path: '/b', label: 'L'.repeat(120) }, { path: '/c' }],
   escaping: [
     { path: '/w/a<b>&"q\'', label: 'A <script>alert(1)</script> & "x" \'y\'', title: 'title "q" & <t>' },
     { path: '/w/b&amp;c', label: '&lt;already&gt;' },
     { path: '/w/c', label: '', title: '' },
   ],
-  paths: [
-    { path: 'C:\\Users\\me\\proj' },
-    { path: '/' },
-    { path: '/trailing/slash///' },
-    { path: 'relative/name' },
-    { path: '/üñí/çödé repo' },
+  paths: [{ path: 'C:\\Users\\me\\proj' }, { path: '/' }, { path: '/trailing/slash///' }, { path: 'relative/name' }, { path: '/üñí/çödé repo' }],
+  labelsFallback: [
+    { path: '/x', label: unchecked<string>(undefined) },
+    { path: '/y', label: '' },
+    { path: '/z/', label: 'Z' },
   ],
-  labelsFallback: [{ path: '/x', label: unchecked<string>(undefined) }, { path: '/y', label: '' }, { path: '/z/', label: 'Z' }],
 };
 
 export const SELECTIONS: Record<string, Sel> = {

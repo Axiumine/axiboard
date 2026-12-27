@@ -15,7 +15,7 @@ const { legacyOrClassic } = require('../../classic/pages');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
 /** Is the classic script still a file of src/renderer/legacy (phase A), or has it become a module (phase B)? @param {string} name */
-const legacyExists = name => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
+const legacyExists = (name) => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
 
 /**
  * Loads a page, runs `body(page, add)` and closes it. `add(name, extra, selector)` takes a snapshot of
@@ -42,16 +42,16 @@ async function runPage(golden, pagePromise, body, region = '#main') {
 }
 
 /** Saved overview prefs under the page's key. @param {import('../r18a/types').OverviewSavedPrefs} prefs */
-const saved = prefs => ({ 'overview.prefs.v1': JSON.stringify(prefs) });
+const saved = (prefs) => ({ 'overview.prefs.v1': JSON.stringify(prefs) });
 
 /** The sort saved for a project's Sessions tab. @param {Storage} storage @returns {unknown} */
-const savedSort = storage => {
+const savedSort = (storage) => {
   /** @type {{ sort: unknown }} */
   const prefs = JSON.parse(must(storage.getItem('overview.prefs.project.v1')));
   return prefs.sort;
 };
 
 /** The first two of a list the page has. @template T @param {T[]} list @returns {[T, T]} */
-const two = list => [must(list[0]), must(list[1])];
+const two = (list) => [must(list[0]), must(list[1])];
 
 module.exports = { two, runPage, saved, savedSort, legacyExists, GOLDENS, LEGACY_DIR, DESKTOP, must };

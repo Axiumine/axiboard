@@ -13,7 +13,11 @@ const h = require('./boot');
 
 /** @returns {import('../../src/main/main-types').DbModule} */
 const db = () => require(h.src('db.ts'));
-const mainOf = (/** @type {Ctx} */ ctx) => h.need(ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))), 'the main window');
+const mainOf = (/** @type {Ctx} */ ctx) =>
+  h.need(
+    ctx.windows.find((w) => w.loaded.some((f) => String(f).endsWith('index.html'))),
+    'the main window',
+  );
 
 /** @returns {value is new (...args: unknown[]) => object} @param {unknown} value */
 const isClass = (value) => typeof value === 'function';
@@ -85,10 +89,16 @@ test('an install that ends tells the session it was asked from, in the notificat
   const options = h.having(made[0][0], 'ended');
   options.ended('asker', { url: 'https://example.test/owner/tool' }, { status: 'installed', summary: 'Installed with npm' });
   options.ended('asker', { url: 'https://example.test/owner/other' }, { status: 'failed', summary: 'No network' });
-  assert.deepEqual((await unread(ctx)).filter((item) => item.sessionId === 'asker').map((item) => [item.sessionId, item.title, item.body]).sort(), [
-    ['asker', 'Could not install other', 'No network'],
-    ['asker', 'Installed tool', 'Installed with npm'],
-  ]);
+  assert.deepEqual(
+    (await unread(ctx))
+      .filter((item) => item.sessionId === 'asker')
+      .map((item) => [item.sessionId, item.title, item.body])
+      .sort(),
+    [
+      ['asker', 'Could not install other', 'No network'],
+      ['asker', 'Installed tool', 'Installed with npm'],
+    ],
+  );
 });
 
 test('a change of the shortcuts reaches every window', async () => {
@@ -112,7 +122,7 @@ test('a new untitled file goes where the main window is, in the projects folder,
   assert.equal(options.isPlace({ id: 'unknown-page' }), false);
 });
 
-test('the notification centre finds its window, its sessions\' projects and what an agent tells', async () => {
+test("the notification centre finds its window, its sessions' projects and what an agent tells", async () => {
   const ctx = await h.bootMain({ before: () => db().setSetting('global', {}) });
   const wiring = ctx.first('createAlertCentre').args[0];
   assert.equal(wiring.windows.ofNotifications(), undefined);
@@ -128,7 +138,10 @@ test('the notification centre finds its window, its sessions\' projects and what
   const control = ctx.first('createSessionControl').args[0];
   const told = control.notify('agent-session', { kind: 'agent', title: 'Done', body: 'All good' });
   assert.equal(typeof h.record(told).id, 'number');
-  assert.deepEqual((await unread(ctx)).filter((item) => item.sessionId === 'agent-session').map((item) => item.title), ['Done']);
+  assert.deepEqual(
+    (await unread(ctx)).filter((item) => item.sessionId === 'agent-session').map((item) => item.title),
+    ['Done'],
+  );
 });
 
 test('Send reads the phones and the downloads folder from main, and the list of notifications opens in a window of its own', async () => {
@@ -163,6 +176,9 @@ test('the open questions are the ones of the live sessions, and of no session th
   sessions.set('asking', { runtime: 'claude', projectPath: '/asks', _needsAttention: true });
   sessions.set('ended', { runtime: 'claude', projectPath: '/asks', exited: true });
   const questions = h.list(await ctx.invoke('get-open-questions')).map((question) => h.record(question));
-  assert.deepEqual(questions.map(({ sessionId, callId, text }) => [sessionId, callId, text]), [['asking', 'call-asking', 'Which port?']]);
+  assert.deepEqual(
+    questions.map(({ sessionId, callId, text }) => [sessionId, callId, text]),
+    [['asking', 'call-asking', 'Which port?']],
+  );
   sessions.clear();
 });

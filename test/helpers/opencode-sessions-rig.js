@@ -24,37 +24,62 @@ function fakeService(answer = () => ({ status: 200, body: null })) {
 const FOLDER = '/Users/demo/app';
 
 const modelInfo = (providerID, id, variants = [], more = {}) => ({
-  id, modelID: id, providerID, name: id, capabilities: { tools: true }, variants: variants.map(variant => ({ id: variant })),
-  time: { released: 0 }, cost: [], status: 'active', enabled: true, limit: { context: 128000, output: 8192 }, ...more,
+  id,
+  modelID: id,
+  providerID,
+  name: id,
+  capabilities: { tools: true },
+  variants: variants.map((variant) => ({ id: variant })),
+  time: { released: 0 },
+  cost: [],
+  status: 'active',
+  enabled: true,
+  limit: { context: 128000, output: 8192 },
+  ...more,
 });
 
 const sessionInfo = (id, parentID, model) => ({
-  id, ...(parentID && { parentID }), projectID: 'prj_demo', cost: 0, tokens: { input: 0, output: 0 },
-  time: { created: 1, updated: 1 }, location: { directory: FOLDER }, ...(model && { model }),
+  id,
+  ...(parentID && { parentID }),
+  projectID: 'prj_demo',
+  cost: 0,
+  tokens: { input: 0, output: 0 },
+  time: { created: 1, updated: 1 },
+  location: { directory: FOLDER },
+  ...(model && { model }),
 });
 
 /** The service: `world` holds what it knows, and changes as an OpenCode would. Each request is kept. */
 function fakeOpencode(world = {}) {
   const state = {
     models: [modelInfo('fake', 'fake', ['low', 'medium', 'high']), modelInfo('fake', 'fake2', ['quick', 'deep'])],
-    defaultModel: 'fake/fake', sessions: {}, active: new Set(), permissions: [], forms: [], automations: [],
-    answers: {}, onInterrupt: () => {}, modelsFrom: 0, folder: FOLDER, ...world,
+    defaultModel: 'fake/fake',
+    sessions: {},
+    active: new Set(),
+    permissions: [],
+    forms: [],
+    automations: [],
+    answers: {},
+    onInterrupt: () => {},
+    modelsFrom: 0,
+    folder: FOLDER,
+    ...world,
   };
   const requests = [];
   const answer = (status, body = null) => ({ status, body });
   const listRoute = (method, at, directory) => {
     if (method === 'GET' && at === '/api/model') {
-      if (requests.filter(request => request.path.startsWith('/api/model?') || request.path === '/api/model').length <= state.modelsFrom) {
+      if (requests.filter((request) => request.path.startsWith('/api/model?') || request.path === '/api/model').length <= state.modelsFrom) {
         return answer(200, { location: { directory }, data: state.models.slice(0, 1) }); // the list right after a start
       }
       return answer(200, { location: { directory }, data: state.models });
     }
     if (method === 'GET' && at === '/api/model/default') {
       const [providerID, id] = (state.defaultModel || '').split('/');
-      return answer(200, { location: { directory }, data: state.models.find(m => m.providerID === providerID && m.id === id) ?? null });
+      return answer(200, { location: { directory }, data: state.models.find((m) => m.providerID === providerID && m.id === id) ?? null });
     }
     if (method === 'GET' && at === '/api/session/active') {
-      return answer(200, { data: Object.fromEntries([...state.active].map(id => [id, { type: 'running' }])) });
+      return answer(200, { data: Object.fromEntries([...state.active].map((id) => [id, { type: 'running' }])) });
     }
     return null;
   };
@@ -88,7 +113,8 @@ function fakeOpencode(world = {}) {
     return listRoute(method, at, directory) ?? sessionRoute(method, at, body) ?? askedRoute(method, at, directory) ?? answer(404, { _tag: 'NotFoundError' });
   };
   return {
-    state, requests,
+    state,
+    requests,
     async request(method, path, options = {}) {
       requests.push({ method, path, ...options });
       if (options.signal?.aborted) return answer(0);
@@ -101,7 +127,16 @@ function fakeOpencode(world = {}) {
 
 /** Time that passes at once: each wait moves the clock and resolves on the next turn. */
 function fakeTimers() {
-  const timers = { at: 0, now: () => timers.at, setTimeout: (fn, ms) => { timers.at += ms; setImmediate(fn); return {}; }, clearTimeout() {} };
+  const timers = {
+    at: 0,
+    now: () => timers.at,
+    setTimeout: (fn, ms) => {
+      timers.at += ms;
+      setImmediate(fn);
+      return {};
+    },
+    clearTimeout() {},
+  };
   return timers;
 }
 

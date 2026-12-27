@@ -7,9 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const {
-  DEFAULT_PROJECT, configPath, trustKeysFor, isTrusted, untrustedFolders, recordTrust, copyIncludesDecision,
-} = require(srcPaths.file('claude-trust'));
+const { DEFAULT_PROJECT, configPath, trustKeysFor, isTrusted, untrustedFolders, recordTrust, copyIncludesDecision } = require(srcPaths.file('claude-trust'));
 
 // Everything happens in a temporary folder with its own config file: the real
 // ~/.claude.json is never read or written.
@@ -43,7 +41,7 @@ test('configPath follows CLAUDE_CONFIG_DIR', () => {
   assert.equal(configPath({}), path.join(os.homedir(), '.claude.json'));
 });
 
-test('trustKeysFor uses the repository root, the folder outside a repository, and the main checkout of a worktree', async t => {
+test('trustKeysFor uses the repository root, the folder outside a repository, and the main checkout of a worktree', async (t) => {
   const { dir, temp } = fixture(t);
   const plain = dir('plain', 'sub');
   const main = repo(path.join(temp, 'app'));
@@ -57,7 +55,7 @@ test('trustKeysFor uses the repository root, the folder outside a repository, an
   assert.deepEqual(await trustKeysFor(path.join(temp, 'missing')), []);
 });
 
-test('isTrusted inherits from parents, but not past the root of a repository', async t => {
+test('isTrusted inherits from parents, but not past the root of a repository', async (t) => {
   const { dir, temp } = fixture(t);
   const plain = dir('workspace', 'notes', 'deep');
   const nested = repo(path.join(temp, 'workspace', 'repo'));
@@ -72,7 +70,7 @@ test('isTrusted inherits from parents, but not past the root of a repository', a
   assert.equal(await isTrusted(path.join(temp, 'gone'), {}), true, 'a missing folder never asks');
 });
 
-test('untrustedFolders lists only the folders Claude would ask about, and none when the config cannot be read', async t => {
+test('untrustedFolders lists only the folders Claude would ask about, and none when the config cannot be read', async (t) => {
   const { dir, file, write, temp } = fixture(t);
   const trusted = repo(path.join(temp, 'trusted'));
   const fresh = repo(path.join(temp, 'fresh'));
@@ -83,7 +81,7 @@ test('untrustedFolders lists only the folders Claude would ask about, and none w
   assert.deepEqual(await untrustedFolders([fresh], { file: path.join(temp, 'nope.json') }), []);
 });
 
-test('recordTrust adds full records, keeps everything else and the file mode', async t => {
+test('recordTrust adds full records, keeps everything else and the file mode', async (t) => {
   const { file, write, read, temp } = fixture(t);
   const app = repo(path.join(temp, 'app'));
   const known = repo(path.join(temp, 'known'));
@@ -104,12 +102,15 @@ test('recordTrust adds full records, keeps everything else and the file mode', a
   assert.deepEqual(config.projects['/elsewhere'], { hasTrustDialogAccepted: true });
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   assert.equal(fs.existsSync(`${file}.lock`), false, 'the lock is released');
-  assert.deepEqual(fs.readdirSync(temp).filter(name => name.endsWith('.tmp')), []);
+  assert.deepEqual(
+    fs.readdirSync(temp).filter((name) => name.endsWith('.tmp')),
+    [],
+  );
 
   assert.deepEqual(await recordTrust([app], { file }), { ok: true, keys: [] }, 'nothing to add the second time');
 });
 
-test('recordTrust writes the worktree and its main checkout', async t => {
+test('recordTrust writes the worktree and its main checkout', async (t) => {
   const { file, write, read, temp } = fixture(t);
   const main = repo(path.join(temp, 'app'));
   const worktree = path.join(temp, 'app-fix');
@@ -121,7 +122,7 @@ test('recordTrust writes the worktree and its main checkout', async t => {
   assert.equal(read().projects[main].hasTrustDialogAccepted, true);
 });
 
-test('recordTrust never writes a config it cannot read', async t => {
+test('recordTrust never writes a config it cannot read', async (t) => {
   const { file, temp, dir } = fixture(t);
   const folder = dir('folder');
   fs.writeFileSync(file, '{ not json');
@@ -138,7 +139,7 @@ test('recordTrust never writes a config it cannot read', async t => {
 const ALLOWED = { hasClaudeMdExternalIncludesApproved: true, hasClaudeMdExternalIncludesWarningShown: true };
 const REFUSED = { hasClaudeMdExternalIncludesApproved: false, hasClaudeMdExternalIncludesWarningShown: true };
 
-test('copyIncludesDecision gives a folder the answer kept for another, in the record Claude Code reads for it', async t => {
+test('copyIncludesDecision gives a folder the answer kept for another, in the record Claude Code reads for it', async (t) => {
   const { dir, file, write, read, temp } = fixture(t);
   const project = dir('project');
   const main = repo(path.join(temp, 'app'));
@@ -155,12 +156,15 @@ test('copyIncludesDecision gives a folder the answer kept for another, in the re
   assert.deepEqual(config.projects[project], { hasTrustDialogAccepted: true, ...ALLOWED });
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   assert.equal(fs.existsSync(`${file}.lock`), false, 'the lock is released');
-  assert.deepEqual(fs.readdirSync(temp).filter(name => name.endsWith('.tmp')), []);
+  assert.deepEqual(
+    fs.readdirSync(temp).filter((name) => name.endsWith('.tmp')),
+    [],
+  );
 
   assert.deepEqual(await copyIncludesDecision(project, dir('app', 'src'), { file }), { ok: true, keys: [] }, 'the repository has it now');
 });
 
-test('copyIncludesDecision carries a "No" as a "No", and never changes a folder\'s own answer', async t => {
+test('copyIncludesDecision carries a "No" as a "No", and never changes a folder\'s own answer', async (t) => {
   const { dir, file, write, read } = fixture(t);
   const refused = dir('refused');
   const allowed = dir('allowed');
@@ -181,7 +185,7 @@ test('copyIncludesDecision carries a "No" as a "No", and never changes a folder\
   assert.deepEqual(read().projects[own], REFUSED);
 });
 
-test('copyIncludesDecision writes nothing without an answer to carry, within one record, or to a config it cannot read', async t => {
+test('copyIncludesDecision writes nothing without an answer to carry, within one record, or to a config it cannot read', async (t) => {
   const { dir, file, write, temp } = fixture(t);
   const unasked = dir('unasked');
   const fresh = dir('fresh');
@@ -202,7 +206,7 @@ test('copyIncludesDecision writes nothing without an answer to carry, within one
   assert.equal(fs.readFileSync(file, 'utf8'), '{ not json');
 });
 
-test('copyIncludesDecision runs no git when the config has no answer to carry, or cannot be read', async t => {
+test('copyIncludesDecision runs no git when the config has no answer to carry, or cannot be read', async (t) => {
   const { dir, file, write, temp } = fixture(t);
   const app = repo(path.join(temp, 'app'));
   const fresh = dir('fresh');
@@ -212,7 +216,9 @@ test('copyIncludesDecision runs no git when the config has no answer to carry, o
   fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\necho >> '${ran}'\nexit 1\n`, { mode: 0o755 });
   const PATH = process.env.PATH;
   process.env.PATH = `${bin}${path.delimiter}${PATH}`;
-  t.after(() => { process.env.PATH = PATH; });
+  t.after(() => {
+    process.env.PATH = PATH;
+  });
   const runs = () => (fs.existsSync(ran) ? fs.readFileSync(ran, 'utf8').length : 0);
 
   assert.ok((await copyIncludesDecision(app, fresh, { file: path.join(temp, 'missing.json') })).error);
@@ -227,7 +233,7 @@ test('copyIncludesDecision runs no git when the config has no answer to carry, o
   assert.ok(runs() > 0, 'with an answer, the folders are located');
 });
 
-test('recordTrust waits for a held lock and takes over a stale one', async t => {
+test('recordTrust waits for a held lock and takes over a stale one', async (t) => {
   const { file, write, read, dir } = fixture(t);
   const folder = dir('folder');
   write({ projects: {} });

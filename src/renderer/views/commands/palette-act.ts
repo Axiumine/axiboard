@@ -72,7 +72,10 @@ async function typeCommand(controller: CommandPaletteController, typing: Typing,
   let inChat = action === 'insert' && (controller.host.chatInsert?.(sessionId, text, 'command') ?? false);
   if (typeof inChat !== 'boolean') inChat = await inChat;
   if (heldBack(controller, typing, inChat)) return;
-  if (p.pinned || p.window) { p.confirm = null; controller.render(); } else controller.close();
+  if (p.pinned || p.window) {
+    p.confirm = null;
+    controller.render();
+  } else controller.close();
   if (inChat) return;
   controller.send(sessionId, text, { run: action === 'run' });
   controller.focusTerminal(sessionId);
@@ -80,7 +83,10 @@ async function typeCommand(controller: CommandPaletteController, typing: Typing,
 
 async function actOnEntry(controller: CommandPaletteController, picked: Picked, requested: string): Promise<void> {
   const aside = asideAction(controller, picked, requested);
-  if (aside !== null) { await aside; return; }
+  if (aside !== null) {
+    await aside;
+    return;
+  }
   const { p, entry, target } = picked;
   const state = controller.state(p.sessionId);
   const insertion = CatalogModel.insertionFor(entry, { target });
@@ -99,7 +105,10 @@ async function actOnEntry(controller: CommandPaletteController, picked: Picked, 
 export async function actOnPalette(controller: CommandPaletteController, requested: string): Promise<void> {
   const p = controller.palette;
   if (!p?.catalog) return;
-  if (controller.onInstallers()) { await controller.installers.act(requested); return; }
+  if (controller.onInstallers()) {
+    await controller.installers.act(requested);
+    return;
+  }
   const entry = controller.entries().at(p.selected);
   if (entry) await actOnEntry(controller, { p, target: p.catalog.target, entry }, requested);
 }

@@ -115,7 +115,9 @@ export default function PairScreen() {
             style={StyleSheet.absoluteFill}
             facing={ON_COMPUTER ? 'front' : 'back'}
             barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={({ data }) => { if (!payload) read(data); }}
+            onBarcodeScanned={({ data }) => {
+              if (!payload) read(data);
+            }}
           />
         </View>
       ) : (
@@ -128,17 +130,7 @@ export default function PairScreen() {
   const paste = (
     <>
       <Text style={styles.label}>{ON_COMPUTER ? 'Paste the pairing link' : 'Or paste the pairing link'}</Text>
-      <TextInput
-        value={pasted}
-        onChangeText={setPasted}
-        placeholder="axiboard://pair?d=…"
-        placeholderTextColor={colors.textFaint}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoFocus={ON_COMPUTER}
-        style={styles.input}
-        onSubmitEditing={() => read(pastedLink(pasted))}
-      />
+      <TextInput value={pasted} onChangeText={setPasted} placeholder="axiboard://pair?d=…" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} autoFocus={ON_COMPUTER} style={styles.input} onSubmitEditing={() => read(pastedLink(pasted))} />
       <Pressable onPress={() => read(pastedLink(pasted))} disabled={!pasted.trim()} style={[styles.secondary, !pasted.trim() && { opacity: 0.4 }]} accessibilityRole="button">
         <Text style={styles.secondaryText}>Use this link</Text>
       </Pressable>
@@ -147,14 +139,13 @@ export default function PairScreen() {
   return (
     <ScrollView style={styles.screenScroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.text}>
-        On the computer, turn on the Mobile app access switch in Axiboard&apos;s sidebar. Its pairing code appears on its own the first time; later, click the phone button next to the switch and choose Add a device.{ON_COMPUTER ? ' There, choose Copy link and bring the link here: paste it below, or just open it. This computer\'s camera can read the code too.' : ''}
+        On the computer, turn on the Mobile app access switch in Axiboard&apos;s sidebar. Its pairing code appears on its own the first time; later, click the phone button next to the switch and choose Add a device.
+        {ON_COMPUTER ? " There, choose Copy link and bring the link here: paste it below, or just open it. This computer's camera can read the code too." : ''}
       </Text>
       {ON_COMPUTER ? paste : camera}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {ON_COMPUTER ? camera : paste}
-      {shell && !shell.vault.secure ? (
-        <Text style={styles.error}>This computer has no keychain the app can use (GNOME Keyring or KWallet): the key of the computer you pair is kept in a file that other programs of yours could read.</Text>
-      ) : null}
+      {shell && !shell.vault.secure ? <Text style={styles.error}>This computer has no keychain the app can use (GNOME Keyring or KWallet): the key of the computer you pair is kept in a file that other programs of yours could read.</Text> : null}
     </ScrollView>
   );
 }

@@ -58,7 +58,10 @@ let counter = 0;
 function pageGroups(target: KeyTarget): Map<string, Group> {
   const key: object = target === 'window' ? window : document;
   let found = pages.get(key);
-  if (!found) { found = new Map(); pages.set(key, found); }
+  if (!found) {
+    found = new Map();
+    pages.set(key, found);
+  }
   return found;
 }
 
@@ -109,8 +112,7 @@ export function registerKeys(binding: KeyBinding): () => void {
 
 /** The bindings, group by group in dispatch order (tests, the README's table). */
 export function keymapBindings(): Array<{ group: string; ids: string[] }> {
-  return [...pageGroups('document').values(), ...pageGroups('window').values()]
-    .map(group => ({ group: group.key, ids: group.bindings.map(binding => binding.id) }));
+  return [...pageGroups('document').values(), ...pageGroups('window').values()].map((group) => ({ group: group.key, ids: group.bindings.map((binding) => binding.id) }));
 }
 
 // ---- Escape through a dialog stack ----
@@ -127,7 +129,11 @@ const allEscapeStacks = new Set<EscapeStacks>();
 function pageStacks(target: KeyTarget): EscapeStacks {
   const key: object = target === 'window' ? window : document;
   let found = escapePages.get(key);
-  if (!found) { found = new Map(); escapePages.set(key, found); allEscapeStacks.add(found); }
+  if (!found) {
+    found = new Map();
+    escapePages.set(key, found);
+    allEscapeStacks.add(found);
+  }
   return found;
 }
 
@@ -169,8 +175,7 @@ export function pushEscapeLayer(layer: EscapeLayer, where: { target: KeyTarget; 
 
 /** The Escape stacks, bottom to top (tests). */
 export function escapeLayers(): Array<{ group: string; ids: string[] }> {
-  return [...pageStacks('document').entries(), ...pageStacks('window').entries()]
-    .map(([group, stack]) => ({ group, ids: stack.layers.map(layer => layer.id) }));
+  return [...pageStacks('document').entries(), ...pageStacks('window').entries()].map(([group, stack]) => ({ group, ids: stack.layers.map((layer) => layer.id) }));
 }
 
 /** Tests: forget every binding and stack (the native listeners stay, empty). */

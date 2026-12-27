@@ -18,7 +18,9 @@ type Rendered = { text: string; ids: (string | null)[] };
 
 /** One line of text: line breaks and surrounding blanks go, so the line stays one line of the file. */
 function oneLine(text: unknown): string {
-  return String(text ?? '').replace(/[\r\n]+/g, ' ').trim();
+  return String(text ?? '')
+    .replace(/[\r\n]+/g, ' ')
+    .trim();
 }
 
 function box(done: boolean | null): string {
@@ -41,7 +43,10 @@ function renderTracker(phases: SerialPhase[] | null | undefined, heading?: strin
   const ids: (string | null)[] = [];
   start(heading, lines, ids);
   (phases || []).forEach((phase, i) => {
-    if (i > 0) { lines.push(''); ids.push(null); }
+    if (i > 0) {
+      lines.push('');
+      ids.push(null);
+    }
     const title = oneLine(phase.text);
     lines.push(phase.done === null || phase.done === undefined ? `## ${title}` : `## ${box(phase.done)} ${title}`);
     ids.push(phase.id ?? null);
@@ -67,8 +72,4 @@ function renderTodos(todos: SerialEntry[] | null | undefined, heading?: string |
 
 export type { SerialEntry, SerialPhase, Rendered };
 
-export {
-  oneLine,
-  renderTracker,
-  renderTodos,
-};
+export { oneLine, renderTracker, renderTodos };

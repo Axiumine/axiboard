@@ -100,7 +100,11 @@ class LineParser {
     }
     const text = (parts.length ? Buffer.concat([...parts, last]) : last).toString('utf8');
     if (!text.trim()) return;
-    try { this.entries.push(JSON.parse(text)); } catch { /* a line the CLI is writing, or broken: the others still count */ }
+    try {
+      this.entries.push(JSON.parse(text));
+    } catch {
+      /* a line the CLI is writing, or broken: the others still count */
+    }
   }
 }
 

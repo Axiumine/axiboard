@@ -23,7 +23,10 @@ export function lastRequest(ask: () => Promise<void> | null): LastRequest {
   return {
     begin: () => {
       const asked = ask();
-      if (asked) waits = Promise.race([asked, delay(MOST_MS)]).then(() => { waits = null; });
+      if (asked)
+        waits = Promise.race([asked, delay(MOST_MS)]).then(() => {
+          waits = null;
+        });
     },
     end: (event, close, exit) => {
       if (!waits) {

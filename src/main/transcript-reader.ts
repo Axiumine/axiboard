@@ -57,7 +57,10 @@ export async function readTranscriptSince(filePath: string, cursor: number = 0):
     const { size } = await handle.stat();
     let start = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
     let reset = false;
-    if (start > size) { start = 0; reset = true; }
+    if (start > size) {
+      start = 0;
+      reset = true;
+    }
     if (start === size) return { entries: [], cursor: start, reset };
     const { entries, end } = await parseLines(handle, start, size, { label: filePath });
     return { entries, cursor: end, reset };
@@ -100,7 +103,7 @@ export async function readFromEnd<T>(filePath: string, enough: (entries: unknown
       // what is left is whole lines.
       const { entries } = await parseLines(handle, Math.max(0, from - 1), size, { skipFirst: from > 0, unterminated, label: filePath });
       if (from === 0) return whole(entries);
-      return enough(entries, bytes) ?? await window(bytes * 4);
+      return enough(entries, bytes) ?? (await window(bytes * 4));
     };
     return await window(FIRST_WINDOW_BYTES);
   } finally {

@@ -5,6 +5,10 @@
 
 export function tryAll(steps: readonly (() => void)[]): void {
   for (const step of steps) {
-    try { step(); } catch { /* What the system has no key for was not pressed either. */ }
+    try {
+      step();
+    } catch {
+      /* What the system has no key for was not pressed either. */
+    }
   }
 }

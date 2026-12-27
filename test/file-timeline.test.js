@@ -18,14 +18,16 @@ function repo(t) {
   return { dir, git };
 }
 
-test('the timeline lists the commits of a file newest first and follows a rename', async t => {
+test('the timeline lists the commits of a file newest first and follows a rename', async (t) => {
   const { dir, git } = repo(t);
   fs.mkdirSync(path.join(dir, 'app'));
   fs.writeFileSync(path.join(dir, 'app', 'old.txt'), 'one\n');
-  git('add', '.'); git('commit', '-q', '-m', 'Add the file');
+  git('add', '.');
+  git('commit', '-q', '-m', 'Add the file');
   fs.writeFileSync(path.join(dir, 'app', 'old.txt'), 'one\ntwo\n');
   git('commit', '-q', '-am', 'Change it');
-  git('mv', 'app/old.txt', 'app/new.txt'); git('commit', '-q', '-m', 'Rename it');
+  git('mv', 'app/old.txt', 'app/new.txt');
+  git('commit', '-q', '-m', 'Rename it');
   fs.writeFileSync(path.join(dir, 'app', 'new.txt'), 'one\ntwo\nthree\n');
 
   // Shown from the attached folder "app", a folder below the repository.
@@ -33,8 +35,14 @@ test('the timeline lists the commits of a file newest first and follows a rename
   assert.equal(timeline.repoRoot, dir);
   assert.equal(timeline.repoPath, 'app/new.txt');
   assert.equal(timeline.uncommitted, true);
-  assert.deepEqual(timeline.entries.map(e => e.subject), ['Rename it', 'Change it', 'Add the file']);
-  assert.deepEqual(timeline.entries.map(e => e.status), ['R', 'M', 'A']);
+  assert.deepEqual(
+    timeline.entries.map((e) => e.subject),
+    ['Rename it', 'Change it', 'Add the file'],
+  );
+  assert.deepEqual(
+    timeline.entries.map((e) => e.status),
+    ['R', 'M', 'A'],
+  );
   assert.equal(timeline.entries[0].oldPath, 'app/old.txt');
   assert.equal(timeline.entries[1].path, 'app/old.txt');
   assert.equal(timeline.entries[0].authorName, 'Ada');
@@ -55,14 +63,18 @@ test('the timeline lists the commits of a file newest first and follows a rename
   await assert.rejects(getFileTimeline(path.join(dir, 'app'), '../outside.txt'));
 });
 
-test('a folder has a timeline too, and a file outside any repository has none', async t => {
+test('a folder has a timeline too, and a file outside any repository has none', async (t) => {
   const { dir, git } = repo(t);
   fs.mkdirSync(path.join(dir, 'docs'));
   fs.writeFileSync(path.join(dir, 'docs', 'a.md'), 'a');
-  git('add', '.'); git('commit', '-q', '-m', 'Docs');
+  git('add', '.');
+  git('commit', '-q', '-m', 'Docs');
   const folder = await getFileTimeline(dir, 'docs');
   assert.equal(folder.isDirectory, true);
-  assert.deepEqual(folder.entries.map(e => [e.subject, e.path]), [['Docs', 'docs']]);
+  assert.deepEqual(
+    folder.entries.map((e) => [e.subject, e.path]),
+    [['Docs', 'docs']],
+  );
   assert.equal(folder.uncommitted, false);
 
   const plain = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-plain-')));

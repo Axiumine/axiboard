@@ -35,7 +35,7 @@ describe('a reaction menu', () => {
     button?.click();
     const items = unchecked<Array<{ hint: string }>>(callsOf(open.seams.showContextMenu).at(0)?.at(0));
     expect(items).toHaveLength(8);
-    expect(items.every(item => item.hint === '')).toBe(true);
+    expect(items.every((item) => item.hint === '')).toBe(true);
   });
 });
 
@@ -52,7 +52,7 @@ describe('Quote reply on a review comment of a conversation with no threads', ()
   test('it goes to the composer', () => {
     open = openDetail({ render: false, conversation: conversationEntry({ threads: undefined }) });
     const items = prdMessageMenuItems(open.ctx, comment({ kind: 'review-comment', id: 'PRRC_9', body: 'rename' }));
-    (unchecked<{ onClick: () => void }>(items.find(item => item.label === 'Quote reply'))).onClick();
+    unchecked<{ onClick: () => void }>(items.find((item) => item.label === 'Quote reply')).onClick();
     expect(open.data.drafts.get('composer:7')).toBe('> rename\n\n');
   });
 });

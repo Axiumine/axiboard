@@ -25,7 +25,11 @@ function works() {
 }
 
 /** How a promise ended: its value, or its error's code or message. */
-const outcome = (promise) => promise.then((value) => ({ value }), (err) => ({ error: err.code || err.message }));
+const outcome = (promise) =>
+  promise.then(
+    (value) => ({ value }),
+    (err) => ({ error: err.code || err.message }),
+  );
 
 test('a path is on the drive or mounted folder its name tells, else in its own folder', () => {
   const places = [
@@ -114,7 +118,14 @@ test('the same question still being answered is not asked twice, and has its own
 
 test('a work that throws at once frees its thread', async () => {
   const lookup = createFileLookup({ atOnce: 1 });
-  assert.deepEqual(await outcome(lookup.run('/demo/a', () => { throw new Error('broken'); })), { error: 'broken' });
+  assert.deepEqual(
+    await outcome(
+      lookup.run('/demo/a', () => {
+        throw new Error('broken');
+      }),
+    ),
+    { error: 'broken' },
+  );
   assert.equal(await lookup.run('/demo/a', async () => 'next'), 'next');
 });
 
@@ -129,21 +140,42 @@ test('stat answers as fs.promises.stat does', async (t) => {
 test('a path the list gains while the others are looked up is looked up too', async () => {
   let listed = ['/a', '/a'];
   const asked = [];
-  const answer = await lookEach(() => listed, async (filePath) => {
-    asked.push(filePath);
-    if (filePath === '/a') listed = ['/b'];
-    return filePath.toUpperCase();
-  }, (looked) => ({ looked: [...looked], listed }));
+  const answer = await lookEach(
+    () => listed,
+    async (filePath) => {
+      asked.push(filePath);
+      if (filePath === '/a') listed = ['/b'];
+      return filePath.toUpperCase();
+    },
+    (looked) => ({ looked: [...looked], listed }),
+  );
   assert.deepEqual(asked, ['/a', '/b']);
-  assert.deepEqual(answer, { looked: [['/a', '/A'], ['/b', '/B']], listed: ['/b'] });
+  assert.deepEqual(answer, {
+    looked: [
+      ['/a', '/A'],
+      ['/b', '/B'],
+    ],
+    listed: ['/b'],
+  });
 });
 
 test('jobs run in the order they were asked, and one that fails does not stop the next', async () => {
   const inTurn = inTurns();
   const order = [];
   let release;
-  const slow = inTurn(() => new Promise((resolve, reject) => { release = () => { order.push('slow'); reject(new Error('slow failed')); }; }));
-  const quick = inTurn(async () => { order.push('quick'); return 'done'; });
+  const slow = inTurn(
+    () =>
+      new Promise((resolve, reject) => {
+        release = () => {
+          order.push('slow');
+          reject(new Error('slow failed'));
+        };
+      }),
+  );
+  const quick = inTurn(async () => {
+    order.push('quick');
+    return 'done';
+  });
   await tick();
   assert.deepEqual(order, []);
   release();

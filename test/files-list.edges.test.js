@@ -9,7 +9,17 @@ const assert = require('node:assert/strict');
 const { saveFilesFilter, pinnedShownStep, selectionAfterClick } = require(srcPaths.file('src/renderer/views/files/files-list'));
 
 test('a filter that cannot be stored is not stored, and nothing is said', () => {
-  assert.doesNotThrow(() => saveFilesFilter({ getItem: () => null, setItem: () => { throw new Error('full'); } }, 'opened'));
+  assert.doesNotThrow(() =>
+    saveFilesFilter(
+      {
+        getItem: () => null,
+        setItem: () => {
+          throw new Error('full');
+        },
+      },
+      'opened',
+    ),
+  );
   assert.doesNotThrow(() => saveFilesFilter(null, 'opened'));
 });
 

@@ -19,7 +19,10 @@ const START = Date.UTC(2026, 11, 24, 12);
 
 /** What is under way goes on to where it waits: the mocks leave setImmediate alone. */
 async function settle() {
-  for (let i = 0; i < 4; i += 1) await new Promise((resolve) => { setImmediate(resolve); });
+  for (let i = 0; i < 4; i += 1)
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
 }
 
 /** Moves the clock, a second at a time so that what one timer starts has its own timers in time. @param {number} ms */
@@ -38,9 +41,10 @@ async function pass(ms) {
 function heldReader(about = {}) {
   /** @type {{ project: OverviewProject, tools: ReadTools, end: (found: unknown) => void, fail: (error: unknown) => void }[]} */
   const reads = [];
-  const read = (/** @type {OverviewProject} */ project, /** @type {ReadTools} */ tools) => new Promise((resolve, reject) => {
-    reads.push({ project, tools, end: resolve, fail: reject });
-  });
+  const read = (/** @type {OverviewProject} */ project, /** @type {ReadTools} */ tools) =>
+    new Promise((resolve, reject) => {
+      reads.push({ project, tools, end: resolve, fail: reject });
+    });
   return { kind: 'heavy', events: [], ...about, reads, read };
 }
 
@@ -66,14 +70,22 @@ function startHub(readers, deps = {}) {
   const all = {
     readers,
     projectOf: (/** @type {string} */ id) => world.projects.get(id) ?? null,
-    ask: () => { throw new Error('nothing is asked here'); },
-    emit: (/** @type {string} */ channel, /** @type {unknown[]} */ ...args) => { world.told.push([channel, ...args]); },
+    ask: () => {
+      throw new Error('nothing is asked here');
+    },
+    emit: (/** @type {string} */ channel, /** @type {unknown[]} */ ...args) => {
+      world.told.push([channel, ...args]);
+    },
     now: () => Date.now(),
     sessions: { idsOf: () => new Set(['s1']), ownerOf: (/** @type {string} */ id) => ({ s1: 'p1', s2: 'p2', alone: null })[id] },
     chosenRemotes: () => [],
-    watch: async (/** @type {unknown[]} */ ...args) => { world.watched.push(args); },
+    watch: async (/** @type {unknown[]} */ ...args) => {
+      world.watched.push(args);
+    },
     limit: { guard: (/** @type {unknown} */ _channel, /** @type {unknown} */ _args, /** @type {() => unknown} */ call) => call() },
-    warn: (/** @type {string} */ line) => { world.warned.push(line); },
+    warn: (/** @type {string} */ line) => {
+      world.warned.push(line);
+    },
     ...deps,
   };
   // The readers here are of sources the app does not have.

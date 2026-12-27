@@ -28,10 +28,7 @@ vi.mock('../project-flows/island', async () => (await import('../../../../testin
 vi.mock('../projects/menus-items', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.menusItems());
 vi.mock('../projects/list-rows', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.listRows());
 
-import {
-  getOverviewSearch, installOverviewPanel, keepInOverviewSearch, overviewFolderFor, overviewLeaveOutItems, overviewLeftOut, overviewPanel,
-  overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewNewSession, showOverviewNewSessionPopover, showOverviewPanelIn,
-} from './panel';
+import { getOverviewSearch, installOverviewPanel, keepInOverviewSearch, overviewFolderFor, overviewLeaveOutItems, overviewLeftOut, overviewPanel, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewNewSession, showOverviewNewSessionPopover, showOverviewPanelIn } from './panel';
 
 const own = overviewPanelPage.functions;
 const state = ovPanelOf(overviewPanelPage.globals());
@@ -131,20 +128,20 @@ describe('a search that changes', () => {
     expect(getOverviewSearch()?.query).toBe('alpha');
   });
 
-  test('the results bar counts the page\'s total and each running card once, and nothing without a render', () => {
+  test("the results bar counts the page's total and each running card once, and nothing without a render", () => {
     expect(own.overviewSearchSummary(null)).toBeNull();
     expect(own.overviewSearchSummary({ total: 4, runningIds: ['a', 'a', 'b'] })).toEqual({ count: 4, running: 2 });
   });
 });
 
 describe('what a search leaves out', () => {
-  test('a card\'s menu offers it only during a search and for sessions that exist', () => {
+  test("a card's menu offers it only during a search and for sessions that exist", () => {
     expect(overviewLeaveOutItems(['a'])).toEqual([]);
     setOverviewSearch({ query: 'q', ids: new Set() });
     expect(overviewLeaveOutItems(undefined)).toEqual([]);
     expect(overviewLeaveOutItems([null, undefined, ''])).toEqual([]);
     const items = overviewLeaveOutItems(['a', null, 'b']);
-    expect(items.map(i => i.label ?? 'sep')).toEqual(['sep', 'Leave out of this search']);
+    expect(items.map((i) => i.label ?? 'sep')).toEqual(['sep', 'Leave out of this search']);
     items.at(1)?.onClick?.();
     expect([...overviewLeftOut]).toEqual(['a', 'b']);
     expect(fns.refreshSessionOverview).toHaveBeenCalledTimes(1);
@@ -152,7 +149,9 @@ describe('what a search leaves out', () => {
 });
 
 describe('Stop N running', () => {
-  const running = (...ids: string[]) => { world.results = { total: ids.length, runningIds: ids }; };
+  const running = (...ids: string[]) => {
+    world.results = { total: ids.length, runningIds: ids };
+  };
 
   test('does nothing without a search, a render, or any session to stop', async () => {
     running('a');
@@ -202,15 +201,16 @@ describe('the choices the controls offer', () => {
   });
 
   test('the places are the projects and folders that hold sessions, by name, and the chosen one even when empty', () => {
-    world.sessions = [
-      session('a', { projectPath: '/work/zed', project: { id: 'p2', name: 'Zed' } }),
-      session('b', { projectPath: '/work/alpha', project: { id: 'p1', name: 'Alpha' } }),
-      session('c', { projectPath: '/work/alpha', project: { id: 'p1', name: 'Alpha' } }),
-      session('d', { projectPath: '' }),
-    ];
+    world.sessions = [session('a', { projectPath: '/work/zed', project: { id: 'p2', name: 'Zed' } }), session('b', { projectPath: '/work/alpha', project: { id: 'p1', name: 'Alpha' } }), session('c', { projectPath: '/work/alpha', project: { id: 'p1', name: 'Alpha' } }), session('d', { projectPath: '' })];
     const plain = own.overviewPlaceChoices(null);
-    expect(plain.projects).toEqual([['project:p1', 'Alpha'], ['project:p2', 'Zed']]);
-    expect(plain.folders).toEqual([['folder:/work/alpha', 'alpha'], ['folder:/work/zed', 'zed']]);
+    expect(plain.projects).toEqual([
+      ['project:p1', 'Alpha'],
+      ['project:p2', 'Zed'],
+    ]);
+    expect(plain.folders).toEqual([
+      ['folder:/work/alpha', 'alpha'],
+      ['folder:/work/zed', 'zed'],
+    ]);
     expect(own.overviewPlaceChoices({ kind: 'folder', path: '/work/zed' }).folders).toHaveLength(2);
     expect(own.overviewPlaceChoices({ kind: 'folder', path: '/gone' }).folders).toContainEqual(['folder:/gone', 'label /gone']);
     expect(own.overviewPlaceChoices({ kind: 'project', id: 'p1' }).projects).toHaveLength(2);
@@ -237,21 +237,14 @@ describe('+ New session', () => {
 
   test('lists the projects, the recent folders and Choose folder, in one menu at the anchor', () => {
     world.app.cachedProjectTree = { projects: [project('p1', { starred: true }), project('p2'), project('p3', { snoozed: true })] };
-    world.snoozed = p => !!fieldsOf(p).snoozed;
-    world.app.cachedProjects = [
-      { projectPath: '/work/old', sessions: [{ sessionId: 'o' }] },
-      { projectPath: '/work/new', sessions: [{ sessionId: 'n' }] },
-      { projectPath: '/work/empty' },
-      { folder: 'no-path', sessions: [] },
-    ];
-    world.eventTime = s => (fieldsOf(s).sessionId === 'n' ? 20 : 10);
+    world.snoozed = (p) => !!fieldsOf(p).snoozed;
+    world.app.cachedProjects = [{ projectPath: '/work/old', sessions: [{ sessionId: 'o' }] }, { projectPath: '/work/new', sessions: [{ sessionId: 'n' }] }, { projectPath: '/work/empty' }, { folder: 'no-path', sessions: [] }];
+    world.eventTime = (s) => (fieldsOf(s).sessionId === 'n' ? 20 : 10);
     fns.newSessionItems.mockReturnValue(['submenu']);
     const anchor = document.createElement('button');
     showOverviewNewSession(anchor);
     const items = lastMenu();
-    expect(items.map(i => i.head ?? i.label ?? 'sep')).toEqual([
-      'Projects', 'Project p1', 'Project p2', 'Project p3', 'sep', 'Recent folders', 'label /work/new', 'label /work/old', 'label /work/empty', 'sep', 'Choose folder…',
-    ]);
+    expect(items.map((i) => i.head ?? i.label ?? 'sep')).toEqual(['Projects', 'Project p1', 'Project p2', 'Project p3', 'sep', 'Recent folders', 'label /work/new', 'label /work/old', 'label /work/empty', 'sep', 'Choose folder…']);
     expect(must(items.at(1)).submenu).toEqual(['submenu']);
     expect(must(fns.showContextMenu.mock.calls.at(-1))[1]).toEqual({ anchor });
     must(items.at(6)).onClick?.();
@@ -261,7 +254,7 @@ describe('+ New session', () => {
   test('Choose folder asks for a folder and goes on to start a session in it', () => {
     const anchor = document.createElement('button');
     showOverviewNewSession(anchor);
-    expect(lastMenu().map(i => i.label)).toEqual(['Choose folder…']);
+    expect(lastMenu().map((i) => i.label)).toEqual(['Choose folder…']);
     must(lastMenu().at(0)).onClick?.();
     must(fns.showAddProjectDialog.mock.calls.at(0))[0].onAdded('/work/fresh');
     expect(fns.showNewSessionPopover).toHaveBeenLastCalledWith({ projectPath: '/work/fresh', folder: expect.any(String) as string, sessions: [] }, anchor);
@@ -270,10 +263,13 @@ describe('+ New session', () => {
   });
 
   test('recent folders alone need no separator, and a folder with no event time sorts last', () => {
-    world.app.cachedProjects = [{ projectPath: '/work/quiet', sessions: [{ sessionId: 'q' }] }, { projectPath: '/work/busy', sessions: [{ sessionId: 'b' }] }];
-    world.eventTime = s => (fieldsOf(s).sessionId === 'b' ? 5 : 0);
+    world.app.cachedProjects = [
+      { projectPath: '/work/quiet', sessions: [{ sessionId: 'q' }] },
+      { projectPath: '/work/busy', sessions: [{ sessionId: 'b' }] },
+    ];
+    world.eventTime = (s) => (fieldsOf(s).sessionId === 'b' ? 5 : 0);
     showOverviewNewSession(document.createElement('button'));
-    expect(lastMenu().map(i => i.head ?? i.label ?? 'sep')).toEqual(['Recent folders', 'label /work/busy', 'label /work/quiet', 'sep', 'Choose folder…']);
+    expect(lastMenu().map((i) => i.head ?? i.label ?? 'sep')).toEqual(['Recent folders', 'label /work/busy', 'label /work/quiet', 'sep', 'Choose folder…']);
   });
 
   test('a projects list without projects adds no menu head, and more than the limit is cut', () => {
@@ -302,10 +298,12 @@ describe('the new session popover', () => {
     expect(popover.style.left).toBe('692px');
     popover.style.left = '10px';
     popover.style.top = '3px';
-    return Promise.resolve().then(() => {
-      popover.style.left = '9000px';
-      return Promise.resolve();
-    }).then(() => expect(popover.style.left).toBe('692px'));
+    return Promise.resolve()
+      .then(() => {
+        popover.style.left = '9000px';
+        return Promise.resolve();
+      })
+      .then(() => expect(popover.style.left).toBe('692px'));
   });
 
   test('a narrow window keeps it at 8 pixels', () => {
@@ -320,9 +318,13 @@ describe('the new session popover', () => {
   });
 });
 
-describe('the page\'s start', () => {
+describe("the page's start", () => {
   const api = { onSessionDetected: vi.fn<typeof window.api.onSessionDetected>(), onSessionForked: vi.fn<typeof window.api.onSessionForked>() };
-  beforeEach(() => { api.onSessionDetected.mockReset(); api.onSessionForked.mockReset(); window.api = partly<typeof window.api>(api); });
+  beforeEach(() => {
+    api.onSessionDetected.mockReset();
+    api.onSessionForked.mockReset();
+    window.api = partly<typeof window.api>(api);
+  });
 
   test('waits for the document, then draws the sidebar panel on the Sessions tab and follows ids that change', () => {
     installOverviewPanel();
@@ -369,7 +371,7 @@ describe('what the page reads from the panel', () => {
     expect(panel.showOverviewNewSession).toBe(showOverviewNewSession);
   });
 
-  test('the tests\' page names reach the search variable and every name the script declared', () => {
+  test("the tests' page names reach the search variable and every name the script declared", () => {
     const globals = overviewPanelPage.globals();
     expect(globals.OVP_MESSAGE_SEARCH_MIN).toBe(3);
     expect(Object.keys(globals)).toEqual(expect.arrayContaining(['overviewLeftOut', 'ovPanel', 'showOverviewTab', 'syncOverviewResults']));
@@ -408,7 +410,7 @@ describe('outside a page', () => {
     calls.overviewCliChoices = () => ['claude', 'mystery'];
     try {
       showOverviewPanelIn(panelEl());
-      expect([...panelEl().querySelectorAll('.ovp-clis label')].map(label => label.textContent)).toEqual(['Claude Code', 'mystery']);
+      expect([...panelEl().querySelectorAll('.ovp-clis label')].map((label) => label.textContent)).toEqual(['Claude Code', 'mystery']);
     } finally {
       calls.overviewCliChoices = choices;
     }

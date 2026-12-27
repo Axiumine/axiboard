@@ -42,7 +42,7 @@ describe('the mark of a row', () => {
 });
 
 describe('building with the factory', () => {
-  it('offers the key of an item no job works on, and sends it as far as the project\'s level goes', () => {
+  it("offers the key of an item no job works on, and sends it as far as the project's level goes", () => {
     expect(buildKeyOf(factory(), 'todo:2')).toBe('todo:2');
     expect(buildKeyOf(factory(), 'plan:5')).toBeNull();
     expect(buildKeyOf(factory({ enabled: false }), 'todo:2')).toBeNull();

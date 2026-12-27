@@ -17,17 +17,28 @@ import { selectNextOccurrence, selectSelectionMatches } from '@codemirror/search
 import type { SelectionRange, Transaction } from '@codemirror/state';
 
 /** What a command of CodeMirror's gets: an editor, or only a state and where to dispatch. */
-interface CommandTarget { state: EditorState; dispatch: (tr: Transaction) => void }
+interface CommandTarget {
+  state: EditorState;
+  dispatch: (tr: Transaction) => void;
+}
 
 /** The box a column selection grows: where it started and where its head is, by line and column. */
-interface ColumnBox { anchorLine: number; anchorCol: number; headLine: number; headCol: number }
+interface ColumnBox {
+  anchorLine: number;
+  anchorCol: number;
+  headLine: number;
+  headCol: number;
+}
 
 /** Shift+Alt+I: a cursor at the end of every line a selection covers. */
 export function addCursorsAtLineEnds({ state, dispatch }: CommandTarget): boolean {
   if (state.selection.ranges.every((range) => range.empty)) return false;
   const ranges: SelectionRange[] = [];
   for (const range of state.selection.ranges) {
-    if (range.empty) { ranges.push(range); continue; }
+    if (range.empty) {
+      ranges.push(range);
+      continue;
+    }
     const first = state.doc.lineAt(range.from);
     let last = state.doc.lineAt(range.to);
     // A selection that ends at the start of a line does not take that line.

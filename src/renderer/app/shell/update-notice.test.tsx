@@ -16,10 +16,18 @@ const api = {
   updaterDownload: vi.fn(() => Promise.resolve()),
   updaterInstall: vi.fn(() => Promise.resolve()),
 };
-const tell = (state: Partial<UpdaterState>): void => { act(() => { api.onUpdaterEvent.mock.lastCall?.[0]({ mode: 'auto', phase: 'idle', ...state }); }); };
+const tell = (state: Partial<UpdaterState>): void => {
+  act(() => {
+    api.onUpdaterEvent.mock.lastCall?.[0]({ mode: 'auto', phase: 'idle', ...state });
+  });
+};
 const toast = (): HTMLElement => byId('update-toast');
 const asks = (): string | null => (toast().classList.contains('hidden') ? null : toast().textContent);
-const press = (id: string): void => { act(() => { document.getElementById(id)?.click(); }); };
+const press = (id: string): void => {
+  act(() => {
+    document.getElementById(id)?.click();
+  });
+};
 const status = (): string => statusBarView.get().updater;
 
 beforeEach(() => {
@@ -28,10 +36,15 @@ beforeEach(() => {
   localStorage.clear();
   setApi(api);
   document.body.innerHTML = '<div id="update-toast" class="hidden"></div>';
-  act(() => { followUpdates(); });
+  act(() => {
+    followUpdates();
+  });
 });
 afterEach(() => {
-  act(() => { updateQuestion.set(null); unmountIsland(toast()); });
+  act(() => {
+    updateQuestion.set(null);
+    unmountIsland(toast());
+  });
   vi.runAllTimers();
   vi.useRealTimers();
   document.body.innerHTML = '';
@@ -110,7 +123,9 @@ test('a copy that cannot replace itself offers the page of the new version', () 
 });
 
 test('a window without the toast still follows the updater', () => {
-  act(() => { unmountIsland(toast()); });
+  act(() => {
+    unmountIsland(toast());
+  });
   document.body.innerHTML = '';
   followUpdates();
   tell({ phase: 'checking' });

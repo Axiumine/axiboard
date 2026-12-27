@@ -34,12 +34,17 @@ const RESTS = 'The user said no a moment ago, so they are not asked again for a 
 
 const TITLES: Record<Exclude<Wanted['kind'], 'app'>, string> = { screen: 'all that is on your screen', picked: 'what you share from your screen' };
 const SEES: Record<Wanted['kind'], string> = {
-  app: 'The window of this program, each time it asks. No other program, and none of Axiboard\'s windows.',
-  screen: 'Every window on the display you are at, but not Axiboard\'s, each time it asks: also notifications, and whatever another program shows meanwhile. A password manager that is only the small window of a browser\'s extension is not known.',
+  app: "The window of this program, each time it asks. No other program, and none of Axiboard's windows.",
+  screen: "Every window on the display you are at, but not Axiboard's, each time it asks: also notifications, and whatever another program shows meanwhile. A password manager that is only the small window of a browser's extension is not known.",
   picked: 'What you choose in the dialog your system shows next. Axiboard cannot tell which program it is, or whether a password manager is on it.',
 };
 
-interface About { cli: string; stopKeys: string | null; minutes: number; code: string | null }
+interface About {
+  cli: string;
+  stopKeys: string | null;
+  minutes: number;
+  code: string | null;
+}
 
 function questionOf(wanted: Wanted, { cli, stopKeys, minutes, code }: About): Ask {
   const what = wanted.kind === 'app' ? `${quoted(wanted.app)} on your screen` : TITLES[wanted.kind];
@@ -66,7 +71,12 @@ export class SessionLookers {
   constructor(deps: SessionLookersDeps) {
     this.deps = deps;
     this.askUser = createAskUser({
-      ...deps, refuse, runningSession: id => this.running(id), answered: (id, outcome) => { if (outcome === 'no') deps.consents.refuse(id); },
+      ...deps,
+      refuse,
+      runningSession: (id) => this.running(id),
+      answered: (id, outcome) => {
+        if (outcome === 'no') deps.consents.refuse(id);
+      },
     });
   }
 
@@ -79,7 +89,7 @@ export class SessionLookers {
   /** Does this for a session that may look. All it does is on the id that the session has at that moment. */
   async during<T>(sessionId: string, todo: (looker: Looker) => Promise<T>): Promise<T> {
     if (!this.mayLook(sessionId)) refuse(NOT_THEIRS);
-    return this.deps.consents.during(sessionId, who => todo(this.lookerFor(who)));
+    return this.deps.consents.during(sessionId, (who) => todo(this.lookerFor(who)));
   }
 
   private lookerFor(who: Follower): Looker {
@@ -87,9 +97,15 @@ export class SessionLookers {
     const known = db.getCachedSessionInfo(who.id);
     const name = db.getMeta(who.id)?.name || known?.aiTitle || known?.summary || null;
     return {
-      get id() { return who.id; },
-      name, allow: (wanted, asking) => this.allow(who, wanted, asking),
-      mayStill: wanted => consents.has(who.id, nameOf(wanted)), takeBack: (wanted) => { consents.takeBack(who.id, nameOf(wanted)); },
+      get id() {
+        return who.id;
+      },
+      name,
+      allow: (wanted, asking) => this.allow(who, wanted, asking),
+      mayStill: (wanted) => consents.has(who.id, nameOf(wanted)),
+      takeBack: (wanted) => {
+        consents.takeBack(who.id, nameOf(wanted));
+      },
     };
   }
 

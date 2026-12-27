@@ -45,7 +45,9 @@ test('what sees is told what the user let, after they did, and may refuse', asyn
   app.screen.picture = pictureOf(1920, 1080);
   await app.look({ wholeScreen: true });
   assert.deepEqual(app.opened, [{ kind: 'app', app: 'Firefox' }, { kind: 'screen' }]);
-  app.eyes.open = () => { throw new Refusal('Not unlocked.'); };
+  app.eyes.open = () => {
+    throw new Refusal('Not unlocked.');
+  };
   await assert.rejects(app.look(), saying(/Not unlocked/));
   assert.equal(app.looked.length, 2);
 });
@@ -63,7 +65,7 @@ test('a window of Axiboard is never shown', async () => {
   assert.deepEqual([app.state.asked, app.looked], [[], []]);
 });
 
-test('without the user\'s yes nothing is looked at', async () => {
+test("without the user's yes nothing is looked at", async () => {
   const app = world();
   app.state.yes = () => Promise.reject(new Refusal('The user said no, so nothing was done.'));
   await assert.rejects(app.look(), saying(/said no/));
@@ -71,7 +73,11 @@ test('without the user\'s yes nothing is looked at', async () => {
 });
 
 test('off in the settings, with the screen locked, or where there are no eyes, nobody is even asked', async () => {
-  for (const [options, reason] of [[{ on: false }, /turned off/], [{ locked: true }, /locked/], [{ sees: 'nothing' }, /cannot look at the screen on this system/]]) {
+  for (const [options, reason] of [
+    [{ on: false }, /turned off/],
+    [{ locked: true }, /locked/],
+    [{ sees: 'nothing' }, /cannot look at the screen on this system/],
+  ]) {
     const app = world(options);
     await assert.rejects(app.look(), saying(reason));
     await assert.rejects(app.looks.annotate(app.looker, { shot: 'shot-00000000', marks: [] }), saying(reason));
@@ -81,13 +87,36 @@ test('off in the settings, with the screen locked, or where there are no eyes, n
 
 test('what changed while the user was asked counts', async () => {
   for (const [change, reason] of [
-    [app => { app.state.on = false; }, /turned off/],
-    [app => { app.state.locked = true; }, /locked/],
-    [app => { app.screen.windows = [windowOf(), VAULT]; }, /password manager/],
-    [app => { app.screen.windows = []; }, /closed or hidden/],
+    [
+      (app) => {
+        app.state.on = false;
+      },
+      /turned off/,
+    ],
+    [
+      (app) => {
+        app.state.locked = true;
+      },
+      /locked/,
+    ],
+    [
+      (app) => {
+        app.screen.windows = [windowOf(), VAULT];
+      },
+      /password manager/,
+    ],
+    [
+      (app) => {
+        app.screen.windows = [];
+      },
+      /closed or hidden/,
+    ],
   ]) {
     const app = world();
-    app.state.yes = () => { change(app); return Promise.resolve(); };
+    app.state.yes = () => {
+      change(app);
+      return Promise.resolve();
+    };
     await assert.rejects(app.look(), saying(reason));
     assert.deepEqual(app.looked, []);
   }
@@ -96,13 +125,19 @@ test('what changed while the user was asked counts', async () => {
 test('a window whose program closed while the user was asked is not the one that took its number', async () => {
   for (const other of [{ app: 'Notes' }, { program: 'org.other' }]) {
     const app = world({ windows: [windowOf({ program: 'org.mozilla.firefox' })] });
-    app.state.yes = () => { app.screen.windows = [windowOf({ program: 'org.mozilla.firefox', ...other })]; return Promise.resolve(); };
+    app.state.yes = () => {
+      app.screen.windows = [windowOf({ program: 'org.mozilla.firefox', ...other })];
+      return Promise.resolve();
+    };
     await assert.rejects(app.look(), saying(/closed or hidden before the user answered/));
     assert.deepEqual(app.looked, []);
   }
   const app = world();
   const { lookAt } = app.eyes;
-  app.eyes.lookAt = (window) => { app.screen.windows = [windowOf({ app: 'Notes' })]; return lookAt(window); };
+  app.eyes.lookAt = (window) => {
+    app.screen.windows = [windowOf({ app: 'Notes' })];
+    return lookAt(window);
+  };
   await assert.rejects(app.look(), saying(/moved or was closed/));
 });
 
@@ -149,7 +184,10 @@ test('a password manager that opened while the picture was taken throws it away'
     const { windows } = app.eyes;
     let times = 0;
     // The third time is after the picture.
-    app.eyes.windows = () => { times += 1; return times > 2 ? Promise.resolve([windowOf(), VAULT]) : windows(); };
+    app.eyes.windows = () => {
+      times += 1;
+      return times > 2 ? Promise.resolve([windowOf(), VAULT]) : windows();
+    };
     await assert.rejects(app.look(args), saying(/password manager/));
     assert.equal(app.looked.length, 1);
     assert.equal(app.looks.shots.count, 0);
@@ -160,7 +198,10 @@ test('a window that moved, or went, while the picture was taken is no picture', 
   for (const after of [[], [windowOf({ area: { x: 0, y: 0, width: 800, height: 600 } })]]) {
     const app = world();
     const { lookAt } = app.eyes;
-    app.eyes.lookAt = (window) => { app.screen.windows = after; return lookAt(window); };
+    app.eyes.lookAt = (window) => {
+      app.screen.windows = after;
+      return lookAt(window);
+    };
     await assert.rejects(app.look(), saying(/moved or was closed/));
   }
   const app = world();

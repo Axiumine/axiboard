@@ -32,10 +32,7 @@ test('a question with no result and nothing said after it is open, with how many
 test('an answered, cancelled or left behind question is not', () => {
   assert.equal(openQuestionOf([asks(), result('q1', 'User has answered your questions: "Which one?"="Yes".')], AT), null);
   assert.equal(openQuestionOf([asks(), result('q1', 'rejected', true)], AT), null);
-  const goingOn = [
-    says('user', 'never mind'), says('assistant', 'I go on'), says('user', '<command-name>/clear</command-name>'),
-    says('user', 'This session is being continued from a previous conversation', { isCompactSummary: true }),
-  ];
+  const goingOn = [says('user', 'never mind'), says('assistant', 'I go on'), says('user', '<command-name>/clear</command-name>'), says('user', 'This session is being continued from a previous conversation', { isCompactSummary: true })];
   for (const after of goingOn) assert.equal(openQuestionOf([asks(), after], AT), null, after.message.content[0].text);
   // Only the latest call counts.
   assert.equal(openQuestionOf([asks('q1'), asks('q2'), result('q2', 'x', true)], AT), null);
@@ -47,7 +44,7 @@ test('one asked before the session was opened is not of this run', () => {
   assert.equal(openQuestionOf([asks('q1', ['Which one?'], { timestamp: undefined })], 0), null);
 });
 
-test('a subagent\'s lines are left out, and so is input that cannot be read', () => {
+test("a subagent's lines are left out, and so is input that cannot be read", () => {
   const side = { isSidechain: true };
   assert.equal(openQuestionOf([asks('q1', ['Which one?'], side)], AT), null);
   assert.deepEqual(openQuestionOf([asks(), says('assistant', 'subagent', side)], AT), found());
@@ -63,7 +60,13 @@ function transcript(t, entries) {
   const file = path.join(dir, 'session.jsonl');
   fs.writeFileSync(file, `${entries.map((e) => JSON.stringify(e)).join('\n')}\n`);
   const reads = [];
-  const harness = { transcriptPath: () => file, toViewerEntries: (list) => { reads.push(list.length); return list; } };
+  const harness = {
+    transcriptPath: () => file,
+    toViewerEntries: (list) => {
+      reads.push(list.length);
+      return list;
+    },
+  };
   return { file, harness, reads };
 }
 
@@ -100,8 +103,12 @@ test('a window that does not reach the start of the file answers when it holds a
 
 test('a CLI with a database is asked for its entries, and no file is looked for', async () => {
   const harness = {
-    transcriptPath: () => { throw new Error('no file'); },
-    toViewerEntries: () => { throw new Error('already viewer entries'); },
+    transcriptPath: () => {
+      throw new Error('no file');
+    },
+    toViewerEntries: () => {
+      throw new Error('already viewer entries');
+    },
     readEntriesSince: (row, cursor) => ({ entries: row.sessionId === 'ses_1' && cursor === 0 ? [asks()] : [], cursor: 1, reset: false }),
   };
   assert.deepEqual(await readOpenQuestion(harness, { sessionId: 'ses_1' }, AT, ''), { stamp: '', question: found() });
@@ -112,7 +119,10 @@ test('a database is not read again while the mark of its messages is the same', 
   let reads = 0;
   const harness = {
     messagesStamp: (row) => `${row.sessionId} ${mark}`,
-    readEntriesSince: () => { reads++; return { entries: [asks()], cursor: 1, reset: false }; },
+    readEntriesSince: () => {
+      reads++;
+      return { entries: [asks()], cursor: 1, reset: false };
+    },
   };
   const read = (stamp) => readOpenQuestion(harness, { sessionId: 'ses_1' }, AT, stamp);
   const first = await read('');

@@ -10,10 +10,7 @@ import { EditorView } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
 import { MergeView } from '@codemirror/merge';
 import { marked } from 'marked';
-import {
-  createCodeEditor, setEditorText, editorText,
-  createPlanEditor, createReadOnlyViewer, createEditableViewer, createMergeViewer, createUnifiedMergeViewer,
-} from './core';
+import { createCodeEditor, setEditorText, editorText, createPlanEditor, createReadOnlyViewer, createEditableViewer, createMergeViewer, createUnifiedMergeViewer } from './core';
 import { highlightCodeLines } from './languages';
 import { setEditorChangeBase } from './change-marks';
 import { syntaxCheck } from './syntax-lint';
@@ -77,7 +74,9 @@ export const EDITOR_SHARED_MODULES = {
 /** The language servers' switch is the main process's: this window follows it. */
 function followLanguageServers(): void {
   if (window.api && window.api.getLanguageServers) {
-    const follow = (on: unknown) => { if (readPref('languageServers') !== !!on) setPref('languageServers', !!on, { fromApp: true }); };
+    const follow = (on: unknown) => {
+      if (readPref('languageServers') !== !!on) setPref('languageServers', !!on, { fromApp: true });
+    };
     window.api.getLanguageServers().then(follow, () => {});
     if (window.api.onLanguageServersChanged) window.api.onLanguageServersChanged(follow);
   }
@@ -131,7 +130,10 @@ export function createEditorApi(): EditorApi {
     cmOpenSearch: openSearch,
     cmOpenGotoLine: openGotoLine,
     cmFindNext: (view: EditorView, direction = 1) => (direction < 0 ? findPrevious(view) : findNext(view)),
-    cmOpenSymbolPicker: openSymbolPicker, cmDocumentSymbols: documentSymbols, cmFormatDocument: formatDocument, cmNavigate: navigate,
+    cmOpenSymbolPicker: openSymbolPicker,
+    cmDocumentSymbols: documentSymbols,
+    cmFormatDocument: formatDocument,
+    cmNavigate: navigate,
     cmRunEditorKeys: runEditorKeys,
     cmCreatePreviewFind: createPreviewFind,
     // The text with its file's line breaks, and a file read again put in place.

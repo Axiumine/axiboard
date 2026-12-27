@@ -40,20 +40,6 @@
     "size": 0,
     "buffersIsMap": true
   },
-  "gpu": [
-    "active",
-    "hold",
-    "register",
-    "rekey",
-    "touch",
-    "unregister"
-  ],
-  "log": [
-    [
-      "api.onSessionDetected"
-    ],
-    [
-      "api.onSessionForked"
-    ]
-  ]
+  "gpu": ["active", "hold", "register", "rekey", "touch", "unregister"],
+  "log": [["api.onSessionDetected"], ["api.onSessionForked"]]
 }

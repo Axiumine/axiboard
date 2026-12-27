@@ -28,9 +28,7 @@ import { colors, spacing } from '@/theme';
  * On the Mercurial tab (a project id scoped to Mercurial) the same, in its
  * words: there is no index, so staging chooses the files of the next commit.
  */
-export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = false }: {
-  projectId: string; repo: Repository; tree: boolean; canStage: boolean; embedded?: boolean;
-}) {
+export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = false }: { projectId: string; repo: Repository; tree: boolean; canStage: boolean; embedded?: boolean }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   // The row a long press opened the menu of.
@@ -47,14 +45,20 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
   const sections = canStage ? stagingSections(changes) : [];
   const stagedCount = sections.find((section) => section.key === 'staged')?.changes.length ?? 0;
 
-  const openDiff = (change: Change, side: Side | null) => router.push({
-    pathname: '/diff',
-    params: {
-      projectId, folder: repo.path, path: change.path, ...(side ? { side } : {}), ...(change.oldPath ? { oldPath: change.oldPath } : {}),
-      // What Edit needs to know: whether the file is on disk, and what it is compared with.
-      ...(change.code ? { code: change.code } : {}), ...(change.status ? { status: change.status } : {}),
-    },
-  });
+  const openDiff = (change: Change, side: Side | null) =>
+    router.push({
+      pathname: '/diff',
+      params: {
+        projectId,
+        folder: repo.path,
+        path: change.path,
+        ...(side ? { side } : {}),
+        ...(change.oldPath ? { oldPath: change.oldPath } : {}),
+        // What Edit needs to know: whether the file is on disk, and what it is compared with.
+        ...(change.code ? { code: change.code } : {}),
+        ...(change.status ? { status: change.status } : {}),
+      },
+    });
 
   /** Stage or unstage files (null: every change), then read the changes again. */
   const run = async (key: string, paths: string[] | null, stage: boolean) => {
@@ -87,35 +91,54 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
     const plan = discardPlan(changes, target, repo.untrackedFolded, { vcs });
     if (!plan) return;
     const { question, paths, left } = plan;
-    setTimeout(() => Alert.alert(question.title, question.detail, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: question.confirm, style: 'destructive', onPress: () => act(key, async () => {
-          const failed = await discardFiles(projectId, repo.path, paths);
-          const told = [...failed.map((item) => `${item.path}: ${item.error}`), ...(left ? [leftNote(left)] : [])];
-          if (told.length) Alert.alert(failed.length ? 'Some files were not moved to the Trash' : 'Some folders were left', told.join('\n'));
-        }, 'Could not discard'),
-      },
-    ]));
+    setTimeout(() =>
+      Alert.alert(question.title, question.detail, [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: question.confirm,
+          style: 'destructive',
+          onPress: () =>
+            act(
+              key,
+              async () => {
+                const failed = await discardFiles(projectId, repo.path, paths);
+                const told = [...failed.map((item) => `${item.path}: ${item.error}`), ...(left ? [leftNote(left)] : [])];
+                if (told.length) Alert.alert(failed.length ? 'Some files were not moved to the Trash' : 'Some folders were left', told.join('\n'));
+              },
+              'Could not discard',
+            ),
+        },
+      ]),
+    );
   };
 
   /** Add a file or folder to .gitignore (.hgignore); taking it out of version control too asks first, and so does a whole folder shown as one row. */
   const ignore = (target: ChangeTarget, untrack: boolean, key: string) => {
-    const run = (folders?: string[]) => act(key, async () => {
-      const asked = await ignorePaths(projectId, repo.path, [target.path], untrack, folders);
-      if (!asked.length) return;
-      const question = ignoreFolderQuestion(asked);
+    const run = (folders?: string[]) =>
+      act(
+        key,
+        async () => {
+          const asked = await ignorePaths(projectId, repo.path, [target.path], untrack, folders);
+          if (!asked.length) return;
+          const question = ignoreFolderQuestion(asked);
+          Alert.alert(question.title, question.detail, [
+            { text: 'Cancel', style: 'cancel' },
+            { text: question.confirm, style: 'destructive', onPress: () => run(asked.map((item) => item.path)) },
+          ]);
+        },
+        `Could not add to ${ignoreFile}`,
+      );
+    if (!untrack) {
+      run();
+      return;
+    }
+    const question = untrackQuestion(target.path.split('/').pop() || target.path, target.dir, vcs);
+    setTimeout(() =>
       Alert.alert(question.title, question.detail, [
         { text: 'Cancel', style: 'cancel' },
-        { text: question.confirm, style: 'destructive', onPress: () => run(asked.map((item) => item.path)) },
-      ]);
-    }, `Could not add to ${ignoreFile}`);
-    if (!untrack) { run(); return; }
-    const question = untrackQuestion(target.path.split('/').pop() || target.path, target.dir, vcs);
-    setTimeout(() => Alert.alert(question.title, question.detail, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: question.confirm, style: 'destructive', onPress: () => run() },
-    ]));
+        { text: question.confirm, style: 'destructive', onPress: () => run() },
+      ]),
+    );
   };
 
   const runMenu = (section: Section, target: ChangeTarget, action: ChangeMenuAction) => {
@@ -125,66 +148,75 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
     else ignore(target, action === 'untrack', key);
   };
 
-  const rowsOf = (items: Change[]): TreeRow<Change>[] => tree ? treeRows(items) : items.map((change) => ({ kind: 'file', key: change.path, depth: 0, name: change.path, item: change }));
+  const rowsOf = (items: Change[]): TreeRow<Change>[] => (tree ? treeRows(items) : items.map((change) => ({ kind: 'file', key: change.path, depth: 0, name: change.path, item: change })));
 
-  const renderRows = (items: Change[], section: Section | null) => rowsOf(items).map((row) => {
-    if (row.kind === 'folder') {
-      const folder = (
-        <>
-          <FileIcon name={row.name.split(' / ').pop() || row.name} dir size={18} />
-          <Text style={styles.folder} numberOfLines={1}>{row.name}</Text>
-        </>
-      );
-      if (!section) {
-        return <View key={row.key} style={[styles.folderRow, { paddingLeft: row.depth * 16 }]}>{folder}</View>;
-      }
-      return (
-        <Pressable
-          key={`${section.key}:${row.key}`}
-          onLongPress={() => setMenu({ section, target: { path: row.key, dir: true } })}
-          style={({ pressed }) => [styles.folderRow, { paddingLeft: row.depth * 16 }, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={`${row.name}, ${section.title}`}
-          accessibilityHint="Long press for actions"
-        >
-          {folder}
-        </Pressable>
-      );
-    }
-    const change = row.item;
-    const letter = section ? sideLetter(change, section.side) : statusLetter(change);
-    const color = section ? letterColor(letter) : STATUS_COLORS[change.status];
-    const rowKey = `${section?.key ?? ''}:${row.key}`;
-    return (
-      <View key={rowKey} style={styles.changeLine}>
-        <Pressable
-          onPress={() => openDiff(change, section?.side ?? null)}
-          onLongPress={section ? () => setMenu({ section, target: { path: change.path, dir: false } }) : undefined}
-          style={({ pressed }) => [styles.change, { paddingLeft: row.depth * 16 }, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={`${change.path}${section ? `, ${section.title}` : ''}`}
-        >
-          <FileIcon name={change.path.split('/').filter(Boolean).pop() || row.name} dir={isFolderEntry(change.path)} size={18} />
-          <Text style={styles.path} numberOfLines={1}>{row.name}</Text>
-          {isFolderEntry(change.path) ? <Text style={styles.staged}>folder</Text> : null}
-          {!section && change.staged ? <Text style={styles.staged}>staged</Text> : null}
-          <Text style={[styles.letter, { color }]}>{letter}</Text>
-        </Pressable>
-        {section ? (
+  const renderRows = (items: Change[], section: Section | null) =>
+    rowsOf(items).map((row) => {
+      if (row.kind === 'folder') {
+        const folder = (
+          <>
+            <FileIcon name={row.name.split(' / ').pop() || row.name} dir size={18} />
+            <Text style={styles.folder} numberOfLines={1}>
+              {row.name}
+            </Text>
+          </>
+        );
+        if (!section) {
+          return (
+            <View key={row.key} style={[styles.folderRow, { paddingLeft: row.depth * 16 }]}>
+              {folder}
+            </View>
+          );
+        }
+        return (
           <Pressable
-            onPress={() => run(rowKey, pathsToStage([change], section.stage), section.stage)}
-            disabled={busy !== null}
-            hitSlop={4}
-            style={({ pressed }) => [styles.rowButton, busy !== null && styles.disabled, pressed && styles.pressed]}
+            key={`${section.key}:${row.key}`}
+            onLongPress={() => setMenu({ section, target: { path: row.key, dir: true } })}
+            style={({ pressed }) => [styles.folderRow, { paddingLeft: row.depth * 16 }, pressed && styles.pressed]}
             accessibilityRole="button"
-            accessibilityLabel={`${section.stage ? 'Stage' : 'Unstage'} ${change.path}`}
+            accessibilityLabel={`${row.name}, ${section.title}`}
+            accessibilityHint="Long press for actions"
           >
-            {busy === rowKey ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name={section.stage ? 'add' : 'remove'} size={22} color={colors.textDim} />}
+            {folder}
           </Pressable>
-        ) : null}
-      </View>
-    );
-  });
+        );
+      }
+      const change = row.item;
+      const letter = section ? sideLetter(change, section.side) : statusLetter(change);
+      const color = section ? letterColor(letter) : STATUS_COLORS[change.status];
+      const rowKey = `${section?.key ?? ''}:${row.key}`;
+      return (
+        <View key={rowKey} style={styles.changeLine}>
+          <Pressable
+            onPress={() => openDiff(change, section?.side ?? null)}
+            onLongPress={section ? () => setMenu({ section, target: { path: change.path, dir: false } }) : undefined}
+            style={({ pressed }) => [styles.change, { paddingLeft: row.depth * 16 }, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={`${change.path}${section ? `, ${section.title}` : ''}`}
+          >
+            <FileIcon name={change.path.split('/').filter(Boolean).pop() || row.name} dir={isFolderEntry(change.path)} size={18} />
+            <Text style={styles.path} numberOfLines={1}>
+              {row.name}
+            </Text>
+            {isFolderEntry(change.path) ? <Text style={styles.staged}>folder</Text> : null}
+            {!section && change.staged ? <Text style={styles.staged}>staged</Text> : null}
+            <Text style={[styles.letter, { color }]}>{letter}</Text>
+          </Pressable>
+          {section ? (
+            <Pressable
+              onPress={() => run(rowKey, pathsToStage([change], section.stage), section.stage)}
+              disabled={busy !== null}
+              hitSlop={4}
+              style={({ pressed }) => [styles.rowButton, busy !== null && styles.disabled, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={`${section.stage ? 'Stage' : 'Unstage'} ${change.path}`}
+            >
+              {busy === rowKey ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name={section.stage ? 'add' : 'remove'} size={22} color={colors.textDim} />}
+            </Pressable>
+          ) : null}
+        </View>
+      );
+    });
 
   return (
     <View style={embedded ? styles.embedded : styles.repo}>
@@ -194,8 +226,7 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
       {repo.git && !repo.error ? (
         <>
           <Text style={styles.meta}>
-            {[repo.detached ? `detached at ${repo.head?.slice(0, 7)}` : repo.branch, sync, repo.operation ? `${repo.operation} in progress` : null,
-              repo.stats && (repo.stats.insertions || repo.stats.deletions) ? `+${repo.stats.insertions} −${repo.stats.deletions}` : null].filter(Boolean).join(' · ')}
+            {[repo.detached ? `detached at ${repo.head?.slice(0, 7)}` : repo.branch, sync, repo.operation ? `${repo.operation} in progress` : null, repo.stats && (repo.stats.insertions || repo.stats.deletions) ? `+${repo.stats.insertions} −${repo.stats.deletions}` : null].filter(Boolean).join(' · ')}
           </Text>
           {repo.untrackedFolded ? <Text style={styles.meta}>Too many untracked files to list them one by one: each untracked folder is shown as one entry.</Text> : null}
           {embedded ? null : (
@@ -211,29 +242,17 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
                 return (
                   <View key={section.key}>
                     <View style={styles.sectionHead}>
-                      <Text style={[styles.heading, styles.sectionTitle]}>{section.title} ({section.changes.length})</Text>
+                      <Text style={[styles.heading, styles.sectionTitle]}>
+                        {section.title} ({section.changes.length})
+                      </Text>
                       {section.key === 'changes' && canDiscard && discardTargets(changes, null, repo.untrackedFolded).length ? (
-                        <Pressable
-                          onPress={() => discard(null, `discard:${section.key}`)}
-                          disabled={busy !== null}
-                          hitSlop={8}
-                          style={({ pressed }) => [styles.sectionButton, busy !== null && styles.disabled, pressed && styles.pressed]}
-                          accessibilityRole="button"
-                          accessibilityLabel="Discard all in Changes"
-                        >
+                        <Pressable onPress={() => discard(null, `discard:${section.key}`)} disabled={busy !== null} hitSlop={8} style={({ pressed }) => [styles.sectionButton, busy !== null && styles.disabled, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Discard all in Changes">
                           {busy === `discard:${section.key}` ? <ActivityIndicator size="small" color={colors.danger} /> : null}
                           <Text style={[styles.link, styles.danger]}>Discard All</Text>
                         </Pressable>
                       ) : null}
                       {section.key === 'staged' && canCommit ? (
-                        <Pressable
-                          onPress={() => setCommitting(true)}
-                          disabled={busy !== null}
-                          hitSlop={8}
-                          style={({ pressed }) => [styles.sectionButton, busy !== null && styles.disabled, pressed && styles.pressed]}
-                          accessibilityRole="button"
-                          accessibilityLabel="Commit the staged changes"
-                        >
+                        <Pressable onPress={() => setCommitting(true)} disabled={busy !== null} hitSlop={8} style={({ pressed }) => [styles.sectionButton, busy !== null && styles.disabled, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Commit the staged changes">
                           <Text style={styles.link}>Commit</Text>
                         </Pressable>
                       ) : null}
@@ -263,11 +282,15 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
           <Sheet
             visible={!!menu}
             title={menu?.target.path}
-            options={menu ? changeMenu(menu.section, menu.target, changes, { stage: canStage, discard: canDiscard, ignore: canIgnore, folded: repo.untrackedFolded, hg }).map((entry) => ({
-              label: entry.label,
-              destructive: entry.destructive,
-              onPress: () => runMenu(menu.section, menu.target, entry.action),
-            })) : []}
+            options={
+              menu
+                ? changeMenu(menu.section, menu.target, changes, { stage: canStage, discard: canDiscard, ignore: canIgnore, folded: repo.untrackedFolded, hg }).map((entry) => ({
+                    label: entry.label,
+                    destructive: entry.destructive,
+                    onPress: () => runMenu(menu.section, menu.target, entry.action),
+                  }))
+                : []
+            }
             onClose={() => setMenu(null)}
           />
           <CommitSheet
@@ -275,17 +298,23 @@ export function RepositoryBlock({ projectId, repo, tree, canStage, embedded = fa
             projectId={projectId}
             folder={repo.path}
             branch={expectedBranch(repo)}
-            summary={`${stagedCount} staged ${stagedCount === 1 ? 'file' : 'files'} on ${repo.detached ? 'a detached HEAD' : repo.branch ?? 'HEAD'}`}
+            summary={`${stagedCount} staged ${stagedCount === 1 ? 'file' : 'files'} on ${repo.detached ? 'a detached HEAD' : (repo.branch ?? 'HEAD')}`}
             onClose={() => setCommitting(false)}
-            onCommitted={() => { refreshRepo(queryClient, projectId, repo.path).catch(() => {}); }}
+            onCommitted={() => {
+              refreshRepo(queryClient, projectId, repo.path).catch(() => {});
+            }}
           />
           {embedded ? null : (
             <>
               {repo.commits?.length ? <Text style={styles.heading}>Latest commits</Text> : null}
               {repo.commits?.slice(0, 10).map((commit) => (
                 <View key={commit.hash} style={styles.commit}>
-                  <Text style={styles.subject} numberOfLines={2}>{commit.subject}</Text>
-                  <Text style={styles.meta}>{commit.shortHash} · {commit.author} · {relativeTime(commit.date)}</Text>
+                  <Text style={styles.subject} numberOfLines={2}>
+                    {commit.subject}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {commit.shortHash} · {commit.author} · {relativeTime(commit.date)}
+                  </Text>
                 </View>
               ))}
             </>

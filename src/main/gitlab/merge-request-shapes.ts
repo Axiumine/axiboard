@@ -91,7 +91,7 @@ export function personOf(node: unknown, base: string): Person {
   };
 }
 
-const peopleOf = (list: unknown, base: string): Person[] => rows(list).map(node => personOf(node, base));
+const peopleOf = (list: unknown, base: string): Person[] => rows(list).map((node) => personOf(node, base));
 
 /** A label as the list gives it with its details (an object), or as the merge request gives it (a name). */
 export function labelOf(item: unknown): Label {
@@ -99,7 +99,7 @@ export function labelOf(item: unknown): Label {
   return { name: str(dig(item, 'name')), color: colorOf(str(dig(item, 'color')).replace(/^#/, '')), description: str(dig(item, 'description')) };
 }
 
-export const labelsOf = (list: unknown): Label[] => (isList(list) ? list.map(labelOf).filter(label => label.name) : []);
+export const labelsOf = (list: unknown): Label[] => (isList(list) ? list.map(labelOf).filter((label) => label.name) : []);
 
 export function milestoneOf(node: unknown): Milestone | null {
   const title = str(dig(node, 'title'));

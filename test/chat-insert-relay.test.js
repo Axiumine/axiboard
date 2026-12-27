@@ -14,7 +14,10 @@ function setup({ window = true } = {}) {
   const mainWindow = window ? { destroyed: false, isDestroyed: () => mainWindow.destroyed, webContents: { send: (...event) => sent.push(event) } } : null;
   const ask = registerChatInsert({ handle: (channel, fn) => handlers.set(channel, fn) }, () => ({ bringForward: (win) => forward.push(win), mainWindow }));
   return {
-    mainWindow, sent, forward, ask,
+    mainWindow,
+    sent,
+    forward,
+    ask,
     insert: (...args) => handlers.get('insert-in-chat')(null, ...args),
     done: (...args) => handlers.get('chat-insert-done')(null, ...args),
   };

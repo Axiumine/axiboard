@@ -25,10 +25,13 @@ function readUsage(data: Record<string, unknown>, at: string, sink: Sink): void 
   const cache = recordOf(tokens.cache);
   const model = textOf(recordOf(data.model).id);
   const counts = {
-    input: countOf(tokens.input), output: countOf(tokens.output) + countOf(tokens.reasoning),
-    cacheRead: countOf(cache.read), cacheWrite: countOf(cache.write), cacheWriteLong: 0,
+    input: countOf(tokens.input),
+    output: countOf(tokens.output) + countOf(tokens.reasoning),
+    cacheRead: countOf(cache.read),
+    cacheWrite: countOf(cache.write),
+    cacheWriteLong: 0,
   };
-  if (!model || Object.values(counts).every(count => count === 0)) return;
+  if (!model || Object.values(counts).every((count) => count === 0)) return;
   sink({ kind: 'usage', at, model, tokens: counts, responses: 1, ...(typeof data.cost === 'number' && { costUsd: data.cost }) });
 }
 

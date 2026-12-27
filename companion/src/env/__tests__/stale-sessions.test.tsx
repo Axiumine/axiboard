@@ -25,7 +25,12 @@ const live = { busy: false, active: true };
 const project = projectOf({
   sessions: [session('s1'), session('in the attached one', { projectPath: '/work/api' }), session('of OpenCode', { runtime: 'opencode' }), session('a shell', { type: 'terminal' }), session('over')],
 });
-const draw = () => screen.draw(<QueryClientProvider client={queryClient}><StaleSessions project={project} active /></QueryClientProvider>);
+const draw = () =>
+  screen.draw(
+    <QueryClientProvider client={queryClient}>
+      <StaleSessions project={project} active />
+    </QueryClientProvider>,
+  );
 /** Presses Restart session of the first one, and answers. */
 const restart = async (answer: string) => {
   await screen.tap('Restart session');
@@ -46,7 +51,10 @@ beforeEach(() => {
   running = ['s1'];
   computer.answers({
     'get-active-sessions': () => running,
-    'stop-session': () => { running = []; return { ok: true }; },
+    'stop-session': () => {
+      running = [];
+      return { ok: true };
+    },
     'launch-session': () => ({ sessionId: 's1' }),
   });
   screen = newScreen();
@@ -96,7 +104,9 @@ describe('with a computer that tells which', () => {
       const before = reads().length;
       markStaleSessions(root, path);
       await screen.pass(1000);
-      return reads().slice(before).map(([id, name]) => [id, name]);
+      return reads()
+        .slice(before)
+        .map(([id, name]) => [id, name]);
     };
     expect(await readsAfter('/work/shop', 'local.sh')).toContainEqual(['p', 'restart']);
     expect(await readsAfter('/work/api', 'local.sh')).toContainEqual(['p', 'restart']);
@@ -129,7 +139,12 @@ describe('with an older computer', () => {
     await restart('Restart');
     expect(alerts.texts().at(-1)).toBe('Could not restart the session: It does not answer');
     expect(kept()).toEqual({ p: ['s1'] });
-    computer.answers({ 'stop-session': () => { running = []; return { ok: true }; } });
+    computer.answers({
+      'stop-session': () => {
+        running = [];
+        return { ok: true };
+      },
+    });
     await restart('Restart');
     expect(kept()).toEqual({ p: [] });
     expect(screen.texts()).toEqual([]);

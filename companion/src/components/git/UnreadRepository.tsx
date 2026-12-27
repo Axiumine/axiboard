@@ -13,7 +13,9 @@ export function UnreadRepository({ projectId, folder, error }: { projectId: stri
   const [reading, setReading] = useState(false);
   const retry = () => {
     setReading(true);
-    refreshRepo(queryClient, projectId, folder).catch(() => {}).finally(() => setReading(false));
+    refreshRepo(queryClient, projectId, folder)
+      .catch(() => {})
+      .finally(() => setReading(false));
   };
   return (
     <>

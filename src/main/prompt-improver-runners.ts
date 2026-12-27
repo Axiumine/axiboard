@@ -59,10 +59,16 @@ function stripAnsi(text: unknown): string {
 
 /** The last line that says what went wrong, from a CLI's stderr. */
 function errorLine(stderr: unknown): string {
-  const lines = stripAnsi(stderr).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = stripAnsi(stderr)
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   for (const l of [...lines].reverse()) {
     if (/\berror\b|failed|not found|denied|unauthori[sz]ed|forbidden|invalid|expired|log ?in|rate limit|quota|token/i.test(l)) {
-      return l.replace(/^.*?\bERROR:?\s*/, '').replace(/^Error:\s*/, '').slice(0, 300);
+      return l
+        .replace(/^.*?\bERROR:?\s*/, '')
+        .replace(/^Error:\s*/, '')
+        .slice(0, 300);
     }
   }
   return lines.slice(-1).join('').slice(0, 300);
@@ -71,10 +77,7 @@ function errorLine(stderr: unknown): string {
 // --- Claude Code ---
 
 function claudeSpec({ model }: { model?: string } = {}): RunSpec {
-  const args = [
-    '-p', '--safe-mode', '--output-format', 'json', '--no-session-persistence',
-    '--tools', '', '--max-turns', '1', '--system-prompt', SYSTEM_PROMPT, '--effort', 'low',
-  ];
+  const args = ['-p', '--safe-mode', '--output-format', 'json', '--no-session-persistence', '--tools', '', '--max-turns', '1', '--system-prompt', SYSTEM_PROMPT, '--effort', 'low'];
   if (model) args.push('--model', model);
   return { cli: 'claude', binary: 'claude', args, env: {} };
 }
@@ -86,7 +89,11 @@ function parseClaude({ stdout, stderr, code }: RunOutput): Parsed {
     const line = raw.trim();
     if (!line.startsWith('{')) continue;
     let d: { type?: unknown; is_error?: unknown; subtype?: unknown; result?: unknown } | null;
-    try { d = JSON.parse(line); } catch { continue; }
+    try {
+      d = JSON.parse(line);
+    } catch {
+      continue;
+    }
     if (!d || d.type !== 'result') continue;
     if (d.is_error || d.subtype !== 'success') return { error: stripAnsi(String(d.result || d.subtype || 'Claude Code stopped with an error.')).slice(0, 300) };
     return { text: String(d.result || '') };
@@ -133,7 +140,11 @@ function parseOpencode({ stdout, stderr, code }: RunOutput, { last = false }: { 
     const line = raw.trim();
     if (!line.startsWith('{')) continue;
     let d: OpencodeEvent | null;
-    try { d = JSON.parse(line); } catch { continue; }
+    try {
+      d = JSON.parse(line);
+    } catch {
+      continue;
+    }
     if (d && d.type === 'text' && d.part && typeof d.part.text === 'string') texts.push(d.part.text as string);
     if (d && d.type === 'error') {
       const e: NonNullable<OpencodeEvent['error']> = d.error || d.part || {};
@@ -158,7 +169,4 @@ function failureMessage(cli: string, { code, timedOut, timeoutSec, stderr, page 
   return null;
 }
 
-export {
-  LABELS, stripAnsi, errorLine,
-  claudeSpec, parseClaude, codexSpec, parseCodex, opencodeSpec, parseOpencode, opencodeCleanupSpec, failureMessage,
-};
+export { LABELS, stripAnsi, errorLine, claudeSpec, parseClaude, codexSpec, parseCodex, opencodeSpec, parseOpencode, opencodeCleanupSpec, failureMessage };

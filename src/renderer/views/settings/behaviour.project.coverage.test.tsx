@@ -19,26 +19,41 @@ import { callsOf, must } from '../../../../testing/must';
 let api: Api;
 let controller: SettingsController | undefined;
 
-beforeEach(() => { api = resetPage(); });
-afterEach(() => { controller?.dispose(); controller = undefined; dropPage(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  api = resetPage();
+});
+afterEach(() => {
+  controller?.dispose();
+  controller = undefined;
+  dropPage();
+  vi.restoreAllMocks();
+});
 
 async function open(scope = 'global', path?: string): Promise<SettingsController> {
   const opened = new SettingsController(body());
   controller = opened;
   await act(() => opened.openSettingsViewer(scope, path));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   return opened;
 }
-const settle = (): Promise<void> => act(async () => { await flushAll(); });
+const settle = (): Promise<void> =>
+  act(async () => {
+    await flushAll();
+  });
 const box = (field: string): HTMLInputElement => qi(`.use-global-cb[data-field="${field}"]`);
 const patches = (): unknown[] => (api.patchSetting ? callsOf(api.patchSetting) : []).map((call): unknown => call[1]);
 
 // Slow, not racy: each test draws the whole page, about 60 ms on an idle computer and more than five seconds with the whole
 // suite beside it on a loaded one. The first page is drawn here, as the file loads (drawOnce); the work is the same.
 vi.setConfig({ testTimeout: 30_000 });
-await drawOnce(open, () => { controller?.dispose(); controller = undefined; });
+await drawOnce(open, () => {
+  controller?.dispose();
+  controller = undefined;
+});
 
-test('a folder\'s page: the controls it overrides are on, the others follow the global value and are off', async () => {
+test("a folder's page: the controls it overrides are on, the others follow the global value and are off", async () => {
   await open('project', '/home/u/demo');
   expect(box('permissionMode').checked).toBe(false);
   expect(qs('#sv-perm-mode').disabled).toBe(false);
@@ -72,7 +87,7 @@ test('a saved value of a folder leaves its box checked only when the value is no
   expect(qs('#sv-perm-mode').disabled).toBe(false);
 });
 
-test('a folder\'s control without its box is saved without showing a global value', async () => {
+test("a folder's control without its box is saved without showing a global value", async () => {
   await open('project', '/home/u/demo');
   box('permissionMode').remove();
   setValue(q('#sv-perm-mode'), 'acceptEdits');
@@ -83,21 +98,31 @@ test('a folder\'s control without its box is saved without showing a global valu
 test('the global settings changing under a folder: the controls that follow them show the new value, the others stay', async () => {
   const on = followers(api);
   await open('project', '/home/u/demo');
-  act(() => { on.settings({ settings: { chrome: false, permissionMode: 'default' }, changed: ['chrome', 'permissionMode'] }); });
+  act(() => {
+    on.settings({ settings: { chrome: false, permissionMode: 'default' }, changed: ['chrome', 'permissionMode'] });
+  });
   expect(qi('#sv-chrome').checked).toBe(false);
   expect(qs('#sv-perm-mode').value).toBe('plan');
-  act(() => { on.settings({ changed: ['chrome'] }); });
+  act(() => {
+    on.settings({ changed: ['chrome'] });
+  });
   expect(qi('#sv-chrome').checked).toBe(false);
   box('chrome').remove();
-  act(() => { on.settings({ settings: { chrome: true }, changed: ['chrome'] }); });
+  act(() => {
+    on.settings({ settings: { chrome: true }, changed: ['chrome'] });
+  });
   expect(qi('#sv-chrome').checked).toBe(false);
-  act(() => { on.settings({ settings: {}, changed: ['notDrawn'] }); });
+  act(() => {
+    on.settings({ settings: {}, changed: ['notDrawn'] });
+  });
 });
 
 test('a checkbox changed elsewhere is ticked here', async () => {
   const on = followers(api);
   await open();
-  act(() => { on.settings({ settings: { worktree: true, chrome: null }, changed: ['worktree', 'chrome'] }); });
+  act(() => {
+    on.settings({ settings: { worktree: true, chrome: null }, changed: ['worktree', 'chrome'] });
+  });
   expect(qi('#sv-worktree').checked).toBe(true);
   expect(qi('#sv-chrome').checked).toBe(false);
 });
@@ -106,7 +131,9 @@ test('a control that left the page is passed over when another window changes it
   const on = followers(api);
   await open();
   q('#sv-worktree').remove();
-  act(() => { on.settings({ settings: { worktree: true }, changed: ['worktree'] }); });
+  act(() => {
+    on.settings({ settings: { worktree: true }, changed: ['worktree'] });
+  });
   expect(body().querySelector('#sv-worktree')).toBeNull();
 });
 
@@ -125,7 +152,9 @@ test('the IDE emulation notice, and a follower event that arrives after the page
   await settle();
   expect(q('#sv-mcp-emulation').closest('.settings-field')?.querySelector('.settings-notice')?.textContent).toContain('IDE Emulation setting changed');
   controller?.closeSettingsViewer();
-  act(() => { on.settings({ settings: { visibleSessionCount: 3 }, changed: ['visibleSessionCount'] }); });
+  act(() => {
+    on.settings({ settings: { visibleSessionCount: 3 }, changed: ['visibleSessionCount'] });
+  });
 });
 
 // Each case of the templates folder and of the engine draws a page of its own, in a test of its own: a test that drew
@@ -160,12 +189,48 @@ test('the templates folder: if main fails the page goes on', async () => {
 
 const engines: [string, (given: Api) => void, string][] = [
   ['herdr-core in the app', () => {}, 'Now: herdr-core 0.5.0 (the copy inside the app), session "ax".'],
-  ['herdr-core on the computer', (given) => { given.getTerminalEngine?.mockResolvedValue({ engine: 'hc', version: '0.6.0', source: 'path', path: '/usr/bin/hc', session: 's' }); }, 'Now: herdr-core 0.6.0 (/usr/bin/hc), session "s".'],
-  ['inside, with the reason', (given) => { given.getTerminalEngine?.mockResolvedValue({ engine: 'inside', reason: 'herdr-core is not installed.' }); }, 'Now: inside Axiboard. herdr-core is not installed.'],
-  ['inside, without a reason', (given) => { given.getTerminalEngine?.mockResolvedValue({ engine: 'inside' }); }, 'Now: inside Axiboard. '],
-  ['no answer', (given) => { given.getTerminalEngine?.mockResolvedValue(null); }, 'Now: inside Axiboard. '],
-  ['a call that fails', (given) => { given.getTerminalEngine?.mockRejectedValue(new Error('no')); }, ''],
-  ['no call to ask', (given) => { delete given.getTerminalEngine; }, ''],
+  [
+    'herdr-core on the computer',
+    (given) => {
+      given.getTerminalEngine?.mockResolvedValue({ engine: 'hc', version: '0.6.0', source: 'path', path: '/usr/bin/hc', session: 's' });
+    },
+    'Now: herdr-core 0.6.0 (/usr/bin/hc), session "s".',
+  ],
+  [
+    'inside, with the reason',
+    (given) => {
+      given.getTerminalEngine?.mockResolvedValue({ engine: 'inside', reason: 'herdr-core is not installed.' });
+    },
+    'Now: inside Axiboard. herdr-core is not installed.',
+  ],
+  [
+    'inside, without a reason',
+    (given) => {
+      given.getTerminalEngine?.mockResolvedValue({ engine: 'inside' });
+    },
+    'Now: inside Axiboard. ',
+  ],
+  [
+    'no answer',
+    (given) => {
+      given.getTerminalEngine?.mockResolvedValue(null);
+    },
+    'Now: inside Axiboard. ',
+  ],
+  [
+    'a call that fails',
+    (given) => {
+      given.getTerminalEngine?.mockRejectedValue(new Error('no'));
+    },
+    '',
+  ],
+  [
+    'no call to ask',
+    (given) => {
+      delete given.getTerminalEngine;
+    },
+    '',
+  ],
 ];
 
 test.each(engines)('the terminal engine, as main says it runs: %s', async (_case, given, shown) => {
@@ -203,16 +268,23 @@ test('hiding a folder asks first, then removes it, goes back to the placeholder 
   expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
 });
 
-test('a folder hidden after another page was opened leaves the new page\'s listener alone', async () => {
+test("a folder hidden after another page was opened leaves the new page's listener alone", async () => {
   const on = followers(api);
   await open('project', '/home/u/demo');
   let release: (value?: unknown) => void = () => {};
-  api.removeProject?.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+  api.removeProject?.mockReturnValueOnce(
+    new Promise((resolve) => {
+      release = resolve;
+    }),
+  );
   q('#sv-remove-btn').click();
   await settle();
   const offBefore = callsOf(on.off).length;
   await act(() => must(controller).openSettingsViewer('global'));
-  await act(async () => { release(); await flushAll(); });
+  await act(async () => {
+    release();
+    await flushAll();
+  });
   expect(callsOf(on.off).length).toBeGreaterThanOrEqual(offBefore);
   expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
 });
@@ -220,12 +292,19 @@ test('a folder hidden after another page was opened leaves the new page\'s liste
 test('the knowledge section of a page replaced before it was drawn does not follow anything', async () => {
   const on = followers(api);
   let release: (value: unknown) => void = () => {};
-  api.getKnowledgeBinary?.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+  api.getKnowledgeBinary?.mockReturnValueOnce(
+    new Promise((resolve) => {
+      release = resolve;
+    }),
+  );
   const opened = new SettingsController(body());
   controller = opened;
   await act(() => opened.openSettingsViewer('global'));
   opened.closeSettingsViewer();
-  await act(async () => { release({ binary: { found: { version: '1', source: 'path', ok: false } } }); await flushAll(); });
+  await act(async () => {
+    release({ binary: { found: { version: '1', source: 'path', ok: false } } });
+    await flushAll();
+  });
   expect(on.knowledge).toBeDefined();
   expect(api.onKnowledgeChanged).not.toHaveBeenCalled();
 });
@@ -244,15 +323,21 @@ test('the editor tab shows when the editor has preferences, and its switches fol
     names: () => Object.keys(state),
     label: (name: string) => name.toUpperCase(),
     get: (name: string) => state[name],
-    set: vi.fn((name: string, on: boolean) => { state[name] = on; listeners.forEach(l => l()); }),
-    onChange: (fn: () => void) => { listeners.push(fn); return () => {}; },
+    set: vi.fn((name: string, on: boolean) => {
+      state[name] = on;
+      listeners.forEach((l) => l());
+    }),
+    onChange: (fn: () => void) => {
+      listeners.push(fn);
+      return () => {};
+    },
   };
   await open();
   expect(q('#sv-tab-editor').hidden).toBe(false);
   flip(q('.sv-editor-pref[data-pref="vim"]'));
   expect(must(w.cmEditorPrefs).set).toHaveBeenCalledWith('vim', true);
   state.minimap = false;
-  listeners.forEach(l => l());
+  listeners.forEach((l) => l());
   expect(qi('.sv-editor-pref[data-pref="minimap"]').checked).toBe(false);
   delete w.cmEditorPrefs;
 });

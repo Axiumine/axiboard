@@ -23,7 +23,10 @@ export const squad = (): Json[] => [
   { sessionId: 'alone', summary: 'Something else' },
 ];
 
-interface Index { parentOf(id: string): Json | null; childrenOf(id: string): Json[] }
+interface Index {
+  parentOf(id: string): Json | null;
+  childrenOf(id: string): Json[];
+}
 
 const isIndex = (value: unknown): value is Index => typeof fieldsIn(value).parentOf === 'function' && typeof fieldsIn(value).childrenOf === 'function';
 
@@ -38,10 +41,16 @@ const rows = (value: unknown): Json[] => jsonList(value);
 const row = (list: Json[], at: number): Json => need(list[at], `menu row ${at}`);
 
 /** An index as ids: who each session's launcher and children are. */
-const describeIndex = (index: Index, ids: string[]): unknown => Object.fromEntries(ids.map((id) => [id, {
-  parent: index.parentOf(id)?.sessionId ?? null,
-  children: index.childrenOf(id).map((s) => s.sessionId),
-}]));
+const describeIndex = (index: Index, ids: string[]): unknown =>
+  Object.fromEntries(
+    ids.map((id) => [
+      id,
+      {
+        parent: index.parentOf(id)?.sessionId ?? null,
+        children: index.childrenOf(id).map((s) => s.sessionId),
+      },
+    ]),
+  );
 
 export interface LaunchScenario {
   results?: Record<string, unknown>;
@@ -54,7 +63,7 @@ const load = (d: Driver, sessions: Json[]): void => {
 };
 
 export const SCENARIOS: Record<string, LaunchScenario> = {
-  'index': {
+  index: {
     async run(d) {
       const sessions = [...squad(), { sessionId: 'orphan', launchedBy: 'gone' }, { sessionId: 'self', launchedBy: 'self' }, { launchedBy: 'p' }];
       const index = launchIndex(await d.call('buildLaunchIndex', sessions));
@@ -63,7 +72,7 @@ export const SCENARIOS: Record<string, LaunchScenario> = {
       d.snap('from a Set', { index: describeIndex(fromSet, ['p', 'c1']) });
     },
   },
-  'chips': {
+  chips: {
     async run(d) {
       const list = squad();
       const index = launchIndex(await d.call('buildLaunchIndex', list));
@@ -72,24 +81,35 @@ export const SCENARIOS: Record<string, LaunchScenario> = {
       d.snap('chips', { chips });
       const one = [{ sessionId: 'a' }, { sessionId: 'b', launchedBy: 'a' }];
       d.snap('one child', { html: await d.call('launchChipHtml', one[0], await d.call('buildLaunchIndex', one)) });
-      const unnamed = [{ sessionId: 'p', name: 'Lead' }, { sessionId: 'x', launchedBy: 'p' }];
+      const unnamed = [
+        { sessionId: 'p', name: 'Lead' },
+        { sessionId: 'x', launchedBy: 'p' },
+      ];
       d.snap('no squad name', { html: await d.call('launchChipHtml', unnamed[1], await d.call('buildLaunchIndex', unnamed)) });
       const orphan = { sessionId: 'o', launchedBy: 'gone' };
       d.snap('launcher not listed', { html: await d.call('launchChipHtml', orphan, index) });
     },
   },
-  'titles': {
+  titles: {
     async run(d) {
       const titles: Json = {};
       const cases: Record<string, Json> = {
-        name: { sessionId: 'a', name: 'A name' }, ai: { sessionId: 'a', aiTitle: 'AI title' }, summary: { sessionId: 'a', summary: 'Summary' },
-        prompt: { sessionId: 'a', firstPrompt: 'First prompt' }, none: { sessionId: 'a' },
-        long: { sessionId: 'a', name: 'x'.repeat(60) }, edge: { sessionId: 'a', name: 'y'.repeat(40) }, over: { sessionId: 'a', name: 'z'.repeat(41) },
+        name: { sessionId: 'a', name: 'A name' },
+        ai: { sessionId: 'a', aiTitle: 'AI title' },
+        summary: { sessionId: 'a', summary: 'Summary' },
+        prompt: { sessionId: 'a', firstPrompt: 'First prompt' },
+        none: { sessionId: 'a' },
+        long: { sessionId: 'a', name: 'x'.repeat(60) },
+        edge: { sessionId: 'a', name: 'y'.repeat(40) },
+        over: { sessionId: 'a', name: 'z'.repeat(41) },
         plan: { sessionId: 'a', name: 'Implement the following plan: Ship <it>' },
       };
       for (const [label, s] of Object.entries(cases)) titles[label] = await d.call('launchTitle', s);
       d.snap('titles', { titles });
-      const risky = [{ sessionId: 'p', name: 'A "quoted" <title> & more' }, { sessionId: 'c', launchedBy: 'p' }];
+      const risky = [
+        { sessionId: 'p', name: 'A "quoted" <title> & more' },
+        { sessionId: 'c', launchedBy: 'p' },
+      ];
       const index = await d.call('buildLaunchIndex', risky);
       d.snap('escaped chip', { html: await d.call('launchChipHtml', risky[1], index), chip: await d.call('launchChip', risky[1], index) });
     },
@@ -99,8 +119,18 @@ export const SCENARIOS: Record<string, LaunchScenario> = {
       const list = squad();
       const index = launchIndex(await d.call('buildLaunchIndex', list));
       const opened: unknown[] = [];
-      const open = (s: Json): void => { opened.push(s.sessionId); };
-      const items = async (id: string): Promise<unknown> => plainValue(await d.call('launchMenuItems', list.find((s) => s.sessionId === id), index, open));
+      const open = (s: Json): void => {
+        opened.push(s.sessionId);
+      };
+      const items = async (id: string): Promise<unknown> =>
+        plainValue(
+          await d.call(
+            'launchMenuItems',
+            list.find((s) => s.sessionId === id),
+            index,
+            open,
+          ),
+        );
       d.snap('menus', { child: await items('c1'), lead: await items('p'), leaf: await items('g'), alone: await items('alone') });
       const child = rows(await d.call('launchMenuItems', list[1], index, open));
       callPage(row(child, 0), 'onClick');
@@ -116,7 +146,13 @@ export const SCENARIOS: Record<string, LaunchScenario> = {
       const index = launchIndex(await d.call('buildLaunchIndex', list));
       const message = async (s: Json): Promise<void> => {
         const items = rows(await d.call('launchMenuItems', s, index, () => {}));
-        await callPage(need(items.find((i) => i.label === 'Squad messages'), 'Squad messages'), 'onClick');
+        await callPage(
+          need(
+            items.find((i) => i.label === 'Squad messages'),
+            'Squad messages',
+          ),
+          'onClick',
+        );
         await d.settle();
       };
       await message({ sessionId: 'lone', name: 'Alone', squadName: 'lead' });
@@ -125,7 +161,7 @@ export const SCENARIOS: Record<string, LaunchScenario> = {
       d.snap('shows the error');
     },
   },
-  'groups': {
+  groups: {
     async run(d) {
       const list = squad();
       const index = launchIndex(await d.call('buildLaunchIndex', list));

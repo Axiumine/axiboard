@@ -52,17 +52,7 @@ const INHERITED_CLAUDE_SESSION_VARS = new Set([
 //    when it starts (main.js).
 
 export function buildPtyEnv(sourceEnv: Record<string, string | undefined>): Record<string, string | undefined> {
-  const env = Object.fromEntries(
-    Object.entries(sourceEnv).filter(([k]) =>
-      !k.startsWith('ELECTRON_') &&
-      !k.startsWith('GOOGLE_API_KEY') &&
-      k !== 'NODE_OPTIONS' &&
-      k !== 'ORIGINAL_XDG_CURRENT_DESKTOP' &&
-      k !== 'WT_SESSION' &&
-      !isTokenVar(k) &&
-      !INHERITED_CLAUDE_SESSION_VARS.has(k)
-    )
-  );
+  const env = Object.fromEntries(Object.entries(sourceEnv).filter(([k]) => !k.startsWith('ELECTRON_') && !k.startsWith('GOOGLE_API_KEY') && k !== 'NODE_OPTIONS' && k !== 'ORIGINAL_XDG_CURRENT_DESKTOP' && k !== 'WT_SESSION' && !isTokenVar(k) && !INHERITED_CLAUDE_SESSION_VARS.has(k)));
 
   // Only when the parent handed us nothing usable — an inherited locale is the
   // user's own setting and must win. An empty value counts as absent, which is

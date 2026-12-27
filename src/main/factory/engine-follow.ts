@@ -43,7 +43,10 @@ async function newComments(ctx: EngineCtx, job: FactoryJob, repo: string, n: num
 async function brokenChecks(ctx: EngineCtx, job: FactoryJob, repo: string, n: number): Promise<Asked> {
   const none: Asked = { findings: [], checks: job.recovery?.follow?.checks ?? '' };
   const found = await ctx.deps.github.prChecks(repo, n);
-  const checks = found.failed.map(({ name }) => name).sort((a, b) => a.localeCompare(b, 'en')).join('\n');
+  const checks = found.failed
+    .map(({ name }) => name)
+    .sort((a, b) => a.localeCompare(b, 'en'))
+    .join('\n');
   if (found.state !== 'fail' || checks === none.checks || found.commit !== (await ctx.deps.gitOps.head(treeOf(job)))) return none;
   const problem = await failedChecks(ctx, job, repo, found.failed);
   return problem === null ? none : { findings: problem.mend.findings, checks };

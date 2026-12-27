@@ -17,7 +17,10 @@ type DomMatch = { kind: 'dom'; range: Range; row: Element };
 type HiddenMatch = { kind: 'hidden'; segment: FoldSegment; ordinal: number; row: Element; block: Element };
 export type Match = DomMatch | HiddenMatch;
 
-export interface Bounds { top: number; bottom: number }
+export interface Bounds {
+  top: number;
+  bottom: number;
+}
 
 /** Where something is drawn (nothing laid out, as in a test: at 0). */
 export function rectOf(target: { getBoundingClientRect?: () => DOMRect }): Bounds & { height: number } {
@@ -99,7 +102,11 @@ export function firstInSight(matches: readonly Match[], { top, bottom }: Bounds)
 
 /** Where a step goes with no current match: the first below the top of the view, or the last above its bottom. */
 export function stepFromView(matches: readonly Match[], direction: 1 | -1, { top, bottom }: Bounds): number {
-  if (direction > 0) return Math.max(matches.findIndex((m) => topOf(m) >= top), 0);
+  if (direction > 0)
+    return Math.max(
+      matches.findIndex((m) => topOf(m) >= top),
+      0,
+    );
   const above = matches.findLastIndex((m) => topOf(m) <= bottom);
   return above < 0 ? matches.length - 1 : above;
 }
@@ -114,7 +121,9 @@ export function insideOf(matches: readonly Match[], target: Element): number[] {
   return matches.flatMap((m, i) => (m.kind === 'dom' && target.contains(m.range.startContainer) ? [i] : []));
 }
 
-interface HighlightLike { add(range: Range): void }
+interface HighlightLike {
+  add(range: Range): void;
+}
 export type HighlightPage = {
   CSS?: { highlights?: { set(name: string, highlight: HighlightLike): void; delete(name: string): void } };
   Highlight?: new (...ranges: Range[]) => HighlightLike;

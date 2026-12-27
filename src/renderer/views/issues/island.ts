@@ -23,12 +23,14 @@ interface PageCalls {
 export function installIssuesIsland(): void {
   const calls: PageCalls = { repoPaths: prRepoPaths, loadRepositories: prLoadRepositories, startItemMenu: showStartItemMenu };
   Object.assign(pageDeps, {
-    repoPaths: project => calls.repoPaths(project),
+    repoPaths: (project) => calls.repoPaths(project),
     loadRepositories: (project, holder) => calls.loadRepositories(project, holder),
     savedRemote: (projectId, path) => prSavedRemote(projectId, path),
     saveRemote: (projectId, path, remote) => prSaveRemote(projectId, path, remote),
     startMenu: (project, item, anchor) => calls.startItemMenu(project, { kind: 'issues', itemText: item.itemText, prompt: item.prompt }, anchor),
-    openHere: (url, title) => { openWebPagePanel({ url, title }); },
+    openHere: (url, title) => {
+      openWebPagePanel({ url, title });
+    },
     // The badge reads the links only: the plan's paths are not asked for.
     Badge: ({ links, itemText }) => createElement(LinkedBadge, { data: { links, trackerPath: '', planPath: '', todosPath: '' }, kind: 'issues', text: itemText }),
   } satisfies typeof pageDeps);

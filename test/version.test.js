@@ -56,7 +56,7 @@ test('setting the version this repository has leaves its files as they are, byte
   for (const [file] of FILES) assert.equal(read(root, file), fs.readFileSync(path.join(REPO, file), 'utf8'), file);
 });
 
-test('the check says which files have another version, a lock file\'s own entry included', async (t) => {
+test("the check says which files have another version, a lock file's own entry included", async (t) => {
   const { main } = await load();
   const root = repository(t);
   assert.deepEqual(run(main, ['--check'], root), { status: 0, out: ['1.2.3'], err: [] });

@@ -21,7 +21,11 @@ const ALREADY_THERE = 45;
 const ANSWER_MS = 120_000;
 
 /** What a run of the tool answers: its exit code (null when it did not run or did not answer), and what it printed. */
-interface Answer { code: number | null; stdout: string; stderr: string }
+interface Answer {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+}
 /** Runs the tool with arguments, and with `input` on its standard input. */
 type Run = (args: string[], input: string | null) => Promise<Answer>;
 
@@ -43,8 +47,12 @@ function runProgram(program: string, args: string[], input: string | null, timeo
     const child = spawn(program, args, { stdio: ['pipe', 'pipe', 'pipe'], timeout: timeoutMs });
     let stdout = '';
     let stderr = '';
-    child.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString(); });
-    child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString(); });
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString();
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString();
+    });
     child.stdin.on('error', () => {});
     child.on('error', (error) => resolve({ code: null, stdout, stderr: error.message }));
     child.on('close', (code) => resolve({ code, stdout, stderr }));
@@ -65,7 +73,7 @@ function keychainEntry(service: string, dataDir: string | undefined, defaultDir?
   return { service, account: `data-${createHash('sha256').update(path.resolve(dataDir)).digest('hex').slice(0, 16)}` };
 }
 
-const why = (answer: Answer): string => (answer.stderr.trim() || `exit code ${answer.code ?? 'none'}`);
+const why = (answer: Answer): string => answer.stderr.trim() || `exit code ${answer.code ?? 'none'}`;
 
 /** The key of an entry, made when it is not there and the caller allows it. One question at a time. */
 function createToolKey({ run, random, entry }: ToolKeyDeps): ToolKey {
@@ -95,12 +103,12 @@ function createToolKey({ run, random, entry }: ToolKeyDeps): ToolKey {
   async function load(create: boolean): Promise<Buffer> {
     if (kept !== null) {
       // A secret sealed now must be readable after a restart: the entry may have been deleted since the key was read.
-      if (create) kept = (await find()) ?? await store(kept);
+      if (create) kept = (await find()) ?? (await store(kept));
       return kept;
     }
     const found = await find();
     if (found === null && !create) throw new Error("This app's key is not in the keychain any more, so what was sealed with it cannot be read.");
-    kept = found ?? await store(random(KEY_BYTES));
+    kept = found ?? (await store(random(KEY_BYTES)));
     return kept;
   }
 

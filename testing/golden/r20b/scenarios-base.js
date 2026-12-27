@@ -22,10 +22,12 @@ async function run(golden, opts, body) {
   const page = await loadProjectPage(golden, opts);
   /** @type {object[]} */
   const steps = [];
-  const add = (/** @type {string} */ label, /** @type {object} */ more = {}) => { steps.push(page.snap(label, more)); };
+  const add = (/** @type {string} */ label, /** @type {object} */ more = {}) => {
+    steps.push(page.snap(label, more));
+  };
   try {
     await body(page, add);
-    return { steps, errors: page.env.errors.map(e => String(e && Reflect.get(Object(e), 'message') || e)) };
+    return { steps, errors: page.env.errors.map((e) => String((e && Reflect.get(Object(e), 'message')) || e)) };
   } finally {
     page.env.close();
   }
@@ -49,7 +51,7 @@ function withIds(tracker, todos) {
     phase.id = `t${phase.line}`;
     for (const item of phase.items) item.id = `t${item.line}`;
   }
-  const items = planParser.parseTodos(todos).map(todo => ({ ...todo, id: `d${todo.line}` }));
+  const items = planParser.parseTodos(todos).map((todo) => ({ ...todo, id: `d${todo.line}` }));
   return { plan, todos: items };
 }
 
@@ -73,13 +75,10 @@ const alphaSession = (id, more = {}) => makeSession(id, { projectId: 'p1', proje
 /** Alpha: general sessions, three tracks (one done), two attached folders, an archived session. @param {Partial<import('./types').Project> & { git?: undefined }} [more] */
 function alpha(more = {}) {
   return makeProject('p1', {
-    name: 'Alpha', root: '/demo/alpha', folders: FOLDERS.map(f => ({ ...f })),
-    sessions: [
-      alphaSession('s1', { modified: iso(5) }),
-      alphaSession('s2', { modified: iso(20), runtime: 'codex' }),
-      alphaSession('s7', { modified: iso(3000) }),
-      alphaSession('s8', { modified: iso(4000), archived: 1 }),
-    ],
+    name: 'Alpha',
+    root: '/demo/alpha',
+    folders: FOLDERS.map((f) => ({ ...f })),
+    sessions: [alphaSession('s1', { modified: iso(5) }), alphaSession('s2', { modified: iso(20), runtime: 'codex' }), alphaSession('s7', { modified: iso(3000) }), alphaSession('s8', { modified: iso(4000), archived: 1 })],
     tracks: [
       { id: 't1', name: 'Backend', cwd: '/demo/alpha/server', cli: 'codex', status: 'active', sessions: [alphaSession('s3', { trackId: 't1', modified: iso(8) }), alphaSession('s4', { trackId: 't1', modified: iso(15) })] },
       { id: 't2', name: 'Docs', cwd: '/demo/alpha-app', cli: null, status: 'active', sessions: [] },
@@ -105,18 +104,90 @@ const many = (more = {}) => ({ projects: [alpha(), beta()], states: STATES, file
 
 /** Names the other scripts call by bare name (what the island must publish). */
 const GLOBAL_NAMES = [
-  'projectViewer', 'mainEl', 'hideProjectChrome', 'showRememberedProjectView', 'showProjectHome', 'leaveProjectViews', 'refreshProjectViews',
-  'ensureWorkingTerminalVisible', 'editingInPage', 'cardSessionKey', 'applySessionStatus', 'onSessionShown', 'onMessagesShown', 'onTaskLogShown',
-  'enterWorking', 'workingHeaderHeight', 'syncWorkingHeaderHeight', 'leaveWorking', 'showProjectTab', 'showProjectOverview', 'GIT_STATUS_TTL_MS',
-  'folderGit', 'folderBranch', 'folderChipLabel', 'folderChipLabelHtml', 'folderSettingsText', 'folderChipHtml', 'bindDetachButtons',
-  'loadProjectGit', 'applyGitStatus', 'renderOverview', 'PROJECT_WINDOW_TAB_LABELS', 'PROJECT_WINDOW_TAB_ORDER', 'switchProjectWindowTab',
-  'openProjectTabWindow', 'tabWithWindow', 'projectWindowHeaderHtml', 'renderGitCompareWindow', 'renderGitFileWindow', 'showProjectWindow',
-  'renderPlanMeta', 'renderOverviewBody', 'sessionsOfTrack', 'buildCardSessionRow', 'buildTrackCard', 'showTrackInDrawer', 'revealSessionInProjects',
-  'trackGroupIndex', 'fileKey', 'fileContent', 'loadProjectFiles', 'editItemInline', 'appendTodo',
-  'planTabState', 'planState', 'loadProjectPlan', 'linksFor', 'linkedSessions', 'phasePrompt', 'todoPrompt', 'startItemRows',
-  'showStartItemMenu', 'linkedBadge', 'planSignature', 'renderPlanTab', 'renderPlanBody', 'renderPhasesBody', 'renderTodosBody', 'buildPhaseRow',
-  'buildTodoRow', 'reloadPlanAndRender', 'chooseProjectIcon', 'saveProjectIcon', 'renderSettings', 'flashSaved', 'showSavedFlash', 'shortPathLabel',
-  'buildTrackSettingsRow', 'buildCwdField', 'closeProjectPopover', 'dismissProjectPopover', 'showMovePopover', 'PROJECT_WINDOW', 'PROJECT_WINDOW_RUN',
+  'projectViewer',
+  'mainEl',
+  'hideProjectChrome',
+  'showRememberedProjectView',
+  'showProjectHome',
+  'leaveProjectViews',
+  'refreshProjectViews',
+  'ensureWorkingTerminalVisible',
+  'editingInPage',
+  'cardSessionKey',
+  'applySessionStatus',
+  'onSessionShown',
+  'onMessagesShown',
+  'onTaskLogShown',
+  'enterWorking',
+  'workingHeaderHeight',
+  'syncWorkingHeaderHeight',
+  'leaveWorking',
+  'showProjectTab',
+  'showProjectOverview',
+  'GIT_STATUS_TTL_MS',
+  'folderGit',
+  'folderBranch',
+  'folderChipLabel',
+  'folderChipLabelHtml',
+  'folderSettingsText',
+  'folderChipHtml',
+  'bindDetachButtons',
+  'loadProjectGit',
+  'applyGitStatus',
+  'renderOverview',
+  'PROJECT_WINDOW_TAB_LABELS',
+  'PROJECT_WINDOW_TAB_ORDER',
+  'switchProjectWindowTab',
+  'openProjectTabWindow',
+  'tabWithWindow',
+  'projectWindowHeaderHtml',
+  'renderGitCompareWindow',
+  'renderGitFileWindow',
+  'showProjectWindow',
+  'renderPlanMeta',
+  'renderOverviewBody',
+  'sessionsOfTrack',
+  'buildCardSessionRow',
+  'buildTrackCard',
+  'showTrackInDrawer',
+  'revealSessionInProjects',
+  'trackGroupIndex',
+  'fileKey',
+  'fileContent',
+  'loadProjectFiles',
+  'editItemInline',
+  'appendTodo',
+  'planTabState',
+  'planState',
+  'loadProjectPlan',
+  'linksFor',
+  'linkedSessions',
+  'phasePrompt',
+  'todoPrompt',
+  'startItemRows',
+  'showStartItemMenu',
+  'linkedBadge',
+  'planSignature',
+  'renderPlanTab',
+  'renderPlanBody',
+  'renderPhasesBody',
+  'renderTodosBody',
+  'buildPhaseRow',
+  'buildTodoRow',
+  'reloadPlanAndRender',
+  'chooseProjectIcon',
+  'saveProjectIcon',
+  'renderSettings',
+  'flashSaved',
+  'showSavedFlash',
+  'shortPathLabel',
+  'buildTrackSettingsRow',
+  'buildCwdField',
+  'closeProjectPopover',
+  'dismissProjectPopover',
+  'showMovePopover',
+  'PROJECT_WINDOW',
+  'PROJECT_WINDOW_RUN',
 ];
 
 const GIT = { ok: true, byPath: { '/demo/alpha-app': { git: true, branch: 'main', dirty: false }, '/demo/alpha-wt': { git: true, branch: 'feature-x', dirty: true } } };

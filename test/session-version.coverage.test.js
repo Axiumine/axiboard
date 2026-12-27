@@ -80,7 +80,12 @@ test('the versions of a session: its transcript first, then what is installed, t
 
 test('a file that cannot be closed after it was read still gives its version', (t) => {
   const dir = tempDir(t);
-  const closing = { ...fs, closeSync() { throw new Error('EIO'); } };
+  const closing = {
+    ...fs,
+    closeSync() {
+      throw new Error('EIO');
+    },
+  };
   const claude = path.join(dir, 'c.jsonl');
   fs.writeFileSync(claude, '{"version":"2.1.5"}\n');
   assert.equal(versions.lastVersionInFile(claude, { fsImpl: closing }), '2.1.5');

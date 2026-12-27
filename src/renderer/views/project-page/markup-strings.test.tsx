@@ -86,7 +86,7 @@ describe('quotes in an attribute', () => {
     const chip = parse(folderChipHtml(project, folder('/demo/say "hi"/it\'s'))).querySelector<HTMLElement>('.ws-chip');
     expect(chip?.dataset.path).toBe('/demo/say "hi"/it\'s');
     expect(chip?.title).toBe('/demo/say "hi"/it\'s');
-    expect(chip?.querySelector('.ws-chip-x')?.getAttribute('aria-label')).toBe('Detach it\'s');
+    expect(chip?.querySelector('.ws-chip-x')?.getAttribute('aria-label')).toBe("Detach it's");
     expect(chip?.querySelectorAll('[onmouseover]').length).toBe(0);
     mocks.model.mockReturnValue({ label: 'Overview', tabs: true, state: null });
     call.markHtml.mockReturnValue('');
@@ -113,8 +113,8 @@ describe('projectWindowHeaderHtml', () => {
     expect(call.stateDot).toHaveBeenCalledWith('working', 'proj-dot--lg');
     expect(call.markHtml).toHaveBeenCalledWith(project, 26);
     const buttons = [...body.querySelectorAll<HTMLElement>('.ws-window-tab-btn')];
-    expect(buttons.map(button => button.textContent)).toEqual(['Overview', 'Plan']);
-    expect(buttons.map(button => button.classList.contains('active'))).toEqual([false, true]);
+    expect(buttons.map((button) => button.textContent)).toEqual(['Overview', 'Plan']);
+    expect(buttons.map((button) => button.classList.contains('active'))).toEqual([false, true]);
     expect(buttons[1]?.getAttribute('aria-current')).toBe('page');
     expect(buttons[0]?.hasAttribute('aria-current')).toBe(false);
     expect(body.querySelector('.ws-window-tab')).toBeNull();

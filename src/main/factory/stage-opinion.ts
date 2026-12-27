@@ -20,12 +20,23 @@ interface OpinionResult {
 async function giveOpinion(deps: StageDeps, job: FactoryJob, stop: StopFacts, hook: RunHook): Promise<OpinionResult> {
   const settings = deps.settings(job.projectId);
   const context = await promptContext(deps, job, { provider: providerOf(deps, job, 'approve', hook) });
-  const run = await runStage<OpinionOutput>(deps, job, {
-    name: 'opinion', log: 'opinion.log', mode: 'judge', cwd: job.worktree ?? job.folder,
-    prompt: opinionPrompt(context, stop, deps.files.list(job.projectId, job.id)),
-    ...runnerOf(settings, 'approve', settings.models.approve, hook.instead), effort: 'high',
-    schema: OPINION_SCHEMA, budgetUsd: settings.budgets.judgeUsd, timeoutMs: JUDGE_TIMEOUT_MS,
-  }, hook);
+  const run = await runStage<OpinionOutput>(
+    deps,
+    job,
+    {
+      name: 'opinion',
+      log: 'opinion.log',
+      mode: 'judge',
+      cwd: job.worktree ?? job.folder,
+      prompt: opinionPrompt(context, stop, deps.files.list(job.projectId, job.id)),
+      ...runnerOf(settings, 'approve', settings.models.approve, hook.instead),
+      effort: 'high',
+      schema: OPINION_SCHEMA,
+      budgetUsd: settings.budgets.judgeUsd,
+      timeoutMs: JUDGE_TIMEOUT_MS,
+    },
+    hook,
+  );
   return { output: run.output, costUsd: run.costUsd, runs: [run.run] };
 }
 

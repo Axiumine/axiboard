@@ -29,7 +29,10 @@ function fakeSpawn(handlers = {}) {
       child.killed = true;
       setImmediate(() => child.emit('exit', null, signal || 'SIGTERM'));
     };
-    child.die = (code = 1) => { child.killed = true; child.emit('exit', code, null); };
+    child.die = (code = 1) => {
+      child.killed = true;
+      child.emit('exit', code, null);
+    };
     child.say = (msg) => child.stdout.write(JSON.stringify(msg) + '\n');
     readline.createInterface({ input: child.stdin }).on('line', async (line) => {
       const msg = JSON.parse(line);
@@ -69,7 +72,10 @@ test('toolResult prefers structuredContent, then JSON text, then the plain text'
   assert.deepEqual(toolResult({ structuredContent: { a: 1 }, content: [{ type: 'text', text: '{"a":2}' }] }), { a: 1 });
   assert.deepEqual(toolResult({ content: [{ type: 'text', text: '{"a":2}' }] }), { a: 2 });
   assert.deepEqual(toolResult({ content: [{ type: 'text', text: 'plain' }] }), { text: 'plain' });
-  assert.throws(() => toolResult({ isError: true, content: [{ type: 'text', text: 'project not found' }] }), (err) => err instanceof CbmError && err.code === 'cbm-tool-error' && err.message === 'project not found');
+  assert.throws(
+    () => toolResult({ isError: true, content: [{ type: 'text', text: 'project not found' }] }),
+    (err) => err instanceof CbmError && err.code === 'cbm-tool-error' && err.message === 'project not found',
+  );
 });
 
 test('the session starts on the first call, initializes once, and asks every tool for JSON', async () => {
@@ -89,7 +95,7 @@ test('the session starts on the first call, initializes once, and asks every too
   assert.deepEqual(spawned[0].args, []);
   assert.equal(spawned[0].opts.cwd, '/tmp/x');
   assert.deepEqual(spawned[0].opts.env, { HOME: '/home/u' });
-  const methods = spawned[0].child.received.map(m => m.method);
+  const methods = spawned[0].child.received.map((m) => m.method);
   assert.deepEqual(methods, ['initialize', 'notifications/initialized', 'tools/list', 'tools/call', 'tools/call']);
   assert.deepEqual(client.status(), { running: true, binary: { path: FOUND.path, version: '0.12.1', source: 'installed' }, server: { name: 'codebase-memory-mcp', version: '0.12.1' }, error: null, halted: false });
   client.stop();
@@ -108,7 +114,10 @@ test('calls made while the session starts share one start', async () => {
   const { spawnImpl, spawned } = fakeSpawn({ ...INIT, 'tools/call': (p) => ({ structuredContent: { tool: p.name } }) });
   const client = createCbmClient({ locate: () => FOUND, spawnImpl, log: quiet });
   const results = await Promise.all([client.call('a'), client.call('b'), client.call('c')]);
-  assert.deepEqual(results.map(r => r.tool), ['a', 'b', 'c']);
+  assert.deepEqual(
+    results.map((r) => r.tool),
+    ['a', 'b', 'c'],
+  );
   assert.equal(spawned.length, 1);
   client.stop();
 });
@@ -122,7 +131,7 @@ test('a missing or old binary rejects without spawning anything', async () => {
   assert.equal(spawned.length, 0);
 });
 
-test('tool errors and RPC errors reject with CBM\'s words', async () => {
+test("tool errors and RPC errors reject with CBM's words", async () => {
   const { spawnImpl } = fakeSpawn({
     ...INIT,
     'tools/call': (p) => {
@@ -143,17 +152,20 @@ test('a call the server never answers times out', async () => {
   client.stop();
 });
 
-test('the server\'s ping is answered and unknown requests are refused', async () => {
+test("the server's ping is answered and unknown requests are refused", async () => {
   const { spawnImpl, spawned } = fakeSpawn({ ...INIT, 'tools/call': () => ({ structuredContent: {} }) });
   const client = createCbmClient({ locate: () => FOUND, spawnImpl, log: quiet });
   await client.call('list_projects');
   const { child } = spawned[0];
   const replies = [];
   const origWrite = child.stdin.write.bind(child.stdin);
-  child.stdin.write = (chunk, ...rest) => { replies.push(JSON.parse(String(chunk))); return origWrite(chunk, ...rest); };
+  child.stdin.write = (chunk, ...rest) => {
+    replies.push(JSON.parse(String(chunk)));
+    return origWrite(chunk, ...rest);
+  };
   child.say({ jsonrpc: '2.0', id: 'p1', method: 'ping' });
   child.say({ jsonrpc: '2.0', id: 'p2', method: 'roots/list' });
-  await new Promise(r => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 20));
   assert.deepEqual(replies, [
     { jsonrpc: '2.0', id: 'p1', result: {} },
     { jsonrpc: '2.0', id: 'p2', error: { code: -32601, message: 'Method not found' } },
@@ -166,7 +178,7 @@ test('when the session dies, waiting calls fail and the next call starts a new o
   const client = createCbmClient({ locate: () => FOUND, spawnImpl, log: quiet });
   await client.call('list_projects');
   const waiting = client.call('hang');
-  await new Promise(r => setTimeout(r, 10));
+  await new Promise((r) => setTimeout(r, 10));
   spawned[0].child.die(1);
   await assert.rejects(waiting, (err) => err.code === 'cbm-exited');
   assert.match(client.status().error, /stopped \(code 1\)/);
@@ -182,7 +194,7 @@ test('after three crashes in a minute it waits for reset()', async () => {
   for (let i = 0; i < 3; i++) {
     await client.call('list_projects');
     spawned[spawned.length - 1].child.die(1);
-    await new Promise(r => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
     clock += 1000;
   }
   await assert.rejects(client.call('list_projects'), (err) => err.code === 'cbm-halted');
@@ -224,9 +236,9 @@ test('a server that exits while starting rejects the start', async () => {
   const { spawnImpl, spawned } = fakeSpawn({ initialize: () => new Promise(() => {}) });
   const client = createCbmClient({ locate: () => FOUND, spawnImpl, log: quiet, startTimeoutMs: 1000 });
   const call = client.call('list_projects');
-  await new Promise(r => setTimeout(r, 10));
+  await new Promise((r) => setTimeout(r, 10));
   spawned[0].child.stderr.write('error: another build is active\n');
-  await new Promise(r => setTimeout(r, 5));
+  await new Promise((r) => setTimeout(r, 5));
   spawned[0].child.die(3);
   await assert.rejects(call, (err) => err.code === 'cbm-exited' && /another build is active/.test(err.message));
 });
@@ -235,8 +247,8 @@ test('calls waiting on a session whose binary changed fail at once', async () =>
   let found = FOUND;
   const { spawnImpl } = fakeSpawn({ ...INIT, 'tools/call': () => new Promise(() => {}) });
   const client = createCbmClient({ locate: () => found, spawnImpl, log: quiet, locateTtlMs: 0 });
-  const waiting = client.call('search_graph', {}).catch(err => err);
-  await new Promise(r => setTimeout(r, 20));
+  const waiting = client.call('search_graph', {}).catch((err) => err);
+  await new Promise((r) => setTimeout(r, 20));
   found = { ...FOUND, version: '0.12.2' };
   client.refresh();
   const err = await waiting;
@@ -248,7 +260,16 @@ test('the binary is looked up again only after a while, or on reset()', async ()
   let lookups = 0;
   const { spawnImpl } = fakeSpawn({ ...INIT, 'tools/call': () => ({ structuredContent: {} }) });
   let clock = 0;
-  const client = createCbmClient({ locate: () => { lookups += 1; return FOUND; }, spawnImpl, log: quiet, now: () => clock, locateTtlMs: 1000 });
+  const client = createCbmClient({
+    locate: () => {
+      lookups += 1;
+      return FOUND;
+    },
+    spawnImpl,
+    log: quiet,
+    now: () => clock,
+    locateTtlMs: 1000,
+  });
   client.refresh();
   client.refresh();
   assert.equal(lookups, 1);

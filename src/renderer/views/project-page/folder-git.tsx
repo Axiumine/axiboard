@@ -50,7 +50,7 @@ export function folderChipLabel(project: ShellProject, folder: ShellFolder): str
 export function folderSettingsText(project: ShellProject, folder: ShellFolder): string {
   const g = folderGit(project, folder);
   const dirty = g?.git && g.dirty ? ' · modified' : '';
-  if (folder.mode === 'worktree') return `on ${folder.branch || ''}${dirty} · from ${(folder.sourcePath) || ''}`;
+  if (folder.mode === 'worktree') return `on ${folder.branch || ''}${dirty} · from ${folder.sourcePath || ''}`;
   return g?.git ? `on ${g.branch}${dirty} · ${folder.path}` : folder.path;
 }
 
@@ -85,7 +85,7 @@ export function FolderChip({ project, folder, label }: { project: ShellProject; 
         title="Detach from the project"
         aria-label={`Detach ${pathBasename(folder.path)}`}
         onClick={(e) => {
-          const target = (project.folders || []).find(f => f.path === rowPath(e.currentTarget));
+          const target = (project.folders || []).find((f) => f.path === rowPath(e.currentTarget));
           if (target) call.detachFolderFlow(project, target);
         }}
       >
@@ -97,9 +97,9 @@ export function FolderChip({ project, folder, label }: { project: ShellProject; 
 
 /** The detach buttons under `root`: each asks about the folder its row or chip names. */
 export function bindDetachButtons(project: ShellProject, root: ParentNode, selector: string): void {
-  root.querySelectorAll<HTMLElement>(selector).forEach(btn => {
+  root.querySelectorAll<HTMLElement>(selector).forEach((btn) => {
     btn.onclick = () => {
-      const folder = (project.folders || []).find(f => f.path === rowPath(btn));
+      const folder = (project.folders || []).find((f) => f.path === rowPath(btn));
       if (folder) call.detachFolderFlow(project, folder);
     };
   });
@@ -109,7 +109,7 @@ export function bindDetachButtons(project: ShellProject, root: ParentNode, selec
 export function paintFolderChipLabels(project: ShellProject, root: ParentNode): void {
   for (const folder of project.folders || []) {
     const sel = `[data-path="${CSS.escape(folder.path)}"]`;
-    root.querySelectorAll(`.ws-chip${sel} .ws-chip-label`).forEach(el => {
+    root.querySelectorAll(`.ws-chip${sel} .ws-chip-label`).forEach((el) => {
       mountIsland(el, <FolderChipLabel project={project} folder={folder} />, { sync: true });
     });
   }
@@ -118,10 +118,14 @@ export function paintFolderChipLabels(project: ShellProject, root: ParentNode): 
 /** Fetch git state for the project's folders unless the cache is fresh and covers every folder. Resolves true when something changed. */
 export async function loadProjectGit(project: ShellProject, { force = false }: { force?: boolean } = {}): Promise<boolean> {
   const cached = ui().git.get(project.id);
-  const covers = !!cached && (project.folders || []).every(f => f.path in (cached.byPath || {}));
+  const covers = !!cached && (project.folders || []).every((f) => f.path in (cached.byPath || {}));
   if (!force && covers && Date.now() - cached.at < GIT_STATUS_TTL_MS) return false;
   let result: Awaited<ReturnType<typeof window.api.getProjectGitStatus>> = null;
-  try { result = await window.api.getProjectGitStatus(project.id, { force }); } catch { /* the git state is a hint */ }
+  try {
+    result = await window.api.getProjectGitStatus(project.id, { force });
+  } catch {
+    /* the git state is a hint */
+  }
   if (!result || !result.ok) return false;
   const changed = JSON.stringify(cached?.byPath || null) !== JSON.stringify(result.byPath);
   ui().git.set(project.id, { at: Date.now(), ...(result.byPath && { byPath: result.byPath }) });
@@ -134,6 +138,8 @@ export function applyGitStatus(project: ShellProject): void {
   paintFolderChipLabels(project, viewer);
   for (const folder of project.folders || []) {
     const sel = `[data-path="${CSS.escape(folder.path)}"]`;
-    viewer.querySelectorAll(`.ws-frow${sel}[data-detail="settings"] .ws-frow-detail`).forEach(el => { el.textContent = own.folderSettingsText(project, folder); });
+    viewer.querySelectorAll(`.ws-frow${sel}[data-detail="settings"] .ws-frow-detail`).forEach((el) => {
+      el.textContent = own.folderSettingsText(project, folder);
+    });
   }
 }

@@ -17,12 +17,19 @@ function load() {
     activeSessions,
     terminalFanout: { resized: (session, cols, rows) => calls.push(['fanout', session.name, cols, rows]) },
   };
-  Object.assign(context, createRemoteTerminals(() => context), createTypeIntoSession(() => context));
+  Object.assign(
+    context,
+    createRemoteTerminals(() => context),
+    createTypeIntoSession(() => context),
+  );
   const session = (name, extra = {}) => ({
     name,
     pty: {
-      resize: (cols, rows) => { calls.push(['resize', name, cols, rows]); if (extra.resizeFails) throw new Error('exited'); },
-      write: data => calls.push(['write', name, data]),
+      resize: (cols, rows) => {
+        calls.push(['resize', name, cols, rows]);
+        if (extra.resizeFails) throw new Error('exited');
+      },
+      write: (data) => calls.push(['write', name, data]),
     },
     ...extra,
   });
@@ -43,7 +50,12 @@ test("a phone's resize sizes the PTY and tells the other phones, even when the P
   const { calls, session, io } = load();
   io.resizeForRemote(session('s'), 80, 24);
   io.resizeForRemote(session('gone', { resizeFails: true }), 60, 20);
-  assert.deepEqual(calls, [['resize', 's', 80, 24], ['fanout', 's', 80, 24], ['resize', 'gone', 60, 20], ['fanout', 'gone', 60, 20]]);
+  assert.deepEqual(calls, [
+    ['resize', 's', 80, 24],
+    ['fanout', 's', 80, 24],
+    ['resize', 'gone', 60, 20],
+    ['fanout', 'gone', 60, 20],
+  ]);
 });
 
 test("only the phone that fitted a PTY gives it the window's size back, or 120x30 when the window gave none", () => {
@@ -57,7 +69,12 @@ test("only the phone that fitted a PTY gives it the window's size back, or 120x3
   assert.equal(io.releaseRemoteFit(sized, phone), null, 'once');
   const unsized = session('unsized', { remoteFit: phone });
   assert.deepEqual({ ...io.releaseRemoteFit(unsized, phone) }, { cols: 120, rows: 30 });
-  assert.deepEqual(calls, [['resize', 'sized', 100, 40], ['fanout', 'sized', 100, 40], ['resize', 'unsized', 120, 30], ['fanout', 'unsized', 120, 30]]);
+  assert.deepEqual(calls, [
+    ['resize', 'sized', 100, 40],
+    ['fanout', 'sized', 100, 40],
+    ['resize', 'unsized', 120, 30],
+    ['fanout', 'unsized', 120, 30],
+  ]);
 });
 
 test('a line is typed into the first running session with that id, as its key or as its real id', () => {
@@ -70,5 +87,8 @@ test('a line is typed into the first running session with that id, as its key or
   io.typeIntoSession('other', 'x');
   io.typeIntoSession('temp', 'not by its key once it has a real id');
   io.typeIntoSession('none', 'y');
-  assert.deepEqual(calls, [['write', 'rekeyed', 'wake\r'], ['write', 'other', 'x']]);
+  assert.deepEqual(calls, [
+    ['write', 'rekeyed', 'wake\r'],
+    ['write', 'other', 'x'],
+  ]);
 });

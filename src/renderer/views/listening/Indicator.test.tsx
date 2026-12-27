@@ -17,13 +17,27 @@ const api = { getListening: vi.fn<() => Promise<ListeningNow | null>>(), closeMi
 beforeEach(() => {
   api.getListening.mockReset().mockResolvedValue(null);
   api.closeMicrophone.mockClear();
-  window.api = partly<typeof window.api>({ getListening: api.getListening, closeMicrophone: api.closeMicrophone, onListeningChanged: (listener: (now: ListeningNow) => void) => { api.tell = listener; return () => {}; } });
+  window.api = partly<typeof window.api>({
+    getListening: api.getListening,
+    closeMicrophone: api.closeMicrophone,
+    onListeningChanged: (listener: (now: ListeningNow) => void) => {
+      api.tell = listener;
+      return () => {};
+    },
+  });
 });
 
-
 /** Runs it, and lets the page answer. */
-const afterwards = (run: () => void) => act(async () => { run(); await Promise.resolve(); });
-const show = async (state: Partial<ListeningState>) => { await afterwards(() => { api.tell(nowOf(state)); }); };
+const afterwards = (run: () => void) =>
+  act(async () => {
+    run();
+    await Promise.resolve();
+  });
+const show = async (state: Partial<ListeningState>) => {
+  await afterwards(() => {
+    api.tell(nowOf(state));
+  });
+};
 
 test('it says what the microphone is open for, and what is happening', async () => {
   render(<Indicator />);
@@ -59,7 +73,9 @@ test('while it waits for its name it is only a sign, that says what it is to who
 
 test('a click closes the microphone, and its mark moves with the voice', async () => {
   api.getListening.mockResolvedValue(nowOf({ mode: 'command', isHearing: true, level: 0.4 }));
-  await afterwards(() => { render(<Indicator />); });
+  await afterwards(() => {
+    render(<Indicator />);
+  });
   const button = screen.getByRole('button');
   expect(button.style.getPropertyValue('--level')).toBe('0.4');
   expect([button.title, button.dataset.mode]).toEqual(['Click to close the microphone.', 'command']);
@@ -76,9 +92,16 @@ test('with always listening on, a click on a command or a dictation says that it
 
 test('what it was told while it asked is newer than the answer', async () => {
   let answer: (now: ListeningNow | null) => void = () => {};
-  api.getListening.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+  api.getListening.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  );
   render(<Indicator />);
   await show({ mode: 'command', isHearing: true });
-  await afterwards(() => { answer(nowOf({})); });
+  await afterwards(() => {
+    answer(nowOf({}));
+  });
   expect(screen.getByRole('status').textContent).toBe('Say what to do');
 });

@@ -12,22 +12,53 @@ import { CommandPaletteController } from './controller';
 import type { Palette, PaletteHost, Session, TerminalEntry } from './controller';
 
 const entry = (over: Partial<CommandDoc> & { name: string }): CommandDoc => ({
-  id: `claude:slash:${over.name}`, cli: 'claude', kind: 'slash', command: `/${over.name}`, description: `About ${over.name}`, source: 'official-docs', ...over,
+  id: `claude:slash:${over.name}`,
+  cli: 'claude',
+  kind: 'slash',
+  command: `/${over.name}`,
+  description: `About ${over.name}`,
+  source: 'official-docs',
+  ...over,
 });
 const FULL = entry({
-  name: 'model', inputArgs: '[name]', aliases: ['m'], acceptedValues: ['opus', 'sonnet'], example: '/model opus', group: 'Context',
-  outputBehavior: 'Shows the picker.', docUrl: 'https://example.com/model', flags: ['opensMenu'], requires: '9.0.0',
+  name: 'model',
+  inputArgs: '[name]',
+  aliases: ['m'],
+  acceptedValues: ['opus', 'sonnet'],
+  example: '/model opus',
+  group: 'Context',
+  outputBehavior: 'Shows the picker.',
+  docUrl: 'https://example.com/model',
+  flags: ['opensMenu'],
+  requires: '9.0.0',
 });
 const PLAIN = entry({ name: 'help' });
 const SHORTCUT = entry({ id: 'claude:shortcut:esc', name: 'Esc', kind: 'shortcut', command: 'Esc' });
 const FLAG = entry({ id: 'claude:flag:model', name: '--model', kind: 'flag', command: '--model', example: 'claude --model opus' });
 const CATALOG: CommandCatalog = {
-  cli: 'claude', target: 'agent', version: { session: '2.1.0' }, docs: { origin: 'refreshed', generatedAt: '2025-11-02T10:00:00Z', refreshedAt: '2025-12-20T08:00:00Z' },
-  entries: [PLAIN, FULL, SHORTCUT, FLAG], notes: ['One note.', 'Two notes.'],
+  cli: 'claude',
+  target: 'agent',
+  version: { session: '2.1.0' },
+  docs: { origin: 'refreshed', generatedAt: '2025-11-02T10:00:00Z', refreshedAt: '2025-12-20T08:00:00Z' },
+  entries: [PLAIN, FULL, SHORTCUT, FLAG],
+  notes: ['One note.', 'Two notes.'],
 };
 
 const palette = (over: Partial<Palette> = {}): Palette => ({
-  sessionId: 's1', catalog: CATALOG, empty: null, tab: 'commands', query: '', selected: 0, cli: 'claude', confirm: null, anchor: null, window: false, pinned: false, usage: null, unused: false, ...over,
+  sessionId: 's1',
+  catalog: CATALOG,
+  empty: null,
+  tab: 'commands',
+  query: '',
+  selected: 0,
+  cli: 'claude',
+  confirm: null,
+  anchor: null,
+  window: false,
+  pinned: false,
+  usage: null,
+  unused: false,
+  ...over,
 });
 
 describe('Details', () => {
@@ -113,8 +144,13 @@ describe('CommandPaletteView', () => {
   let isMac: boolean;
   const sessions = new Map<string, Session>();
   const hostFor = (inWindow: boolean): PaletteHost => ({
-    inWindow, isMac: () => isMac, activeSessionId: () => 's1', openSessions: () => new Map<string, TerminalEntry>(),
-    sessionMap: () => sessions, attention: () => new Set(), busy: () => new Map(),
+    inWindow,
+    isMac: () => isMac,
+    activeSessionId: () => 's1',
+    openSessions: () => new Map<string, TerminalEntry>(),
+    sessionMap: () => sessions,
+    attention: () => new Set(),
+    busy: () => new Map(),
   });
   const mount = async (opts: { inWindow?: boolean; catalog?: CommandCatalog | null; clis?: string[] } = {}) => {
     api.getCommandCatalog.mockResolvedValue(opts.catalog === undefined ? CATALOG : opts.catalog);
@@ -130,8 +166,13 @@ describe('CommandPaletteView', () => {
     sessions.clear();
     sessions.set('s1', { sessionId: 's1', runtime: 'claude' });
     api = {
-      getCommandCatalogClis: vi.fn(), getCommandCatalog: vi.fn(), openCommandsWindow: vi.fn(), sendInput: vi.fn(), writeClipboard: vi.fn().mockResolvedValue(undefined),
-      getWindowOnTop: vi.fn().mockResolvedValue(false), setWindowOnTop: vi.fn().mockResolvedValue(true),
+      getCommandCatalogClis: vi.fn(),
+      getCommandCatalog: vi.fn(),
+      openCommandsWindow: vi.fn(),
+      sendInput: vi.fn(),
+      writeClipboard: vi.fn().mockResolvedValue(undefined),
+      getWindowOnTop: vi.fn().mockResolvedValue(false),
+      setWindowOnTop: vi.fn().mockResolvedValue(true),
     };
     Object.assign(window, { api: api });
     localStorage.clear();
@@ -147,8 +188,14 @@ describe('CommandPaletteView', () => {
     expect(view.container).toBeEmptyDOMElement();
     expect(screen.queryByRole('dialog')).toBeNull();
     let late: (catalog: CommandCatalog | null) => void = () => {};
-    api.getCommandCatalog.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
-    const opening = act(async () => { await controller.open(); });
+    api.getCommandCatalog.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
+    const opening = act(async () => {
+      await controller.open();
+    });
     await screen.findByText('Loading commands…');
     late(null);
     await opening;
@@ -157,11 +204,17 @@ describe('CommandPaletteView', () => {
 
   test('the palette: search, tabs, rows, details, footer with the date of the docs, the notes', async () => {
     const { controller } = await mount();
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     const dialog = screen.getByRole('dialog', { name: 'Commands' });
     expect(dialog).toHaveClass('cmdp');
     expect(within(dialog).getByPlaceholderText('Search Claude Code commands')).toBeInTheDocument();
-    expect(within(dialog).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Commands', 'CLI', 'Shortcuts', 'Installers']);
+    expect(
+      within(dialog)
+        .getAllByRole('tab')
+        .map((t) => t.textContent),
+    ).toEqual(['Commands', 'CLI', 'Shortcuts', 'Installers']);
     expect(within(dialog).getAllByRole('option')).toHaveLength(2);
     expect(dialog.querySelector('.cmdp-foot')?.textContent).toContain('Claude Code 2.1.0 · docs of ');
     expect(dialog.querySelector('.cmdp-foot')?.textContent).toContain('Ctrl+↵ run · Tab next tab · Esc close');
@@ -172,7 +225,9 @@ describe('CommandPaletteView', () => {
 
   test('the search types into the controller, rows and tabs click, the search hides the tabs', async () => {
     const { controller } = await mount();
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     const search = screen.getByRole('searchbox');
     fireEvent.change(search, { target: { value: 'model' } });
     expect(controller.palette?.query).toBe('model');
@@ -190,7 +245,9 @@ describe('CommandPaletteView', () => {
 
   test('the buttons of the details act on the selected entry', async () => {
     const { controller } = await mount();
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     fireEvent.click(must(document.querySelector('[data-act="insert"]')));
     await waitFor(() => expect(api.sendInput).toHaveBeenCalledWith('s1', '/help '));
   });
@@ -199,7 +256,9 @@ describe('CommandPaletteView', () => {
     isMac = true;
     const bare: CommandCatalog = { ...CATALOG, version: {}, docs: { origin: 'bundled' }, notes: [] };
     const { controller } = await mount({ catalog: bare });
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     const foot = must(document.querySelector('.cmdp-foot'));
     expect(foot.textContent).toContain('Claude Code');
     expect(foot.textContent).not.toContain('docs of');
@@ -210,12 +269,16 @@ describe('CommandPaletteView', () => {
   test('the date of the docs: the refreshed one, else the generated one, else none when it is not a date', async () => {
     const generatedOnly: CommandCatalog = { ...CATALOG, docs: { origin: 'bundled', generatedAt: '2025-11-02T10:00:00Z' } };
     const first = await mount({ catalog: generatedOnly });
-    await act(async () => { await first.controller.open(); });
+    await act(async () => {
+      await first.controller.open();
+    });
     expect(must(document.querySelector('.cmdp-foot')).textContent).toContain('2025');
     cleanup();
     const invalid: CommandCatalog = { ...CATALOG, docs: { origin: 'bundled', generatedAt: 'not a date' } };
     const second = await mount({ catalog: invalid });
-    await act(async () => { await second.controller.open(); });
+    await act(async () => {
+      await second.controller.open();
+    });
     expect(must(document.querySelector('.cmdp-foot')).textContent).toBe('Claude Code 2.1.0 · docs of ↑↓ choose · ↵ insert · Ctrl+↵ run · Tab next tab · Esc close');
   });
 
@@ -223,7 +286,9 @@ describe('CommandPaletteView', () => {
     sessions.set('s1', { sessionId: 's1', type: 'terminal' });
     const shell: CommandCatalog = { ...CATALOG, target: 'terminal', cli: 'claude' };
     const { controller } = await mount({ catalog: shell });
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     expect(screen.getByRole('tablist', { name: 'CLI' })).toBeInTheDocument();
     expect(must(document.querySelector('[data-cli="claude"]'))).toHaveClass('active');
     expect(must(document.querySelector('.cmdp-foot')).textContent).toContain('insert or copy');
@@ -234,13 +299,17 @@ describe('CommandPaletteView', () => {
   test('one CLI only: no buttons for it', async () => {
     sessions.set('s1', { sessionId: 's1', type: 'terminal' });
     const { controller } = await mount({ catalog: { ...CATALOG, target: 'terminal' }, clis: ['claude'] });
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     expect(screen.queryByRole('tablist', { name: 'CLI' })).toBeNull();
   });
 
   test('the tools of the page: pin, window, close; the pin says what it does', async () => {
     const { controller } = await mount();
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     const pin = must(document.querySelector('[data-tool="pin"]'));
     expect(pin).toHaveAttribute('aria-pressed', 'false');
     expect(pin).toHaveAttribute('title', 'Pin: keep it open in the page');
@@ -250,14 +319,18 @@ describe('CommandPaletteView', () => {
     fireEvent.click(must(document.querySelector('[data-tool="window"]')));
     expect(api.openCommandsWindow).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).toBeNull();
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     fireEvent.click(must(document.querySelector('[data-tool="close"]')));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('in a window of its own: the always-on-top pin and close; Esc clears', async () => {
     const { controller } = await mount({ inWindow: true });
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     expect(must(document.querySelector('.cmdp'))).toHaveClass('cmdp--window');
     expect(document.querySelector('[data-tool="pin"]')).toBeNull();
     const onTop = must(document.querySelector('[data-tool="on-top"]'));
@@ -276,7 +349,9 @@ describe('CommandPaletteView', () => {
     const scrollIntoView = vi.fn();
     (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView = scrollIntoView;
     const { controller } = await mount();
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
     const search = screen.getByRole<HTMLInputElement>('searchbox');
     fireEvent.change(search, { target: { value: 'mod' } });
@@ -287,7 +362,9 @@ describe('CommandPaletteView', () => {
 
   test('a draw that does not ask for the search drops the focus the palette had', async () => {
     const { controller } = await mount();
-    await act(async () => { await controller.open(); });
+    await act(async () => {
+      await controller.open();
+    });
     const search = screen.getByRole('searchbox');
     search.focus();
     expect(document.activeElement).toBe(search);

@@ -23,12 +23,20 @@ function harness({ settings = {}, looking = new Set(), gone = new Set(), openSet
     store,
     emit: (...event) => events.push(event),
     settings: () => state.settings,
-    about: id => ({ session: id === 'untitled' ? '' : `Session ${id}`, project: id === 'loose' ? null : 'Shop' }),
-    isSeen: id => looking.has(id),
-    show: (alert, click) => { shown.set(alert.key, { ...alert, click }); },
-    close: key => shown.delete(key),
-    alerts: { standing: () => [...standing], read: id => { standing.delete(id); readAlerts.push(id); } },
-    openSession: id => !gone.has(id) && openedSessions.push(id) > 0,
+    about: (id) => ({ session: id === 'untitled' ? '' : `Session ${id}`, project: id === 'loose' ? null : 'Shop' }),
+    isSeen: (id) => looking.has(id),
+    show: (alert, click) => {
+      shown.set(alert.key, { ...alert, click });
+    },
+    close: (key) => shown.delete(key),
+    alerts: {
+      standing: () => [...standing],
+      read: (id) => {
+        standing.delete(id);
+        readAlerts.push(id);
+      },
+    },
+    openSession: (id) => !gone.has(id) && openedSessions.push(id) > 0,
     now: () => state.clock,
     ...(openSetup ? { openSetup } : {}),
   });
@@ -46,7 +54,10 @@ function harness({ settings = {}, looking = new Set(), gone = new Set(), openSet
 test("a session's alert is kept, and every window and phone hears the new counts", () => {
   const h = harness();
   h.raise('a');
-  assert.deepEqual(h.unread().map(i => [i.sessionId, i.kind, i.title, i.session, i.project, i.lastAt]), [['a', 'finished', 'Session a', 'Session a', 'Shop', 1000]]);
+  assert.deepEqual(
+    h.unread().map((i) => [i.sessionId, i.kind, i.title, i.session, i.project, i.lastAt]),
+    [['a', 'finished', 'Session a', 'Session a', 'Shop', 1000]],
+  );
   assert.deepEqual(h.counts(), [{ unread: 1, read: 0, archived: 0 }]);
   assert.equal(h.toPhones().length, 0, 'session-alerts.ts told them already');
 });
@@ -107,13 +118,16 @@ test('what the user must learn of is delivered even when agents are turned off o
   assert.ok(h.centre.send('a', { kind: 'agent', title: 'one more', body: '' }, {}).error, 'an empty choice changes nothing');
 });
 
-test("opening a session reads its own alerts, and leaves what its agent sent", () => {
+test('opening a session reads its own alerts, and leaves what its agent sent', () => {
   const h = harness();
   h.raise('a');
   h.centre.send('a', { kind: 'agent', title: 'Tests pass', body: '' });
   const before = h.counts().length;
   h.centre.seen('a');
-  assert.deepEqual(h.unread().map(i => i.kind), ['agent']);
+  assert.deepEqual(
+    h.unread().map((i) => i.kind),
+    ['agent'],
+  );
   assert.equal(h.shown.size, 1);
   h.centre.seen('a');
   assert.equal(h.counts().length, before + 1, 'nothing changed the second time');
@@ -176,7 +190,7 @@ test('what is read in the list is taken back from the system and the phones', ()
   h.centre.move([id], 'read');
   assert.equal(h.shown.size, 0);
   assert.deepEqual(h.readAlerts, [], "the sessions' own still stand");
-  const own = h.unread().find(i => i.sessionId === 'a');
+  const own = h.unread().find((i) => i.sessionId === 'a');
   h.centre.move([own.id], 'read');
   assert.deepEqual(h.readAlerts, ['a']);
 });
@@ -249,48 +263,74 @@ test('new words for an alert go to its unread line, which is not raised again', 
   const h = harness();
   h.raise('a', { kind: 'attention' });
   h.centre.reword({ sessionId: 'a', body: 'Red or blue?' });
-  assert.deepEqual(h.unread().map(i => [i.body, i.count]), [['Red or blue?', 1]]);
+  assert.deepEqual(
+    h.unread().map((i) => [i.body, i.count]),
+    [['Red or blue?', 1]],
+  );
   h.centre.seen('a');
   h.centre.reword({ sessionId: 'a', body: 'Green?' });
   assert.equal(h.unread().length, 0);
   assert.equal(h.centre.page('read').items[0].body, 'Red or blue?');
 });
 
-test('with the agent\'s words off for the phones, they list the fixed sentences', () => {
+test("with the agent's words off for the phones, they list the fixed sentences", () => {
   const h = harness({ settings: { agentTextPhone: false } });
   h.raise('a', { body: 'All done' });
   h.raise('b', { kind: 'attention', body: 'Red or blue?' });
   h.raise('c', { kind: 'attention', body: 'Wants to change a.ts', diffId: 'd1' });
   h.centre.send('d', { kind: 'agent', title: 'Tests pass', body: 'All green' });
-  const bodies = device => h.centre.page('unread', null, device).items.map(i => [i.sessionId, i.body]).sort();
-  const fixed = [['a', 'Finished and is waiting for you'], ['b', 'Needs your input'], ['c', 'Wants to change a.ts'], ['d', 'All green']];
+  const bodies = (device) =>
+    h.centre
+      .page('unread', null, device)
+      .items.map((i) => [i.sessionId, i.body])
+      .sort();
+  const fixed = [
+    ['a', 'Finished and is waiting for you'],
+    ['b', 'Needs your input'],
+    ['c', 'Wants to change a.ts'],
+    ['d', 'All green'],
+  ];
   // A phone from before Send asks under no name; the computer keeps the words.
   assert.deepEqual([bodies('phone-1'), bodies(null)], [fixed, fixed]);
-  assert.deepEqual(bodies(undefined), [['a', 'All done'], ['b', 'Red or blue?'], ['c', 'Wants to change a.ts'], ['d', 'All green']]);
+  assert.deepEqual(bodies(undefined), [
+    ['a', 'All done'],
+    ['b', 'Red or blue?'],
+    ['c', 'Wants to change a.ts'],
+    ['d', 'All green'],
+  ]);
   h.state.settings.agentTextPhone = true;
   assert.deepEqual(bodies('phone-1'), bodies(undefined));
 });
 
-test('with the agent\'s words off for the computer, it lists the fixed sentences and the phones keep them', () => {
+test("with the agent's words off for the computer, it lists the fixed sentences and the phones keep them", () => {
   const h = harness({ settings: { agentTextComputer: false } });
   h.raise('a', { body: 'All done' });
-  const body = device => h.centre.page('unread', null, device).items[0].body;
+  const body = (device) => h.centre.page('unread', null, device).items[0].body;
   assert.deepEqual([body(undefined), body('phone-1')], ['Finished and is waiting for you', 'All done']);
 });
 
-test('a warning about a project\'s agent setup pops up with its session in front, when asked to', () => {
+test("a warning about a project's agent setup pops up with its session in front, when asked to", () => {
   const h = harness({ looking: new Set(['a']) });
   h.centre.send('a', { kind: 'agent', title: 'Quiet', body: '' });
   assert.equal(h.shown.size, 0);
   h.centre.send('a', { kind: 'agent', title: 'Changed', body: '', setup: 'p1' }, { always: true, evenSeen: true });
-  assert.deepEqual([...h.shown.values()].map(alert => alert.title), ['Changed']);
-  assert.deepEqual(h.unread().map(item => [item.title, item.setup]), [['Changed', 'p1'], ['Quiet', undefined]]);
+  assert.deepEqual(
+    [...h.shown.values()].map((alert) => alert.title),
+    ['Changed'],
+  );
+  assert.deepEqual(
+    h.unread().map((item) => [item.title, item.setup]),
+    [
+      ['Changed', 'p1'],
+      ['Quiet', undefined],
+    ],
+  );
   assert.ok(!('setup' in h.unread()[1]));
 });
 
 test('one clicked shows what changed in the setup instead of opening its session', () => {
   const asked = [];
-  const h = harness({ openSetup: id => asked.push(id) });
+  const h = harness({ openSetup: (id) => asked.push(id) });
   const { id } = h.centre.send('a', { kind: 'agent', title: 'Changed', body: '', setup: 'p1' });
   assert.deepEqual(h.centre.open(id), { opened: true });
   assert.deepEqual([asked, h.openedSessions, h.unread()], [['p1'], [], []]);

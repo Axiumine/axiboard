@@ -8,13 +8,19 @@ import { partly } from '../../../../testing/stand-in';
 import { openDictation } from './dictation';
 
 let voice: ReturnType<typeof fakeVoiceApi>;
-beforeEach(() => { voice = fakeVoiceApi(); window.api = partly<typeof window.api>(voice.api); });
+beforeEach(() => {
+  voice = fakeVoiceApi();
+  window.api = partly<typeof window.api>(voice.api);
+});
 
 function open(request = {}) {
   const handlers = { onText: vi.fn(), onKept: vi.fn(), onEnd: vi.fn() };
   return { ...handlers, dictation: openDictation(request, handlers) };
 }
-const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+const settled = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 test('it brings its own sentences, and lets go when it is over', async () => {
   const { dictation, onText, onKept, onEnd } = open({ sessionId: 's1' });

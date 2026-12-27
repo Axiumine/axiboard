@@ -39,7 +39,7 @@ describe('what an owner is called', () => {
     expect(kindLabel(sessionOwner('s1', { runtime: 'aider' }))).toBe('Aider');
   });
 
-  test('the title is the task\'s label, the session\'s name, title or summary, or what it is', () => {
+  test("the title is the task's label, the session's name, title or summary, or what it is", () => {
     const host = hostOf({ a: { name: 'Named' }, b: { aiTitle: 'Titled' }, c: { summary: 'Sum <b>mary</b>' }, d: {} });
     expect(ownerTitle(host, taskOwner('/work/a', 'build'))).toBe('build');
     const unlabelled = taskOwner('/work/a', '');
@@ -162,7 +162,9 @@ describe('the status line', () => {
 
   test('a view without a status element sets none', () => {
     const controller = new TaskManagerController(hostOf(), { status: null, refresh: null });
-    expect(() => { controller.setStatus(); }).not.toThrow();
+    expect(() => {
+      controller.setStatus();
+    }).not.toThrow();
   });
 });
 
@@ -170,7 +172,11 @@ describe('refresh', () => {
   test('asks for the usage and the disk, spins the button meanwhile, and draws when open', async () => {
     const controller = makeController(hostOf({}, true));
     let finish: (value: ReturnType<typeof usage>) => void = () => {};
-    api.getProcessUsage.mockReturnValueOnce(new Promise((done) => { finish = done; }));
+    api.getProcessUsage.mockReturnValueOnce(
+      new Promise((done) => {
+        finish = done;
+      }),
+    );
     const first = controller.refresh();
     expect(byId('pm-refresh').classList.contains('spinning')).toBe(true);
     await controller.refresh();
@@ -219,7 +225,7 @@ describe('refresh', () => {
     Reflect.deleteProperty(api, 'getProjectDiskUsage');
     await controller.refresh();
     expect(controller.data).not.toBeNull();
-      });
+  });
 });
 
 describe('the timer', () => {
@@ -263,7 +269,10 @@ describe('the timer', () => {
   test('a viewer closed during the measurement ends the loop', async () => {
     const controller = makeController();
     byId('process-viewer').style.display = 'flex';
-    api.getProcessUsage.mockImplementationOnce(() => { byId('process-viewer').style.display = 'none'; return Promise.resolve(usage()); });
+    api.getProcessUsage.mockImplementationOnce(() => {
+      byId('process-viewer').style.display = 'none';
+      return Promise.resolve(usage());
+    });
     controller.schedule(10);
     await vi.advanceTimersByTimeAsync(10);
     await vi.advanceTimersByTimeAsync(10000);

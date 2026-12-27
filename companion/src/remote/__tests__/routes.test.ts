@@ -9,11 +9,7 @@ const lan: DesktopLink = { addresses: ['192.168.1.20', 'mac.local', 'fe80::1'], 
 
 describe('routeTargets', () => {
   it('tries every local address, the last one that worked first', () => {
-    expect(routeTargets(lan, 'mac.local').map((t) => t.url)).toEqual([
-      'ws://mac.local:47100/remote',
-      'ws://192.168.1.20:47100/remote',
-      'ws://[fe80::1]:47100/remote',
-    ]);
+    expect(routeTargets(lan, 'mac.local').map((t) => t.url)).toEqual(['ws://mac.local:47100/remote', 'ws://192.168.1.20:47100/remote', 'ws://[fe80::1]:47100/remote']);
   });
 
   it('carries the access key on the local network too, once the computer has one', () => {

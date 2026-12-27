@@ -41,8 +41,18 @@ export function NoForge({ hosts, why, reading, onRead }: { hosts: readonly strin
   const { text, command } = why ? { text: `${hosts.join(', ')}: not a server known as GitHub or GitLab. ${why}`, command: null } : said;
   return (
     <View style={styles.note}>
-      <Text style={[s.faint, styles.noteText]}>{text}{command ? <Text style={s.mono} selectable> {command}</Text> : null}</Text>
-      <Pressable onPress={onRead} disabled={reading} hitSlop={8} accessibilityRole="button"><Text style={s.link}>{reading ? 'Reading…' : 'Read again'}</Text></Pressable>
+      <Text style={[s.faint, styles.noteText]}>
+        {text}
+        {command ? (
+          <Text style={s.mono} selectable>
+            {' '}
+            {command}
+          </Text>
+        ) : null}
+      </Text>
+      <Pressable onPress={onRead} disabled={reading} hitSlop={8} accessibilityRole="button">
+        <Text style={s.link}>{reading ? 'Reading…' : 'Read again'}</Text>
+      </Pressable>
     </View>
   );
 }

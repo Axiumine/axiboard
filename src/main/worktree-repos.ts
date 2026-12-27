@@ -8,9 +8,7 @@ import path from 'path';
 import { present } from '../common/present';
 import { findNestedRepos, hasGitEntry } from './repo-nested';
 import { git, given, isDirectory, messageOf, requireProject, samePath, settingsFor } from './worktree-state';
-import type {
-  GitCommit, GitWorktree, ProjectFolder, ProjectRow, RepoCandidate, RepoGroup, RepositoryContext,
-} from './worktree-types';
+import type { GitCommit, GitWorktree, ProjectFolder, ProjectRow, RepoCandidate, RepoGroup, RepositoryContext } from './worktree-types';
 
 /** What the project folder's own repository is called, as in the other Git views. */
 const PROJECT_REPO_NAME = 'project';
@@ -38,7 +36,7 @@ export function isProjectFolder(project: ProjectRow, worktreePath: string): bool
  * inside it: those are the attached folders under repos/.
  */
 function discoveryFolders(project: ProjectRow, folders: ProjectFolder[]): ProjectFolder[] {
-  if (!projectRootIsRepo(project) || folders.some(f => samePath(f.path, project.root))) return folders;
+  if (!projectRootIsRepo(project) || folders.some((f) => samePath(f.path, project.root))) return folders;
   return [{ path: project.root, mode: 'in-place' }, ...folders];
 }
 
@@ -50,9 +48,15 @@ async function candidatesIn(folders: ProjectFolder[]): Promise<RepoCandidate[]> 
     if (await git.isGitRepo(folder.path)) candidates.push({ dir: folder.path, folder: folder.path, nested: false });
     else for (const dir of findNestedRepos(folder.path)) candidates.push({ dir, folder: folder.path, nested: true });
   }
-  await Promise.all(candidates.map(async (candidate) => {
-    try { candidate.commonDir = given.projects.realOrResolved(await git.gitCommonDir(candidate.dir)); } catch { candidate.commonDir = null; }
-  }));
+  await Promise.all(
+    candidates.map(async (candidate) => {
+      try {
+        candidate.commonDir = given.projects.realOrResolved(await git.gitCommonDir(candidate.dir));
+      } catch {
+        candidate.commonDir = null;
+      }
+    }),
+  );
   return candidates;
 }
 
@@ -118,14 +122,16 @@ export function lastModifiedAt(worktreePath: string, changed: string[] | undefin
   for (const relative of (changed || []).slice(0, MODIFIED_STAT_LIMIT)) {
     try {
       latest = Math.max(latest, fs.lstatSync(path.join(worktreePath, relative)).mtimeMs);
-    } catch { /* gone, or not to be read: not counted */ }
+    } catch {
+      /* gone, or not to be read: not counted */
+    }
   }
   return latest || null;
 }
 
 async function describeWorktree(project: ProjectRow, folders: ProjectFolder[], mainPath: string, worktree: GitWorktree) {
   const exists = isDirectory(worktree.path);
-  const folder = folders.find(f => samePath(f.path, worktree.path)) || null;
+  const folder = folders.find((f) => samePath(f.path, worktree.path)) || null;
   const info = {
     ...worktree,
     exists,
@@ -176,14 +182,20 @@ async function describeRepository(project: ProjectRow, folders: ProjectFolder[],
     list = await git.worktreeList(firstDir(group));
   } catch (err) {
     return {
-      id: group.commonDir, commonDir: group.commonDir, name: repositoryName(path.dirname(group.commonDir)),
-      mainPath: firstDir(group), bare: false, nested: group.nested, attachedFolders: group.attachedFolders,
-      error: messageOf(err), worktrees: [] as Awaited<ReturnType<typeof describeWorktree>>[],
+      id: group.commonDir,
+      commonDir: group.commonDir,
+      name: repositoryName(path.dirname(group.commonDir)),
+      mainPath: firstDir(group),
+      bare: false,
+      nested: group.nested,
+      attachedFolders: group.attachedFolders,
+      error: messageOf(err),
+      worktrees: [] as Awaited<ReturnType<typeof describeWorktree>>[],
     };
   }
   const main = mainOf(list);
   const mainPath = main.path;
-  const worktrees = await mapLimit(list, STATUS_CONCURRENCY, item => describeWorktree(project, folders, mainPath, item));
+  const worktrees = await mapLimit(list, STATUS_CONCURRENCY, (item) => describeWorktree(project, folders, mainPath, item));
   // The project folder's own repository goes by "project", as in the other Git views.
   const isProject = isProjectFolder(project, mainPath);
   return {
@@ -204,7 +216,7 @@ export async function listProjectWorktrees(projectId: string) {
   const project = requireProject(projectId);
   const folders = given.db.listProjectFolders(projectId);
   const groups = await discoverRepos(discoveryFolders(project, folders));
-  const repositories = await Promise.all(groups.map(group => describeRepository(project, folders, group)));
+  const repositories = await Promise.all(groups.map((group) => describeRepository(project, folders, group)));
   // The project folder's repository first, the others by name.
   const rank = (repo: object) => ('project' in repo && repo.project ? 0 : 1);
   repositories.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name) || a.mainPath.localeCompare(b.mainPath));
@@ -224,11 +236,15 @@ export async function requireProjectRepository(projectId: string, somePath: unkn
   const folders = given.db.listProjectFolders(projectId);
   for (const group of await discoverRepos(discoveryFolders(project, folders))) {
     let list: GitWorktree[];
-    try { list = await git.worktreeList(firstDir(group)); } catch { continue; }
-    const worktree = list.find(item => samePath(item.path, target));
+    try {
+      list = await git.worktreeList(firstDir(group));
+    } catch {
+      continue;
+    }
+    const worktree = list.find((item) => samePath(item.path, target));
     if (worktree) return { project, folders, group, list, mainPath: mainOf(list).path, worktree };
   }
-  throw new Error('That folder is not a worktree of this project\'s repositories');
+  throw new Error("That folder is not a worktree of this project's repositories");
 }
 
 /** Like requireProjectRepository, also refusing the main worktree unless allowMain. */
@@ -236,6 +252,6 @@ export async function requireProjectWorktree(projectId: string, worktreePath: un
   const context = await requireProjectRepository(projectId, worktreePath);
   if (context.worktree.isMain && !allowMain) throw new Error('The main worktree cannot be changed here');
   if (!allowMain && isProjectFolder(context.project, context.worktree.path)) throw new Error('The project folder cannot be changed here');
-  const folder = context.folders.find(f => samePath(f.path, context.worktree.path)) || null;
+  const folder = context.folders.find((f) => samePath(f.path, context.worktree.path)) || null;
   return { ...context, folder };
 }

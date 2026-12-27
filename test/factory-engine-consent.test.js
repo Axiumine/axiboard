@@ -30,11 +30,22 @@ test('taking back the consent kills the stage that runs on that provider and lea
   const gate = h.gate();
   const killed = [];
   const spec = h.deps.stages.impl.spec;
-  h.deps.stages.impl.intake = async (job, opts) => { opts.onKill(() => killed.push(job.id)); await gate.promise; return REJECT; };
-  h.deps.stages.impl.spec = async (job, opts) => { opts.onKill(() => killed.push(job.id)); await gate.promise; return spec(job, opts); };
+  h.deps.stages.impl.intake = async (job, opts) => {
+    opts.onKill(() => killed.push(job.id));
+    await gate.promise;
+    return REJECT;
+  };
+  h.deps.stages.impl.spec = async (job, opts) => {
+    opts.onKill(() => killed.push(job.id));
+    await gate.promise;
+    return spec(job, opts);
+  };
   const ticking = h.engine.tick();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.active), [true, true]);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((job) => job.active),
+    [true, true],
+  );
   assert.deepEqual(h.engine.providerConsent(h.P, 'codex', false), { ok: true });
   assert.deepEqual(killed, ['001-job'], 'only the stage that stood on Codex is killed');
   gate.release();
@@ -72,7 +83,11 @@ test('giving a consent, or taking back one no stage stands on, interrupts nothin
   h.job({ seq: 1, stage: 'intake' });
   const gate = h.gate();
   const killed = [];
-  h.deps.stages.impl.intake = async (job, opts) => { opts.onKill(() => killed.push(job.id)); await gate.promise; return REJECT; };
+  h.deps.stages.impl.intake = async (job, opts) => {
+    opts.onKill(() => killed.push(job.id));
+    await gate.promise;
+    return REJECT;
+  };
   const ticking = h.engine.tick();
   await new Promise((resolve) => setImmediate(resolve));
   h.engine.providerConsent(h.P, 'opencode', false);
@@ -101,7 +116,9 @@ test('three stages that report the same outage together are one strike: the paus
   assert.equal(h.engine.state(h.P).providerPause.codex.until, new Date(h.clock.t + 30 * MIN).toISOString(), '30 minutes, not 2 hours');
   assert.equal(h.notices().length, 1);
   h.clock.t += 30 * MIN + 1000;
-  h.deps.stages.impl.intake = async () => { throw quotaFailure(); };
+  h.deps.stages.impl.intake = async () => {
+    throw quotaFailure();
+  };
   await h.settle();
   assert.equal(h.engine.state(h.P).providerPause.codex.until, new Date(h.clock.t + 60 * MIN).toISOString(), 'a failure after the pause doubles it');
   h.cleanup();
@@ -125,7 +142,11 @@ test('stopping the offer of OpenCode takes its consent back the same way: the st
   h.job({ seq: 1, stage: 'intake' });
   const gate = h.gate();
   const killed = [];
-  h.deps.stages.impl.intake = async (job, opts) => { opts.onKill(() => killed.push(job.id)); await gate.promise; return REJECT; };
+  h.deps.stages.impl.intake = async (job, opts) => {
+    opts.onKill(() => killed.push(job.id));
+    await gate.promise;
+    return REJECT;
+  };
   const ticking = h.engine.tick();
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(h.engine.offerOpencode(h.P, false), { ok: true });

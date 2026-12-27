@@ -51,7 +51,11 @@ const changeIds = (add: string, remove: string, subject: string, ids: string): s
 }`;
 
 const idsVariables = (p: Fields): Record<string, unknown> => ({
-  issueId: p.issueId, add: p.add, remove: p.remove, adding: p.add.length > 0, removing: p.remove.length > 0,
+  issueId: p.issueId,
+  add: p.add,
+  remove: p.remove,
+  adding: p.add.length > 0,
+  removing: p.remove.length > 0,
 });
 
 const nothingToChange = (p: Fields): string | null => (p.add.length || p.remove.length ? null : 'Nothing to change.');
@@ -69,13 +73,13 @@ export const KINDS: Record<string, Kind> = {
     mutation: `mutation($repositoryId: ID!, $title: String!, $body: String, $labelIds: [ID!], $assigneeIds: [ID!], $milestoneId: ID) {
   createIssue(input: { repositoryId: $repositoryId, title: $title, body: $body, labelIds: $labelIds, assigneeIds: $assigneeIds, milestoneId: $milestoneId }) { issue { id number url } }
 }`,
-    variables: p => ({ repositoryId: p.repositoryId, title: p.title.trim(), body: p.body || null, labelIds: p.labelIds || [], assigneeIds: p.assigneeIds || [], milestoneId: p.milestoneId || null }),
+    variables: (p) => ({ repositoryId: p.repositoryId, title: p.title.trim(), body: p.body || null, labelIds: p.labelIds || [], assigneeIds: p.assigneeIds || [], milestoneId: p.milestoneId || null }),
     done: () => 'Issue created.',
   },
   title: {
     fields: { issueId: isNodeId, title: isTitle },
     mutation: issueUpdate('title', 'String'),
-    variables: p => ({ issueId: p.issueId, title: p.title.trim() }),
+    variables: (p) => ({ issueId: p.issueId, title: p.title.trim() }),
     done: () => 'Title saved.',
   },
   body: {
@@ -88,13 +92,13 @@ export const KINDS: Record<string, Kind> = {
     fields: { issueId: isNodeId, milestoneId: isNodeId },
     optional: ['milestoneId'],
     mutation: issueUpdate('milestoneId', 'ID'),
-    variables: p => ({ issueId: p.issueId, milestoneId: p.milestoneId || null }),
-    done: p => (p.milestoneId ? 'Milestone saved.' : 'Milestone removed.'),
+    variables: (p) => ({ issueId: p.issueId, milestoneId: p.milestoneId || null }),
+    done: (p) => (p.milestoneId ? 'Milestone saved.' : 'Milestone removed.'),
   },
   close: {
     fields: { issueId: isNodeId, reason: oneOf(...CLOSE_REASONS) },
     mutation: 'mutation($issueId: ID!, $reason: IssueClosedStateReason!) { closeIssue(input: { issueId: $issueId, stateReason: $reason }) { issue { id } } }',
-    done: p => (p.reason === 'NOT_PLANNED' ? 'Issue closed as not planned.' : 'Issue closed.'),
+    done: (p) => (p.reason === 'NOT_PLANNED' ? 'Issue closed as not planned.' : 'Issue closed.'),
   },
   reopen: {
     fields: { issueId: isNodeId },
@@ -131,7 +135,7 @@ export const KINDS: Record<string, Kind> = {
     fields: { issueId: isNodeId, reason: oneOf(...LOCK_REASONS) },
     optional: ['reason'],
     mutation: 'mutation($issueId: ID!, $reason: LockReason) { lockLockable(input: { lockableId: $issueId, lockReason: $reason }) { clientMutationId } }',
-    variables: p => ({ issueId: p.issueId, reason: p.reason || null }),
+    variables: (p) => ({ issueId: p.issueId, reason: p.reason || null }),
     done: () => 'Conversation locked.',
   },
   unlock: {
@@ -152,9 +156,9 @@ export const KINDS: Record<string, Kind> = {
   delete: {
     // Deleting cannot be undone: the caller says it was asked.
     fields: { issueId: isNodeId, confirmed: isBool },
-    check: p => (p.confirmed ? null : 'Deleting an issue needs confirming.'),
+    check: (p) => (p.confirmed ? null : 'Deleting an issue needs confirming.'),
     mutation: 'mutation($issueId: ID!) { deleteIssue(input: { issueId: $issueId }) { clientMutationId } }',
-    variables: p => ({ issueId: p.issueId }),
+    variables: (p) => ({ issueId: p.issueId }),
     done: () => 'Issue deleted.',
   },
 };

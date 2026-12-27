@@ -36,13 +36,18 @@ function metadata(packages, edges) {
 test('the crates of the program are its normal dependencies, without the macros and what only they use', (t) => {
   const root = folder(t);
   const packages = ['git-mq', 'used', 'deeper', 'derive', 'syn', 'tempfile', 'cc'].map((name) => crate(root, name, { macro: name === 'derive', source: name === 'git-mq' ? null : 'registry' }));
-  const found = linkedCrates(metadata(packages, {
-    'git-mq': [['used'], ['derive'], ['tempfile', 'dev'], ['cc', 'build']],
-    used: [['deeper']],
-    derive: [['syn']],
-    deeper: [['used']],
-  }));
-  assert.deepEqual(found.map((p) => p.name), ['used', 'deeper']);
+  const found = linkedCrates(
+    metadata(packages, {
+      'git-mq': [['used'], ['derive'], ['tempfile', 'dev'], ['cc', 'build']],
+      used: [['deeper']],
+      derive: [['syn']],
+      deeper: [['used']],
+    }),
+  );
+  assert.deepEqual(
+    found.map((p) => p.name),
+    ['used', 'deeper'],
+  );
   assert.deepEqual(linkedCrates({ packages, resolve: { nodes: [] } }), []);
   assert.throws(() => linkedCrates(metadata([], {})), /does not name git-mq/);
 });
@@ -69,12 +74,12 @@ test('the list has each crate of each target once, with its texts once', (t) => 
   const top = crate(root, 'git-mq', { source: null });
   const both = crate(root, 'both', { files: { LICENSE: 'the same\n' }, license: 'MIT' });
   const linux = crate(root, 'linux-only', { files: { LICENSE: 'the same\n' }, license: 'MIT' });
-  const made = crateList([
-    metadata([top, both], { 'git-mq': [['both']] }),
-    metadata([top, both, linux], { 'git-mq': [['both'], ['linux-only']] }),
-  ]);
+  const made = crateList([metadata([top, both], { 'git-mq': [['both']] }), metadata([top, both, linux], { 'git-mq': [['both'], ['linux-only']] })]);
   assert.equal(made.rev, GIT_MQ_REV);
-  assert.deepEqual(made.crates.map((c) => c.name), ['both', 'linux-only']);
+  assert.deepEqual(
+    made.crates.map((c) => c.name),
+    ['both', 'linux-only'],
+  );
   assert.deepEqual(Object.values(made.texts), ['the same\n']);
   const bare = crate(root, 'bare', { files: {} });
   assert.throws(() => crateList([metadata([top, bare], { 'git-mq': [['bare']] })]), /bare@1\.0\.0: the crate has no licence file/);
@@ -94,7 +99,10 @@ test('the notices and the SBOM get the crates, the Rust library and musl; a Wind
   const mac = components('darwin');
   const linux = components('linux');
   assert.equal(mac.length, list.crates.length + 1);
-  assert.deepEqual(linux.slice(0, 2).map((c) => c.name), ['Rust standard library', 'musl']);
+  assert.deepEqual(
+    linux.slice(0, 2).map((c) => c.name),
+    ['Rust standard library', 'musl'],
+  );
   assert.equal(components().length, components(process.platform).length);
   const described = describePackages({ appDir: '.', places: [], extra: { choices: {}, texts: {}, copied: linux } });
   const sbom = renderSbom(described, { productName: 'App', version: '1.0.0', programs: [] });
@@ -120,7 +128,11 @@ test('writing the list asks cargo about every target, with a new lock file when 
     if (file === 'git') return fs.mkdirSync(args.includes('init') ? args.at(-1) : args[1], { recursive: true });
     fs.writeFileSync(path.join(path.dirname(args.at(-1)), 'Cargo.lock'), 'new\n');
   };
-  const read = (args, cwd) => { asked.push(args.at(-1)); locks.push(fs.readFileSync(path.join(cwd, 'Cargo.lock'), 'utf8')); return answer; };
+  const read = (args, cwd) => {
+    asked.push(args.at(-1));
+    locks.push(fs.readFileSync(path.join(cwd, 'Cargo.lock'), 'utf8'));
+    return answer;
+  };
   assert.equal(writeList({ run, read, env: {}, lock, out }).crates.length, 1);
   assert.deepEqual(asked, TARGETS);
   assert.deepEqual(TARGETS, ['aarch64-apple-darwin', 'aarch64-unknown-linux-musl', 'x86_64-unknown-linux-musl']);
@@ -130,7 +142,9 @@ test('writing the list asks cargo about every target, with a new lock file when 
   assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).rev, GIT_MQ_REV);
   // The default reader is cargo itself: without one it says so.
   const path0 = process.env.PATH;
-  t.after(() => { process.env.PATH = path0; });
+  t.after(() => {
+    process.env.PATH = path0;
+  });
   process.env.PATH = root;
   assert.throws(() => writeList({ run, env: {}, lock, out }), /cargo/);
   assert.throws(() => writeList({ env: { PATH: root, Path: root }, lock, out }), /git/);
@@ -141,14 +155,25 @@ test('the command says how many crates, or why it stopped', () => {
   const write = ({ update }) => ({ crates: update ? [1, 2] : [1] });
   assert.equal(main(['--update-lock'], { write, log: (line) => said.push(line) }), 0);
   assert.equal(main([], { write, log: (line) => said.push(line) }), 0);
-  assert.equal(main([], { write: () => { throw new Error('no cargo'); }, error: (line) => said.push(line) }), 1);
+  assert.equal(
+    main([], {
+      write: () => {
+        throw new Error('no cargo');
+      },
+      error: (line) => said.push(line),
+    }),
+    1,
+  );
   assert.deepEqual(said, ['git-mq: 2 crates', 'git-mq: 1 crates', 'no cargo']);
 });
 
-test('left to itself, the command writes the list with the computer\'s git', (t) => {
+test("left to itself, the command writes the list with the computer's git", (t) => {
   const saved = { PATH: process.env.PATH, Path: process.env.Path };
   const empty = folder(t);
-  t.after(() => { process.env.PATH = saved.PATH; if (saved.Path === undefined) delete process.env.Path; });
+  t.after(() => {
+    process.env.PATH = saved.PATH;
+    if (saved.Path === undefined) delete process.env.Path;
+  });
   process.env.PATH = empty;
   const said = [];
   assert.equal(main([], { error: (line) => said.push(line) }), 1);
@@ -167,7 +192,10 @@ test('run as a command, it ends with the exit code', (t) => {
 // expression when any side of an OR is denied, so the release would stop at it.
 test('the dependency review lets through the crate of the lock file that also offers a denied licence', () => {
   const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'dependency-review.yml'), 'utf8');
-  const excluded = /allow-dependencies-licenses: (.+)/.exec(workflow)[1].split(',').map(purl => purl.trim());
+  const excluded = /allow-dependencies-licenses: (.+)/
+    .exec(workflow)[1]
+    .split(',')
+    .map((purl) => purl.trim());
   assert.match(fs.readFileSync(LOCK, 'utf8'), /^name = "r-efi"$/m);
   assert.ok(excluded.includes('pkg:cargo/r-efi'), excluded.join());
 });

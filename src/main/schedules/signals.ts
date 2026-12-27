@@ -47,12 +47,9 @@ async function remoteHeads(dir: string): Promise<string[]> {
   const remote = remotes.includes('origin') ? 'origin' : remotes[0];
   if (!remote) return [];
   // As a tree of its own: the ssh or the helper git starts for it ends with it.
-  const listed = await outputOf(
-    { file: 'git', args: ['ls-remote', '--heads', remote], cwd: dir, env: { ...gitEnv(), ...NO_PROMPTS } },
-    { timeoutMs: REMOTE_LIMIT_MS, maxBytes: REMOTE_MAX_BYTES },
-  );
+  const listed = await outputOf({ file: 'git', args: ['ls-remote', '--heads', remote], cwd: dir, env: { ...gitEnv(), ...NO_PROMPTS } }, { timeoutMs: REMOTE_LIMIT_MS, maxBytes: REMOTE_MAX_BYTES });
   if (listed === null) throw new Error('git ls-remote did not answer');
-  return lines(listed).map(line => present(line.split('\t')[0], 'head'));
+  return lines(listed).map((line) => present(line.split('\t')[0], 'head'));
 }
 
 async function heads(dir: string): Promise<{ read: FolderState; failures: string[] }> {
@@ -79,12 +76,12 @@ function take({ state, failures }: Reading, dir: string, found: { read: FolderSt
 
 /** The branch heads of every repository. */
 async function commits(dirs: string[], reading: Reading): Promise<void> {
-  for (const [dir, found] of await Promise.all(dirs.map(async dir => [dir, await heads(dir)] as const))) take(reading, dir, found);
+  for (const [dir, found] of await Promise.all(dirs.map(async (dir) => [dir, await heads(dir)] as const))) take(reading, dir, found);
 }
 
 /** Failed checks and pull requests, of the repositories on GitHub or GitLab: one that is on neither says nothing while another is. */
 async function forges(condition: Condition, dirs: string[], reading: Reading): Promise<void> {
-  const found = await Promise.all(dirs.map(async dir => [dir, await forgeSignals(dir, condition)] as const));
+  const found = await Promise.all(dirs.map(async (dir) => [dir, await forgeSignals(dir, condition)] as const));
   for (const [dir, forge] of found) {
     if (forge) take(reading, dir, forge);
   }
@@ -123,7 +120,7 @@ async function unseenCommits(dir: string, fresh: string[], known: string[]): Pro
     const revisions = (args: string[], input: string[]) => run(['rev-list', ...args, '--ignore-missing', '--stdin'], dir, { input: input.join('\n') });
     const here = lines(await revisions(['--no-walk'], fresh));
     if (here.length < fresh.length) return true;
-    return !!(await revisions(['--max-count=1'], [...here, ...known.map(head => `^${head}`)]));
+    return !!(await revisions(['--max-count=1'], [...here, ...known.map((head) => `^${head}`)]));
   } catch {
     return null;
   }

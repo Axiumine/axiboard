@@ -29,8 +29,18 @@ function NoForge({ hosts, reading, onRead }: Readonly<{ hosts: string[]; reading
   const { text, command } = noForgeText(hosts);
   return (
     <div className="git-workspace-note">
-      <span>{text}{command ? <> <code>{command}</code></> : null}</span>
-      <button type="button" className="ws-btn ws-btn--sm" data-act="read-forges" disabled={reading} onClick={onRead}>{reading ? 'Reading…' : 'Read again'}</button>
+      <span>
+        {text}
+        {command ? (
+          <>
+            {' '}
+            <code>{command}</code>
+          </>
+        ) : null}
+      </span>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="read-forges" disabled={reading} onClick={onRead}>
+        {reading ? 'Reading…' : 'Read again'}
+      </button>
     </div>
   );
 }
@@ -48,7 +58,11 @@ function Repositories({ projectId, view, row, onMove }: Readonly<Pick<GitWorkspa
   const onToggle = (repo: RepoTabRepo) => rowOfView(projectId, view)?.onToggle?.(repo) ?? false;
   // One list of pull requests takes only repositories that have some.
   const checkable = (repo: RepoTabRepo) => view !== 'pulls' || forgesOfRepo(projectId, repo.path)?.github !== false;
-  return <div className="git-workspace-repos"><RepoTabs {...row} checkable={checkable} onOnly={onOnly} onToggle={onToggle} /></div>;
+  return (
+    <div className="git-workspace-repos">
+      <RepoTabs {...row} checkable={checkable} onOnly={onOnly} onToggle={onToggle} />
+    </div>
+  );
 }
 
 export function GitWorkspaceShell({ projectId, view, onPick, onMove }: Readonly<GitWorkspaceShellProps>) {
@@ -58,15 +72,30 @@ export function GitWorkspaceShell({ projectId, view, onPick, onMove }: Readonly<
     <>
       <Repositories projectId={projectId} view={view} row={model.row} onMove={onMove} />
       <div className="git-workspace-subnav">
-        <ScrollingTabs className="git-workspace-nav" role="tablist" activeSelector=".git-workspace-nav-btn.active" barRef={(el) => { el?.setAttribute('aria-label', 'Git view'); }} revealKey={view}>
-          {model.views.map(name => (
-            <button
-              key={name} type="button" id={`git-workspace-${name}-tab`} className={`git-workspace-nav-btn${view === name ? ' active' : ''}`}
-              data-git-view={name} role="tab" aria-selected={view === name} aria-controls="git-workspace-view" onClick={() => onPick(name)}
-            >{GIT_VIEW_LABELS[name]}</button>
+        <ScrollingTabs
+          className="git-workspace-nav"
+          role="tablist"
+          activeSelector=".git-workspace-nav-btn.active"
+          barRef={(el) => {
+            el?.setAttribute('aria-label', 'Git view');
+          }}
+          revealKey={view}
+        >
+          {model.views.map((name) => (
+            <button key={name} type="button" id={`git-workspace-${name}-tab`} className={`git-workspace-nav-btn${view === name ? ' active' : ''}`} data-git-view={name} role="tab" aria-selected={view === name} aria-controls="git-workspace-view" onClick={() => onPick(name)}>
+              {GIT_VIEW_LABELS[name]}
+            </button>
           ))}
         </ScrollingTabs>
-        {model.unknownHosts ? <NoForge hosts={model.unknownHosts} reading={model.reading} onRead={() => { void readForges(projectId, { fresh: true }); }} /> : null}
+        {model.unknownHosts ? (
+          <NoForge
+            hosts={model.unknownHosts}
+            reading={model.reading}
+            onRead={() => {
+              void readForges(projectId, { fresh: true });
+            }}
+          />
+        ) : null}
       </div>
       {/* A new element for each view, as each draw of the legacy tab gave. */}
       <div key={view} className="git-workspace-view" id="git-workspace-view" role="tabpanel" aria-labelledby={`git-workspace-${view}-tab`} />
@@ -94,8 +123,12 @@ export function GitChangesConfirmDialog({ title, detail, confirm, cancelRef, onA
         <h3>{title}</h3>
         <div className="add-project-hint">{detail}</div>
         <div className="add-project-actions">
-          <button ref={cancelRef} type="button" className="add-project-cancel-btn" onClick={() => onAnswer(false)}>Cancel</button>
-          <button type="button" className="add-project-add-btn gg-dialog-primary gg-dialog-primary-danger" onClick={() => onAnswer(true)}>{confirm}</button>
+          <button ref={cancelRef} type="button" className="add-project-cancel-btn" onClick={() => onAnswer(false)}>
+            Cancel
+          </button>
+          <button type="button" className="add-project-add-btn gg-dialog-primary gg-dialog-primary-danger" onClick={() => onAnswer(true)}>
+            {confirm}
+          </button>
         </div>
       </div>
     </div>
@@ -109,7 +142,17 @@ export function GitChangesConfirmDialog({ title, detail, confirm, cancelRef, onA
 export function openGitChangesConfirmDialog(props: Omit<ConfirmProps, 'cancelRef'>): { close(): void } {
   const root = document.createElement('div');
   const cancelRef = createRef<HTMLButtonElement>();
-  mountIsland(root, <OverlayPortal kind="dialog"><GitChangesConfirmDialog {...props} cancelRef={cancelRef} /></OverlayPortal>, { sync: true });
+  mountIsland(
+    root,
+    <OverlayPortal kind="dialog">
+      <GitChangesConfirmDialog {...props} cancelRef={cancelRef} />
+    </OverlayPortal>,
+    { sync: true },
+  );
   cancelRef.current?.focus();
-  return { close: () => { unmountIsland(root, { sync: true }); } };
+  return {
+    close: () => {
+      unmountIsland(root, { sync: true });
+    },
+  };
 }

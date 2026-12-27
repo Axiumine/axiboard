@@ -44,7 +44,9 @@ export class GitlabController {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getVersion = (): number => this.version;
@@ -56,7 +58,7 @@ export class GitlabController {
 
   selectedRepo(): GitlabRepository | null {
     const repos = this.state.repositories || [];
-    return repos.find(repo => repo.path === this.state.selectedRepo) || repos[0] || null;
+    return repos.find((repo) => repo.path === this.state.selectedRepo) || repos[0] || null;
   }
 
   /** What a repository keeps of its status, made when it is first asked for. */

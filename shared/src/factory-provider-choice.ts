@@ -15,8 +15,7 @@ interface ProviderChoice {
 }
 
 /** Said where the builder is chosen, for OpenCode. */
-const OPENCODE_BUILDER_NOTE = 'A free model does not reach the end of a job: OpenRouter allows about 50 free requests a day, and one build makes dozens. '
-  + 'This builder has no system sandbox: its shell can read and write outside the worktree.';
+const OPENCODE_BUILDER_NOTE = 'A free model does not reach the end of a job: OpenRouter allows about 50 free requests a day, and one build makes dozens. ' + 'This builder has no system sandbox: its shell can read and write outside the worktree.';
 
 /** Why Codex cannot run a stage here, or undefined when it can. */
 function codexReason(status: ProviderStatus | undefined): string | undefined {

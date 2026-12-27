@@ -35,7 +35,10 @@ export function worktreesByParent(projects: SidebarFolder[]): { worktreeMap: Map
     if (match) {
       const [parentPath, name] = [String(match.at(1)), String(match.at(2))]; // the pattern's two groups
       let list = worktreeMap.get(parentPath);
-      if (!list) { list = []; worktreeMap.set(parentPath, list); }
+      if (!list) {
+        list = [];
+        worktreeMap.set(parentPath, list);
+      }
       list.push({ project, name });
       worktreeSet.add(project.projectPath);
     }

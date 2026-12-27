@@ -4,9 +4,7 @@
 
 import { paint } from '@/app-theme/active';
 import { repoColorMap } from '@axiboard/shared/repo-colors';
-import {
-  carryRepoSelection, isMultiRepo, normalizeRepoSelection, selectOnlyRepo, toggleRepoInSelection, type RepoSelection,
-} from '@axiboard/shared/repo-selection';
+import { carryRepoSelection, isMultiRepo, normalizeRepoSelection, selectOnlyRepo, toggleRepoInSelection, type RepoSelection } from '@axiboard/shared/repo-selection';
 import { basename } from '@/worktrees/model';
 
 export { carryRepoSelection, isMultiRepo, normalizeRepoSelection, selectOnlyRepo, toggleRepoInSelection };

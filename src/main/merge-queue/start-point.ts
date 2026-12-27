@@ -17,7 +17,7 @@ async function targetRef(store: SettingsStore, git: RunGit, projectId: string, f
   if (!enabled || !repository) return null;
   const found = await repositoryOf(git, typeof folder === 'string' && folder ? folder : repository);
   if (found?.root !== repository) return null;
-  const branch = target ?? await autoTarget(git, repository);
+  const branch = target ?? (await autoTarget(git, repository));
   if (branch === null) return null;
   const ref = `refs/remotes/origin/${branch}`;
   // Without origin in reach, what was fetched before is used.
@@ -26,9 +26,7 @@ async function targetRef(store: SettingsStore, git: RunGit, projectId: string, f
 }
 
 /** The app's way to make a worktree (main.ts), with that start. */
-export function startingFromTarget<S, R>(
-  store: SettingsStore, create: (projectId: string, spec?: S) => Promise<R>, git: RunGit = runGit,
-): (projectId: string, spec?: S) => Promise<R> {
+export function startingFromTarget<S, R>(store: SettingsStore, create: (projectId: string, spec?: S) => Promise<R>, git: RunGit = runGit): (projectId: string, spec?: S) => Promise<R> {
   return async (projectId, spec) => {
     const { mode, startPoint, repoPath } = fieldsOf(spec);
     const open = mode === 'new' && !(typeof startPoint === 'string' && startPoint.trim());

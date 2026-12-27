@@ -8,11 +8,19 @@ import { partly } from '../../../../testing/stand-in';
 import { installListening } from './island';
 
 const read = vi.hoisted((): { samples: (samples: Float32Array) => void } => ({ samples: () => {} }));
-vi.mock('./samples', () => ({ readSamples: (_stream: unknown, onSamples: (samples: Float32Array) => void) => { read.samples = onSamples; return () => {}; } }));
-
+vi.mock('./samples', () => ({
+  readSamples: (_stream: unknown, onSamples: (samples: Float32Array) => void) => {
+    read.samples = onSamples;
+    return () => {};
+  },
+}));
 
 /** Runs it, and lets the page answer. */
-const afterwards = (run: () => void) => act(async () => { run(); await Promise.resolve(); });
+const afterwards = (run: () => void) =>
+  act(async () => {
+    run();
+    await Promise.resolve();
+  });
 const media = Object.assign(new EventTarget(), {
   enumerateDevices: () => Promise.resolve([]),
   getUserMedia: vi.fn(() => Promise.resolve(partly<MediaStream>({ getTracks: () => [] }))),
@@ -28,36 +36,65 @@ beforeEach(() => {
   media.getUserMedia.mockClear();
   document.body.innerHTML = '<div id="listening"></div>';
   window.api = partly<typeof window.api>({
-    getListening: () => Promise.resolve(null), onListeningChanged: () => () => {},
-    getMicrophoneWanted: () => new Promise((resolve) => { answer = resolve; }),
-    onMicrophoneWanted: (listener: (wanted: MicrophoneWanted) => void) => { tell = listener; return () => {}; },
-    sendMicrophoneHeard: sent.heard, sendMicrophoneLost: sent.lost, sendMicrophoneDevicesChanged: sent.devices,
+    getListening: () => Promise.resolve(null),
+    onListeningChanged: () => () => {},
+    getMicrophoneWanted: () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    onMicrophoneWanted: (listener: (wanted: MicrophoneWanted) => void) => {
+      tell = listener;
+      return () => {};
+    },
+    sendMicrophoneHeard: sent.heard,
+    sendMicrophoneLost: sent.lost,
+    sendMicrophoneDevicesChanged: sent.devices,
   });
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 test('it opens the microphone that was wanted while it loaded, and sends on what that gives', async () => {
-  await afterwards(() => { installListening(); });
-  await afterwards(() => { answer({ isWanted: true, name: '' }); });
+  await afterwards(() => {
+    installListening();
+  });
+  await afterwards(() => {
+    answer({ isWanted: true, name: '' });
+  });
   expect(media.getUserMedia).toHaveBeenCalledOnce();
   const samples = Float32Array.of(1);
   read.samples(samples);
   expect(sent.heard).toHaveBeenCalledWith(samples);
   media.dispatchEvent(new Event('devicechange'));
   expect(sent.devices).toHaveBeenCalledOnce();
-  await afterwards(() => { tell({ isWanted: false, name: '' }); });
+  await afterwards(() => {
+    tell({ isWanted: false, name: '' });
+  });
   media.getUserMedia.mockRejectedValueOnce(new DOMException('no', 'NotAllowedError'));
-  await afterwards(() => { tell({ isWanted: true, name: '' }); });
+  await afterwards(() => {
+    tell({ isWanted: true, name: '' });
+  });
   expect(sent.lost).toHaveBeenCalledWith('denied');
 });
 
 test('an answer older than what it was told is left alone, and so is none', async () => {
-  await afterwards(() => { installListening(); });
-  await afterwards(() => { tell({ isWanted: false, name: '' }); });
-  await afterwards(() => { answer({ isWanted: true, name: '' }); });
+  await afterwards(() => {
+    installListening();
+  });
+  await afterwards(() => {
+    tell({ isWanted: false, name: '' });
+  });
+  await afterwards(() => {
+    answer({ isWanted: true, name: '' });
+  });
   expect(media.getUserMedia).not.toHaveBeenCalled();
   document.body.innerHTML = '';
-  await afterwards(() => { installListening(); });
-  await afterwards(() => { answer(null); });
+  await afterwards(() => {
+    installListening();
+  });
+  await afterwards(() => {
+    answer(null);
+  });
   expect(media.getUserMedia).not.toHaveBeenCalled();
 });

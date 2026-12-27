@@ -68,13 +68,13 @@ function parsePlan(content: string | null | undefined): ParsedPlan {
       if (item && !/^\s/.test(lines[i])) phases.push({ title: item.text, line: i, headingDone: item.done, items: [], single: true });
     }
   }
-  const counted: PlanPhase[] = phases.map(p => ({
+  const counted: PlanPhase[] = phases.map((p) => ({
     ...p,
-    ticked: p.items.filter(it => it.done).length,
-    done: p.headingDone === true || (p.headingDone === null && p.items.length > 0 && p.items.every(it => it.done)),
+    ticked: p.items.filter((it) => it.done).length,
+    done: p.headingDone === true || (p.headingDone === null && p.items.length > 0 && p.items.every((it) => it.done)),
   }));
-  const done = counted.filter(p => p.done).length;
-  const next = counted.find(p => !p.done) || null;
+  const done = counted.filter((p) => p.done).length;
+  const next = counted.find((p) => !p.done) || null;
   return { phases: counted, done, total: counted.length, next };
 }
 
@@ -134,19 +134,10 @@ function appendItem(content: string | null | undefined, text: string, heading?: 
 function tickedTexts(content: string | null | undefined): Set<string> {
   const out = new Set<string>();
   for (const it of parseTodos(content)) if (it.done) out.add(it.text);
-  for (const p of parsePlan(content).phases) if (p.headingDone === true || p.single && p.headingDone) out.add(p.title);
+  for (const p of parsePlan(content).phases) if (p.headingDone === true || (p.single && p.headingDone)) out.add(p.title);
   return out;
 }
 
 export type { PlanItem, PlanPhase, ParsedPlan, LineEdit };
 
-export {
-  CHECKBOX_RE,
-  HEADING_RE,
-  parsePlan,
-  parseTodos,
-  toggleLine,
-  setLineText,
-  appendItem,
-  tickedTexts,
-};
+export { CHECKBOX_RE, HEADING_RE, parsePlan, parseTodos, toggleLine, setLineText, appendItem, tickedTexts };

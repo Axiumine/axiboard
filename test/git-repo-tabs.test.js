@@ -57,7 +57,10 @@ test('a name shows that repository alone; a checkbox adds or takes one away', ()
   assert.deepEqual([...state.selectedRepos], ['/code/api', '/code/docs']);
   assert.equal(state.selectedRepo, '/code/api');
   assert.equal(ctx.gitIsMultiRepo(state, repos), true);
-  assert.deepEqual(ctx.gitShownRepos(state, repos).map((r) => r.path), ['/code/api', '/code/docs']);
+  assert.deepEqual(
+    ctx.gitShownRepos(state, repos).map((r) => r.path),
+    ['/code/api', '/code/docs'],
+  );
   assert.equal(ctx.gitRepoSelectOnly(state, repos, repos[1]), true);
   assert.deepEqual([...state.selectedRepos], ['/code/web']);
   assert.equal(state.selectedRepo, '/code/web');
@@ -67,8 +70,14 @@ test('a name shows that repository alone; a checkbox adds or takes one away', ()
 
 test('a view that never had a selection shows its primary, or the first repository', () => {
   const ctx = load();
-  assert.deepEqual(ctx.gitShownRepos({ selectedRepo: '/code/web' }, repos).map((r) => r.path), ['/code/web']);
-  assert.deepEqual(ctx.gitShownRepos({}, repos).map((r) => r.path), ['/code/api']);
+  assert.deepEqual(
+    ctx.gitShownRepos({ selectedRepo: '/code/web' }, repos).map((r) => r.path),
+    ['/code/web'],
+  );
+  assert.deepEqual(
+    ctx.gitShownRepos({}, repos).map((r) => r.path),
+    ['/code/api'],
+  );
 });
 
 test('the wiring calls onOnly for a name and onToggle for a checkbox, and puts back a refused tick', () => {
@@ -79,15 +88,26 @@ test('the wiring calls onOnly for a name and onToggle for a checkbox, and puts b
   const calls = [];
   ctx.gitWireRepoTabs(container, repos, {
     onOnly: (repo) => calls.push(['only', repo.path]),
-    onToggle: (repo) => { calls.push(['toggle', repo.path]); return repo.path !== '/code/web'; },
+    onToggle: (repo) => {
+      calls.push(['toggle', repo.path]);
+      return repo.path !== '/code/web';
+    },
   });
   names[1].onclick();
   let stopped = false;
   boxes[0].checked = true;
-  boxes[0].onclick({ stopPropagation: () => { stopped = true; } });
+  boxes[0].onclick({
+    stopPropagation: () => {
+      stopped = true;
+    },
+  });
   boxes[1].checked = false;
   boxes[1].onclick({ stopPropagation() {} });
-  assert.deepEqual(calls, [['only', '/code/web'], ['toggle', '/code/api'], ['toggle', '/code/web']]);
+  assert.deepEqual(calls, [
+    ['only', '/code/web'],
+    ['toggle', '/code/api'],
+    ['toggle', '/code/web'],
+  ]);
   assert.equal(stopped, true);
   assert.equal(boxes[0].checked, true);
   assert.equal(boxes[1].checked, true, 'a refused untick is put back');

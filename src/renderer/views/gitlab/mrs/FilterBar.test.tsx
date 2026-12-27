@@ -12,7 +12,9 @@ import { openFilter } from './filter-menus';
 import { first, must } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
-beforeEach(() => { setUpWorld(); });
+beforeEach(() => {
+  setUpWorld();
+});
 afterEach(tearDownWorld);
 
 function draw(extra = {}) {
@@ -46,9 +48,9 @@ describe('the menus', () => {
     const rig = makeCtl();
     rig.data.filters.author = 'ann';
     const { container } = render(<FilterBar ctl={rig.ctl} data={rig.data} />);
-    const ids = [...container.querySelectorAll('.pr-filter-btn')].map(button => button.id);
+    const ids = [...container.querySelectorAll('.pr-filter-btn')].map((button) => button.id);
     expect(ids).toEqual(['mr-filter-author', 'mr-filter-assignee', 'mr-filter-reviewer', 'mr-filter-labels', 'mr-filter-milestone', 'mr-filter-target', 'mr-filter-draft', 'mr-filter-sort']);
-    expect([...container.querySelectorAll('.pr-filter-btn.is-on')].map(button => button.id)).toEqual(['mr-filter-author']);
+    expect([...container.querySelectorAll('.pr-filter-btn.is-on')].map((button) => button.id)).toEqual(['mr-filter-author']);
     fireEvent.click(first(container, '#mr-filter-labels'));
     expect(openFilter).toHaveBeenCalledWith(rig.ctl, 'labels', container.querySelector('#mr-filter-labels'));
   });

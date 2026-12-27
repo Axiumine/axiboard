@@ -10,7 +10,13 @@ import { pickUploads } from '../upload';
 
 jest.mock('expo-file-system', () => ({ File: class {}, Directory: class {}, Paths: {}, FileMode: {} }));
 jest.mock('expo-document-picker', () => ({
-  getDocumentAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'cache/a.apk', name: 'dir/a.apk', size: 7 }, { uri: 'cache/b', name: 'b' }] })),
+  getDocumentAsync: jest.fn(async () => ({
+    canceled: false,
+    assets: [
+      { uri: 'cache/a.apk', name: 'dir/a.apk', size: 7 },
+      { uri: 'cache/b', name: 'b' },
+    ],
+  })),
 }));
 jest.mock('expo-image-picker', () => ({
   UIImagePickerPreferredAssetRepresentationMode: { Current: 'current' },
@@ -22,12 +28,17 @@ jest.mock('@/store/connection', () => ({ request: jest.fn() }));
 const asked = () => jest.mocked(ImagePicker.launchImageLibraryAsync).mock.calls.at(-1)?.[0]?.mediaTypes;
 const allow = (granted: boolean) => jest.mocked(ImagePicker.requestMediaLibraryPermissionsAsync).mockResolvedValue({ granted } as ImagePicker.MediaLibraryPermissionResponse);
 
-beforeEach(() => { jest.clearAllMocks(); });
+beforeEach(() => {
+  jest.clearAllMocks();
+});
 
 describe('pickUploads', () => {
   it('gives each file its size, when the picker knows it', async () => {
     const files = await pickUploads('files');
-    expect(files.map((file) => [file.uri, file.size])).toEqual([['cache/a.apk', 7], ['cache/b', undefined]]);
+    expect(files.map((file) => [file.uri, file.size])).toEqual([
+      ['cache/a.apk', 7],
+      ['cache/b', undefined],
+    ]);
     expect(files[0].name).not.toContain('/');
   });
 

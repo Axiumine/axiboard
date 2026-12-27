@@ -28,7 +28,10 @@ const mockEntry = { uri: 'content://a/1', name: 'notes.md', openedAt: '2026-12-0
 jest.mock('../local-opened', () => ({
   findLocalOpened: (uri: string) => (uri === mockEntry.uri ? mockEntry : undefined),
   readCopy: () => mockCopies[mockEntry.copy] ?? null,
-  writeCopy: (_entry: unknown, text: string) => { mockCopies[mockEntry.copy] = text; return mockEntry.copy; },
+  writeCopy: (_entry: unknown, text: string) => {
+    mockCopies[mockEntry.copy] = text;
+    return mockEntry.copy;
+  },
 }));
 const coded = (code: string) => Object.assign(new Error(code), { code });
 
@@ -73,7 +76,10 @@ describe('a file to show and edit', () => {
 
     await saveSource(source, '# A');
     const empty = 'da39a3ee5e6b4b0d3255bfef95601890afd80709';
-    expect(mockAct.mock.calls).toEqual([['create-project-entry', ['/p', '', 'note.md', 'file']], ['save-project-file', ['/p', 'note.md', '# A', empty]]]);
+    expect(mockAct.mock.calls).toEqual([
+      ['create-project-entry', ['/p', '', 'note.md', 'file']],
+      ['save-project-file', ['/p', 'note.md', '# A', empty]],
+    ]);
     // Read with a text in it, it is saved as any other.
     mockAct.mockClear();
     await saveSource(source, '# B', 'abc');

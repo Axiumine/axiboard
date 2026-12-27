@@ -36,12 +36,19 @@ async function playBridge(dataDir, { version = '1.0.0', onHello = null } = {}) {
     socket.on('close', () => clients.delete(socket));
     socket.on('error', () => {});
     let said = false;
-    socket.on('data', lineReader((message) => {
-      if (said) return;
-      said = true;
-      hellos.push(message);
-      if (onHello) onHello(socket); else socket.write(welcome(version));
-    }, () => socket.destroy()));
+    socket.on(
+      'data',
+      lineReader(
+        (message) => {
+          if (said) return;
+          said = true;
+          hellos.push(message);
+          if (onHello) onHello(socket);
+          else socket.write(welcome(version));
+        },
+        () => socket.destroy(),
+      ),
+    );
   });
   await new Promise((resolve) => server.listen(controlAddress(dataDir), resolve));
   fs.writeFileSync(files.info, JSON.stringify({ pid: 4242, protocol: BRIDGE_PROTOCOL, version, secret: 'the-secret' }));
@@ -53,13 +60,27 @@ async function playBridge(dataDir, { version = '1.0.0', onHello = null } = {}) {
     await new Promise((resolve) => server.close(resolve));
   };
   closers.add(stop);
-  return { clients, hellos, stop, drop: () => { for (const s of clients) s.destroy(); }, stopLater: (ms) => setTimeout(() => { void stop(); }, ms) };
+  return {
+    clients,
+    hellos,
+    stop,
+    drop: () => {
+      for (const s of clients) s.destroy();
+    },
+    stopLater: (ms) =>
+      setTimeout(() => {
+        void stop();
+      }, ms),
+  };
 }
 
 function makeClient(dataDir, over = {}) {
   const log = { infos: [], errors: [] };
   const client = createIdeBridgeClient({
-    dataDir, version: '1.0.0', spawnBridge: () => {}, onCall: () => {},
+    dataDir,
+    version: '1.0.0',
+    spawnBridge: () => {},
+    onCall: () => {},
     log: { info: (m) => log.infos.push(m), error: (m) => log.errors.push(m) },
     ...over,
   });
@@ -96,7 +117,11 @@ test('a client let go of while it connects does not keep the connection', async 
 test('a client let go of while the bridge answers its hello takes the welcome, and a bridge that goes away later is not chased', async () => {
   const dataDir = dataDirOf();
   let late = null;
-  const bridge = await playBridge(dataDir, { onHello: (socket) => { late = () => socket.write(welcome()); } });
+  const bridge = await playBridge(dataDir, {
+    onHello: (socket) => {
+      late = () => socket.write(welcome());
+    },
+  });
   const { client, log } = makeClient(dataDir);
   const starting = client.start();
   await waitUntil(() => late !== null, { interval: 10 });
@@ -111,14 +136,25 @@ test('a client let go of while the bridge answers its hello takes the welcome, a
 
 /** A bridge of another version, which answers the hello with its welcome and rubbish in one write, and stops listening soon. */
 async function hangingUpBridge(dataDir) {
-  const old = await playBridge(dataDir, { version: '0.9.0', onHello: (socket) => { socket.write(`${welcome('0.9.0')}not a message\n`); old.stopLater(40); } });
+  const old = await playBridge(dataDir, {
+    version: '0.9.0',
+    onHello: (socket) => {
+      socket.write(`${welcome('0.9.0')}not a message\n`);
+      old.stopLater(40);
+    },
+  });
   return old;
 }
 
 test('a bridge of another version that hangs up as it answers is replaced all the same', async () => {
   const dataDir = dataDirOf();
   await hangingUpBridge(dataDir);
-  const { client, log } = makeClient(dataDir, { startTimeoutMs: 2000, spawnBridge: () => { void playBridge(dataDir); } });
+  const { client, log } = makeClient(dataDir, {
+    startTimeoutMs: 2000,
+    spawnBridge: () => {
+      void playBridge(dataDir);
+    },
+  });
   assert.equal(await client.start(), true);
   assert.ok(log.infos.some((m) => m.startsWith('[ide-bridge] connected to the new bridge')));
   client.disconnect();
@@ -130,12 +166,20 @@ test('a client let go of while it waits for the new bridge does not connect to i
   let fresh = null;
   const { client, log } = makeClient(dataDir, {
     startTimeoutMs: 2000,
-    spawnBridge: () => { client.disconnect(); void playBridge(dataDir).then((bridge) => { fresh = bridge; }); },
+    spawnBridge: () => {
+      client.disconnect();
+      void playBridge(dataDir).then((bridge) => {
+        fresh = bridge;
+      });
+    },
   });
   assert.equal(await client.start(), false);
   assert.ok(fresh, 'the new bridge was started');
   assert.equal(client.isConnected(), false);
-  assert.equal(log.infos.some((m) => m.startsWith('[ide-bridge] connected')), false);
+  assert.equal(
+    log.infos.some((m) => m.startsWith('[ide-bridge] connected')),
+    false,
+  );
 });
 
 test('a new bridge whose info file is gone by the time it is read is a failed attempt', async (t) => {
@@ -146,10 +190,20 @@ test('a new bridge whose info file is gone by the time it is read is a failed at
   const connect = net.connect;
   t.mock.method(net, 'connect', (...args) => {
     const socket = connect(...args);
-    if (armed) socket.once('connect', () => { armed = false; fs.rmSync(info, { force: true }); });
+    if (armed)
+      socket.once('connect', () => {
+        armed = false;
+        fs.rmSync(info, { force: true });
+      });
     return socket;
   });
-  const { client } = makeClient(dataDir, { startTimeoutMs: 2000, spawnBridge: () => { armed = true; void playBridge(dataDir); } });
+  const { client } = makeClient(dataDir, {
+    startTimeoutMs: 2000,
+    spawnBridge: () => {
+      armed = true;
+      void playBridge(dataDir);
+    },
+  });
   assert.equal(await client.start(), false);
   assert.equal(client.isConnected(), false);
   client.disconnect();

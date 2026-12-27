@@ -39,11 +39,12 @@ export function GitChanges({ projectId, folder, title }: { projectId: string; fo
   useRefreshOnRepoChange(projectId, watched);
   // Back from a diff or the Git Graph, where staging or an action may have changed everything.
   const { refetch } = info;
-  useFocusEffect(useCallback(() => { refetch(); }, [refetch]));
-  const refresh = useCallback(
-    () => (folder ? refreshRepo(queryClient, projectId, folder) : refreshGit(queryClient, projectId)),
-    [queryClient, projectId, folder],
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch]),
   );
+  const refresh = useCallback(() => (folder ? refreshRepo(queryClient, projectId, folder) : refreshGit(queryClient, projectId)), [queryClient, projectId, folder]);
   const pull = usePullRefresh(refresh);
 
   return (
@@ -53,7 +54,13 @@ export function GitChanges({ projectId, folder, title }: { projectId: string; fo
           title: gitChangesTitle(folder, title, all, vcsOf(projectId) === 'hg' ? 'Mercurial' : 'Git'),
           headerRight: () => (
             <View style={styles.headerButtons}>
-              <HeaderButton icon="refresh" accessibilityLabel="Refresh" onPress={() => { refresh().catch(() => {}); }} />
+              <HeaderButton
+                icon="refresh"
+                accessibilityLabel="Refresh"
+                onPress={() => {
+                  refresh().catch(() => {});
+                }}
+              />
               <Pressable onPress={() => setTree((t) => !t)} hitSlop={10} accessibilityRole="button">
                 <Text style={styles.headerButton}>{tree ? 'List' : 'Tree'}</Text>
               </Pressable>
@@ -64,10 +71,10 @@ export function GitChanges({ projectId, folder, title }: { projectId: string; fo
       <ScrollView refreshControl={pull} keyboardShouldPersistTaps="handled">
         {info.isLoading ? <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} /> : null}
         {info.data?.error ? <Text style={styles.empty}>{info.data.error}</Text> : null}
-        {!info.isLoading && !repositories.length && !info.data?.error
-          ? <Text style={styles.empty}>{folder ? 'This folder is not attached to the project.' : 'No folder of this project is attached yet.'}</Text>
-          : null}
-        {repositories.map((repo) => <RepositoryBlock key={repo.path} projectId={projectId} repo={repo} tree={tree} canStage={canStage} />)}
+        {!info.isLoading && !repositories.length && !info.data?.error ? <Text style={styles.empty}>{folder ? 'This folder is not attached to the project.' : 'No folder of this project is attached yet.'}</Text> : null}
+        {repositories.map((repo) => (
+          <RepositoryBlock key={repo.path} projectId={projectId} repo={repo} tree={tree} canStage={canStage} />
+        ))}
       </ScrollView>
     </View>
   );

@@ -14,17 +14,47 @@ test('indexGaps reads the files read in part, unusable, skipped and left out, wi
     skipped: { files: [{ path: 's.js', reason: 'too big' }, 's2.js'], count: 2 },
     not_indexed: {
       files: [{ path: 'logo.png', reason: 'ignored-suffix' }, { path: 'gen.js' }, { path: 'a.png', reason: 'ignored-suffix' }, 'raw.js', { path: 'x.o', reason: 'binary' }],
-      files_count: 5, dirs: ['.cache', { path: 'tmp/out' }, { path: '' }, {}, null, ''], dirs_count: 2,
+      files_count: 5,
+      dirs: ['.cache', { path: 'tmp/out' }, { path: '' }, {}, null, ''],
+      dirs_count: 2,
     },
     coverage_note: 'Best-effort signal',
   });
-  assert.deepEqual(g.partial, [{ path: 'web/style.css', ranges: '40-40' }, { path: 'plain.css', ranges: null }, { path: 'top.sql', ranges: null }]);
-  assert.deepEqual(g.unusable, [{ path: 'a.bin', reason: 'binary' }, { path: 'b.bin', reason: 'bad utf-8' }, { path: 'c.bin', reason: null }, { path: '', reason: null }]);
-  assert.deepEqual(g.skipped, [{ path: 's.js', reason: 'too big' }, { path: 's2.js', reason: null }]);
-  assert.deepEqual(g.notIndexed.map((f) => [f.path, f.reason]), [['logo.png', 'ignored-suffix'], ['gen.js', null], ['a.png', 'ignored-suffix'], ['raw.js', null], ['x.o', 'binary']]);
+  assert.deepEqual(g.partial, [
+    { path: 'web/style.css', ranges: '40-40' },
+    { path: 'plain.css', ranges: null },
+    { path: 'top.sql', ranges: null },
+  ]);
+  assert.deepEqual(g.unusable, [
+    { path: 'a.bin', reason: 'binary' },
+    { path: 'b.bin', reason: 'bad utf-8' },
+    { path: 'c.bin', reason: null },
+    { path: '', reason: null },
+  ]);
+  assert.deepEqual(g.skipped, [
+    { path: 's.js', reason: 'too big' },
+    { path: 's2.js', reason: null },
+  ]);
+  assert.deepEqual(
+    g.notIndexed.map((f) => [f.path, f.reason]),
+    [
+      ['logo.png', 'ignored-suffix'],
+      ['gen.js', null],
+      ['a.png', 'ignored-suffix'],
+      ['raw.js', null],
+      ['x.o', 'binary'],
+    ],
+  );
   assert.deepEqual(g.notIndexedDirs, ['.cache', 'tmp/out']);
-  assert.deepEqual(g.reasons, [{ reason: 'ignored-suffix', count: 2 }, { reason: 'other', count: 2 }, { reason: 'binary', count: 1 }]);
-  assert.deepEqual(g.partialByFolder, [{ folder: '.', count: 2 }, { folder: 'web', count: 1 }]);
+  assert.deepEqual(g.reasons, [
+    { reason: 'ignored-suffix', count: 2 },
+    { reason: 'other', count: 2 },
+    { reason: 'binary', count: 1 },
+  ]);
+  assert.deepEqual(g.partialByFolder, [
+    { folder: '.', count: 2 },
+    { folder: 'web', count: 1 },
+  ]);
   assert.equal(g.note, 'Best-effort signal');
 });
 
@@ -76,20 +106,22 @@ test('dirsByName groups left-out folders by name, most places first, ties by nam
 });
 
 test('byTopFolder counts paths by their first folder, most first, ties by name, a top file as "."', () => {
-  assert.deepEqual(KM.byTopFolder(['b/x.js', 'a/y.js', 'a/z.js', 'top.js', 'b/w/v.js', 'c/q.js', '', '/lead/x.js']), [
-    { folder: 'a', count: 2 }, { folder: 'b', count: 2 }, { folder: '.', count: 2 }, { folder: 'c', count: 1 }, { folder: 'lead', count: 1 },
-  ].sort((x, y) => y.count - x.count || x.folder.localeCompare(y.folder)));
+  assert.deepEqual(
+    KM.byTopFolder(['b/x.js', 'a/y.js', 'a/z.js', 'top.js', 'b/w/v.js', 'c/q.js', '', '/lead/x.js']),
+    [
+      { folder: 'a', count: 2 },
+      { folder: 'b', count: 2 },
+      { folder: '.', count: 2 },
+      { folder: 'c', count: 1 },
+      { folder: 'lead', count: 1 },
+    ].sort((x, y) => y.count - x.count || x.folder.localeCompare(y.folder)),
+  );
   assert.deepEqual(KM.byTopFolder([]), []);
 });
 
 test('modulesModel reads each repository inside a folder, with a safe kind and state', () => {
   const m = KM.modulesModel({
-    modules: [
-      { path: '/w/p/libs/a', rel: 'libs/a', kind: 'submodule', state: 'in', gaps: 2, graph: 'p', attached: 1 },
-      { path: '/w/p/tools/x', rel: 'tools/x', kind: 'checkout', state: 'own', gaps: 'x', graph: '' },
-      { path: '/w/p/odd', rel: 'odd', kind: 'weird', state: 'nope' },
-      { state: 'out' },
-    ],
+    modules: [{ path: '/w/p/libs/a', rel: 'libs/a', kind: 'submodule', state: 'in', gaps: 2, graph: 'p', attached: 1 }, { path: '/w/p/tools/x', rel: 'tools/x', kind: 'checkout', state: 'own', gaps: 'x', graph: '' }, { path: '/w/p/odd', rel: 'odd', kind: 'weird', state: 'nope' }, { state: 'out' }],
     limited: 1,
   });
   assert.deepEqual(m.modules, [
@@ -103,7 +135,7 @@ test('modulesModel reads each repository inside a folder, with a safe kind and s
   assert.deepEqual(KM.modulesModel({ modules: 'no' }), { modules: [], limited: false });
 });
 
-test('the texts that say where a module\'s code is and what it is', () => {
+test("the texts that say where a module's code is and what it is", () => {
   assert.deepEqual(Object.keys(KM.MODULE_STATE_TEXT), ['own', 'in', 'out', 'unknown']);
   assert.match(KM.MODULE_STATE_TEXT.out, /in no graph/);
   assert.deepEqual({ ...KM.MODULE_KIND_TEXT }, { submodule: 'submodule', clone: 'repository', checkout: 'checkout of another repository' });
@@ -111,15 +143,24 @@ test('the texts that say where a module\'s code is and what it is', () => {
 
 test('coverageModel reads each path asked about, what to do with it and where it stands', () => {
   const c = KM.coverageModel({
-    signal: 'best_effort', indexed_at: '2026-01-02T03:04:05Z', caveat: 'maybe', has_more: 1, scopes: [{ id: 's' }],
-    paths: [
-      { path: 'gen/out.ts', status: 'excluded', freshness: 'not_tracked', recommended_action: 'reindex', coverage: [{ path: 'gen/out.ts', kind: 'not_indexed_file', detail: 'gitignore' }, {}] },
-      { requested_path: 'asked.ts' },
-      {},
-    ],
+    signal: 'best_effort',
+    indexed_at: '2026-01-02T03:04:05Z',
+    caveat: 'maybe',
+    has_more: 1,
+    scopes: [{ id: 's' }],
+    paths: [{ path: 'gen/out.ts', status: 'excluded', freshness: 'not_tracked', recommended_action: 'reindex', coverage: [{ path: 'gen/out.ts', kind: 'not_indexed_file', detail: 'gitignore' }, {}] }, { requested_path: 'asked.ts' }, {}],
   });
   assert.deepEqual(c.paths, [
-    { path: 'gen/out.ts', status: 'excluded', freshness: 'not_tracked', action: 'reindex', details: [{ path: 'gen/out.ts', kind: 'not_indexed_file', detail: 'gitignore' }, { path: null, kind: null, detail: null }] },
+    {
+      path: 'gen/out.ts',
+      status: 'excluded',
+      freshness: 'not_tracked',
+      action: 'reindex',
+      details: [
+        { path: 'gen/out.ts', kind: 'not_indexed_file', detail: 'gitignore' },
+        { path: null, kind: null, detail: null },
+      ],
+    },
     { path: 'asked.ts', status: null, freshness: null, action: null, details: [] },
     { path: '', status: null, freshness: null, action: null, details: [] },
   ]);
@@ -130,7 +171,18 @@ test('coverageModel reads each path asked about, what to do with it and where it
 
 test('queryTable reads the columns of either spelling and the rows as lists or as objects', () => {
   const q = KM.queryTable({ columns: ['f.name', 'n'], rows: [['main', 3], { 'f.name': 'x', n: 4 }, null], total: 3, has_more: true, truncated: true, next_cursor: 'k' });
-  assert.deepEqual(q, { columns: ['f.name', 'n'], rows: [['main', 3], ['x', 4], [undefined, undefined]], total: 3, hasMore: true, truncated: true, cursor: 'k' });
+  assert.deepEqual(q, {
+    columns: ['f.name', 'n'],
+    rows: [
+      ['main', 3],
+      ['x', 4],
+      [undefined, undefined],
+    ],
+    total: 3,
+    hasMore: true,
+    truncated: true,
+    cursor: 'k',
+  });
   assert.deepEqual(KM.queryTable({ cols: ['a', 7], rows: [[1, 2]] }).columns, ['a', '7']);
   assert.deepEqual(KM.queryTable({ rows: [{ a: 1 }] }), { columns: [], rows: [[]], total: 0, hasMore: false, truncated: false, cursor: null });
   assert.deepEqual(KM.queryTable(null), { columns: [], rows: [], total: 0, hasMore: false, truncated: false, cursor: null });
@@ -153,7 +205,9 @@ test('cellText shows a cell as text: strings as they are, other values as JSON',
 test('adrOutline reads the headings of the decisions file without their #', () => {
   const o = KM.adrOutline({
     headings: [{ heading: '# Decisions', level: 1, start_line: 1, end_line: 2 }, { heading: '### Context', level: 3, start_line: 3, end_line: 0 }, { level: 0 }, {}],
-    total_lines: 5, full_content_available: true, sections_has_more: true,
+    total_lines: 5,
+    full_content_available: true,
+    sections_has_more: true,
   });
   assert.deepEqual(o.headings, [
     { level: 1, title: 'Decisions', start: 1, end: 2 },

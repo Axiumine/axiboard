@@ -13,20 +13,34 @@ function setup(over = {}) {
   const runs = [];
   const clock = [1000, 4260];
   const spec = {
-    worktree: '/wt', baseRef: 'origin/main', command: 'npm run check', timeoutMs: 600_000,
-    protectedPaths: ['.github/**'], launch: { shell: '/bin/zsh' }, env: { A: '1' },
+    worktree: '/wt',
+    baseRef: 'origin/main',
+    command: 'npm run check',
+    timeoutMs: 600_000,
+    protectedPaths: ['.github/**'],
+    launch: { shell: '/bin/zsh' },
+    env: { A: '1' },
   };
   const deps = {
     listed: [],
-    run: async (runSpec) => { runs.push(runSpec); return shellAnswer(runSpec, over.result ?? { code: 0, stdout: 'ok\n' }); },
+    run: async (runSpec) => {
+      runs.push(runSpec);
+      return shellAnswer(runSpec, over.result ?? { code: 0, stdout: 'ok\n' });
+    },
     gitOps: {
       head: async () => 'abc123',
       changes: async () => over.changes ?? [{ status: 'M', path: 'src/a.ts' }],
       packageChanges: async () => over.pkg ?? { dependencies: false, scripts: false },
-      treeNames: async (dir, ref, folder) => { deps.listed.push([dir, ref, folder]); return over.tree ? over.tree(folder) : []; },
+      treeNames: async (dir, ref, folder) => {
+        deps.listed.push([dir, ref, folder]);
+        return over.tree ? over.tree(folder) : [];
+      },
     },
     now: () => clock.shift(),
-    protectedChanges: (changes, globs) => { deps.seen = { changes, globs }; return over.protected ?? []; },
+    protectedChanges: (changes, globs) => {
+      deps.seen = { changes, globs };
+      return over.protected ?? [];
+    },
   };
   return { spec: { ...spec, ...over.spec }, deps, runs };
 }
@@ -36,9 +50,17 @@ test('a passing command with nothing protected and no script change passes', asy
   const { report, log } = await runGate(spec, deps);
   assert.deepEqual(report, { pass: true, exitCode: 0, seconds: 3.3, commit: 'abc123', protected: [], scriptsChanged: false, logTail: 'ok' });
   assert.equal(log, 'ok\n');
-  assert.deepEqual(runs, [{
-    cli: 'claude', binary: 'sh', args: ['-c', `echo ${markerOf(runs[0])}; echo ${markerOf(runs[0])} >&2; npm run check`], cwd: '/wt', env: { A: '1' }, timeoutMs: 600_000, launch: { shell: '/bin/zsh' },
-  }]);
+  assert.deepEqual(runs, [
+    {
+      cli: 'claude',
+      binary: 'sh',
+      args: ['-c', `echo ${markerOf(runs[0])}; echo ${markerOf(runs[0])} >&2; npm run check`],
+      cwd: '/wt',
+      env: { A: '1' },
+      timeoutMs: 600_000,
+      launch: { shell: '/bin/zsh' },
+    },
+  ]);
   assert.deepEqual(deps.seen, { changes: [{ status: 'M', path: 'src/a.ts' }], globs: ['.github/**'] });
 });
 
@@ -109,7 +131,7 @@ test('the command is run with the function that stops it when the caller gives o
   assert.equal('onKill' in plain.runs[0], false);
 });
 
-test('the shell\'s startup banner is not in the log, the report or the tail: only what the command printed is kept', async () => {
+test("the shell's startup banner is not in the log, the report or the tail: only what the command printed is kept", async () => {
   const { spec, deps } = setup({ result: { code: 0, stdout: 'tests passed\n', stderr: 'a warning\n' } });
   const { report, log } = await runGate(spec, deps);
   assert.equal(log, 'tests passed\na warning\n');
@@ -139,26 +161,39 @@ test('a shell that never ran the command fails the gate, with no banner in the l
   }
 });
 
-test('the repository\'s own protected files are protected where the base has them: read from the base commit, never from the branch', async () => {
+test("the repository's own protected files are protected where the base has them: read from the base commit, never from the branch", async () => {
   const files = { '': ['local.sh', '.code-caps-baseline.json', 'README.md'], scripts: ['scripts/hooks.ts', 'scripts/build.ts'], 'shared/src': [] };
   const { spec, deps } = setup({ tree: (folder) => files[folder] });
   await runGate(spec, deps);
   assert.deepEqual(deps.seen.globs, ['.github/**', '.*-baseline.json', 'scripts/hooks.ts']);
-  assert.deepEqual(deps.listed.map(([dir, ref]) => [dir, ref]), [['/wt', 'origin/main'], ['/wt', 'origin/main'], ['/wt', 'origin/main']]);
+  assert.deepEqual(
+    deps.listed.map(([dir, ref]) => [dir, ref]),
+    [
+      ['/wt', 'origin/main'],
+      ['/wt', 'origin/main'],
+      ['/wt', 'origin/main'],
+    ],
+  );
   assert.deepEqual(deps.listed.map(([, , folder]) => folder).sort(), ['', 'scripts', 'shared/src']);
 });
 
 test('a branch that adds local.sh, which the base does not have, fails the gate: it is built in, not read from the base', async () => {
   const { effectiveProtectedPaths } = require(srcPaths.file('src/common/factory/settings.ts'));
   const { protectedChanges } = require(srcPaths.file('src/common/factory/escalation.ts'));
-  const { spec, deps } = setup({ tree: () => ['package.json'], changes: [{ status: 'A', path: 'local.sh' }, { status: 'M', path: 'src/a.ts' }] });
+  const { spec, deps } = setup({
+    tree: () => ['package.json'],
+    changes: [
+      { status: 'A', path: 'local.sh' },
+      { status: 'M', path: 'src/a.ts' },
+    ],
+  });
   deps.protectedChanges = protectedChanges;
   const { report } = await runGate({ ...spec, protectedPaths: effectiveProtectedPaths({ protectedPaths: [] }) }, deps);
   assert.deepEqual(report.protected, ['local.sh']);
   assert.equal(report.pass, false);
 });
 
-test('a repository with none of those files gets only the built-in and the folder\'s own protection', async () => {
+test("a repository with none of those files gets only the built-in and the folder's own protection", async () => {
   const { spec, deps } = setup({ tree: () => ['package.json', 'src/a.ts'] });
   await runGate(spec, deps);
   assert.deepEqual(deps.seen.globs, ['.github/**']);
@@ -166,7 +201,9 @@ test('a repository with none of those files gets only the built-in and the folde
 
 test('when the base cannot be read every repository path applies, so no protection is lost', async () => {
   const { spec, deps } = setup();
-  deps.gitOps.treeNames = async () => { throw new Error('git ls-tree failed'); };
+  deps.gitOps.treeNames = async () => {
+    throw new Error('git ls-tree failed');
+  };
   await runGate(spec, deps);
   assert.deepEqual(deps.seen.globs, ['.github/**', '.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']);
 });

@@ -43,7 +43,7 @@ export function createSquadLinks({ db, refuse }: SquadLinkDeps) {
   /** The new session's name in its squad. `squadId` is null before there is one. */
   function chooseName(wanted: string | undefined, cli: string, squadId: string | null): string {
     const members = squadId ? db.squadMembers(squadId) : [];
-    const taken = new Set([...RESERVED_NAMES, ...members.map(member => member.squadName)]);
+    const taken = new Set([...RESERVED_NAMES, ...members.map((member) => member.squadName)]);
     if (wanted !== undefined) {
       if (taken.has(wanted)) refuse(`The name "${wanted}" is already used in this squad.`);
       return wanted;

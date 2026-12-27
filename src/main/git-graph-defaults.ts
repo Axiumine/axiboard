@@ -6,11 +6,7 @@ import type { GraphGlobalPrefs, GraphRepoConfig } from './git-graph-types';
 
 // Axiboard's own palette for lanes 1-4, extended
 // with additional hues for lanes 5-12 rather than upstream's own values.
-const DEFAULT_GRAPH_COLOURS: string[] = [
-  '#69c47c', '#df7180', '#e0aa63', '#8992dc',
-  '#5fb3d9', '#c77dd1', '#9fd15a', '#e08fb0',
-  '#6fa8e0', '#d1a5e0', '#7fd1b8', '#e0c05f',
-];
+const DEFAULT_GRAPH_COLOURS: string[] = ['#69c47c', '#df7180', '#e0aa63', '#8992dc', '#5fb3d9', '#c77dd1', '#9fd15a', '#e08fb0', '#6fa8e0', '#d1a5e0', '#7fd1b8', '#e0c05f'];
 
 export const DEFAULT_REPO_CONFIG = Object.freeze<GraphRepoConfig>({
   showRemoteBranches: true,

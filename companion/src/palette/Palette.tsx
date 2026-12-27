@@ -59,7 +59,10 @@ function PaletteBox() {
         <View style={styles.box}>
           <TextInput
             value={query}
-            onChangeText={(text) => { setQuery(text); setAt(0); }}
+            onChangeText={(text) => {
+              setQuery(text);
+              setAt(0);
+            }}
             onKeyPress={onKeyPress}
             onSubmitEditing={() => run(rows[lit])}
             autoFocus
@@ -74,7 +77,9 @@ function PaletteBox() {
           <ScrollView keyboardShouldPersistTaps="handled">
             {rows.map((row, i) => (
               <Pressable key={row.id} onPress={() => run(row)} style={[styles.row, i === lit && styles.lit]} accessibilityRole="button">
-                <Text style={styles.label} numberOfLines={1}>{row.label}</Text>
+                <Text style={styles.label} numberOfLines={1}>
+                  {row.label}
+                </Text>
                 <Text style={styles.group}>{row.group}</Text>
               </Pressable>
             ))}

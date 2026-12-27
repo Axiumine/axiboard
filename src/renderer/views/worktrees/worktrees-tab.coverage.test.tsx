@@ -31,7 +31,14 @@ vi.mock('./WorktreesList', async (importActual) => {
   const actual = await importActual<typeof import('./WorktreesList')>();
   const { useContext } = await import('react');
   const { WtPickingContext } = await import('./worktrees-pick');
-  return { ...actual, WorktreesList: (props: NonNullable<typeof h.list.props>) => { h.list.props = props; h.picking = useContext(WtPickingContext); return null; } };
+  return {
+    ...actual,
+    WorktreesList: (props: NonNullable<typeof h.list.props>) => {
+      h.list.props = props;
+      h.picking = useContext(WtPickingContext);
+      return null;
+    },
+  };
 });
 vi.mock('./worktrees-action-dialogs', () => ({ createWorktreeActionDialogs: () => ({ merged: h.merged, prune: h.prune, settings: h.settings }) }));
 vi.mock('./worktrees-selection', () => ({ wtRemoveManyDialog: h.removeMany }));
@@ -48,10 +55,7 @@ vi.mock('./worktrees-menus', async (importActual) => ({
 import { pageDeps } from './page-deps';
 import { wtActiveBody, wtApi, wtTabState } from './worktrees-actions';
 import type { WtTabState } from './worktrees-actions';
-import {
-  applyWorktreeSessionCounts, installWorktreesFocusRefresh, paintWorktreeList, paintWorktreesTab, renderProjectWorktreesTab,
-  wtActions, wtSyncSelection,
-} from './worktrees-tab';
+import { applyWorktreeSessionCounts, installWorktreesFocusRefresh, paintWorktreeList, paintWorktreesTab, renderProjectWorktreesTab, wtActions, wtSyncSelection } from './worktrees-tab';
 import type { WtProject } from './worktrees-tab';
 import type { WorktreeRepo, WorktreesState } from './worktrees-list';
 import { partly, unchecked } from '../../../../testing/stand-in';
@@ -87,10 +91,14 @@ afterEach(() => {
 });
 
 const target = (over: WtTarget = {}): WtTarget => over;
-const click = (id: string): void => { fireEvent.click(pick(`#${id}`)); };
+const click = (id: string): void => {
+  fireEvent.click(pick(`#${id}`));
+};
 const listProps = (): NonNullable<typeof h.list.props> => must(h.list.props);
 const act_ = (action: WtAction, t: WtTarget = {}, event: Partial<ReactMouseEvent<HTMLElement>> = { currentTarget: body }): void => {
-  act(() => { listProps().onAction(action, t, event); });
+  act(() => {
+    listProps().onAction(action, t, event);
+  });
 };
 
 describe('the whole tab', () => {
@@ -143,7 +151,9 @@ describe('the whole tab', () => {
   test('a paint when the notice slot cannot be found leaves it alone', () => {
     // The body is in the page, so the page finds what the body would.
     vi.spyOn(body, 'querySelector').mockImplementation((selector: string) => (selector === '#wt-notice' ? null : document.querySelector(selector)));
-    expect(() => { paintWorktreesTab(project, state, body); }).not.toThrow();
+    expect(() => {
+      paintWorktreesTab(project, state, body);
+    }).not.toThrow();
   });
 
   test('a repaint of the tab drops the notice root of the one before', () => {
@@ -155,7 +165,9 @@ describe('the whole tab', () => {
 });
 
 describe('the toolbar', () => {
-  beforeEach(() => { paintWorktreesTab(project, state, body); });
+  beforeEach(() => {
+    paintWorktreesTab(project, state, body);
+  });
 
   test('New worktree, Refresh and the settings open what they name', () => {
     click('wt-new');
@@ -193,7 +205,9 @@ describe('the toolbar', () => {
 });
 
 describe('the actions of the list', () => {
-  beforeEach(() => { paintWorktreesTab(project, state, body); });
+  beforeEach(() => {
+    paintWorktreesTab(project, state, body);
+  });
 
   test('Attach folder asks for a folder', () => {
     const ask = vi.spyOn(pageDeps, 'attachFolderAsk').mockReturnValue(undefined);
@@ -223,8 +237,16 @@ describe('the actions of the list', () => {
     const full = target({ repo: repoA, wt, live });
 
     for (const [action, t] of [
-      ['toggle', full], ['repo-new', full], ['repo-more', full], ['running', full], ['session', full], ['changes', full], ['open', full], ['more', full],
-    ] as [WtAction, WtTarget][]) act_(action, t);
+      ['toggle', full],
+      ['repo-new', full],
+      ['repo-more', full],
+      ['running', full],
+      ['session', full],
+      ['changes', full],
+      ['open', full],
+      ['more', full],
+    ] as [WtAction, WtTarget][])
+      act_(action, t);
     expect(toggle).toHaveBeenCalledWith(project, repoA);
     expect(h.create).toHaveBeenCalledWith(project, repoA, { host: true }, '');
     expect(h.repoMenu).toHaveBeenCalledWith(project, repoA);
@@ -235,7 +257,9 @@ describe('the actions of the list', () => {
     expect(h.rowMenu).toHaveBeenCalledWith(project, repoA, wt, live);
     expect(menu).toHaveBeenCalledTimes(4);
 
-    toggle.mockClear(); open.mockClear(); menu.mockClear();
+    toggle.mockClear();
+    open.mockClear();
+    menu.mockClear();
     for (const action of ['toggle', 'repo-new', 'repo-more', 'running', 'session', 'changes', 'open', 'more', unchecked<WtAction>('nonsense')] as const) act_(action, {});
     for (const action of ['changes', 'more'] as WtAction[]) act_(action, target({ repo: repoA }));
     for (const action of ['changes', 'more'] as WtAction[]) act_(action, target({ wt }));
@@ -256,15 +280,21 @@ describe('the actions of the list', () => {
 
   test('a right click opens the row menu at the pointer, when it is on a worktree', () => {
     const menu = vi.spyOn(pageDeps, 'showContextMenu').mockReturnValue(undefined);
-    act(() => { listProps().onContextMenu(target({ repo: repoA, wt, live: [] }), { clientX: 10, clientY: 20 }); });
+    act(() => {
+      listProps().onContextMenu(target({ repo: repoA, wt, live: [] }), { clientX: 10, clientY: 20 });
+    });
     expect(menu).toHaveBeenCalledWith([{ label: 'row' }], { x: 10, y: 20 });
-    act(() => { listProps().onContextMenu(target({ live: [] }), { clientX: 1, clientY: 2 }); });
-    act(() => { listProps().onContextMenu(target({ repo: repoA }), { clientX: 1, clientY: 2 }); });
+    act(() => {
+      listProps().onContextMenu(target({ live: [] }), { clientX: 1, clientY: 2 });
+    });
+    act(() => {
+      listProps().onContextMenu(target({ repo: repoA }), { clientX: 1, clientY: 2 });
+    });
     expect(menu).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('the tab\'s own actions', () => {
+describe("the tab's own actions", () => {
   test('a question of the actions opens the form dialog of the page, and a Cancel answers it', async () => {
     const answer = wtActions().detach(project, repoA, { path: '/code/app', isMain: true, branch: 'main' });
     expect(pickOf(HTMLHeadingElement, '.wt-dialog h3').textContent).toBe('Detach app from the project?');
@@ -346,7 +376,9 @@ describe('session counts and the focus refresh', () => {
   test('the window coming back reads the worktrees of the project on screen', () => {
     const target = new EventTarget();
     installWorktreesFocusRefresh(target);
-    const focus = () => { target.dispatchEvent(new Event('focus')); };
+    const focus = () => {
+      target.dispatchEvent(new Event('focus'));
+    };
     vi.spyOn(pageDeps, 'selectedProject').mockReturnValue(undefined);
     focus();
     expect(reload).not.toHaveBeenCalled();
@@ -381,14 +413,25 @@ describe('ticking rows to remove them together', () => {
     state.picked = null;
     paintWorktreesTab(project, state, body);
     expect(picking()).toBeNull();
-    act(() => { click('wt-select'); });
-    act(() => { picking()?.toggle(linked.path); });
+    act(() => {
+      click('wt-select');
+    });
+    act(() => {
+      picking()?.toggle(linked.path);
+    });
     expect([...must(picking()).picked]).toEqual([linked.path]);
-    act(() => { click('wt-pick-none'); });
+    act(() => {
+      click('wt-pick-none');
+    });
     expect(picking()?.picked.size).toBe(0);
-    act(() => { click('wt-pick-all'); });
+    act(() => {
+      click('wt-pick-all');
+    });
     expect([...must(picking()).picked]).toEqual([linked.path]);
-    await act(async () => { click('wt-pick-remove'); await Promise.resolve(); });
+    await act(async () => {
+      click('wt-pick-remove');
+      await Promise.resolve();
+    });
     expect(h.removeMany).toHaveBeenCalledWith(project, expect.anything());
     const host = must(h.removeMany.mock.calls[0])[1];
     const setNotice = vi.spyOn(wtActions(), 'setNotice').mockImplementation(() => {});
@@ -397,10 +440,16 @@ describe('ticking rows to remove them together', () => {
     expect(host.sessions().size).toBe(0);
     expect(setNotice).toHaveBeenCalledWith(project, { kind: 'ok', text: 'x' });
     expect(reload).toHaveBeenCalledWith(project);
-    act(() => { click('wt-pick-cancel'); });
+    act(() => {
+      click('wt-pick-cancel');
+    });
     expect(state.picked).toBeNull();
-    act(() => { click('wt-select'); });
-    act(() => { click('wt-select'); });
+    act(() => {
+      click('wt-select');
+    });
+    act(() => {
+      click('wt-select');
+    });
     expect(state.picked).toBeNull();
   });
 });

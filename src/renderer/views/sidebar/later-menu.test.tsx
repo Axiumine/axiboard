@@ -34,28 +34,38 @@ afterEach(() => {
 const dialog = () => document.querySelector<HTMLElement>('.later-dialog');
 const inDialog = (selector: string) => must(must(dialog()).querySelector<HTMLInputElement>(selector));
 const presets = () => [...must(dialog()).querySelectorAll('.later-preset')];
-const preset = (name: string) => must(presets().find(button => button.textContent === name));
-const chosen = () => presets().filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.textContent);
+const preset = (name: string) => must(presets().find((button) => button.textContent === name));
+const chosen = () =>
+  presets()
+    .filter((button) => button.getAttribute('aria-pressed') === 'true')
+    .map((button) => button.textContent);
 
 function choose(session: { sessionId: string }, label: string, isRunning = false): void {
-  act(() => { must(laterMenuItems(session, isRunning).find(item => item.label === label)).onClick(); });
+  act(() => {
+    must(laterMenuItems(session, isRunning).find((item) => item.label === label)).onClick();
+  });
 }
 async function confirm(): Promise<void> {
   fireEvent.click(inDialog('.gg-dialog-primary'));
-  await act(() => new Promise<void>(resolve => { setTimeout(resolve); }));
+  await act(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve);
+      }),
+  );
 }
 
 test('a terminal and an archived session have no Later, nor has any with the switch in Features off', () => {
   expect(laterMenuItems({ sessionId: 'a', type: 'terminal' }, true)).toEqual([]);
   expect(laterMenuItems({ sessionId: 'a', archived: 1 }, false)).toEqual([]);
-  expect(laterMenuItems({ sessionId: 'a' }, false).map(item => item.label)).toEqual(['Later…']);
+  expect(laterMenuItems({ sessionId: 'a' }, false).map((item) => item.label)).toEqual(['Later…']);
   sessionsLater.set({ isOn: false, bySession: {} });
   expect(laterMenuItems({ sessionId: 'a' }, false)).toEqual([]);
 });
 
 test('the dialog opens on tomorrow morning; the date and the reason are what the user gives, and nothing is stopped', async () => {
   choose({ sessionId: 'a' }, 'Later…', true);
-  expect(presets().map(button => button.textContent)).toEqual(['In 1 hour', 'In 3 hours', 'This evening', 'Tomorrow', 'Next week']);
+  expect(presets().map((button) => button.textContent)).toEqual(['In 1 hour', 'In 3 hours', 'This evening', 'Tomorrow', 'Next week']);
   expect([inDialog('input[type="datetime-local"]').value, chosen()]).toEqual(['2027-01-05T09:00', ['Tomorrow']]);
   expect(document.activeElement).toBe(inDialog('.later-note'));
   fireEvent.click(preset('This evening'));
@@ -106,7 +116,7 @@ test('a date that is past or missing, and a refusal, are said in the dialog, whi
 test('one that is set aside comes back from its menu, or takes another date', async () => {
   sessionsLater.set({ isOn: true, bySession: { a: { until: at(6, 9), note: 'why' } } });
   const items = laterMenuItems({ sessionId: 'a' }, false);
-  expect(items.map(item => item.label)).toEqual(['Bring back now', 'Change when it comes back…']);
+  expect(items.map((item) => item.label)).toEqual(['Bring back now', 'Change when it comes back…']);
   expect(items.at(0)?.hint).toMatch(/^set aside until Wed 9:00\sAM$/);
   await items.at(0)?.onClick();
   expect(setSessionLater).toHaveBeenCalledWith('a', null);

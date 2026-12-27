@@ -28,7 +28,7 @@ export function createVault({ file, cipher, warn }: { file: string; cipher: Ciph
       throw err;
     }
     const value: unknown = JSON.parse(text);
-    return value && typeof value === 'object' ? value as Record<string, string> : {};
+    return value && typeof value === 'object' ? (value as Record<string, string>) : {};
   }
   function write(values: Record<string, string>) {
     const part = `${file}.part`;
@@ -56,22 +56,25 @@ export function createVault({ file, cipher, warn }: { file: string; cipher: Ciph
     }
   }
   return {
-    get: (key: string): Promise<string | null> => inTurn(async () => {
-      const stored = read()[key];
-      if (typeof stored !== 'string') return null;
-      const opened = await cipher.open(stored);
-      if (opened.reseal) void sealAgain(key, stored, opened.plain);
-      return opened.plain;
-    }),
-    set: (key: string, value: string): Promise<void> => inTurn(async () => {
-      const sealed = await cipher.seal(value);
-      write({ ...read(), [key]: sealed });
-    }),
-    remove: (key: string): Promise<void> => inTurn(async () => {
-      const values = read();
-      if (!(key in values)) return;
-      delete values[key];
-      write(values);
-    }),
+    get: (key: string): Promise<string | null> =>
+      inTurn(async () => {
+        const stored = read()[key];
+        if (typeof stored !== 'string') return null;
+        const opened = await cipher.open(stored);
+        if (opened.reseal) void sealAgain(key, stored, opened.plain);
+        return opened.plain;
+      }),
+    set: (key: string, value: string): Promise<void> =>
+      inTurn(async () => {
+        const sealed = await cipher.seal(value);
+        write({ ...read(), [key]: sealed });
+      }),
+    remove: (key: string): Promise<void> =>
+      inTurn(async () => {
+        const values = read();
+        if (!(key in values)) return;
+        delete values[key];
+        write(values);
+      }),
   };
 }

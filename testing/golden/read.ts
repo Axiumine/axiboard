@@ -36,7 +36,7 @@ export function element(value: unknown): HTMLElement {
   return value;
 }
 
-const isData = (value: unknown): value is Record<string, string | undefined> => isObject(value) && Object.values(value).every(held => typeof held === 'string');
+const isData = (value: unknown): value is Record<string, string | undefined> => isObject(value) && Object.values(value).every((held) => typeof held === 'string');
 
 /** The data attributes of an element, by their names in `dataset`. */
 export function dataOf(el: object): Record<string, string | undefined> {
@@ -88,7 +88,11 @@ export function pageFunction(page: object, name: string): (...args: unknown[]) =
 /** A view of the page a scenario types into with `edit`. */
 export function editableView(value: unknown): { edit(text: string): void } {
   const view = json(value);
-  return { edit: (text) => { callPage(view, 'edit', text); } };
+  return {
+    edit: (text) => {
+      callPage(view, 'edit', text);
+    },
+  };
 }
 
 /** The classic script that puts the islands' `names` on a page: what testing/r20a-islands-classic.js gives. */

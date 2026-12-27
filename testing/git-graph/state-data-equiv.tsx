@@ -36,44 +36,52 @@ const require = createRequire(import.meta.url);
 // The modules ask the page through page-deps.ts. This page lacks, when the scenario deletes the global, what the
 // legacy code did without it: no selected project, no tab, no repository tabs' selection (the primary alone), nothing done.
 function primaryAlone(state: { selectedRepo?: string }, repos: { path: string }[]): { primary: string | null; paths: string[] } {
-  const primary = repos.find(r => r.path === state.selectedRepo)?.path || repos.at(0)?.path || null;
+  const primary = repos.find((r) => r.path === state.selectedRepo)?.path || repos.at(0)?.path || null;
   return { primary, paths: primary ? [primary] : [] };
 }
 
-bindPageDeps(pageDeps, pageLacking(() => G, {
-  selectedProject: () => null,
-  projectTab: () => undefined,
-  projectGitView: () => undefined,
-  setProjectGitView: () => undefined,
-  setProjectTab: () => undefined,
-  renderOverview: () => undefined,
-  // Without git-graph-menus.js: the tab's own dispatch and target reader, and no menu builder.
-  gitGraphShowContextMenu: (el: Element, ctx: Record<string, unknown>, position: unknown) => MenuCtx.gitGraphDispatchContextMenu(el, ctx, position),
-  gitGraphReadTargetAttrs: (el: Element) => Helpers.gitGraphReadTargetData(el),
-  ...Object.fromEntries(Object.values(MenuCtx.GG_MENU_BUILDERS).map(name => [name, null])),
-  gitGraphShowCheckoutCommitDialog: () => undefined,
-  gitGraphRunImmediateAction: () => undefined,
-  gitRepoSelectionOf: primaryAlone,
-}));
+bindPageDeps(
+  pageDeps,
+  pageLacking(() => G, {
+    selectedProject: () => null,
+    projectTab: () => undefined,
+    projectGitView: () => undefined,
+    setProjectGitView: () => undefined,
+    setProjectTab: () => undefined,
+    renderOverview: () => undefined,
+    // Without git-graph-menus.js: the tab's own dispatch and target reader, and no menu builder.
+    gitGraphShowContextMenu: (el: Element, ctx: Record<string, unknown>, position: unknown) => MenuCtx.gitGraphDispatchContextMenu(el, ctx, position),
+    gitGraphReadTargetAttrs: (el: Element) => Helpers.gitGraphReadTargetData(el),
+    ...Object.fromEntries(Object.values(MenuCtx.GG_MENU_BUILDERS).map((name) => [name, null])),
+    gitGraphShowCheckoutCommitDialog: () => undefined,
+    gitGraphRunImmediateAction: () => undefined,
+    gitRepoSelectionOf: primaryAlone,
+  }),
+);
 
 const TS: Mod = { ...Render, ...State, ...Helpers, ...MenuCtx, ...Data };
 const STUBBED = [
-  ['gitGraphPaint', 3], ['gitGraphClearForSelection', 1], ['gitGraphCompareBase', 1], ['gitGraphCompareWithSelected', 3],
-  ['gitGraphSetSelecting', 3], ['gitGraphToggleChecked', 3], ['gitGraphOpenDetails', 3], ['gitGraphOpenFileDiff', 3],
-  ['gitGraphViewFileAtRevision', 3], ['gitGraphBindKeyboard', 3], ['gitGraphEnsureWatcherBound', 0],
+  ['gitGraphPaint', 3],
+  ['gitGraphClearForSelection', 1],
+  ['gitGraphCompareBase', 1],
+  ['gitGraphCompareWithSelected', 3],
+  ['gitGraphSetSelecting', 3],
+  ['gitGraphToggleChecked', 3],
+  ['gitGraphOpenDetails', 3],
+  ['gitGraphOpenFileDiff', 3],
+  ['gitGraphViewFileAtRevision', 3],
+  ['gitGraphBindKeyboard', 3],
+  ['gitGraphEnsureWatcherBound', 0],
 ] as const;
 // Functions the legacy file does not export but the tests compare.
-const EXTRA = [
-  'gitGraphUiKey', 'gitGraphLoadUiPrefs', 'gitGraphIsEditableTarget', 'gitGraphSliceQuery', 'gitGraphPerRepoLimit', 'gitGraphMergedRows',
-  'gitGraphFetchSlice', 'gitGraphReadSliceConfig', 'gitGraphFinishMulti', 'gitGraphStillActive',
-];
+const EXTRA = ['gitGraphUiKey', 'gitGraphLoadUiPrefs', 'gitGraphIsEditableTarget', 'gitGraphSliceQuery', 'gitGraphPerRepoLimit', 'gitGraphMergedRows', 'gitGraphFetchSlice', 'gitGraphReadSliceConfig', 'gitGraphFinishMulti', 'gitGraphStillActive'];
 
 /** A fresh instance of the legacy view (its own tab states), the painting side replaced by the recording stubs. */
 function loadLegacy(legacyFile: string): Mod {
   const lines = fs.readFileSync(legacyFile, 'utf8').split('\n').slice(0, 3022); // lines 1-3022: the view, before its exports
   const stubs = STUBBED.map(([name, skipCount]) => `function ${name}(...args) { return globalThis.__ggStub('${name}', ${skipCount})(...args); }`).join('\n');
-  const exported = [...EXTRA, ...Object.keys(TS).filter(n => /^(gitGraph|renderProject|GG_)/.test(n))];
-  const spreads = exported.map(n => '...(typeof ' + n + ' === \'undefined\' ? {} : { ' + n + ' })').join(',');
+  const exported = [...EXTRA, ...Object.keys(TS).filter((n) => /^(gitGraph|renderProject|GG_)/.test(n))];
+  const spreads = exported.map((n) => '...(typeof ' + n + " === 'undefined' ? {} : { " + n + ' })').join(',');
   const source = [...lines, stubs, 'module.exports = {' + spreads + '};'].join('\n');
   const module: { exports: Mod } = { exports: TS };
   Reflect.apply(vm.compileFunction(source, ['module', 'exports', 'require']), undefined, [module, module.exports, require]);
@@ -81,8 +89,7 @@ function loadLegacy(legacyFile: string): Mod {
 }
 
 /** The functions that take the tab's context first: the legacy ones took its three parts. */
-const TAKES_CTX = ['gitGraphToggleBranchKey', 'gitGraphCommitSelections', 'gitGraphBuildMenuCtx', 'gitGraphOpenContextMenu',
-  'gitGraphHandleDoubleClick', 'gitGraphLoadMoreMulti', 'gitGraphReloadSlice'];
+const TAKES_CTX = ['gitGraphToggleBranchKey', 'gitGraphCommitSelections', 'gitGraphBuildMenuCtx', 'gitGraphOpenContextMenu', 'gitGraphHandleDoubleClick', 'gitGraphLoadMoreMulti', 'gitGraphReloadSlice'];
 
 function takingCtx(legacy: Mod): Mod {
   const original = { ...legacy };
@@ -95,8 +102,18 @@ function takingCtx(legacy: Mod): Mod {
 export const PROJECT = { id: 'p1', name: 'Shop', root: '/work/shop', folders: [{ path: '/work/shop-api' }, { path: '/work/shop-docs' }, { path: '/work/shop' }] };
 export const REPOS = [{ path: '/work/shop' }, { path: '/work/shop-api' }, { path: '/work/shop-docs', git: false }];
 
-export const commit = (hash: string, parents: string[], date: string, extra: Record<string, unknown> = {}) =>
-  ({ hash, shortHash: hash.slice(0, 7), parents, subject: `Commit ${hash}`, authorName: 'Ada', authorEmail: 'ada@example.com', authorDate: date, commitDate: date, refs: { heads: [], remotes: [], tags: [] }, ...extra });
+export const commit = (hash: string, parents: string[], date: string, extra: Record<string, unknown> = {}) => ({
+  hash,
+  shortHash: hash.slice(0, 7),
+  parents,
+  subject: `Commit ${hash}`,
+  authorName: 'Ada',
+  authorEmail: 'ada@example.com',
+  authorDate: date,
+  commitDate: date,
+  refs: { heads: [], remotes: [], tags: [] },
+  ...extra,
+});
 export const GRAPH = {
   ok: true,
   commits: [
@@ -106,22 +123,34 @@ export const GRAPH = {
     commit('c1', [], '2025-12-28T10:00:00Z'),
   ],
   refs: {
-    heads: [{ name: 'main', hash: 'c3', isHead: true }, { name: 'feature/x', hash: 'f1' }],
-    remotes: [{ remote: 'origin', name: 'main', hash: 'c3' }, { remote: 'origin', name: 'feature/x', hash: 'f1' }],
-    tags: [{ name: 'v1', hash: 'c3', annotated: true }, { name: 'v0', hash: 'c1' }],
+    heads: [
+      { name: 'main', hash: 'c3', isHead: true },
+      { name: 'feature/x', hash: 'f1' },
+    ],
+    remotes: [
+      { remote: 'origin', name: 'main', hash: 'c3' },
+      { remote: 'origin', name: 'feature/x', hash: 'f1' },
+    ],
+    tags: [
+      { name: 'v1', hash: 'c3', annotated: true },
+      { name: 'v0', hash: 'c1' },
+    ],
   },
   stashes: [{ hash: 's1', index: 0, baseCommitHash: 'c2', date: '2025-12-29T12:00:00Z', message: 'WIP', branch: 'main' }],
   uncommitted: { changeCount: 2, stagedCount: 1, changes: [{ status: 'untracked' }, { status: 'modified' }] },
   hasMore: true,
 };
-export const API_GRAPH = (_id: unknown, repoPath: unknown) => (repoPath === '/work/shop-api'
-  ? {
-    ok: true,
-    commits: [commit('a2', ['a1'], '2025-12-30T12:00:00Z', { isHead: true }), commit('a1', [], '2025-12-27T10:00:00Z')],
-    refs: { heads: [{ name: 'dev', hash: 'a2', isHead: true }], remotes: [], tags: [] },
-    stashes: [], uncommitted: null, hasMore: false,
-  }
-  : GRAPH);
+export const API_GRAPH = (_id: unknown, repoPath: unknown) =>
+  repoPath === '/work/shop-api'
+    ? {
+        ok: true,
+        commits: [commit('a2', ['a1'], '2025-12-30T12:00:00Z', { isHead: true }), commit('a1', [], '2025-12-27T10:00:00Z')],
+        refs: { heads: [{ name: 'dev', hash: 'a2', isHead: true }], remotes: [], tags: [] },
+        stashes: [],
+        uncommitted: null,
+        hasMore: false,
+      }
+    : GRAPH;
 
 export type Responders = Record<string, (...args: unknown[]) => unknown>;
 export interface Env {
@@ -133,15 +162,38 @@ export interface Env {
   state: (setup?: (s: GgState) => void) => GgState;
 }
 
-export const flush = async (): Promise<void> => { for (let i = 0; i < 6; i += 1) await new Promise(resolve => setTimeout(resolve, 0)); };
+export const flush = async (): Promise<void> => {
+  for (let i = 0; i < 6; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
-const SETTINGS_STUBS = ['gitGraphApplyRepoConfigToState', 'gitGraphApplyRepoConfigToSlice', 'gitGraphApplyOnLoadSelection', 'gitGraphApplyGlobalPrefsToState',
-  'gitGraphMaybePromptTrust', 'gitGraphPatchRepoConfig', 'gitGraphPatchRepoConfigFor', 'gitGraphPatchGlobalPrefs', 'gitGraphSetFileReviewed',
-  'gitGraphMarkFileReviewedIfActive'];
+const SETTINGS_STUBS = [
+  'gitGraphApplyRepoConfigToState',
+  'gitGraphApplyRepoConfigToSlice',
+  'gitGraphApplyOnLoadSelection',
+  'gitGraphApplyGlobalPrefsToState',
+  'gitGraphMaybePromptTrust',
+  'gitGraphPatchRepoConfig',
+  'gitGraphPatchRepoConfigFor',
+  'gitGraphPatchGlobalPrefs',
+  'gitGraphSetFileReviewed',
+  'gitGraphMarkFileReviewedIfActive',
+];
 
-export interface Setup { responders?: Responders; noApi?: string[]; noRepoSelection?: boolean; menus?: boolean; inactive?: boolean }
+export interface Setup {
+  responders?: Responders;
+  noApi?: string[];
+  noRepoSelection?: boolean;
+  menus?: boolean;
+  inactive?: boolean;
+}
 
-export interface Outcome { value: unknown; calls: unknown[]; log: unknown[][]; body: string; storage: string }
+export interface Outcome {
+  value: unknown;
+  calls: unknown[];
+  log: unknown[][];
+  body: string;
+  storage: string;
+}
 
 /** An argument of a settings call as the log keeps it: plain data copied, the page's objects only named. */
 function recorded(a: unknown): unknown {
@@ -174,17 +226,24 @@ function installPage(setup: Setup, impl: 'legacy' | 'ts'): void {
   if (setup.noRepoSelection) Reflect.deleteProperty(G, 'gitRepoSelectionOf');
   else G.gitRepoSelectionOf = gitRepoSelectionOf;
   for (const name of SETTINGS_STUBS) {
-    G[name] = (...args: unknown[]) => { log.push([name, ...args.map(recorded)]); };
+    G[name] = (...args: unknown[]) => {
+      log.push([name, ...args.map(recorded)]);
+    };
   }
   // gitGraphSetFileReviewed takes the file and its mark as one object: recorded one by one too.
   if (impl === 'ts') {
     const recorders = { ...G };
-    G.gitGraphSetFileReviewed = (project: unknown, state: unknown, body: unknown, { filePath, reviewed }: Record<string, unknown>) =>
-      invoke(recorders, 'gitGraphSetFileReviewed', project, state, body, filePath, reviewed);
+    G.gitGraphSetFileReviewed = (project: unknown, state: unknown, body: unknown, { filePath, reviewed }: Record<string, unknown>) => invoke(recorders, 'gitGraphSetFileReviewed', project, state, body, filePath, reviewed);
   }
   G.gitGraphVisibleRemotes = (remotes: unknown[]) => remotes;
-  G.gitGraphSortRepositories = (repos: unknown[], order: unknown) => { log.push(['sort', order]); return [...repos].reverse(); };
-  G.gitGraphLoadInitialPreferences = () => { log.push(['initialPreferences']); return Promise.resolve(); };
+  G.gitGraphSortRepositories = (repos: unknown[], order: unknown) => {
+    log.push(['sort', order]);
+    return [...repos].reverse();
+  };
+  G.gitGraphLoadInitialPreferences = () => {
+    log.push(['initialPreferences']);
+    return Promise.resolve();
+  };
 }
 
 /** The menus file's functions as recorders, or none; gives what the context menu was shown with. */
@@ -192,7 +251,9 @@ function installMenus(menus: boolean): unknown[][] {
   const shown: unknown[][] = [];
   const builders = Object.values(MenuCtx.GG_MENU_BUILDERS);
   if (menus) {
-    G.showContextMenu = (items: unknown, position: unknown) => { shown.push(['show', sanitize(items), position]); };
+    G.showContextMenu = (items: unknown, position: unknown) => {
+      shown.push(['show', sanitize(items), position]);
+    };
     for (const name of builders) G[name] = (ctx: Record<string, unknown>) => ({ builder: name, ctx: sanitize(ctx) });
   } else {
     for (const name of ['showContextMenu', ...builders]) Reflect.deleteProperty(G, name);
@@ -232,7 +293,7 @@ export function equivSuite(name: string) {
     };
     const value = await scenario(env);
     await flush();
-    const out = { value: [sanitize(value), shown], calls, log: log.map(entry => entry.map(a => sanitize(a))), body: body.outerHTML, storage: JSON.stringify(Object.fromEntries(Object.entries(localStorage))) };
+    const out = { value: [sanitize(value), shown], calls, log: log.map((entry) => entry.map((a) => sanitize(a))), body: body.outerHTML, storage: JSON.stringify(Object.fromEntries(Object.entries(localStorage))) };
     body.remove();
     return out;
   }
@@ -264,9 +325,25 @@ export function equivSuite(name: string) {
   });
   afterEach(() => {
     vi.useRealTimers();
-    const names = ['escapeAttr', 'escapeHtml', 'RepoSelection', 'computeGitGraphLayout', ...Object.keys(renderGlobals()),
-      '__ggStub', 'selectedProject', 'projectTab', 'projectGitView', 'pathBasename', 'gitRepoSelectionOf',
-      ...SETTINGS_STUBS, 'gitGraphVisibleRemotes', 'gitGraphSortRepositories', 'gitGraphLoadInitialPreferences', 'showContextMenu', ...Object.values(MenuCtx.GG_MENU_BUILDERS)];
+    const names = [
+      'escapeAttr',
+      'escapeHtml',
+      'RepoSelection',
+      'computeGitGraphLayout',
+      ...Object.keys(renderGlobals()),
+      '__ggStub',
+      'selectedProject',
+      'projectTab',
+      'projectGitView',
+      'pathBasename',
+      'gitRepoSelectionOf',
+      ...SETTINGS_STUBS,
+      'gitGraphVisibleRemotes',
+      'gitGraphSortRepositories',
+      'gitGraphLoadInitialPreferences',
+      'showContextMenu',
+      ...Object.values(MenuCtx.GG_MENU_BUILDERS),
+    ];
     for (const global of names) Reflect.deleteProperty(G, global);
   });
 

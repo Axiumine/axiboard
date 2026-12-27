@@ -9,11 +9,7 @@
 // The selection is { primary, paths }; a view keeps it as state.selectedRepo
 // (the primary) and state.selectedRepos (every path shown).
 import { repoColorMap } from '../../../../shared/src/repo-colors';
-import {
-  normalizeRepoSelection,
-  selectOnlyRepo,
-  toggleRepoInSelection,
-} from '../../../../shared/src/repo-selection';
+import { normalizeRepoSelection, selectOnlyRepo, toggleRepoInSelection } from '../../../../shared/src/repo-selection';
 import type { RepoSelection } from '../../../../shared/src/repo-selection';
 import { escapeAttr, escapeHtml } from '../../ui/utils';
 
@@ -49,15 +45,15 @@ export type { RepoSelection };
 
 /** legacy projects-view.js pathBasename: the last part of a path (the path itself when it has none). */
 function pathBasename(p: string): string {
-  const parts = String(p || '').split(/[\\/]/).filter(Boolean);
+  const parts = String(p || '')
+    .split(/[\\/]/)
+    .filter(Boolean);
   return parts[parts.length - 1] || p;
 }
 
 /** { path: color } for a project's repositories: its folders first, in their order, then any other repository listed. */
 export function gitRepoColors(project: RepoColorProject | null | undefined, repos: readonly RepoTabRepo[] | null | undefined): Record<string, string> {
-  const paths = ((project && project.folders) || [])
-    .map((folder) => folder && folder.path)
-    .filter((path): path is string => !!path);
+  const paths = ((project && project.folders) || []).map((folder) => folder && folder.path).filter((path): path is string => !!path);
   if (project && project.root && !paths.includes(project.root)) paths.push(project.root);
   for (const repo of repos || []) {
     const path = repo && (repo.colorKey || repo.path);
@@ -104,21 +100,21 @@ export function gitRepoTabsHtml(repos: readonly RepoTabRepo[] | null | undefined
   const primary = selection && selection.primary;
   const isMulti = multi && shown.size > 1;
   const colors = opts.colors || {};
-  const tabs = list.map((repo, index) => {
-    const label = gitRepoTabLabel(repo);
-    const checked = multi ? shown.has(repo.path) : repo.path === primary;
-    const active = checked;
-    const color = colors[repo.colorKey || repo.path];
-    const classes = ['gg-repo-option'];
-    if (active) classes.push('active');
-    if (multi && checked) classes.push('checked');
-    if (repo.path === primary) classes.push('primary');
-    const style = color ? ` style="--repo-color:${escapeAttr(color)}"` : '';
-    const check = multi
-      ? `<input type="checkbox" class="gg-repo-check" data-index="${index}" ${checked ? 'checked ' : ''}aria-label="${escapeAttr(checked ? `Hide ${label}` : `Also show ${label}`)}" title="${escapeAttr(checked ? 'Hide this repository' : 'Also show this repository')}">`
-      : '';
-    return `<div class="${classes.join(' ')}" data-index="${index}"${style}>${check}<button type="button" class="gg-repo-name" data-index="${index}" role="tab" aria-selected="${active}" title="${escapeAttr(repo.title || repo.path)}">${escapeHtml(label)}</button></div>`;
-  }).join('');
+  const tabs = list
+    .map((repo, index) => {
+      const label = gitRepoTabLabel(repo);
+      const checked = multi ? shown.has(repo.path) : repo.path === primary;
+      const active = checked;
+      const color = colors[repo.colorKey || repo.path];
+      const classes = ['gg-repo-option'];
+      if (active) classes.push('active');
+      if (multi && checked) classes.push('checked');
+      if (repo.path === primary) classes.push('primary');
+      const style = color ? ` style="--repo-color:${escapeAttr(color)}"` : '';
+      const check = multi ? `<input type="checkbox" class="gg-repo-check" data-index="${index}" ${checked ? 'checked ' : ''}aria-label="${escapeAttr(checked ? `Hide ${label}` : `Also show ${label}`)}" title="${escapeAttr(checked ? 'Hide this repository' : 'Also show this repository')}">` : '';
+      return `<div class="${classes.join(' ')}" data-index="${index}"${style}>${check}<button type="button" class="gg-repo-name" data-index="${index}" role="tab" aria-selected="${active}" title="${escapeAttr(repo.title || repo.path)}">${escapeHtml(label)}</button></div>`;
+    })
+    .join('');
   const classes = ['gg-repo-picker'];
   if (multi) classes.push('gg-repo-picker--multi');
   if (isMulti) classes.push('is-multi');
@@ -136,7 +132,11 @@ export function gitRepoSelectOnly(state: RepoSelectionState, repos: readonly Rep
 /** Applies a checkbox click to a view's state; true when the selection changed. */
 export function gitRepoToggle(state: RepoSelectionState, repos: readonly RepoTabRepo[] | null | undefined, repo: RepoTabRepo): boolean {
   const before = gitRepoSelectionOf(state, repos);
-  const after = toggleRepoInSelection(before, repo.path, (repos || []).map((r) => r.path));
+  const after = toggleRepoInSelection(
+    before,
+    repo.path,
+    (repos || []).map((r) => r.path),
+  );
   if (after.paths.length === before.paths.length && after.primary === before.primary) return false;
   gitSetRepoSelection(state, after);
   return true;
@@ -160,7 +160,9 @@ export function gitWireRepoTabs(container: ParentNode | null | undefined, repos:
   container.querySelectorAll<HTMLElement>('.gg-repo-name').forEach((button) => {
     const repo = (repos || [])[Number(button.dataset.index)];
     if (!repo) return;
-    button.onclick = () => { if (handlers.onOnly) handlers.onOnly(repo); };
+    button.onclick = () => {
+      if (handlers.onOnly) handlers.onOnly(repo);
+    };
   });
   container.querySelectorAll<HTMLInputElement>('.gg-repo-check').forEach((box) => {
     const repo = (repos || [])[Number(box.dataset.index)];

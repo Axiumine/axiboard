@@ -23,16 +23,22 @@ export const gitReader: SourceReader<GitSource, 'heavy'> = {
   maxAge: FILES_MS,
   events: [],
   watches: 'files',
-  read: (_project, tools) => readParts<GitState>(tools, {
-    none: NO_REPOSITORIES,
-    services: { git: { isByCheckout: true, signIn: '', read: async ({ key }, _ask, within) => ({ items: [await readGitState(key, within)], total: 1 }) } },
-  }),
+  read: (_project, tools) =>
+    readParts<GitState>(tools, {
+      none: NO_REPOSITORIES,
+      services: { git: { isByCheckout: true, signIn: '', read: async ({ key }, _ask, within) => ({ items: [await readGitState(key, within)], total: 1 }) } },
+    }),
 };
 
 /** More than the ten or so a widget draws, so that the lines have where to go. */
 const COMMITS = 40;
 
-const KINDS: readonly [string, CommitRef['kind']][] = [['refs/heads/', 'branch'], ['refs/remotes/', 'remote'], ['tag: refs/tags/', 'tag'], ['HEAD -> refs/heads/', 'head']];
+const KINDS: readonly [string, CommitRef['kind']][] = [
+  ['refs/heads/', 'branch'],
+  ['refs/remotes/', 'remote'],
+  ['tag: refs/tags/', 'tag'],
+  ['HEAD -> refs/heads/', 'head'],
+];
 
 function refOf(text: string): CommitRef | null {
   if (text === 'HEAD') return { kind: 'head', name: 'HEAD' };
@@ -46,8 +52,15 @@ function refOf(text: string): CommitRef | null {
 export function commitOf(record: string): GraphCommit {
   const [hash = '', parents = '', author = '', at = '', refs = '', ...subject] = record.split('\n');
   return {
-    hash, author, subject: subject.join(' '), parents: parents.split(' ').filter(Boolean), at: Number(at) * 1000,
-    refs: refs.split(', ').map(refOf).filter(ref => ref !== null),
+    hash,
+    author,
+    subject: subject.join(' '),
+    parents: parents.split(' ').filter(Boolean),
+    at: Number(at) * 1000,
+    refs: refs
+      .split(', ')
+      .map(refOf)
+      .filter((ref) => ref !== null),
   };
 }
 
@@ -62,10 +75,11 @@ export const graphReader: SourceReader<GraphSource, 'heavy'> = {
   maxAge: WATCHED_MS,
   events: [],
   watches: 'commits',
-  read: (_project, tools) => readParts<GraphCommit>(tools, {
-    none: NO_REPOSITORIES,
-    services: { git: { signIn: '', read: ({ path }, _ask, within) => commitsOf(path, within) } },
-  }),
+  read: (_project, tools) =>
+    readParts<GraphCommit>(tools, {
+      none: NO_REPOSITORIES,
+      services: { git: { signIn: '', read: ({ path }, _ask, within) => commitsOf(path, within) } },
+    }),
 };
 
 export const daysReader: SourceReader<DaysSource, 'heavy'> = {
@@ -77,13 +91,16 @@ export const daysReader: SourceReader<DaysSource, 'heavy'> = {
     const counter = createCounter(tools.now());
     const { from, today } = counter;
     // A repository that cannot be read keeps no earlier days: another may have the same commits, and count them now.
-    const answer = await readParts<DayCount>({ ...tools, last: null }, {
-      none: NO_REPOSITORIES,
-      services: {
-        git: { signIn: '', read: ({ path }, _ask, within) => gitDays(path, counter, within) },
-        hg: { signIn: MERCURIAL_MISSING, read: ({ path }, _ask, within) => toldByHg(() => hgDays(path, counter, within)) },
+    const answer = await readParts<DayCount>(
+      { ...tools, last: null },
+      {
+        none: NO_REPOSITORIES,
+        services: {
+          git: { signIn: '', read: ({ path }, _ask, within) => gitDays(path, counter, within) },
+          hg: { signIn: MERCURIAL_MISSING, read: ({ path }, _ask, within) => toldByHg(() => hgDays(path, counter, within)) },
+        },
       },
-    });
+    );
     return 'value' in answer ? { ...answer, value: { ...answer.value, from, today } } : answer;
   },
 };

@@ -23,7 +23,10 @@ function write(file, text) {
   fs.writeFileSync(file, text);
 }
 
-const skill = (fields, body = 'Do the thing.') => `---\n${Object.entries(fields).map(([k, v]) => [k, v].join(': ')).join('\n')}\n---\n\n${body}\n`;
+const skill = (fields, body = 'Do the thing.') =>
+  `---\n${Object.entries(fields)
+    .map(([k, v]) => [k, v].join(': '))
+    .join('\n')}\n---\n\n${body}\n`;
 const byName = (entries) => Object.fromEntries(entries.map((e) => [e.name, e]));
 
 /** A home with ~/.claude, and a repository with the session's folder in it. */
@@ -36,15 +39,32 @@ function layout(t) {
 }
 
 test('readHead gives what it read even when the file cannot be closed, and null when it cannot be opened', () => {
-  const opened = { openSync: () => 3, readSync: (fd, buffer) => buffer.write('head'), closeSync: () => { throw new Error('cannot close'); } };
+  const opened = {
+    openSync: () => 3,
+    readSync: (fd, buffer) => buffer.write('head'),
+    closeSync: () => {
+      throw new Error('cannot close');
+    },
+  };
   assert.equal(local.readHead('/x', opened), 'head');
-  assert.equal(local.readHead('/x', { ...opened, openSync: () => { throw new Error('ENOENT'); } }), null);
+  assert.equal(
+    local.readHead('/x', {
+      ...opened,
+      openSync: () => {
+        throw new Error('ENOENT');
+      },
+    }),
+    null,
+  );
 });
 
 test('listDir lists a folder and gives nothing for one that is not there', (t) => {
   const dir = tempDir(t);
   write(path.join(dir, 'a.txt'), 'a');
-  assert.deepEqual(local.listDir(dir, fs).map((d) => d.name), ['a.txt']);
+  assert.deepEqual(
+    local.listDir(dir, fs).map((d) => d.name),
+    ['a.txt'],
+  );
   assert.deepEqual(local.listDir(path.join(dir, 'none'), fs), []);
 });
 
@@ -73,7 +93,11 @@ test('repoOf: a .git file that names no gitdir, an empty one, a submodule, and a
   assert.deepEqual(repoOf(path.join(root, 'empty')), { root: path.join(root, 'empty'), mainRoot: null });
   assert.deepEqual(repoOf(path.join(root, 'junk')), { root: path.join(root, 'junk'), mainRoot: null });
   assert.deepEqual(repoOf(path.join(root, 'sub')), { root: path.join(root, 'sub'), mainRoot: null });
-  const nothing = { statSync: () => { throw new Error('ENOENT'); } };
+  const nothing = {
+    statSync: () => {
+      throw new Error('ENOENT');
+    },
+  };
   assert.deepEqual(repoOf(path.join(root, 'a', 'b'), nothing), { root: null, mainRoot: null });
 });
 
@@ -83,10 +107,17 @@ test('projectDirs: the folder alone with no repository, nothing with no folder, 
   fs.mkdirSync(deep, { recursive: true });
   assert.deepEqual(local.projectDirs(null, fs), []);
   assert.deepEqual(local.projectDirs(deep, fs), [deep, path.join(repo, 'a'), repo]);
-  assert.deepEqual(local.projectDirs(deep, { statSync: () => { throw new Error('ENOENT'); } }), [deep]);
+  assert.deepEqual(
+    local.projectDirs(deep, {
+      statSync: () => {
+        throw new Error('ENOENT');
+      },
+    }),
+    [deep],
+  );
 });
 
-test('enabledPlugins reads the user\'s settings, then the project\'s two files, later ones over earlier ones', (t) => {
+test("enabledPlugins reads the user's settings, then the project's two files, later ones over earlier ones", (t) => {
   const { root, config } = layout(t);
   const project = path.join(root, 'proj');
   write(path.join(config, 'settings.json'), JSON.stringify({ enabledPlugins: { 'a@m': true, 'b@m': true } }));
@@ -102,7 +133,10 @@ test('a skills folder holds only skills: a file and a folder with no SKILL.md ar
   fs.mkdirSync(path.join(config, 'skills', 'empty'), { recursive: true });
   write(path.join(root, 'elsewhere', 'linked', 'SKILL.md'), skill({ description: 'Reached by a link' }));
   fs.symlinkSync(path.join(root, 'elsewhere', 'linked'), path.join(config, 'skills', 'linked'));
-  assert.deepEqual(scanClaudeLocal({ cwd, home, env: {} }).map((e) => [e.name, e.description]), [['linked', 'Reached by a link']]);
+  assert.deepEqual(
+    scanClaudeLocal({ cwd, home, env: {} }).map((e) => [e.name, e.description]),
+    [['linked', 'Reached by a link']],
+  );
 });
 
 test('command files: at most four folders deep, not a reserved name, not a file that cannot be read, not one turned off', (t) => {
@@ -115,7 +149,12 @@ test('command files: at most four folders deep, not a reserved name, not a file 
   fs.symlinkSync(path.join(root, 'nowhere.md'), path.join(commands, 'ghost.md'));
   write(path.join(commands, 'hidden.md'), skill({ 'user-invocable': 'no', description: 'Only for Claude' }));
   write(path.join(commands, 'plain.md'), 'Just a command.');
-  assert.deepEqual(scanClaudeLocal({ cwd, home, env: {} }).map((e) => e.name).sort(), ['a:b:c:d:ok', 'plain']);
+  assert.deepEqual(
+    scanClaudeLocal({ cwd, home, env: {} })
+      .map((e) => e.name)
+      .sort(),
+    ['a:b:c:d:ok', 'plain'],
+  );
 });
 
 test('plugins with odd records: installs that are no list, no manifest, an unsafe name, and manifest paths as one string', (t) => {
@@ -128,16 +167,19 @@ test('plugins with odd records: installs that are no list, no manifest, an unsaf
   write(path.join(plugin('strings'), 'cmds', 'go.md'), skill({ description: 'A command folder named as a string' }));
   write(path.join(plugin('numbers'), '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'numbers', skills: 7, commands: [3, null] }));
   write(path.join(plugin('numbers'), 'skills', 'plain', 'SKILL.md'), skill({ description: 'Only the usual folders' }));
-  write(path.join(config, 'plugins', 'installed_plugins.json'), JSON.stringify({
-    plugins: {
-      'notalist@m': 'junk',
-      'bare@m': [{ scope: 'user', installPath: plugin('bare') }],
-      'bad name@m': [{ scope: 'user', installPath: plugin('unsafe') }],
-      '@m': [{ scope: 'user', installPath: plugin('unsafe') }],
-      'strings@m': [{ scope: 'user', installPath: plugin('strings') }],
-      'numbers@m': [{ scope: 'user', installPath: plugin('numbers') }],
-    },
-  }));
+  write(
+    path.join(config, 'plugins', 'installed_plugins.json'),
+    JSON.stringify({
+      plugins: {
+        'notalist@m': 'junk',
+        'bare@m': [{ scope: 'user', installPath: plugin('bare') }],
+        'bad name@m': [{ scope: 'user', installPath: plugin('unsafe') }],
+        '@m': [{ scope: 'user', installPath: plugin('unsafe') }],
+        'strings@m': [{ scope: 'user', installPath: plugin('strings') }],
+        'numbers@m': [{ scope: 'user', installPath: plugin('numbers') }],
+      },
+    }),
+  );
   const e = byName(scanClaudeLocal({ cwd, home, env: {} }));
   assert.deepEqual(Object.keys(e).sort(), ['bare:hello', 'numbers:plain', 'strings:go', 'strings:one']);
 });
@@ -151,20 +193,26 @@ test('synced plugins: a file is not an organisation, a file is not a plugin, a m
   write(path.join(synced, 'org', 'nameless', 'skills', 'x', 'SKILL.md'), skill({ description: 'No name' }));
   write(path.join(synced, 'org', 'named', '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'named' }));
   write(path.join(synced, 'org', 'named', 'skills', 'y', 'SKILL.md'), skill({ description: 'Has a name' }));
-  assert.deepEqual(scanClaudeLocal({ cwd, home, env: {} }).map((e) => e.name), ['named:y']);
+  assert.deepEqual(
+    scanClaudeLocal({ cwd, home, env: {} }).map((e) => e.name),
+    ['named:y'],
+  );
 });
 
 test('MCP servers of every shape: no spec, an empty one, a url with and without a type, a command', (t) => {
   const { home, cwd } = layout(t);
-  write(path.join(home, '.claude.json'), JSON.stringify({
-    mcpServers: {
-      text: 'junk',
-      empty: {},
-      typed: { type: 'sse', url: 'https://mcp.example.com/sse' },
-      plain: { url: 'https://mcp.example.com/mcp' },
-      run: { command: 'node server.js' },
-    },
-  }));
+  write(
+    path.join(home, '.claude.json'),
+    JSON.stringify({
+      mcpServers: {
+        text: 'junk',
+        empty: {},
+        typed: { type: 'sse', url: 'https://mcp.example.com/sse' },
+        plain: { url: 'https://mcp.example.com/mcp' },
+        run: { command: 'node server.js' },
+      },
+    }),
+  );
   const e = byName(scanClaudeLocal({ cwd, home, env: {} }));
   assert.equal(e.text.description, 'MCP server (user).');
   assert.equal(e.empty.description, 'MCP server (user).');
@@ -189,7 +237,7 @@ test('on Windows the project of ~/.claude.json is looked up with forward slashes
   }
 });
 
-test('a session inside a skill\'s own folder shows that skill as the folder itself', (t) => {
+test("a session inside a skill's own folder shows that skill as the folder itself", (t) => {
   const { home, repo } = layout(t);
   const cwd = path.join(repo, '.claude', 'skills', 'self');
   write(path.join(cwd, 'SKILL.md'), skill({ description: 'Here' }));
@@ -203,7 +251,10 @@ test('an added folder whose name cannot prefix a command leaves its clashing ski
   write(path.join(repo, '.claude', 'skills', 'verify', 'SKILL.md'), skill({ description: 'Project verify' }));
   write(path.join(root, 'bad dir', '.claude', 'skills', 'verify', 'SKILL.md'), skill({ description: 'Added verify' }));
   const verify = scanClaudeLocal({ cwd, addDirs: [path.join(root, 'bad dir')], home, env: {} }).filter((e) => e.name.endsWith('verify'));
-  assert.deepEqual(verify.map((e) => e.description), ['Project verify']);
+  assert.deepEqual(
+    verify.map((e) => e.description),
+    ['Project verify'],
+  );
 });
 
 test('no more than 600 commands are listed, and no server is added after them', (t) => {
@@ -212,12 +263,18 @@ test('no more than 600 commands are listed, and no server is added after them', 
   write(path.join(home, '.claude.json'), JSON.stringify({ mcpServers: { late: { command: 'x' } } }));
   const entries = scanClaudeLocal({ cwd, home, env: {} });
   assert.equal(entries.length, 600);
-  assert.equal(entries.some((e) => e.kind === 'mcp'), false);
+  assert.equal(
+    entries.some((e) => e.kind === 'mcp'),
+    false,
+  );
 });
 
 test('MCP servers written as a list are listed by their place', (t) => {
   const { home, repo, cwd } = layout(t);
   write(path.join(repo, '.mcp.json'), JSON.stringify({ mcpServers: [{ command: 'first' }] }));
   const servers = scanClaudeLocal({ cwd, home, env: {} }).filter((entry) => entry.kind === 'mcp');
-  assert.deepEqual(servers.map((entry) => [entry.name, entry.description]), [['0', 'MCP server (project): stdio: first.']]);
+  assert.deepEqual(
+    servers.map((entry) => [entry.name, entry.description]),
+    [['0', 'MCP server (project): stdio: first.']],
+  );
 });

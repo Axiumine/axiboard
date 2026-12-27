@@ -19,7 +19,7 @@ const { bindPageDeps } = require('../testing/page-deps.js');
 function load(projects) {
   const opened = [];
   globalThis.window = {
-    findTreeProject: (id) => projects.find(p => p.id === id) || null,
+    findTreeProject: (id) => projects.find((p) => p.id === id) || null,
     projectTab: () => 'files',
     showProjectTab: (project, tab) => {
       if (tab !== 'knowledge') return;
@@ -40,12 +40,18 @@ test('History offers the impact of a commit or of the uncommitted changes, for a
   commitItem.onClick();
   const [uncommitted] = api.knGitMenuItems({ projectId: 'p1', folderPath: '/work/api' }, 'uncommitted');
   uncommitted.onClick();
-  assert.equal(JSON.stringify(opened), JSON.stringify([['p1', '/work/api', 'since', 'abc123'], ['p1', '/work/api', 'uncommitted', null]]));
-  assert.equal(api.knGitMenuItems({ projectId: 'p1', folderPath: '/work/api/nested' }, 'commit', { hash: 'x' }).length, 0, 'a repository inside a folder is not one of the tab\'s');
+  assert.equal(
+    JSON.stringify(opened),
+    JSON.stringify([
+      ['p1', '/work/api', 'since', 'abc123'],
+      ['p1', '/work/api', 'uncommitted', null],
+    ]),
+  );
+  assert.equal(api.knGitMenuItems({ projectId: 'p1', folderPath: '/work/api/nested' }, 'commit', { hash: 'x' }).length, 0, "a repository inside a folder is not one of the tab's");
   assert.equal(api.knGitMenuItems({ projectId: 'gone', folderPath: '/work/api' }, 'uncommitted').length, 0);
 });
 
-test('the Changes heading\'s Impact button is not a list/tree toggle', () => {
+test("the Changes heading's Impact button is not a list/tree toggle", () => {
   const { api } = load([]);
   assert.doesNotMatch(api.knImpactButtonHtml(), /git-view-btn/);
   assert.match(api.knImpactButtonHtml(), /data-kn-act="git-impact"/);

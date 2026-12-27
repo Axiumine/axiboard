@@ -19,7 +19,7 @@ test('until an engine is downloaded the shortcut is off, no window is made and n
   assert.match(now().state.problem, /Download an engine/);
 });
 
-test('the app\'s own window comes first: the microphone\'s is made once it is drawn, and once only', async (t) => {
+test("the app's own window comes first: the microphone's is made once it is drawn, and once only", async (t) => {
   const { keys, electron, main, permissions } = await setUp(t, { isDrawn: false });
   assert.deepEqual([keys.size, electron.windows.length, typeof permissions.request], [0, 0, 'function']);
   main.webContents.emit('did-finish-load');
@@ -34,7 +34,9 @@ test('the app\'s own window comes first: the microphone\'s is made once it is dr
 test('the shortcut opens the microphone, and what is said is a command', async (t) => {
   const { keys, listening, speech, indicator, wanted, speak, now, told } = await setUp(t, { global: { voiceMicrophone: 'USB' } });
   const commands = [];
-  listening.onCommand((command) => { commands.push(command); });
+  listening.onCommand((command) => {
+    commands.push(command);
+  });
   assert.deepEqual([...keys.keys()], ['Control+Alt+V']);
   assert.equal(indicator().isShown, false, 'made ahead, and not seen');
   keys.get('Control+Alt+V')();
@@ -58,9 +60,13 @@ test('while something is to be stopped with a word, who does it hears all, and n
   await saveSettings({ voiceAlwaysListening: true });
   await settled();
   const commands = [];
-  listening.onCommand((command) => { commands.push(command); });
+  listening.onCommand((command) => {
+    commands.push(command);
+  });
   const heard = [];
-  const end = listening.during((said) => { heard.push(said); });
+  const end = listening.during((said) => {
+    heard.push(said);
+  });
   assert.deepEqual([speech.streams.at(-1).mode, now().state.isForStop], ['all', true]);
   speech.streams.at(-1).tell({ type: 'text', text: 'Stop.', startedAt: 7 });
   end();
@@ -108,7 +114,10 @@ test('a dictation goes back to the page that opened it, and to no other', async 
   ask('end-dictation', id);
   speech.streams[0].write('Axiboard, ferma tutto');
   await settled();
-  assert.deepEqual(told('dictation-heard'), [{ id, type: 'text', text: 'Axiboard, ferma tutto' }, { id, type: 'end', problem: null }]);
+  assert.deepEqual(told('dictation-heard'), [
+    { id, type: 'text', text: 'Axiboard, ferma tutto' },
+    { id, type: 'end', problem: null },
+  ]);
   assert.deepEqual([other.sent.filter(([channel]) => channel === 'dictation-heard'), commands, put], [[], [], []]);
   ask('end-dictation', id);
   ask('end-dictation', 99);
@@ -145,7 +154,9 @@ test('with no Chat open the words go to the terminal, whose answer is told as it
 test('the rest of the app is told of the microphone while it asks to be, and where its sign is', async (t) => {
   const { listening, keys, indicator } = await setUp(t);
   const modes = [];
-  const stop = listening.onChange(({ state }) => { modes.push(state.mode); });
+  const stop = listening.onChange(({ state }) => {
+    modes.push(state.mode);
+  });
   assert.equal(listening.bounds(), null);
   keys.get('Control+Alt+V')();
   await settled();
@@ -186,7 +197,10 @@ test('a page that closes ends its dictation', async (t) => {
   win.destroy();
   speech.streams[0].write('');
   await settled();
-  assert.deepEqual(win.sent.filter(([channel]) => channel === 'dictation-heard'), []);
+  assert.deepEqual(
+    win.sent.filter(([channel]) => channel === 'dictation-heard'),
+    [],
+  );
 });
 
 test('only a page of the app may open the microphone, and only the one that has it is listened to', async (t) => {
@@ -213,7 +227,13 @@ test('only a page of the app may open the microphone, and only the one that has 
 });
 
 test('why the microphone does not open is said in the words of the user', async (t) => {
-  for (const [why, words] of [['denied', /does not let/], ['missing', /No microphone/], ['unplugged', /unplugged/], ['busy', /does not open/], [undefined, /does not open/]]) {
+  for (const [why, words] of [
+    ['denied', /does not let/],
+    ['missing', /No microphone/],
+    ['unplugged', /unplugged/],
+    ['busy', /does not open/],
+    [undefined, /does not open/],
+  ]) {
     const { ask, call, indicator, now } = await setUp(t);
     ask('open-voice-command');
     await settled();
@@ -263,7 +283,10 @@ test('on the Mac the user is asked for the microphone, and a no is told with whe
 
 test('a locked screen and a computer asleep close it, and it opens again after', async (t) => {
   const { powerMonitor, wanted } = await setUp(t, { global: { voiceAlwaysListening: true } });
-  for (const [closes, opens] of [['lock-screen', 'unlock-screen'], ['suspend', 'resume']]) {
+  for (const [closes, opens] of [
+    ['lock-screen', 'unlock-screen'],
+    ['suspend', 'resume'],
+  ]) {
     powerMonitor.emit(closes);
     assert.equal(wanted().isWanted, false, closes);
     powerMonitor.emit(opens);
@@ -295,7 +318,10 @@ test('where the system says it, the screen is not asked about', async (t) => {
 test('with the app hidden nobody sees the sign: the microphone closes, and opens again with the app', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { wanted, indicator, listening, keys } = await setUp(t, { platform: 'darwin', global: { voiceAlwaysListening: true } });
-  const pass = async () => { t.mock.timers.tick(500); await settled(); };
+  const pass = async () => {
+    t.mock.timers.tick(500);
+    await settled();
+  };
   await pass();
   assert.equal(wanted().isWanted, true);
   indicator().isAppHidden = true;
@@ -320,7 +346,12 @@ test('how loud the voice is goes to the sign, and to the page of a try: the othe
   const { ask, speak, indicator, main, electron, call } = await setUp(t);
   const levels = (win) => win.sent.filter(([channel, now]) => channel === 'listening-changed' && now.state.level > 0).length;
   const other = electron.openWindow();
-  const speakOn = () => { for (let at = 0; at < 20; at += 1) { now += 100; speak(); } };
+  const speakOn = () => {
+    for (let at = 0; at < 20; at += 1) {
+      now += 100;
+      speak();
+    }
+  };
   await ask('open-dictation', {});
   await settled();
   speakOn();
@@ -337,7 +368,14 @@ test('other pages of the app open the microphone through the same guard', async 
   const { permissions } = await setUp(t);
   const answers = [];
   const contents = { getType: () => 'window' };
-  permissions.request(contents, 'media', (isGranted) => { answers.push(isGranted); }, { isMainFrame: true, requestingUrl: 'https://example.com', mediaTypes: ['audio'] });
+  permissions.request(
+    contents,
+    'media',
+    (isGranted) => {
+      answers.push(isGranted);
+    },
+    { isMainFrame: true, requestingUrl: 'https://example.com', mediaTypes: ['audio'] },
+  );
   assert.deepEqual(answers, [false]);
 });
 
@@ -356,11 +394,22 @@ test('on Wayland the keys come with a word on who decides', async (t) => {
 test('what is said is in no log and in no file, and its audio neither', async (t) => {
   const written = [];
   const spies = [];
-  const spy = (object, name) => { const real = object[name]; spies.push(() => { object[name] = real; }); object[name] = (...args) => { written.push(args); return real.apply(object, args); }; };
+  const spy = (object, name) => {
+    const real = object[name];
+    spies.push(() => {
+      object[name] = real;
+    });
+    object[name] = (...args) => {
+      written.push(args);
+      return real.apply(object, args);
+    };
+  };
   for (const name of ['log', 'info', 'warn', 'error', 'debug']) spy(console, name);
   for (const name of ['writeFile', 'writeFileSync', 'appendFile', 'appendFileSync', 'createWriteStream', 'write', 'writeSync']) spy(fs, name);
   for (const name of ['writeFile', 'appendFile', 'open']) spy(fs.promises, name);
-  t.after(() => { for (const undo of spies) undo(); });
+  t.after(() => {
+    for (const undo of spies) undo();
+  });
   const { keys, listening, speech, speak, ask, logged, settings, told } = await setUp(t, { global: { voiceAlwaysListening: true }, sessions: { s1: { _needsAttention: true } } });
   listening.onCommand(() => {});
   const say = async (words) => {

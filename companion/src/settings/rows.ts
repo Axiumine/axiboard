@@ -41,7 +41,7 @@ export const COMPUTER = {
     ? 'With its window closed the app goes on in the tray (on a Mac, in the Dock), and its notifications keep coming. Off: closing the window ends both.'
     : 'Holds the connection to the computer while the app is in the background, with a notification that says so. Uses more battery. Off: notifications may stop soon after you leave the app.',
   notificationsBlocked: 'Android does not let this app show notifications. While the app is open, a banner at the top says when a session needs you.',
-  openSystemSettings: 'Open the app\'s system settings',
+  openSystemSettings: "Open the app's system settings",
   reconnect: 'Reconnect now',
   forget: 'Forget this computer',
 } as const;
@@ -60,7 +60,7 @@ export const IMPROVER = {
   engine: { label: 'CLI that rewrites', help: 'The commands and skills offered are always those of the session the prompt is for.' },
   context: { label: 'Context' },
   turns: { label: 'Last turns', help: 'Messages of the conversation that go with the prompt.' },
-  models: { label: 'Models', help: 'As each CLI names them. Empty: the CLI\'s default.' },
+  models: { label: 'Models', help: "As each CLI names them. Empty: the CLI's default." },
   timeout: { label: 'Time limit', help: 'Seconds before a run is stopped.' },
   template: { label: 'Improver prompt', help: 'The instructions the CLI follows. The context the app adds after it is not shown.' },
   reset: { label: 'Reset the improver prompt to the default' },

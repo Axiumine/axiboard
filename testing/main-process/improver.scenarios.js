@@ -17,7 +17,9 @@ const db = () => require(h.src('db.ts'));
 /** @type {{ rows: Map<string, object>, meta: Map<string, object>, wsl: boolean, envError: boolean, launch: object | null, launchError: boolean, account: string | null, entries: object[] }} */
 const state = { rows: new Map(), meta: new Map(), wsl: false, envError: false, launch: null, launchError: false, account: null, entries: [] };
 /** @returns {never} */
-const failWith = (/** @type {string} */ message) => { throw new Error(message); };
+const failWith = (/** @type {string} */ message) => {
+  throw new Error(message);
+};
 const stubs = {
   'db.getCachedSessionInfo': (/** @type {string} */ id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
   'db.getMeta': (/** @type {string} */ id) => state.meta.get(id) ?? h.real('db').getMeta(id),
@@ -80,9 +82,12 @@ test('a session with no project is improved from its folder, its catalog and its
   assert.deepEqual(await h.need(context.readEntries)(), [{ type: 'user' }]);
   assert.deepEqual(context.launch.envFiles, []);
   assert.equal(context.launch.accountPrefix, '');
-  assert.deepEqual(context.launch.extraArgs, [...(context.launch.extraArgs)]);
+  assert.deepEqual(context.launch.extraArgs, [...context.launch.extraArgs]);
   assert.equal(typeof context.launch.shell, 'string');
-  assert.deepEqual(Object.keys(context.env).filter((name) => name.startsWith('AXIBOARD_MCP_TOKEN')), []);
+  assert.deepEqual(
+    Object.keys(context.env).filter((name) => name.startsWith('AXIBOARD_MCP_TOKEN')),
+    [],
+  );
   forSession(() => ({ version: { installed: '1.0.0' }, entries: [] }));
   assert.equal((await contextOf(options, 's1', null)).version, '1.0.0');
   forSession(() => ({ version: null, entries: null }));
@@ -114,7 +119,10 @@ test('a session of a project gets the project environment, its files and no toke
   const context = await contextOf(options, 'proj-session', 'claude');
   assert.deepEqual(context.launch.envFiles, [{ projectId: 'proj-1', projectPath: os.homedir() }]);
   assert.equal(context.env.KEPT, '1');
-  assert.deepEqual(Object.keys(context.env).filter((name) => name.toUpperCase().startsWith('AXIBOARD_MCP_TOKEN')), []);
+  assert.deepEqual(
+    Object.keys(context.env).filter((name) => name.toUpperCase().startsWith('AXIBOARD_MCP_TOKEN')),
+    [],
+  );
   sessionsOf(ctx).set('temp-id', { runtime: 'claude', realSessionId: 'real-proj', projectPath: '/p' });
   assert.deepEqual((await contextOf(options, 'temp-id', null)).launch.envFiles, [{ projectId: 'proj-2', projectPath: '/p' }]);
   sessionsOf(ctx).set('temp-without', { runtime: 'claude', realSessionId: 'real-without-project', projectPath: '/q' });

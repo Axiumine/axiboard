@@ -20,21 +20,30 @@ class FakeWorker extends EventEmitter {
     this.terminated = false;
     FakeWorker.instances.push(this);
   }
-  postMessage(message) { this.posted.push(message); }
+  postMessage(message) {
+    this.posted.push(message);
+  }
   unref() {}
-  terminate() { this.terminated = true; return Promise.resolve(0); }
+  terminate() {
+    this.terminated = true;
+    return Promise.resolve(0);
+  }
 }
 
 function setup(t) {
   FakeWorker.instances = [];
   const real = workerThreads.Worker;
   workerThreads.Worker = FakeWorker;
-  t.after(() => { workerThreads.Worker = real; });
+  t.after(() => {
+    workerThreads.Worker = real;
+  });
   const seen = { status: [], changed: 0, errors: [] };
   const indexer = new SessionIndexer({
     projectsDir: '/projects',
     onStatus: (text, state) => seen.status.push([text, state]),
-    onChanged: () => { seen.changed++; },
+    onChanged: () => {
+      seen.changed++;
+    },
     onError: (err) => seen.errors.push(err),
   });
   return { indexer, seen, worker: () => FakeWorker.instances[0] };

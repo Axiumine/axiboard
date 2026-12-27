@@ -23,12 +23,24 @@ function panel({ search = { inMessages: true, which: 'last', n: 3 }, api = true 
   // What the panel registers on the document at load (its DOMContentLoaded handler): `ready()` runs it.
   const loaded = [];
   const context = vm.createContext({
-    console, Map, Set, Promise, JSON, setTimeout, clearTimeout,
-    document: { addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') loaded.push(fn); }, getElementById: () => null, querySelector: () => null },
+    console,
+    Map,
+    Set,
+    Promise,
+    JSON,
+    setTimeout,
+    clearTimeout,
+    document: {
+      addEventListener: (type, fn) => {
+        if (type === 'DOMContentLoaded') loaded.push(fn);
+      },
+      getElementById: () => null,
+      querySelector: () => null,
+    },
     ensureOverviewPrefs: () => prefs,
     overviewSessions: () => SESSIONS,
-    overviewFolderOf: session => ({ key: session.projectPath, label: session.projectPath.split('/').pop() }),
-    refreshSessionOverview: options => calls.refreshed.push(options || {}),
+    overviewFolderOf: (session) => ({ key: session.projectPath, label: session.projectPath.split('/').pop() }),
+    refreshSessionOverview: (options) => calls.refreshed.push(options || {}),
     sessionOverviewUnavailable: () => false,
   });
   context.window = context;
@@ -37,14 +49,14 @@ function panel({ search = { inMessages: true, which: 'last', n: 3 }, api = true 
       searchSessions: async (query, options) => {
         calls.searched.push([query, { ...options }]);
         const q = query.toLowerCase();
-        return Object.keys(MESSAGES).filter(id => MESSAGES[id].some(text => text.toLowerCase().includes(q)));
+        return Object.keys(MESSAGES).filter((id) => MESSAGES[id].some((text) => text.toLowerCase().includes(q)));
       },
     };
   }
   vm.runInContext([searchResults, model, panelSource].join('\n'), context);
-  const run = code => vm.runInContext(code, context);
+  const run = (code) => vm.runInContext(code, context);
   const ids = () => [...(run('overviewSearch') ? run('overviewSearch').ids : [])].sort();
-  return { context, calls, run, ids, prefs, ready: () => loaded.forEach(fn => fn()) };
+  return { context, calls, run, ids, prefs, ready: () => loaded.forEach((fn) => fn()) };
 }
 
 test('the search matches titles and folder names, and needs 3 characters for messages', async () => {
@@ -82,8 +94,10 @@ test('the search matches titles and folder names, and needs 3 characters for mes
 test('a slower earlier search never replaces a later one', async () => {
   const { context, run, ids } = panel();
   let release;
-  const slow = new Promise(resolve => { release = resolve; });
-  context.api.searchSessions = async query => (query === 'alpha' ? slow : []);
+  const slow = new Promise((resolve) => {
+    release = resolve;
+  });
+  context.api.searchSessions = async (query) => (query === 'alpha' ? slow : []);
   const first = run('runOverviewSearch("alpha")');
   await run('runOverviewSearch("refactor")');
   release(['message']);
@@ -108,7 +122,7 @@ test('a new query starts with nothing left out, the same query keeps it', async 
 test('the result summary counts running results', () => {
   const { run } = panel();
   // The page's last render: its total, and the ids of its running cards.
-  const summary = results => run(`JSON.stringify(overviewSearchSummary(${JSON.stringify(results)}))`);
+  const summary = (results) => run(`JSON.stringify(overviewSearchSummary(${JSON.stringify(results)}))`);
   assert.equal(summary({ total: 3, runningIds: ['b', 'c', 'b'] }), JSON.stringify({ count: 3, running: 2 }));
   assert.equal(summary({ total: 2, runningIds: [] }), JSON.stringify({ count: 2, running: 0 }));
   // No render yet, or the page closed: nothing to count.
@@ -117,13 +131,13 @@ test('the result summary counts running results', () => {
 
 /** A stand-in element: text, hidden, and the children its querySelector finds by selector. */
 function fakeElement(children = {}) {
-  return { textContent: '', hidden: false, querySelector: selector => children[selector] || null };
+  return { textContent: '', hidden: false, querySelector: (selector) => children[selector] || null };
 }
 
 test('the results bar counts what the page counts, also when closed sessions share a slug', () => {
   const overview = legacyScript('session-overview.js'); // TypeScript since R18a: the script that stands for it
   const now = Date.now();
-  const at = minutes => new Date(now - minutes * 60000).toISOString();
+  const at = (minutes) => new Date(now - minutes * 60000).toISOString();
   // Two closed sessions of one conversation (one slug) and a running one, all found.
   const sessions = [
     { sessionId: 'old', name: 'Fix alpha', slug: 'fix-alpha', projectPath: '/Users/demo/app', modified: at(30) },
@@ -132,27 +146,49 @@ test('the results bar counts what the page counts, also when closed sessions sha
   ];
   const drawn = {};
   const context = vm.createContext({
-    console, Map, Set, WeakSet, Promise, JSON, Date, Math, Number, Object, Array, String,
-    setTimeout, clearTimeout, clearInterval() {}, cancelAnimationFrame() {}, removeEventListener() {},
+    console,
+    Map,
+    Set,
+    WeakSet,
+    Promise,
+    JSON,
+    Date,
+    Math,
+    Number,
+    Object,
+    Array,
+    String,
+    setTimeout,
+    clearTimeout,
+    clearInterval() {},
+    cancelAnimationFrame() {},
+    removeEventListener() {},
     document: { addEventListener() {}, getElementById: () => null, querySelector: () => null },
     localStorage: { getItem: () => null, setItem() {} },
     cachedAllProjects: [{ projectPath: '/Users/demo/app', sessions }],
-    sessionMap: new Map(sessions.map(session => [session.sessionId, session])),
+    sessionMap: new Map(sessions.map((session) => [session.sessionId, session])),
     openSessions: new Map([['live', { session: sessions[2], element: {} }]]),
-    isSessionRunning: id => id === 'live',
-    attentionSessions: new Set(), responseReadySessions: new Set(), sessionBusyState: new Map(),
-    sessionEventTime: session => Date.parse(session.modified),
-    visibleSessionCount: 10, sessionMaxAgeDays: 3,
-    terminalsEl: {}, terminalHeader: { style: {} },
+    isSessionRunning: (id) => id === 'live',
+    attentionSessions: new Set(),
+    responseReadySessions: new Set(),
+    sessionBusyState: new Map(),
+    sessionEventTime: (session) => Date.parse(session.modified),
+    visibleSessionCount: 10,
+    sessionMaxAgeDays: 3,
+    terminalsEl: {},
+    terminalHeader: { style: {} },
     terminalArea: { style: {}, classList: { add() {}, remove() {} } },
     updateRunningIndicators() {},
     pruneOverviewDock: () => [], // the module imports it (R23) where the script checked typeof
   });
   context.window = context;
   vm.runInContext([searchResults, model, overview, panelSource].join('\n'), context);
-  const run = code => vm.runInContext(code, context);
+  const run = (code) => vm.runInContext(code, context);
   // The page as open, its drawing stubbed: the header shows the model's total.
-  context.drawOverviewHeader = page => { drawn.total = page.total; drawn.running = page.running; };
+  context.drawOverviewHeader = (page) => {
+    drawn.total = page.total;
+    drawn.running = page.running;
+  };
   context.drawOverviewCards = () => {};
   context.layoutSessionOverview = () => {};
   run('ovState.root = { remove() {} }; overviewSearch = { query: "alpha", ids: new Set(["old", "new", "live"]) };');
@@ -188,35 +224,57 @@ test('the results bar counts what the page counts, also when closed sessions sha
   assert.equal(bar.hidden, true);
 });
 
-test('the results bar follows every render of the page, not only the panel\'s', () => {
+test("the results bar follows every render of the page, not only the panel's", () => {
   const overview = legacyScript('session-overview.js'); // TypeScript since R18a: the script that stands for it
   const now = Date.now();
   const sessions = ['a', 'b', 'c'].map((id, i) => ({
-    sessionId: id, name: `Alpha ${id}`, projectPath: '/Users/demo/app', modified: new Date(now - i * 60000).toISOString(),
+    sessionId: id,
+    name: `Alpha ${id}`,
+    projectPath: '/Users/demo/app',
+    modified: new Date(now - i * 60000).toISOString(),
   }));
   const parts = { '.ovp-results-count': fakeElement(), '.ovp-restore': fakeElement(), '.ovp-stop': fakeElement() };
   const bar = fakeElement(parts);
   const panelEl = fakeElement({ '.ovp-results': bar });
   const context = vm.createContext({
-    console, Map, Set, WeakSet, Promise, JSON, Date, Math, Number, Object, Array, String,
-    setTimeout, clearTimeout, clearInterval() {}, cancelAnimationFrame() {}, removeEventListener() {},
-    document: { addEventListener() {}, getElementById: id => (id === 'overview-panel' ? panelEl : null), querySelector: () => null },
+    console,
+    Map,
+    Set,
+    WeakSet,
+    Promise,
+    JSON,
+    Date,
+    Math,
+    Number,
+    Object,
+    Array,
+    String,
+    setTimeout,
+    clearTimeout,
+    clearInterval() {},
+    cancelAnimationFrame() {},
+    removeEventListener() {},
+    document: { addEventListener() {}, getElementById: (id) => (id === 'overview-panel' ? panelEl : null), querySelector: () => null },
     localStorage: { getItem: () => null, setItem() {} },
     cachedAllProjects: [{ projectPath: '/Users/demo/app', sessions }],
-    sessionMap: new Map(sessions.map(session => [session.sessionId, session])),
-    openSessions: new Map(sessions.map(session => [session.sessionId, { session, element: {} }])),
+    sessionMap: new Map(sessions.map((session) => [session.sessionId, session])),
+    openSessions: new Map(sessions.map((session) => [session.sessionId, { session, element: {} }])),
     isSessionRunning: () => true,
-    attentionSessions: new Set(), responseReadySessions: new Set(), sessionBusyState: new Map(),
-    sessionEventTime: session => Date.parse(session.modified),
-    visibleSessionCount: 10, sessionMaxAgeDays: 3,
-    terminalsEl: {}, terminalHeader: { style: {} },
+    attentionSessions: new Set(),
+    responseReadySessions: new Set(),
+    sessionBusyState: new Map(),
+    sessionEventTime: (session) => Date.parse(session.modified),
+    visibleSessionCount: 10,
+    sessionMaxAgeDays: 3,
+    terminalsEl: {},
+    terminalHeader: { style: {} },
     terminalArea: { style: {}, classList: { add() {}, remove() {} } },
     updateRunningIndicators() {},
     pruneOverviewDock: () => [], // the module imports it (R23) where the script checked typeof
   });
   context.window = context;
   vm.runInContext([searchResults, model, overview, panelSource].join('\n'), context);
-  const run = code => vm.runInContext(code, context);
+  const run = (code) => vm.runInContext(code, context);
   context.drawOverviewHeader = () => {};
   context.drawOverviewCards = () => {};
   context.layoutSessionOverview = () => {};
@@ -226,7 +284,7 @@ test('the results bar follows every render of the page, not only the panel\'s', 
   run('renderSessionOverview()');
   assert.equal(parts['.ovp-results-count'].textContent, '3 results');
   assert.equal(parts['.ovp-stop'].textContent, 'Stop 3 running');
-  context.isSessionRunning = id => id === 'a';
+  context.isSessionRunning = (id) => id === 'a';
   run('renderSessionOverview()');
   assert.equal(parts['.ovp-stop'].textContent, 'Stop 1 running');
   // Out of sight, the bar is left alone.
@@ -242,7 +300,7 @@ test('emptying the box, then changing a search control, ends the search', async 
   assert.ok(run('overviewSearch'));
   // The box was just emptied: its debounce, which would have ended the search, is pending.
   const input = { value: '' };
-  run('ovPanel').el = { querySelector: selector => (selector === '.ovp-search-input' ? input : null) };
+  run('ovPanel').el = { querySelector: (selector) => (selector === '.ovp-search-input' ? input : null) };
   context.setTimeout(() => {}, 0);
   await run('rerunOverviewSearch()');
   assert.equal(run('overviewSearch'), null);
@@ -252,8 +310,12 @@ test('a session started from the page during a search is one of its results, and
   const listeners = {};
   const { context, run, ids, ready } = panel();
   context.activeTab = 'projects';
-  context.api.onSessionDetected = fn => { listeners.detected = fn; };
-  context.api.onSessionForked = fn => { listeners.forked = fn; };
+  context.api.onSessionDetected = (fn) => {
+    listeners.detected = fn;
+  };
+  context.api.onSessionForked = (fn) => {
+    listeners.forked = fn;
+  };
   ready();
 
   // Nothing to keep without a search.

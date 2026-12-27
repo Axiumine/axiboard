@@ -17,35 +17,63 @@ function sourcesOver(world, more = {}) {
   const nothing = () => {};
   const wiring = new SessionControlWiring({
     make: {
-      createSessionControl: deps => ({ deps, onLiveEvent: nothing }), createControlTokens: nothing, createSquadStore: nothing,
-      createSquadDelivery: () => ({ rekey: nothing, onStateChange: nothing }), createMcpHttpServer: nothing, createRpcHandler: nothing, createOpencodeTools: () => ({ rekey: nothing }),
+      createSessionControl: (deps) => ({ deps, onLiveEvent: nothing }),
+      createControlTokens: nothing,
+      createSquadStore: nothing,
+      createSquadDelivery: () => ({ rekey: nothing, onStateChange: nothing }),
+      createMcpHttpServer: nothing,
+      createRpcHandler: nothing,
+      createOpencodeTools: () => ({ rekey: nothing }),
     },
-    app: { getVersion: () => '1.2.3' }, log: {}, db: { DATA_DIR: '/data', database: world.database }, addSink: sink => sinks.push(sink), getSetting: () => null, setSetting: nothing,
+    app: { getVersion: () => '1.2.3' },
+    log: {},
+    db: { DATA_DIR: '/data', database: world.database },
+    addSink: (sink) => sinks.push(sink),
+    getSetting: () => null,
+    setSetting: nothing,
     projects: {
-      planTools: () => ({}), listSchedules: () => world.schedules,
+      planTools: () => ({}),
+      listSchedules: () => world.schedules,
       schedulePausedReason: ({ enabled }) => (enabled ? null : 'off'),
     },
-    ask: (channel, ...args) => { asked.push([channel, ...args]); return world.answers[channel]; },
+    ask: (channel, ...args) => {
+      asked.push([channel, ...args]);
+      return world.answers[channel];
+    },
     taskManager: { listProcesses: () => world.tasks },
-    places: { inFront: async win => world.inFront.get(win) }, mainWindow: () => world.mainWindow,
-    notices: () => ({ ready: world.ready, read: [] }), alerts: () => world.alerts,
-    ipcMain: { handle: nothing }, emit: nothing,
+    places: { inFront: async (win) => world.inFront.get(win) },
+    mainWindow: () => world.mainWindow,
+    notices: () => ({ ready: world.ready, read: [] }),
+    alerts: () => world.alerts,
+    ipcMain: { handle: nothing },
+    emit: nothing,
     ...more,
   });
-  const hear = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
+  const hear = (channel, ...args) => {
+    for (const sink of sinks) sink(channel, args);
+  };
   return { app: wiring.control.deps.app, stopSession: wiring.control.deps.stopSession, asked, hear };
 }
 
 test('the marks, the alerts, the tasks and the schedules are those of the app at that moment', async () => {
   const mainWindow = {};
   const world = {
-    ready: ['s1'], alerts: [{ kind: 'attention', sessionId: 's2' }], tasks: [{ projectPath: '/work/app', label: 'dev' }],
-    schedules: [{ id: 'a', enabled: true }, { id: 'b', enabled: false }],
-    mainWindow, inFront: new Map([[mainWindow, { view: 'settings' }]]),
+    ready: ['s1'],
+    alerts: [{ kind: 'attention', sessionId: 's2' }],
+    tasks: [{ projectPath: '/work/app', label: 'dev' }],
+    schedules: [
+      { id: 'a', enabled: true },
+      { id: 'b', enabled: false },
+    ],
+    mainWindow,
+    inFront: new Map([[mainWindow, { view: 'settings' }]]),
   };
   const { app } = sourcesOver(world);
   assert.deepEqual([app.unread(), app.alerts(), app.runningTasks()], [['s1'], world.alerts, world.tasks]);
-  assert.deepEqual(app.schedules(), [{ id: 'a', enabled: true, paused: null }, { id: 'b', enabled: false, paused: 'off' }]);
+  assert.deepEqual(app.schedules(), [
+    { id: 'a', enabled: true, paused: null },
+    { id: 'b', enabled: false, paused: 'off' },
+  ]);
   assert.deepEqual(await app.place(), { view: 'settings' });
   assert.ok(Math.abs(app.now() - Date.now()) < 5000);
   world.ready = [];
@@ -57,7 +85,11 @@ test("the notifications are the app's unread ones, and the Stop button's handler
   assert.deepEqual(app.notifications(), [{ id: 1 }]);
   assert.deepEqual(await stopSession('s1'), { ok: true });
   app.ask('get-usage', 'work');
-  assert.deepEqual(asked, [['get-notifications', 'unread'], ['stop-session', 's1'], ['get-usage', 'work']]);
+  assert.deepEqual(asked, [
+    ['get-notifications', 'unread'],
+    ['stop-session', 's1'],
+    ['get-usage', 'work'],
+  ]);
 });
 
 test("words are looked for in the app's own index", () => {
@@ -67,7 +99,10 @@ test("words are looked for in the app's own index", () => {
   database.exec("INSERT INTO search_map(rowid, id, type) VALUES (1, 's1', 'session')");
   database.exec("INSERT INTO search_fts(rowid, title, body) VALUES (1, 'Fix the parser', '')");
   const { app } = sourcesOver({ database });
-  assert.deepEqual(app.findText({ query: 'parser', limit: 5 }).map(({ id }) => id), ['s1']);
+  assert.deepEqual(
+    app.findText({ query: 'parser', limit: 5 }).map(({ id }) => id),
+    ['s1'],
+  );
   assert.deepEqual(app.findText({ query: 'lexer', limit: 5 }), []);
 });
 
@@ -92,16 +127,30 @@ test('the windows are those of the app, and a change of the log is told to them'
   const handled = {};
   const heard = [];
   const database = memoryDatabase();
-  const { app } = sourcesOver({ database }, {
-    ipcMain: { handle: (channel, run) => { handled[channel] = run; } },
-    emit: (...args) => { heard.push(args); },
-    isLooking: id => id === 's1', inOwnWindow: id => id === 's2', hasPendingDiff: id => id === 's3',
-    db: {
-      DATA_DIR: '/data', database, listProjects: () => [{ id: 'p', name: 'App' }], listTracks: () => [{ id: 't', name: 'Parser' }],
-      getMeta: id => (id === 'named' ? { name: 'Mine' } : null),
-      getCachedSessionInfo: id => ({ titled: { aiTitle: 'A title' }, summed: { summary: 'A summary' } })[id] ?? null,
+  const { app } = sourcesOver(
+    { database },
+    {
+      ipcMain: {
+        handle: (channel, run) => {
+          handled[channel] = run;
+        },
+      },
+      emit: (...args) => {
+        heard.push(args);
+      },
+      isLooking: (id) => id === 's1',
+      inOwnWindow: (id) => id === 's2',
+      hasPendingDiff: (id) => id === 's3',
+      db: {
+        DATA_DIR: '/data',
+        database,
+        listProjects: () => [{ id: 'p', name: 'App' }],
+        listTracks: () => [{ id: 't', name: 'Parser' }],
+        getMeta: (id) => (id === 'named' ? { name: 'Mine' } : null),
+        getCachedSessionInfo: (id) => ({ titled: { aiTitle: 'A title' }, summed: { summary: 'A summary' } })[id] ?? null,
+      },
     },
-  });
+  );
   const { screen } = app;
   assert.deepEqual([screen.isLooking('s1'), screen.inOwnWindow('s2'), screen.hasPendingDiff('s3')], [true, true, true]);
   screen.send('open-in-app', { kind: 'session' });
@@ -112,7 +161,10 @@ test('the windows are those of the app, and a change of the log is told to them'
   assert.deepEqual(heard.at(-1), ['session-changes-changed', ['s1']]);
   assert.deepEqual(handled['get-changed-sessions']({}), ['s1']);
   const rows = handled['get-session-changes']({}, 's1');
-  assert.deepEqual(rows.map(row => row.what), ['bare', 'A summary', 'A title', 'Mine'].map(title => `Moved the session “${title}”`));
+  assert.deepEqual(
+    rows.map((row) => row.what),
+    ['bare', 'A summary', 'A title', 'Mine'].map((title) => `Moved the session “${title}”`),
+  );
   assert.deepEqual(rows[0].after, ['Project: App', 'Track: Parser']);
   // Until the core offers its undo, there is none.
   assert.deepEqual(await handled['undo-session-change']({}, 's1', 1), { ok: false, error: 'Axiboard cannot undo changes now.' });
@@ -125,14 +177,30 @@ test('the place of a star is put back in the database, and the windows are told'
   database.exec('CREATE TABLE session_meta (sessionId TEXT PRIMARY KEY, starred INTEGER, starTint INTEGER, pinRank INTEGER)');
   database.exec("INSERT INTO session_meta VALUES ('s1', 1, 7, NULL), ('s2', 0, NULL, NULL)");
   const heard = [];
-  const { app } = sourcesOver({ database }, { emit: (...args) => { heard.push(args); } });
+  const { app } = sourcesOver(
+    { database },
+    {
+      emit: (...args) => {
+        heard.push(args);
+      },
+    },
+  );
   app.restoreStar('s1', { starTint: 3, pinRank: 2 });
   app.restoreStar('s2', { starTint: 3, pinRank: 2 });
-  assert.deepEqual(database.prepare('SELECT starTint, pinRank FROM session_meta ORDER BY sessionId').all().map(row => [row.starTint, row.pinRank]), [[3, 2], [null, null]]);
+  assert.deepEqual(
+    database
+      .prepare('SELECT starTint, pinRank FROM session_meta ORDER BY sessionId')
+      .all()
+      .map((row) => [row.starTint, row.pinRank]),
+    [
+      [3, 2],
+      [null, null],
+    ],
+  );
   assert.deepEqual(heard, [['projects-changed'], ['projects-changed']]);
 });
 
-test('the tasks of a folder, the end of a stuck one, the questions and the marks of prompts are the app\'s', async (t) => {
+test("the tasks of a folder, the end of a stuck one, the questions and the marks of prompts are the app's", async (t) => {
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
@@ -142,11 +210,14 @@ test('the tasks of a folder, the end of a stuck one, the questions and the marks
   fs.writeFileSync(path.join(folder, '.vscode', 'tasks.json'), JSON.stringify({ version: '2.0.0', tasks: [{ label: 'dev', type: 'shell', command: 'npm run dev' }] }));
   const database = memoryDatabase();
   const { app } = sourcesOver({ database }, { projects: { planTools: () => ({}), worktreeParentFor: () => null } });
-  assert.deepEqual(app.tasksIn(folder).map(task => task.label), ['dev']);
+  assert.deepEqual(
+    app.tasksIn(folder).map((task) => task.label),
+    ['dev'],
+  );
 
   const child = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'ignore' });
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- the rule takes the event's name for a program's: none is started here
-  const gone = new Promise(resolve => child.on('exit', (code, signal) => resolve(signal)));
+  const gone = new Promise((resolve) => child.on('exit', (code, signal) => resolve(signal)));
   app.killTask(child.pid);
   assert.equal(await gone, 'SIGKILL');
 

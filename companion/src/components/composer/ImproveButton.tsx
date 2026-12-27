@@ -21,13 +21,7 @@ import { colors } from '@/theme';
  * works); `setText` replaces it. Nothing for a plain terminal, with the
  * improver off, or on a computer that has no improver.
  */
-export function useImproveButton({ sessionId, session, text, getText, setText }: {
-  sessionId: string;
-  session: Pick<Session, 'type' | 'runtime'> | null | undefined;
-  text: string;
-  getText: () => string;
-  setText: (text: string) => void;
-}): ReactNode {
+export function useImproveButton({ sessionId, session, text, getText, setText }: { sessionId: string; session: Pick<Session, 'type' | 'runtime'> | null | undefined; text: string; getText: () => string; setText: (text: string) => void }): ReactNode {
   const supported = usePromptImproverSupported();
   const info = usePromptImproverInfo();
   const settings = info.data?.settings ?? null;
@@ -66,7 +60,10 @@ export function useImproveButton({ sessionId, session, text, getText, setText }:
       return;
     }
     const improved = res.text;
-    const put = () => { setText(improved); setStep({ phase: 'done', original: sent, improved }); };
+    const put = () => {
+      setText(improved);
+      setStep({ phase: 'done', original: sent, improved });
+    };
     if (changedMeanwhile(sent, getText())) {
       setStep({ phase: 'idle' });
       Alert.alert('Your text changed', 'You edited the prompt while it was being improved. Replace it with the rewrite?', [
@@ -93,7 +90,12 @@ export function useImproveButton({ sessionId, session, text, getText, setText }:
       const { title, message } = confirmText(settings, session?.runtime);
       Alert.alert(title, message, [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Improve', onPress: () => { run(); } },
+        {
+          text: 'Improve',
+          onPress: () => {
+            run();
+          },
+        },
       ]);
       return;
     }
@@ -114,9 +116,7 @@ export function useImproveButton({ sessionId, session, text, getText, setText }:
       accessibilityHint={busy || undo ? undefined : 'Rewrites the prompt with the commands and skills the session has; nothing is sent'}
       accessibilityState={{ disabled: empty, busy }}
     >
-      {busy
-        ? <ActivityIndicator size="small" color={colors.accent} />
-        : <Ionicons name={undo ? 'arrow-undo' : 'sparkles'} size={20} color={undo ? colors.accent : colors.text} />}
+      {busy ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name={undo ? 'arrow-undo' : 'sparkles'} size={20} color={undo ? colors.accent : colors.text} />}
     </Pressable>
   );
 }

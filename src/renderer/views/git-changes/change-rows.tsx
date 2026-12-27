@@ -40,22 +40,38 @@ function RowActs({ children }: Readonly<{ children: React.ReactNode }>): React.R
 }
 
 function DiscardButton({ name }: Readonly<{ name: string }>): React.ReactElement {
-  return <button type="button" className="git-row-act" data-act="discard" title="Discard Changes" aria-label={`Discard changes in ${name}`}>{htmlNodes(GICONS.discard(13))}</button>;
+  return (
+    <button type="button" className="git-row-act" data-act="discard" title="Discard Changes" aria-label={`Discard changes in ${name}`}>
+      {htmlNodes(GICONS.discard(13))}
+    </button>
+  );
 }
 
 function StageButton({ side, name }: Readonly<{ side: Side; name: string }>): React.ReactElement {
   if (side === 'staged') {
-    return <button type="button" className="git-row-act" data-act="unstage" title="Unstage Changes" aria-label={`Unstage ${name}`}>{htmlNodes(GICONS.minus(13))}</button>;
+    return (
+      <button type="button" className="git-row-act" data-act="unstage" title="Unstage Changes" aria-label={`Unstage ${name}`}>
+        {htmlNodes(GICONS.minus(13))}
+      </button>
+    );
   }
   const title = side === 'merge' ? 'Stage (Mark as Resolved)' : 'Stage Changes';
-  return <button type="button" className="git-row-act" data-act="stage" title={title} aria-label={`Stage ${name}`}>{htmlNodes(GICONS.plus(13))}</button>;
+  return (
+    <button type="button" className="git-row-act" data-act="stage" title={title} aria-label={`Stage ${name}`}>
+      {htmlNodes(GICONS.plus(13))}
+    </button>
+  );
 }
 
 // --- A file's row ---
 
 /** Enter and Space pick the row, the arrows move to the next one. */
 function onFileKey(event: React.KeyboardEvent<HTMLElement>, body: HTMLElement, select: () => void): void {
-  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); return; }
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    select();
+    return;
+  }
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   event.preventDefault();
   const rows = [...body.querySelectorAll<HTMLElement>('.git-file-row, .git-folder-row')];
@@ -69,7 +85,10 @@ function onFileKey(event: React.KeyboardEvent<HTMLElement>, body: HTMLElement, s
 /** A click on the row: its Discard or Stage button, else the row is picked. */
 function onFileClick(event: React.MouseEvent, actions: RowActions, item: Item): void {
   const act = closestAct(event);
-  if (!act) { actions.select(item.side, item.change); return; }
+  if (!act) {
+    actions.select(item.side, item.change);
+    return;
+  }
   event.stopPropagation();
   if (act.dataset.act === 'discard') actions.discard({ path: item.change.path, dir: false });
   else actions.stage([item.change], act.dataset.act === 'stage', item);
@@ -86,7 +105,11 @@ function FileNames({ parts, tree, editing, icon }: Readonly<{ parts: RowParts; t
     <>
       {htmlNodes(icon)}
       <span className="git-file-path mono">{tree ? shown : name}</span>
-      {editing ? <span className="git-file-editing" title="In edit mode">{htmlNodes(GICONS.edit(11))}</span> : null}
+      {editing ? (
+        <span className="git-file-editing" title="In edit mode">
+          {htmlNodes(GICONS.edit(11))}
+        </span>
+      ) : null}
       {tree && !folder ? null : <span className="git-file-dir">{dir}</span>}
     </>
   );
@@ -116,7 +139,7 @@ function FileRow({ actions, repo, side, change, selected, tree, depth = 0, name:
       tabIndex={0}
       role="treeitem"
       data-key={key}
-      style={tree ? ({ '--depth': String(depth) }) : undefined}
+      style={tree ? { '--depth': String(depth) } : undefined}
       title={parts.title}
       onClick={(event) => onFileClick(event, actions, { side, change })}
       onContextMenu={(event) => actions.menu(event, side, { path: change.path, dir: false })}
@@ -124,7 +147,10 @@ function FileRow({ actions, repo, side, change, selected, tree, depth = 0, name:
     >
       <span className={`git-file-code ${gitCodeClass(code)}`}>{code}</span>
       <FileNames parts={parts} tree={tree} editing={editing} icon={icon} />
-      <RowActs>{discardable ? <DiscardButton name={parts.name} /> : null}<StageButton side={side} name={parts.name} /></RowActs>
+      <RowActs>
+        {discardable ? <DiscardButton name={parts.name} /> : null}
+        <StageButton side={side} name={parts.name} />
+      </RowActs>
     </div>
   );
 }
@@ -143,20 +169,27 @@ interface FolderRowProps {
 
 /** Open or close a folder, and put keyboard focus back on its row. */
 function toggleFolder(actions: RowActions, collapsedSet: Set<string>, key: string): void {
-  if (collapsedSet.has(key)) collapsedSet.delete(key); else collapsedSet.add(key);
+  if (collapsedSet.has(key)) collapsedSet.delete(key);
+  else collapsedSet.add(key);
   actions.redraw();
-  [...actions.body.querySelectorAll<HTMLElement>('.git-folder-row')].find(item => item.dataset.key === key)?.focus();
+  [...actions.body.querySelectorAll<HTMLElement>('.git-folder-row')].find((item) => item.dataset.key === key)?.focus();
 }
 
 /** A click on the row: its Discard or Stage button, about all that is inside, else the folder opens or closes. */
 function onFolderClick(event: React.MouseEvent, props: Readonly<FolderRowProps>): void {
   const { actions, repo, side, collapsedSet, row, folderPath } = props;
   const act = closestAct(event);
-  if (!act) { toggleFolder(actions, collapsedSet, row.key); return; }
+  if (!act) {
+    toggleFolder(actions, collapsedSet, row.key);
+    return;
+  }
   event.stopPropagation();
   const target: ChangeTarget = { path: folderPath, dir: true };
-  if (act.dataset.act === 'discard') { actions.discard(target); return; }
-  const inside = gitSideLists(repo.changes)[side].filter(change => ChangeActions.inTarget(change.path, target));
+  if (act.dataset.act === 'discard') {
+    actions.discard(target);
+    return;
+  }
+  const inside = gitSideLists(repo.changes)[side].filter((change) => ChangeActions.inTarget(change.path, target));
   actions.stage(inside, act.dataset.act === 'stage');
 }
 
@@ -176,7 +209,10 @@ function FolderRow(props: Readonly<FolderRowProps>): React.ReactElement {
       onClick={(event) => onFolderClick(event, props)}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleFolder(actions, collapsedSet, row.key); }
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggleFolder(actions, collapsedSet, row.key);
+        }
       }}
       onContextMenu={(event) => actions.menu(event, side, target)}
     >
@@ -185,7 +221,10 @@ function FolderRow(props: Readonly<FolderRowProps>): React.ReactElement {
       <span className="git-folder-name mono">{row.name}</span>
       <span className="git-folder-count">{row.count}</span>
       {actions.canStage ? (
-        <RowActs>{canDiscardFolder(repo, side, actions.canDiscard, target) ? <DiscardButton name={row.name} /> : null}<StageButton side={side} name={row.name} /></RowActs>
+        <RowActs>
+          {canDiscardFolder(repo, side, actions.canDiscard, target) ? <DiscardButton name={row.name} /> : null}
+          <StageButton side={side} name={row.name} />
+        </RowActs>
       ) : null}
     </div>
   );
@@ -193,14 +232,28 @@ function FolderRow(props: Readonly<FolderRowProps>): React.ReactElement {
 
 // --- A list's heading ---
 
-interface GroupRowProps { actions: RowActions; repo: GitRepo; side: Side; label: string; changes: GitChange[] }
+interface GroupRowProps {
+  actions: RowActions;
+  repo: GitRepo;
+  side: Side;
+  label: string;
+  changes: GitChange[];
+}
 
 function StageAllButton({ side }: Readonly<{ side: Side }>): React.ReactElement {
   if (side === 'staged') {
-    return <button type="button" className="git-row-act" data-act="unstage-all" title="Unstage All Changes" aria-label="Unstage All Changes">{htmlNodes(GICONS.minus(13))}</button>;
+    return (
+      <button type="button" className="git-row-act" data-act="unstage-all" title="Unstage All Changes" aria-label="Unstage All Changes">
+        {htmlNodes(GICONS.minus(13))}
+      </button>
+    );
   }
   const title = side === 'merge' ? 'Stage All Merge Changes' : 'Stage All Changes';
-  return <button type="button" className="git-row-act" data-act="stage-all" title={title} aria-label="Stage All">{htmlNodes(GICONS.plus(13))}</button>;
+  return (
+    <button type="button" className="git-row-act" data-act="stage-all" title={title} aria-label="Stage All">
+      {htmlNodes(GICONS.plus(13))}
+    </button>
+  );
 }
 
 function GroupActs({ actions, repo, side, changes }: Readonly<Omit<GroupRowProps, 'label'>>): React.ReactElement {
@@ -209,8 +262,17 @@ function GroupActs({ actions, repo, side, changes }: Readonly<Omit<GroupRowProps
   const discardAll = staging && side === 'unstaged' && actions.canDiscard && canDiscardTarget(repo, null);
   return (
     <RowActs>
-      {discardAll ? <button type="button" className="git-row-act" data-act="discard-all" title="Discard All Changes" aria-label="Discard All Changes">{htmlNodes(GICONS.discard(13))}</button> : null}
-      {commit ? <button type="button" className="git-row-act git-commit-act" data-act="commit" title="Commit Staged Changes" aria-label="Commit Staged Changes">{htmlNodes(GICONS.check(12))}<span>Commit</span></button> : null}
+      {discardAll ? (
+        <button type="button" className="git-row-act" data-act="discard-all" title="Discard All Changes" aria-label="Discard All Changes">
+          {htmlNodes(GICONS.discard(13))}
+        </button>
+      ) : null}
+      {commit ? (
+        <button type="button" className="git-row-act git-commit-act" data-act="commit" title="Commit Staged Changes" aria-label="Commit Staged Changes">
+          {htmlNodes(GICONS.check(12))}
+          <span>Commit</span>
+        </button>
+      ) : null}
       {staging ? <StageAllButton side={side} /> : null}
     </RowActs>
   );
@@ -224,8 +286,14 @@ function GroupRow({ actions, repo, side, label, changes }: Readonly<GroupRowProp
       onClick={(event) => {
         const act = closestAct(event);
         if (!act) return;
-        if (act.dataset.act === 'discard-all') { actions.discard(null); return; }
-        if (act.dataset.act === 'commit') { actions.commit(); return; }
+        if (act.dataset.act === 'discard-all') {
+          actions.discard(null);
+          return;
+        }
+        if (act.dataset.act === 'commit') {
+          actions.commit();
+          return;
+        }
         actions.stage(changes, act.dataset.act === 'stage-all');
       }}
     >
@@ -238,12 +306,20 @@ function GroupRow({ actions, repo, side, label, changes }: Readonly<GroupRowProp
 
 // --- The list ---
 
-interface ListProps { actions: RowActions; repo: GitRepo; selected: Item | null; tree: boolean }
+interface ListProps {
+  actions: RowActions;
+  repo: GitRepo;
+  selected: Item | null;
+  tree: boolean;
+}
 type ListContext = Readonly<ListProps> & { readonly collapsedSet: Set<string> };
 
 function collapsedFoldersOf(state: GitTabState, repoPath: string): Set<string> {
   let set = state.collapsedFolders.get(repoPath);
-  if (!set) { set = new Set(); state.collapsedFolders.set(repoPath, set); }
+  if (!set) {
+    set = new Set();
+    state.collapsedFolders.set(repoPath, set);
+  }
   return set;
 }
 
@@ -264,15 +340,17 @@ function treeRow(list: ListContext, side: Side, row: TreeRow): React.ReactElemen
 function sideRows(list: ListContext, side: Side, label: string, changes: GitChange[]): React.ReactElement[] {
   const { actions, repo, selected, tree, collapsedSet } = list;
   const heading = <GroupRow key={`group:${side}`} actions={actions} repo={repo} side={side} label={label} changes={changes} />;
-  if (tree) return [heading, ...gitTreeRows(buildGitChangeTree(changes), collapsedSet, side).map(row => treeRow(list, side, row))];
-  return [heading, ...changes.map(change => (
-    <FileRow key={`file:${side}:${change.path}`} actions={actions} repo={repo} side={side} change={change} selected={isSelected(selected, side, change)} tree={false} />
-  ))];
+  if (tree) return [heading, ...gitTreeRows(buildGitChangeTree(changes), collapsedSet, side).map((row) => treeRow(list, side, row))];
+  return [heading, ...changes.map((change) => <FileRow key={`file:${side}:${change.path}`} actions={actions} repo={repo} side={side} change={change} selected={isSelected(selected, side, change)} tree={false} />)];
 }
 
 export function ChangesList({ actions, repo, selected, tree }: Readonly<ListProps>): React.ReactElement {
   const lists = gitSideLists(repo.changes);
   const list: ListContext = { actions, repo, selected, tree, collapsedSet: collapsedFoldersOf(actions.state, repo.path) };
   const out = GIT_SIDES.flatMap(({ side, label }) => (lists[side].length ? sideRows(list, side, label, lists[side]) : []));
-  return <div className="git-file-list" id="git-file-list" role="tree" aria-label="Changed files">{out}</div>;
+  return (
+    <div className="git-file-list" id="git-file-list" role="tree" aria-label="Changed files">
+      {out}
+    </div>
+  );
 }

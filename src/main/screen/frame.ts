@@ -8,7 +8,11 @@ import { fitted, ShotMap, type Size } from './coordinates';
 import type { Shot } from './shots';
 
 /** The picture as it is sent, and the units its places are given in. */
-export interface Frame { image: Size; map: ShotMap; units: string }
+export interface Frame {
+  image: Size;
+  map: ShotMap;
+  units: string;
+}
 
 /** What the local model was measured with: the long side of a picture, and places from 0 to 1000 on both axes, whatever its size. */
 const LOCAL_SIDE = 1440;

@@ -7,25 +7,33 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  loadGraph: vi.fn(() => Promise.resolve()), reloadSlice: vi.fn(() => Promise.resolve()), paint: vi.fn(),
-  compareBase: vi.fn((): unknown => null), compareWith: vi.fn(), setSelecting: vi.fn(), toggleChecked: vi.fn(),
-  openFileDiff: vi.fn(), openUncommittedWindow: vi.fn(), viewFileAtRevision: vi.fn(),
+  loadGraph: vi.fn(() => Promise.resolve()),
+  reloadSlice: vi.fn(() => Promise.resolve()),
+  paint: vi.fn(),
+  compareBase: vi.fn((): unknown => null),
+  compareWith: vi.fn(),
+  setSelecting: vi.fn(),
+  toggleChecked: vi.fn(),
+  openFileDiff: vi.fn(),
+  openUncommittedWindow: vi.fn(),
+  viewFileAtRevision: vi.fn(),
 }));
 vi.mock('./data', () => ({ gitGraphLoadGraph: mocks.loadGraph, gitGraphReloadSlice: mocks.reloadSlice }));
 vi.mock('./paint', () => ({ gitGraphPaint: mocks.paint }));
 vi.mock('./table', () => ({
-  gitGraphCompareBase: mocks.compareBase, gitGraphCompareWithSelected: mocks.compareWith, gitGraphSetSelecting: mocks.setSelecting,
+  gitGraphCompareBase: mocks.compareBase,
+  gitGraphCompareWithSelected: mocks.compareWith,
+  gitGraphSetSelecting: mocks.setSelecting,
   gitGraphToggleChecked: mocks.toggleChecked,
 }));
 vi.mock('./details', () => ({
-  gitGraphOpenFileDiff: mocks.openFileDiff, gitGraphOpenUncommittedWindow: mocks.openUncommittedWindow, gitGraphViewFileAtRevision: mocks.viewFileAtRevision,
+  gitGraphOpenFileDiff: mocks.openFileDiff,
+  gitGraphOpenUncommittedWindow: mocks.openUncommittedWindow,
+  gitGraphViewFileAtRevision: mocks.viewFileAtRevision,
 }));
 
 import { pageDeps } from './page-deps';
-import {
-  gitGraphAllBranchKeys, gitGraphBuildMenuCtx, gitGraphCommitSelections, gitGraphDispatchContextMenu, gitGraphHandleDoubleClick,
-  gitGraphPopulateTargetField, gitGraphToggleBranchKey,
-} from './menu-ctx';
+import { gitGraphAllBranchKeys, gitGraphBuildMenuCtx, gitGraphCommitSelections, gitGraphDispatchContextMenu, gitGraphHandleDoubleClick, gitGraphPopulateTargetField, gitGraphToggleBranchKey } from './menu-ctx';
 import type { GgMenuCtx } from './menu-ctx';
 import type { GgTargetData } from './helpers';
 import { invoke } from '../../../../testing/git-graph/kit';
@@ -37,22 +45,31 @@ const project: GgProject = { id: 'p' };
 const REPO = { path: '/work/shop' };
 
 const hash40 = (id: string): string => id.repeat(40).slice(0, 40);
-const stateOf = (extra: object = {}): GgState => stateWith({
-  rows: [], repositories: [REPO], selectedRepo: REPO.path, columns: { date: true }, order: 'date', branchSelection: 'all', ...extra,
-});
+const stateOf = (extra: object = {}): GgState =>
+  stateWith({
+    rows: [],
+    repositories: [REPO],
+    selectedRepo: REPO.path,
+    columns: { date: true },
+    order: 'date',
+    branchSelection: 'all',
+    ...extra,
+  });
 
 /** A right-clicked target of the menus, with `fields` over one that says nothing. */
-const targetOf = (fields: object): GgTargetData => Object.assign(
-  { el: document.createElement('i'), kind: null, hash: null, refName: null, remote: null, refType: null, filePath: null }, fields,
-);
+const targetOf = (fields: object): GgTargetData => Object.assign({ el: document.createElement('i'), kind: null, hash: null, refName: null, remote: null, refType: null, filePath: null }, fields);
 
 beforeEach(() => {
   for (const fn of Object.values(mocks)) fn.mockClear();
   mocks.compareBase.mockReturnValue(null);
   localStorage.clear();
   Object.assign(pageDeps, {
-    showContextMenu: vi.fn(), gitGraphPatchRepoConfig: vi.fn(() => Promise.resolve()), gitGraphPatchRepoConfigFor: vi.fn(() => Promise.resolve()),
-    gitGraphPatchGlobalPrefs: vi.fn(() => Promise.resolve()), gitGraphSetFileReviewed: vi.fn(), gitGraphMarkFileReviewedIfActive: vi.fn(),
+    showContextMenu: vi.fn(),
+    gitGraphPatchRepoConfig: vi.fn(() => Promise.resolve()),
+    gitGraphPatchRepoConfigFor: vi.fn(() => Promise.resolve()),
+    gitGraphPatchGlobalPrefs: vi.fn(() => Promise.resolve()),
+    gitGraphSetFileReviewed: vi.fn(),
+    gitGraphMarkFileReviewedIfActive: vi.fn(),
     gitGraphVisibleRemotes: (remotes: unknown[]) => remotes,
   });
 });
@@ -74,7 +91,7 @@ test('the fallback dispatch has no menu for an element that is no target, nor fo
   expect(pageDeps.showContextMenu).not.toHaveBeenCalled();
 });
 
-test('the fallback dispatch builds the menu of the kind, a remote branch\'s own for a remote ref, and shows it where asked', () => {
+test("the fallback dispatch builds the menu of the kind, a remote branch's own for a remote ref, and shows it where asked", () => {
   const commitMenu = [{ label: 'Checkout' }];
   const remoteMenu = [{ label: 'Delete' }];
   pageDeps.gitGraphBuildCommitMenu = vi.fn(() => commitMenu);
@@ -86,7 +103,7 @@ test('the fallback dispatch builds the menu of the kind, a remote branch\'s own 
   expect(pageDeps.showContextMenu).toHaveBeenLastCalledWith(remoteMenu, null);
 });
 
-test('the branches the dropdown lists are the heads and the visible remotes\' branches, and none for a state with no refs', () => {
+test("the branches the dropdown lists are the heads and the visible remotes' branches, and none for a state with no refs", () => {
   expect(gitGraphAllBranchKeys(stateOf())).toEqual([]);
   const refs = { heads: [{ name: 'main' }], remotes: [{ remote: 'origin', name: 'main' }] };
   expect(gitGraphAllBranchKeys(stateOf({ refs, repoConfig: { perRemoteVisibility: {} } }))).toEqual(['main', 'origin/main']);
@@ -101,14 +118,17 @@ test('a branch ticked or unticked of a single repository is saved and the graph 
   expect(state.branchSelection).toEqual(['main', 'dev']);
   expect(pageDeps.gitGraphPatchRepoConfig).toHaveBeenLastCalledWith(project, state, { branchDropdownSelection: ['main', 'dev'] });
   expect(mocks.loadGraph).toHaveBeenCalledTimes(2);
-  expect((JSON.parse(String(localStorage.getItem("gitGraph.ui.p"))) as { branchSelection: unknown }).branchSelection).toEqual(['main', 'dev']);
+  expect((JSON.parse(String(localStorage.getItem('gitGraph.ui.p'))) as { branchSelection: unknown }).branchSelection).toEqual(['main', 'dev']);
 });
 
-test('a selection of several repositories goes to each slice, the primary\'s state too, and a tag selection is not saved as a branch one', async () => {
+test("a selection of several repositories goes to each slice, the primary's state too, and a tag selection is not saved as a branch one", async () => {
   const slice: Record<string, unknown> = { branchSelection: 'all' };
   const state = stateOf({ slices: new Map([['/work/shop', slice]]) });
   const body = document.createElement('div');
-  await gitGraphCommitSelections({ project, state, body }, 'branches', [{ path: '/work/shop', next: ['main'] }, { path: '/work/other', next: ['dev'] }]);
+  await gitGraphCommitSelections({ project, state, body }, 'branches', [
+    { path: '/work/shop', next: ['main'] },
+    { path: '/work/other', next: ['dev'] },
+  ]);
   expect(slice.branchSelection).toEqual(['main']);
   expect(state.branchSelection).toEqual(['main']);
   expect(pageDeps.gitGraphPatchRepoConfigFor).toHaveBeenCalledTimes(2);
@@ -125,10 +145,17 @@ test('the fields of a target are filled from what the tab holds, and a state wit
   gitGraphPopulateTargetField(ctx, state, targetOf({ kind: 'commit', hash: hash40('a') }));
   expect(ctx.commit).toEqual({ hash: hash40('a'), shortHash: 'aaaaaaa', subject: 'S', parents: [], children: [] });
   const withChildren = stateOf({
-    rows: [{ hash: hash40('a'), parents: [hash40('b')] }], childrenByHash: new Map([[hash40('a'), [{ hash: hash40('c') }, { hash: hash40('d'), parents: [hash40('a')] }]]]),
+    rows: [{ hash: hash40('a'), parents: [hash40('b')] }],
+    childrenByHash: new Map([[hash40('a'), [{ hash: hash40('c') }, { hash: hash40('d'), parents: [hash40('a')] }]]]),
   });
   gitGraphPopulateTargetField(ctx, withChildren, targetOf({ kind: 'uncommitted', hash: hash40('a') }));
-  expect(ctx.commit).toMatchObject({ parents: [hash40('b')], children: [{ hash: hash40('c'), parents: [] }, { hash: hash40('d'), parents: [hash40('a')] }] });
+  expect(ctx.commit).toMatchObject({
+    parents: [hash40('b')],
+    children: [
+      { hash: hash40('c'), parents: [] },
+      { hash: hash40('d'), parents: [hash40('a')] },
+    ],
+  });
   gitGraphPopulateTargetField(ctx, state, targetOf({ kind: 'tag', refName: 'v1', hash: hash40('a') }));
   expect(ctx.tag).toEqual({ name: 'v1', hash: hash40('a'), annotated: false });
   gitGraphPopulateTargetField(ctx, state, targetOf({ kind: 'stash', hash: hash40('a') }));
@@ -151,8 +178,17 @@ test('the context a menu is given reads a state with nothing in it as empty, and
   const body = document.createElement('div');
   const ctx = gitGraphBuildMenuCtx({ project, state, body }, REPO);
   expect(ctx).toMatchObject({
-    projectId: 'p', folderPath: '/work/shop', remotes: [], head: { hash: null, branch: null }, defaultBranch: 'main', dialogDefaults: {},
-    contextMenuActionsVisibility: {}, hasUntrackedFiles: false, codeReview: null, compareBase: null, tags: ['v1', 'v2'],
+    projectId: 'p',
+    folderPath: '/work/shop',
+    remotes: [],
+    head: { hash: null, branch: null },
+    defaultBranch: 'main',
+    dialogDefaults: {},
+    contextMenuActionsVisibility: {},
+    hasUntrackedFiles: false,
+    codeReview: null,
+    compareBase: null,
+    tags: ['v1', 'v2'],
   });
   invoke(ctx, 'refresh');
   expect(mocks.loadGraph).toHaveBeenCalledWith(project, state, body, { reset: true });
@@ -214,8 +250,12 @@ test('the files the menu opens go through the tab: the diff, the file at a revis
 test('a compare base of another repository is not the base of this one', () => {
   mocks.compareBase.mockReturnValue({ hash: `r1:${hash40('a')}` });
   const state = stateOf({
-    repositories: [REPO, { path: '/work/api' }], selectedRepos: [REPO.path, '/work/api'],
-    slices: new Map([[REPO.path, { refs: { heads: [], remotes: [] } }], ['/work/api', { refs: { heads: [], remotes: [] } }]]),
+    repositories: [REPO, { path: '/work/api' }],
+    selectedRepos: [REPO.path, '/work/api'],
+    slices: new Map([
+      [REPO.path, { refs: { heads: [], remotes: [] } }],
+      ['/work/api', { refs: { heads: [], remotes: [] } }],
+    ]),
   });
   pageDeps.gitRepoSelectionOf = () => ({ primary: REPO.path, paths: [REPO.path, '/work/api'] });
   const body = document.createElement('div');
@@ -226,7 +266,8 @@ test('a compare base of another repository is not the base of this one', () => {
 test('a double click on a row of another repository acts on that repository, whose branches decide what a remote half checks out', () => {
   const api = { repositories: [REPO, { path: '/work/api' }] };
   const state = stateOf({
-    ...api, rows: [{ hash: `r1:${hash40('a')}`, shortHash: 'aaaaaaa' }],
+    ...api,
+    rows: [{ hash: `r1:${hash40('a')}`, shortHash: 'aaaaaaa' }],
     slices: new Map([['/work/api', { refs: { heads: [{ name: 'main' }] } }]]),
   });
   const body = document.createElement('div');
@@ -246,7 +287,7 @@ test('a double click on a row of another repository acts on that repository, who
   expect(gitGraphHandleDoubleClick({ project, state, body }, document.createElement('div'), ctx)).toBeNull();
 });
 
-test('a Mercurial shelve\'s menu is given the name it is called by', () => {
+test("a Mercurial shelve's menu is given the name it is called by", () => {
   const ctx: GgMenuCtx = {};
   const state = stateOf({ stashes: [{ hash: hash40('e'), index: 1, ref: 'default-1' }] });
   gitGraphPopulateTargetField(ctx, state, targetOf({ kind: 'stash', hash: hash40('e') }));

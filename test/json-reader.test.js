@@ -9,7 +9,10 @@ const { parseJsonForReader } = require(srcPaths.file('public/json-reader'));
 test('keeps key order, exact numbers and duplicate keys that JSON.parse would lose', () => {
   const r = parseJsonForReader('{"b": 1, "2": 2, "a": 12345678901234567890, "a": -0.5e3}');
   assert.equal(r.ok, true);
-  assert.deepEqual(r.root.entries.map(e => e.key), ['b', '2', 'a', 'a']);
+  assert.deepEqual(
+    r.root.entries.map((e) => e.key),
+    ['b', '2', 'a', 'a'],
+  );
   assert.equal(r.root.entries[2].value.text, '12345678901234567890');
   assert.equal(r.root.entries[3].value.text, '-0.5e3');
 });
@@ -19,17 +22,22 @@ test('reads every value type, escapes, and a leading byte order mark', () => {
   assert.deepEqual([marked.line, marked.column], [2, 7], 'positions count the mark, as the editor does');
   const r = parseJsonForReader('﻿[true, false, null, "a\\n\\u00e9\\"\\/", {}, [], 0]');
   assert.equal(r.ok, true);
-  assert.deepEqual(r.root.items.map(n => n.type), ['boolean', 'boolean', 'null', 'string', 'object', 'array', 'number']);
+  assert.deepEqual(
+    r.root.items.map((n) => n.type),
+    ['boolean', 'boolean', 'null', 'string', 'object', 'array', 'number'],
+  );
   assert.equal(r.root.items[3].value, 'a\né"/');
 });
 
 test('agrees with JSON.parse on what is valid', () => {
-  const samples = ['{}', '[]', '0', '-1.5E+2', '"x"', ' {"a":[1,{"b":null}]} ', '{"a":1,}', '[1,]', '01', '1.', '.5',
-    '+1', "{'a':1}", '{"a" 1}', '"\\x"', '"tab\there"', 'tru', 'nul', '[1 2]', '{"a":1}{', '', '   ', '"\\u12G4"',
-    'NaN', '[', '-', '1e', '"\\u00e9"', '[-0, 1e-7, 2E3]', '{"":""}'];
+  const samples = ['{}', '[]', '0', '-1.5E+2', '"x"', ' {"a":[1,{"b":null}]} ', '{"a":1,}', '[1,]', '01', '1.', '.5', '+1', "{'a':1}", '{"a" 1}', '"\\x"', '"tab\there"', 'tru', 'nul', '[1 2]', '{"a":1}{', '', '   ', '"\\u12G4"', 'NaN', '[', '-', '1e', '"\\u00e9"', '[-0, 1e-7, 2E3]', '{"":""}'];
   for (const s of samples) {
     let native = true;
-    try { JSON.parse(s); } catch { native = false; }
+    try {
+      JSON.parse(s);
+    } catch {
+      native = false;
+    }
     assert.equal(parseJsonForReader(s).ok, native, `disagrees on ${JSON.stringify(s)}`);
   }
 });
@@ -67,6 +75,9 @@ test('.json stays strict about comments and trailing commas; .jsonc allows both'
   assert.deepEqual([strict.line, strict.column], [1, 1]);
   const loose = parseJsonForReader(text, { comments: true });
   assert.equal(loose.ok, true);
-  assert.deepEqual(loose.root.entries.map(e => e.key), ['a', 'b']);
+  assert.deepEqual(
+    loose.root.entries.map((e) => e.key),
+    ['a', 'b'],
+  );
   assert.equal(loose.root.entries[1].value.items.length, 1);
 });

@@ -9,13 +9,29 @@ const assert = require('node:assert/strict');
 const { codexArgs, JOB_BRANCH_PREFIX } = require(srcPaths.file('factory/codex-args'));
 
 const SPEC = {
-  provider: 'codex', mode: 'judge', cwd: '/work/app', prompt: 'the prompt', model: 'gpt-x', effort: 'high', jsonSchema: '{}', maxBudgetUsd: 2,
-  addDirs: ['/jobs/p1/001'], env: {}, launch: null, timeoutMs: 60000,
+  provider: 'codex',
+  mode: 'judge',
+  cwd: '/work/app',
+  prompt: 'the prompt',
+  model: 'gpt-x',
+  effort: 'high',
+  jsonSchema: '{}',
+  maxBudgetUsd: 2,
+  addDirs: ['/jobs/p1/001'],
+  env: {},
+  launch: null,
+  timeoutMs: 60000,
 };
 const LAYOUT = { commonDir: '/repos/app/.git', gitDir: '/repos/app/.git/worktrees/001', signingKey: '/home/me/.ssh/signing' };
 const CTX = {
-  schemaFile: '/jobs/p1/001/schemas/intake.json', lastFile: '/jobs/p1/001/intake.last.txt', binaryDirs: ['/opt/bin', '/opt/real/bin'],
-  home: '/home/me', codexHome: '/home/me/.codex', dataDir: null, commandEnv: {}, layout: null,
+  schemaFile: '/jobs/p1/001/schemas/intake.json',
+  lastFile: '/jobs/p1/001/intake.last.txt',
+  binaryDirs: ['/opt/bin', '/opt/real/bin'],
+  home: '/home/me',
+  codexHome: '/home/me/.codex',
+  dataDir: null,
+  commandEnv: {},
+  layout: null,
 };
 
 /** The `-c` values of an argv, by key. */
@@ -33,14 +49,35 @@ function overrides(args) {
 test('a judge: no user configuration, no approvals, no web, no skills, the environment cut to the core, a profile that only reads', () => {
   const args = codexArgs(SPEC, CTX);
   assert.deepEqual(args, [
-    'exec', '--json', '--ignore-user-config', '-m', 'gpt-x',
-    '-c', 'model_reasoning_effort="high"', '-c', 'approval_policy="never"', '-c', 'web_search="disabled"',
-    '-c', 'skills.include_instructions=false', '-c', 'shell_environment_policy.inherit="core"',
-    '--output-schema', '/jobs/p1/001/schemas/intake.json', '-o', '/jobs/p1/001/intake.last.txt',
-    '--ephemeral', '--skip-git-repo-check', '-C', '/work/app',
-    '-c', 'default_permissions="judge"',
-    '-c', 'permissions.judge.filesystem={":minimal"="read", ":workspace_roots"={"."="read", "**/.env"="none", "**/.env.*"="none"}, "/jobs/p1/001"="read", "/opt/bin"="read", "/opt/real/bin"="read"}',
-    '-c', 'permissions.judge.network.enabled=false',
+    'exec',
+    '--json',
+    '--ignore-user-config',
+    '-m',
+    'gpt-x',
+    '-c',
+    'model_reasoning_effort="high"',
+    '-c',
+    'approval_policy="never"',
+    '-c',
+    'web_search="disabled"',
+    '-c',
+    'skills.include_instructions=false',
+    '-c',
+    'shell_environment_policy.inherit="core"',
+    '--output-schema',
+    '/jobs/p1/001/schemas/intake.json',
+    '-o',
+    '/jobs/p1/001/intake.last.txt',
+    '--ephemeral',
+    '--skip-git-repo-check',
+    '-C',
+    '/work/app',
+    '-c',
+    'default_permissions="judge"',
+    '-c',
+    'permissions.judge.filesystem={":minimal"="read", ":workspace_roots"={"."="read", "**/.env"="none", "**/.env.*"="none"}, "/jobs/p1/001"="read", "/opt/bin"="read", "/opt/real/bin"="read"}',
+    '-c',
+    'permissions.judge.network.enabled=false',
     '-',
   ]);
   assert.ok(!args.includes('the prompt'), 'the prompt goes to stdin');
@@ -48,14 +85,11 @@ test('a judge: no user configuration, no approvals, no web, no skills, the envir
 
 test('a judge reads each folder it was given once, and nothing is writable', () => {
   const args = codexArgs({ ...SPEC, addDirs: ['/jobs/a', '/jobs/b', '/jobs/a'] }, { ...CTX, binaryDirs: ['/jobs/b', '/opt/bin'] });
-  assert.equal(
-    overrides(args)['permissions.judge.filesystem'],
-    '{":minimal"="read", ":workspace_roots"={"."="read", "**/.env"="none", "**/.env.*"="none"}, "/jobs/a"="read", "/jobs/b"="read", "/opt/bin"="read"}',
-  );
+  assert.equal(overrides(args)['permissions.judge.filesystem'], '{":minimal"="read", ":workspace_roots"={"."="read", "**/.env"="none", "**/.env.*"="none"}, "/jobs/a"="read", "/jobs/b"="read", "/opt/bin"="read"}');
   assert.ok(!JSON.stringify(overrides(args)).includes('"write"'));
 });
 
-test('no model and no effort leave the provider\'s own choice; an effort Codex does not know is dropped', () => {
+test("no model and no effort leave the provider's own choice; an effort Codex does not know is dropped", () => {
   const plain = codexArgs({ ...SPEC, model: '', effort: undefined }, CTX);
   assert.ok(!plain.includes('-m'));
   assert.ok(!('model_reasoning_effort' in overrides(plain)));
@@ -73,7 +107,7 @@ test('the variables of the project are given to the commands, quoted, and a name
   assert.ok(!('shell_environment_policy.set' in overrides(codexArgs(SPEC, { ...CTX, commandEnv: { 'BAD-NAME': '1' } }))));
 });
 
-test('a builder\'s first round: its worktree is the folder, a profile writes there and in what a commit of a linked worktree needs', () => {
+test("a builder's first round: its worktree is the folder, a profile writes there and in what a commit of a linked worktree needs", () => {
   const args = codexArgs({ ...SPEC, mode: 'builder', cwd: '/trees/001', addDirs: ['/jobs/p1/001'] }, { ...CTX, layout: LAYOUT });
   assert.deepEqual(args.slice(0, 2), ['exec', '--json']);
   assert.ok(!args.includes('--ephemeral') && !args.includes('--skip-git-repo-check') && !args.includes('resume'));
@@ -84,13 +118,13 @@ test('a builder\'s first round: its worktree is the folder, a profile writes the
   assert.equal(found['permissions.builder.network.enabled'], 'false');
   assert.equal(
     found['permissions.builder.filesystem'],
-    '{":root"="read", ":workspace_roots"="write", ":tmpdir"="write", '
-    + '"/repos/app/.git/worktrees/001"="write", "/repos/app/.git/objects"="write", "/repos/app/.git/refs/heads/job"="write", '
-    + '"/repos/app/.git/logs/refs/heads/job"="write", "/repos/app/.git/packed-refs"="write", "/repos/app/.git/packed-refs.lock"="write", '
-    + '"/home/me/.ssh"="none", "/home/me/.ssh/signing"="read", "/home/me/.aws"="none", "/home/me/.config/gh"="none", '
-    + '"/home/me/.netrc"="none", "/home/me/.gnupg"="none", "/home/me/.npmrc"="none", '
-    + '"/home/me/.claude"="none", "/home/me/.claude.json"="none", "/home/me/.git-credentials"="none", "/home/me/.docker"="none", "/home/me/.kube"="none", '
-    + '"/home/me/.config/gcloud"="none", "/home/me/.local/share/opencode"="none", "/home/me/.config/opencode"="none", "/home/me/.codex"="none"}',
+    '{":root"="read", ":workspace_roots"="write", ":tmpdir"="write", ' +
+      '"/repos/app/.git/worktrees/001"="write", "/repos/app/.git/objects"="write", "/repos/app/.git/refs/heads/job"="write", ' +
+      '"/repos/app/.git/logs/refs/heads/job"="write", "/repos/app/.git/packed-refs"="write", "/repos/app/.git/packed-refs.lock"="write", ' +
+      '"/home/me/.ssh"="none", "/home/me/.ssh/signing"="read", "/home/me/.aws"="none", "/home/me/.config/gh"="none", ' +
+      '"/home/me/.netrc"="none", "/home/me/.gnupg"="none", "/home/me/.npmrc"="none", ' +
+      '"/home/me/.claude"="none", "/home/me/.claude.json"="none", "/home/me/.git-credentials"="none", "/home/me/.docker"="none", "/home/me/.kube"="none", ' +
+      '"/home/me/.config/gcloud"="none", "/home/me/.local/share/opencode"="none", "/home/me/.config/opencode"="none", "/home/me/.codex"="none"}',
   );
   assert.equal(JOB_BRANCH_PREFIX, 'job');
 });
@@ -126,7 +160,7 @@ test('a session id the engine chose is not a Codex argument', () => {
   assert.ok(!args.includes('uuid-1'));
 });
 
-test('a builder cannot read the app\'s own data folder (its database, settings, remote access and tunnels), only factory/, where its worktree is', () => {
+test("a builder cannot read the app's own data folder (its database, settings, remote access and tunnels), only factory/, where its worktree is", () => {
   const found = overrides(codexArgs({ ...SPEC, mode: 'builder', cwd: '/home/me/.axiboard/factory/worktrees/p1/001' }, { ...CTX, layout: LAYOUT, dataDir: '/home/me/.axiboard' }))['permissions.builder.filesystem'];
   assert.ok(found.endsWith('"/home/me/.codex"="none", "/home/me/.axiboard"="none", "/home/me/.axiboard/factory"="read"}'), found);
   assert.ok(found.startsWith('{":root"="read", ":workspace_roots"="write", ":tmpdir"="write"'), 'the worktree stays writable');
@@ -134,7 +168,7 @@ test('a builder cannot read the app\'s own data folder (its database, settings, 
   assert.ok(!none.includes('axiboard'));
 });
 
-test('a judge\'s profile says nothing of the data folder: it reads only its own folders', () => {
+test("a judge's profile says nothing of the data folder: it reads only its own folders", () => {
   const found = overrides(codexArgs(SPEC, { ...CTX, dataDir: '/home/me/.axiboard' }))['permissions.judge.filesystem'];
   assert.ok(!found.includes('.axiboard'));
 });

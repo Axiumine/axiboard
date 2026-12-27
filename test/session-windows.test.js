@@ -34,7 +34,10 @@ test('output of a popped-out session goes only to its window', async () => {
   emit('mcp-close-all-diffs', 's2');
   assert.deepEqual(ROUTED_CHANNELS, ['terminal-data', 'mcp-open-diff', 'mcp-open-file', 'mcp-close-tab', 'mcp-close-all-diffs', 'mcp-diff-resolved']);
   assert.deepEqual(take(main), [['mcp-close-all-diffs', 's2']]);
-  assert.deepEqual(take(win.webContents).map(([channel]) => channel), ROUTED_CHANNELS.slice(1));
+  assert.deepEqual(
+    take(win.webContents).map(([channel]) => channel),
+    ROUTED_CHANNELS.slice(1),
+  );
 
   // Other events still reach the main window, and the session window too when it lives on them.
   emit('cli-busy-state', 's1', true);
@@ -63,7 +66,10 @@ test('a reattach from the window takes ownership and replays to it once', async 
   assert.deepEqual(data(main), [], 'the main window gets no replay');
   // Each window hears whether the session is its own now.
   assert.deepEqual(take(main), [['session-owner-changed', 's1', 'window', false]]);
-  assert.deepEqual(take(win.webContents).filter(([channel]) => channel === 'session-owner-changed'), [['session-owner-changed', 's1', 'window', true]]);
+  assert.deepEqual(
+    take(win.webContents).filter(([channel]) => channel === 'session-owner-changed'),
+    [['session-owner-changed', 's1', 'window', true]],
+  );
   // Taking it again changes nothing.
   assert.equal(windows.takeOwnership(s1, win.webContents), false);
   assert.deepEqual(take(main), []);
@@ -72,13 +78,17 @@ test('a reattach from the window takes ownership and replays to it once', async 
   // window that owns it, and the owner stays.
   assert.equal(windows.reattach('s1', s1, null), win.webContents);
   assert.equal(windows.ownerOf(s1), win.webContents);
-  assert.deepEqual(take(win.webContents), [
-    ['terminal-data', 's1', '\x1b[?1049h'],
-    ['terminal-data', 's1', 'a'],
-    ['terminal-data', 's1', 'b'],
-    ['terminal-data', 's1', '\x1b[?25l'],
-    ['terminal-replayed', 's1'],
-  ], 'one replay, and no session-owner-changed');
+  assert.deepEqual(
+    take(win.webContents),
+    [
+      ['terminal-data', 's1', '\x1b[?1049h'],
+      ['terminal-data', 's1', 'a'],
+      ['terminal-data', 's1', 'b'],
+      ['terminal-data', 's1', '\x1b[?25l'],
+      ['terminal-replayed', 's1'],
+    ],
+    'one replay, and no session-owner-changed',
+  );
   assert.deepEqual(take(main), []);
 
   // The main window takes it back: the replay is its own, and the window,
@@ -121,8 +131,15 @@ test('resize and close from a window that is not the owner are ignored and a rem
   const fanned = [];
   for (const s of [s1, s3]) s.pty = { resize: (cols, rows) => resized.push([s === s1 ? 's1' : 's3', cols, rows]) };
   const context = {
-    ipcMain: { on: (channel, fn) => { handlers[channel] = fn; } },
-    activeSessions: new Map([['s1', s1], ['s3', s3]]),
+    ipcMain: {
+      on: (channel, fn) => {
+        handlers[channel] = fn;
+      },
+    },
+    activeSessions: new Map([
+      ['s1', s1],
+      ['s3', s3],
+    ]),
     sessionWindows: windows,
     terminalFanout: { resized: (s, cols, rows) => fanned.push([cols, rows]) },
     setTimeout: () => 0,
@@ -135,8 +152,16 @@ test('resize and close from a window that is not the owner are ignored and a rem
   handlers['terminal-resize']({ sender: win.webContents }, 's1', 120, 40);
   handlers['terminal-resize'](null, 's1', 100, 30);
   handlers['terminal-resize']({ sender: main }, 's3', 90, 20);
-  assert.deepEqual(resized, [['s1', 120, 40], ['s1', 100, 30], ['s3', 90, 20]]);
-  assert.deepEqual(fanned, [[120, 40], [100, 30], [90, 20]]);
+  assert.deepEqual(resized, [
+    ['s1', 120, 40],
+    ['s1', 100, 30],
+    ['s3', 90, 20],
+  ]);
+  assert.deepEqual(fanned, [
+    [120, 40],
+    [100, 30],
+    [90, 20],
+  ]);
 
   s1.rendererAttached = true;
   handlers['close-terminal']({ sender: main }, 's1');
@@ -204,7 +229,11 @@ test('a destroyed owner counts as the main window', async () => {
   take(main);
   // A remote reattach replays to the main window, as it always did.
   windows.reattach('s1', s1, null);
-  assert.deepEqual(data(main), [['terminal-data', 's1', 'x'], ['terminal-data', 's1', 'y'], ['terminal-data', 's1', '\x1b[?25l']]);
+  assert.deepEqual(data(main), [
+    ['terminal-data', 's1', 'x'],
+    ['terminal-data', 's1', 'y'],
+    ['terminal-data', 's1', '\x1b[?25l'],
+  ]);
 });
 
 test('ownership follows a re-key', async () => {
@@ -227,7 +256,10 @@ test('ownership follows a re-key', async () => {
   // Closed, it is on its way back under the id it has now.
   take(main);
   win.close();
-  assert.deepEqual(take(main).filter(([channel]) => channel === 'session-owner-changed'), [['session-owner-changed', 'real-1', 'returning', false]]);
+  assert.deepEqual(
+    take(main).filter(([channel]) => channel === 'session-owner-changed'),
+    [['session-owner-changed', 'real-1', 'returning', false]],
+  );
 });
 
 test('schedule-due and remote events never reach a session window', async () => {
@@ -241,14 +273,38 @@ test('schedule-due and remote events never reach a session window', async () => 
   const kept = ['schedule-due', 'updater-event', 'remote-viewing', 'remote-mark-read', 'remote-access-status', 'session-notices-changed', 'window-visibility', 'project-plan-changed'];
   for (const channel of kept) emit(channel, 'x');
   assert.deepEqual(take(win.webContents), []);
-  assert.deepEqual(take(main).map(([channel]) => channel), kept);
+  assert.deepEqual(
+    take(main).map(([channel]) => channel),
+    kept,
+  );
 
   // What a session window lives on reaches it.
   for (const channel of SESSION_WINDOW_EVENTS) emit(channel, 's1', true);
-  assert.deepEqual(take(win.webContents).map(([channel]) => channel), SESSION_WINDOW_EVENTS);
+  assert.deepEqual(
+    take(win.webContents).map(([channel]) => channel),
+    SESSION_WINDOW_EVENTS,
+  );
   assert.deepEqual(SESSION_WINDOW_EVENTS, [
-    'projects-changed', 'harnesses-changed', 'global-settings-changed', 'session-detected', 'session-forked',
-    'process-exited', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'command-catalog-updated',
-    'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed', 'session-changes-changed', 'session-pull-requests-changed', 'sessions-later-changed', 'prompt-improver-settings-changed', 'confirmations-changed',
+    'projects-changed',
+    'harnesses-changed',
+    'global-settings-changed',
+    'session-detected',
+    'session-forked',
+    'process-exited',
+    'cli-busy-state',
+    'cli-subagent-state',
+    'terminal-notification',
+    'command-catalog-updated',
+    'installers-changed',
+    'file-changed',
+    'session-owner-changed',
+    'session-context',
+    'session-quiet',
+    'handoffs-changed',
+    'session-changes-changed',
+    'session-pull-requests-changed',
+    'sessions-later-changed',
+    'prompt-improver-settings-changed',
+    'confirmations-changed',
   ]);
 });

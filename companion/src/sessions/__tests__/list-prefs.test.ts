@@ -20,15 +20,15 @@ describe('what is saved', () => {
 
   test('saved choices come back, and what is unknown falls back to its default', () => {
     const saved = {
-      includeClosed: true, showArchived: true,
+      includeClosed: true,
+      showArchived: true,
       filters: { status: 'attention', pinned: 'unpinned', clis: ['codex', 'terminal'], period: '7d', place: { kind: 'folder', path: '/w/alpha' } },
       sort: { by: 'name', dir: 'asc' },
       group: { by: 'cli', collapsed: ['codex'] },
       search: { inMessages: true, which: 'last', n: 4 },
     };
     expect(viewPrefsFrom(saved)).toEqual(saved);
-    expect(viewPrefsFrom({ filters: { status: 'today', clis: 'x' }, sort: { by: 'size' }, group: { by: 3, collapsed: [1, 'a'] }, search: { which: 'middle', n: 'x' } }))
-      .toEqual({ ...fresh(), group: { by: 'none', collapsed: ['a'] } });
+    expect(viewPrefsFrom({ filters: { status: 'today', clis: 'x' }, sort: { by: 'size' }, group: { by: 3, collapsed: [1, 'a'] }, search: { which: 'middle', n: 'x' } })).toEqual({ ...fresh(), group: { by: 'none', collapsed: ['a'] } });
   });
 
   test('the number of searched messages stays within 1 to 20', () => {
@@ -46,8 +46,7 @@ describe('the choices of the old list', () => {
       sort: { by: 'priority', dir: 'desc' },
       group: { by: 'folder', collapsed: [] },
     });
-    expect(migratedViewPrefs({ status: 'notRunning', pinned: 'pinned', order: 'recent', groupByFolders: false }))
-      .toMatchObject({ filters: { status: 'stopped', pinned: 'pinned' }, sort: { by: 'activity' }, group: { by: 'none' } });
+    expect(migratedViewPrefs({ status: 'notRunning', pinned: 'pinned', order: 'recent', groupByFolders: false })).toMatchObject({ filters: { status: 'stopped', pinned: 'pinned' }, sort: { by: 'activity' }, group: { by: 'none' } });
     expect(migratedViewPrefs({ status: 'running' })).toMatchObject({ filters: { status: 'running' } });
   });
 

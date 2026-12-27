@@ -43,7 +43,10 @@ function publishersOf(source, baseDir) {
   for (const m of source.matchAll(/^import\s*\{([^}]*)}\s*from\s*['"]([^'"]+)['"];/gm)) {
     const rel = path.relative(RENDERER, path.resolve(baseDir, m[2]));
     for (const part of m[1].split(',')) {
-      const name = part.trim().split(/\s+as\s+/).pop();
+      const name = part
+        .trim()
+        .split(/\s+as\s+/)
+        .pop();
       if (name) from.set(name, rel);
     }
   }
@@ -72,12 +75,11 @@ function entryPublishers(entryFile) {
  */
 function withPublishers(source, baseDir) {
   const publishers = publishersOf(source, baseDir);
-  const spec = (/** @type {string} */ file) => { const rel = path.relative(baseDir, file).split(path.sep).join('/'); return rel.startsWith('.') ? rel : './' + rel; };
-  return [
-    source,
-    ...publishers.map(({ name, mirror }, i) => `import { ${name} as axPageNames${i} } from ${JSON.stringify(spec(mirror))};`),
-    ...publishers.map((_, i) => `axPageNames${i}(window);`),
-  ].join('\n');
+  const spec = (/** @type {string} */ file) => {
+    const rel = path.relative(baseDir, file).split(path.sep).join('/');
+    return rel.startsWith('.') ? rel : './' + rel;
+  };
+  return [source, ...publishers.map(({ name, mirror }, i) => `import { ${name} as axPageNames${i} } from ${JSON.stringify(spec(mirror))};`), ...publishers.map((_, i) => `axPageNames${i}(window);`)].join('\n');
 }
 
 module.exports = { RENDERER, mirrorOf, exportsName, publishersOf, entryPublishers, withPublishers };

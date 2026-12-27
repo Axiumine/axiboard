@@ -67,8 +67,7 @@ type ProjectUiStore = {
 export const useProjectUiStore = create<ProjectUiStore>((set, getState) => ({
   byProject: {},
   get: (projectId) => getState().byProject[projectId] ?? DEFAULT_UI,
-  patch: (projectId, partial) =>
-    set((state) => ({ byProject: { ...state.byProject, [projectId]: { ...(state.byProject[projectId] ?? DEFAULT_UI), ...partial } } })),
+  patch: (projectId, partial) => set((state) => ({ byProject: { ...state.byProject, [projectId]: { ...(state.byProject[projectId] ?? DEFAULT_UI), ...partial } } })),
 }));
 
 /**

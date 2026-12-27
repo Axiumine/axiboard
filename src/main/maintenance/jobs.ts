@@ -15,13 +15,7 @@ import { measureProject, type MeasuredProject } from './project-bytes';
 
 /** What the worker is asked for. */
 export type MaintenanceJob =
-  | { kind: 'compact' }
-  | { kind: 'merge-search' }
-  | { kind: 'forget-gone' }
-  | { kind: 'forget-before'; sessionIds: string[]; before: string }
-  | { kind: 'find-pull-requests' }
-  | { kind: 'measure-project'; projectId: string; sessionIds: string[]; before: string }
-  | ({ kind: 'count-activity' } & CountAsk);
+  { kind: 'compact' } | { kind: 'merge-search' } | { kind: 'forget-gone' } | { kind: 'forget-before'; sessionIds: string[]; before: string } | { kind: 'find-pull-requests' } | { kind: 'measure-project'; projectId: string; sessionIds: string[]; before: string } | ({ kind: 'count-activity' } & CountAsk);
 
 /** What came of it: `error` says why it was not done, in words for the user. */
 export type MaintenanceResult = { error: string } | { compacted: CompactResult & { ms: number } } | { measured: MeasuredProject } | { counted: ActivityCounts } | { done: true };

@@ -11,9 +11,7 @@ const ORDER: readonly CommitRef['kind'][] = ['head', 'branch', 'tag', 'remote'];
 /** The names of a commit, `most` of them: what is checked out, then the branches. A remote's branch where its own is says nothing more. */
 function refsShown(refs: readonly CommitRef[], most: number): { shown: CommitRef[]; more: number } {
   const own = new Set(refs.filter(({ kind }) => kind === 'head' || kind === 'branch').map(({ name }) => name));
-  const all = refs
-    .filter(({ kind, name }) => kind !== 'remote' || !own.has(name.slice(name.indexOf('/') + 1)))
-    .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+  const all = refs.filter(({ kind, name }) => kind !== 'remote' || !own.has(name.slice(name.indexOf('/') + 1))).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
   return { shown: all.slice(0, most), more: Math.max(0, all.length - most) };
 }
 

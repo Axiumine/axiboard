@@ -15,8 +15,10 @@ const sheet = (name: string): string => withoutComments(readFileSync(resolve(pro
 
 /** The declarations of every rule whose selector list holds exactly `selector`. */
 function rulesOf(css: string, selector: string): string[] {
-  return css.split('}').map(chunk => chunk.split('{'))
-    .filter(([selectors = '']) => selectors.split(',').some(one => one.trim() === selector))
+  return css
+    .split('}')
+    .map((chunk) => chunk.split('{'))
+    .filter(([selectors = '']) => selectors.split(',').some((one) => one.trim() === selector))
     .map(([, body = '']) => body);
 }
 
@@ -24,8 +26,8 @@ describe('the class of the preflight glyphs', () => {
   const factory = sheet('factory.css');
   const style = sheet('style.css');
 
-  test('is not the class of the plan row\'s mark button, which style.css hides until the row is hovered', () => {
-    expect(rulesOf(style, '.fx-mark').some(body => /opacity:\s*0\b/.test(body))).toBe(true);
+  test("is not the class of the plan row's mark button, which style.css hides until the row is hovered", () => {
+    expect(rulesOf(style, '.fx-mark').some((body) => /opacity:\s*0\b/.test(body))).toBe(true);
     expect(rulesOf(factory, '.fx-mark')).toEqual([]);
   });
 
@@ -39,7 +41,7 @@ describe('the width of the Gantt track', () => {
   const factory = sheet('factory.css');
   /** The value a rule gives a property: the text between `property:` and the next `;`. */
   const declared = (selector: string, property: string): string => {
-    const body = rulesOf(factory, selector).find(one => one.includes(`${property}:`)) ?? '';
+    const body = rulesOf(factory, selector).find((one) => one.includes(`${property}:`)) ?? '';
     const from = body.indexOf(`${property}:`) + property.length + 1;
     return body.slice(from, body.indexOf(';', from)).trim();
   };
@@ -73,7 +75,10 @@ describe('narrow windows and the dark theme', () => {
 
   test('the areas that scroll have dark scrollbars, not the white track of the system', () => {
     for (const selector of ['.fx-board', '.fx-gantt', '.fx-drawer']) {
-      expect(rulesOf(factory, selector).some(body => /scrollbar-color:\s*var\(--axc-plain-ffffff29\) transparent/.test(body)), selector).toBe(true);
+      expect(
+        rulesOf(factory, selector).some((body) => /scrollbar-color:\s*var\(--axc-plain-ffffff29\) transparent/.test(body)),
+        selector,
+      ).toBe(true);
     }
   });
 });

@@ -72,7 +72,10 @@ const ARCHIVE_ALL = { to: 'archived', label: 'Archive all' } as const;
 const ACTIONS: Readonly<Record<NotificationBox, { one: readonly NotificationAction[]; all: readonly NotificationAction[] }>> = {
   unread: { one: [READ], all: [READ_ALL, ARCHIVE_ALL, DELETE_ALL] },
   read: {
-    one: [{ to: 'unread', label: 'Mark as unread' }, { to: 'archived', label: 'Archive' }],
+    one: [
+      { to: 'unread', label: 'Mark as unread' },
+      { to: 'archived', label: 'Archive' },
+    ],
     all: [{ to: 'unread', label: 'Mark all as unread' }, ARCHIVE_ALL, DELETE_ALL],
   },
   archived: { one: [READ, { to: 'deleted', label: 'Delete' }], all: [READ_ALL, DELETE_ALL] },
@@ -100,7 +103,7 @@ function isBox(value: unknown): value is NotificationBox {
 
 /** Whether one notification may go from a box to another: where the box has a button for it. */
 function mayMove(from: NotificationBox, to: NotificationBox): boolean {
-  return ACTIONS[from].one.some(action => action.to === to);
+  return ACTIONS[from].one.some((action) => action.to === to);
 }
 
 /**

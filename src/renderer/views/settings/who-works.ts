@@ -15,7 +15,11 @@ import type { FieldState } from './field-state';
 import { useSavedSettings, type SavedSettings, type SaveSettings } from './saved-settings';
 
 export type WorkSettings = SavedSettings;
-export interface ListedHarness { id: string; label: string; enabled: boolean }
+export interface ListedHarness {
+  id: string;
+  label: string;
+  enabled: boolean;
+}
 export type SaveWork = SaveSettings;
 
 /** The settings of the page (saved-settings.ts), whose changes are first settled with one another. */
@@ -32,12 +36,20 @@ export function useWorkSettings(initial: WorkSettings, fields: FieldState): { va
 /** The models Ollama has on this computer: read once, when the tab is looked at, and again when one was downloaded. Without the list, one can still be written. */
 function useLocalModels(isSeen: boolean): string[] {
   const [names, setNames] = React.useState<string[]>([]);
-  const note = (state: LocalModelState): void => { setNames(state.models.filter(({ isInstalled }) => isInstalled).map(({ name }) => name)); };
+  const note = (state: LocalModelState): void => {
+    setNames(state.models.filter(({ isInstalled }) => isInstalled).map(({ name }) => name));
+  };
   React.useEffect(() => {
     if (!isSeen) return undefined;
     let isShown = true;
-    void Promise.resolve(optionalApi()?.getLocalModel?.()).then((state) => { if (isShown && state) note(state); }).catch(() => undefined);
-    return () => { isShown = false; };
+    void Promise.resolve(optionalApi()?.getLocalModel?.())
+      .then((state) => {
+        if (isShown && state) note(state);
+      })
+      .catch(() => undefined);
+    return () => {
+      isShown = false;
+    };
   }, [isSeen]);
   useIpcEvent(optionalApi()?.onLocalModelChanged, note);
   return names;
@@ -49,12 +61,21 @@ export function useCliChoices(harnesses: readonly ListedHarness[], values: WorkS
   React.useEffect(() => {
     let isShown = true;
     // Without the list, a model of Codex can still be written.
-    void Promise.resolve(optionalApi()?.getCodexModels?.()).then((list) => { if (isShown && isList(list)) setModels(list); }).catch(() => undefined);
-    return () => { isShown = false; };
+    void Promise.resolve(optionalApi()?.getCodexModels?.())
+      .then((list) => {
+        if (isShown && isList(list)) setModels(list);
+      })
+      .catch(() => undefined);
+    return () => {
+      isShown = false;
+    };
   }, []);
   const local = useLocalModels(isSeen);
   const { disabledHarnesses: off } = values;
-  const clis = cliChoices(harnesses.map(({ id, enabled }) => ({ id, enabled: isList(off) ? !off.includes(id) : enabled })), models);
+  const clis = cliChoices(
+    harnesses.map(({ id, enabled }) => ({ id, enabled: isList(off) ? !off.includes(id) : enabled })),
+    models,
+  );
   return withLocalModels(clis, local);
 }
 
@@ -74,6 +95,6 @@ export function problemsOf(role: WorkRole, choice: WorkChoice, clis: readonly Cl
   if (isOff(clis, provider)) {
     return [`${providerLabel(provider)} is turned off in CLI Agents, so it is not used${role === 'workSessions' ? ': sessions start with the settings of their folder' : ''}.`];
   }
-  const broken = [modelProblem(choice), effortProblem(choice)].flatMap(problem => (problem ? [`${problem} The default one is used.`] : []));
+  const broken = [modelProblem(choice), effortProblem(choice)].flatMap((problem) => (problem ? [`${problem} The default one is used.`] : []));
   return broken.length ? broken : notListed(choice, workOptions(clis, provider, model));
 }

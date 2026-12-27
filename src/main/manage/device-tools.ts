@@ -21,7 +21,11 @@ export interface DeviceSends {
   send(callerId: string, outgoing: { to: string[]; text: string; paths: string[] }): Promise<SendAnswer>;
 }
 
-export interface SendArgs { to: string[]; text?: string; files?: string[] }
+export interface SendArgs {
+  to: string[];
+  text?: string;
+  files?: string[];
+}
 
 const MAX_RECEIVERS = 50;
 const EVERYONE = 'all';
@@ -38,12 +42,16 @@ export const DEVICE_TOOLS: Tool[] = [
   },
   {
     name: 'send_to_devices',
-    description: 'Send the user a text, files or both, on the devices you choose. Call it only when they ask to have something on a device, such as a file on their phone. Each device gets a notification with the text and the files, to save there; one that is offline ("offline" in the answer) gets it when it connects. If the user names no device, look at list_devices, and ask when it is not clear which. To only tell them something, use notify_user.',
-    inputSchema: schema({
-      to: { type: 'array', description: 'The devices, each by its name or id from list_devices, or ["all"] for every one that can receive.', items: { type: 'string', minLength: 1, maxLength: 200 }, minItems: 1, maxItems: MAX_RECEIVERS },
-      text: text('What to write with it, or the whole of what you send.', { minLength: 0, maxLength: MAX_SENT_TEXT }),
-      files: { type: 'array', description: 'The files, from your folder or absolute, 500 MB each at most. Not folders: send a zip.', items: { type: 'string', minLength: 1, maxLength: 4096 }, minItems: 1, maxItems: MAX_SENT_FILES },
-    }, ['to']),
+    description:
+      'Send the user a text, files or both, on the devices you choose. Call it only when they ask to have something on a device, such as a file on their phone. Each device gets a notification with the text and the files, to save there; one that is offline ("offline" in the answer) gets it when it connects. If the user names no device, look at list_devices, and ask when it is not clear which. To only tell them something, use notify_user.',
+    inputSchema: schema(
+      {
+        to: { type: 'array', description: 'The devices, each by its name or id from list_devices, or ["all"] for every one that can receive.', items: { type: 'string', minLength: 1, maxLength: 200 }, minItems: 1, maxItems: MAX_RECEIVERS },
+        text: text('What to write with it, or the whole of what you send.', { minLength: 0, maxLength: MAX_SENT_TEXT }),
+        files: { type: 'array', description: 'The files, from your folder or absolute, 500 MB each at most. Not folders: send a zip.', items: { type: 'string', minLength: 1, maxLength: 4096 }, minItems: 1, maxItems: MAX_SENT_FILES },
+      },
+      ['to'],
+    ),
     annotations: CHANGES,
   },
 ];
@@ -67,8 +75,8 @@ function deviceOf(targets: SendTarget[], given: string): SendTarget {
 /** The devices an agent named, each once. */
 function receivers(targets: SendTarget[], to: string[]): SendTarget[] {
   if (!targets.length) refuse(NO_DEVICES);
-  if (!to.some(given => isNamed(EVERYONE, given))) return [...new Set(to.map(given => deviceOf(targets, given)))];
-  const ready = targets.filter(target => target.ready);
+  if (!to.some((given) => isNamed(EVERYONE, given))) return [...new Set(to.map((given) => deviceOf(targets, given)))];
+  const ready = targets.filter((target) => target.ready);
   return ready.length ? ready : refuse(NONE_READY);
 }
 
@@ -96,6 +104,12 @@ export function createDeviceTools({ app: { devices }, reads }: DeviceToolsDeps) 
   };
   return {
     list_devices: (): SendTarget[] => devices.targets(),
-    send_to_devices: (caller: Caller, args: SendArgs) => sendToDevices(devices, caller.id, args, (args.files ?? []).map(file => placeOf(caller.id, file))),
+    send_to_devices: (caller: Caller, args: SendArgs) =>
+      sendToDevices(
+        devices,
+        caller.id,
+        args,
+        (args.files ?? []).map((file) => placeOf(caller.id, file)),
+      ),
   };
 }

@@ -13,7 +13,11 @@ import path from 'node:path';
 import { instance, must } from '../../../testing/must';
 
 const fake = vi.hoisted(() => {
-  interface Options { onSlideChange?: () => void; onSlideError?: (index: number) => void; [key: string]: unknown }
+  interface Options {
+    onSlideChange?: () => void;
+    onSlideError?: (index: number) => void;
+    [key: string]: unknown;
+  }
   const state = {
     calls: [] as unknown[][],
     slideCount: 3,
@@ -46,7 +50,9 @@ const fake = vi.hoisted(() => {
       state.calls.push(['setZoom', value]);
       if (state.zoomError) throw new Error('no');
     }
-    destroy() { state.calls.push(['destroy']); }
+    destroy() {
+      state.calls.push(['destroy']);
+    }
   }
   return { state, PptxViewer, RECOMMENDED_ZIP_LIMITS: { limits: 'recommended' } };
 });
@@ -65,7 +71,10 @@ beforeEach(async () => {
   document.head.innerHTML = '';
   document.body.innerHTML = BODY;
   // Every listener the page adds is taken away after the test, so one test's page does not answer the next one's messages.
-  for (const [target, original] of [[window, originals.window], [document, originals.document]] as const) {
+  for (const [target, original] of [
+    [window, originals.window],
+    [document, originals.document],
+  ] as const) {
     (target as EventTarget).addEventListener = function (this: EventTarget, type: string, listener: EventListenerOrEventListenerObject, opts?: boolean | AddEventListenerOptions) {
       added.push([target, type, listener, opts]);
       Reflect.apply(original, this, [type, listener, opts]);
@@ -81,7 +90,9 @@ afterEach(() => {
   document.addEventListener = originals.document;
 });
 
-const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const settle = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 function post(data: unknown, source: Window | null = window.parent) {
   window.dispatchEvent(new MessageEvent('message', { data, source }));
@@ -100,7 +111,7 @@ function snap() {
     previousDisabled: pick<HTMLButtonElement>('#previous').disabled,
     nextDisabled: pick<HTMLButtonElement>('#next').disabled,
     zoomDisabled: pick<HTMLSelectElement>('#zoom').disabled,
-    styles: [...document.head.querySelectorAll('style')].map(s => s.textContent),
+    styles: [...document.head.querySelectorAll('style')].map((s) => s.textContent),
     calls: fake.state.calls.splice(0),
   };
 }
@@ -116,12 +127,12 @@ test('before a deck arrives: the status says it is loading, the controls are hid
   expect(snap()).toMatchSnapshot();
 });
 
-test('a deck opens: the viewer is made with the page\'s options, the controls show the first of its slides', async () => {
+test("a deck opens: the viewer is made with the page's options, the controls show the first of its slides", async () => {
   await opened();
   expect(snap()).toMatchSnapshot();
 });
 
-test('only the parent\'s axiboard-pptx message is read, and only once', async () => {
+test("only the parent's axiboard-pptx message is read, and only once", async () => {
   post({ type: 'axiboard-pptx', buffer: deck() }, null);
   post({ type: 'other', buffer: deck() });
   await settle();
@@ -138,9 +149,19 @@ test('bad data, an empty deck or a failing renderer say the presentation cannot 
   await settle();
   out.notBytes = snap();
   for (const [name, setup] of [
-    ['empty', () => { fake.state.slideCount = 0; }],
+    [
+      'empty',
+      () => {
+        fake.state.slideCount = 0;
+      },
+    ],
     ['tooBig', () => {}],
-    ['throws', () => { fake.state.openError = new Error('broken'); }],
+    [
+      'throws',
+      () => {
+        fake.state.openError = new Error('broken');
+      },
+    ],
   ] as const) {
     vi.resetModules();
     document.body.innerHTML = BODY;
@@ -231,7 +252,7 @@ test('a slide that fails is reported, and stays reported once the deck is open',
   expect(snap()).toMatchSnapshot();
 });
 
-test('the app\'s theme: its style sheet is put in the page, with the slides kept in their own colours; empty takes it away', async () => {
+test("the app's theme: its style sheet is put in the page, with the slides kept in their own colours; empty takes it away", async () => {
   const out: Record<string, unknown> = {};
   post({ type: 'axiboard-theme', vars: '--bg: #111;' });
   out.dark = snap();
@@ -281,5 +302,5 @@ test('a deck that fails to open after the page was left shows no error', async (
   expect(after.navHidden).toBe(true);
   expect(after.status.className).not.toBe('error');
   // The page is closing: the failure is not drawn and the viewer is not touched again.
-  expect(after.calls.map(call => call[0])).toEqual(['new', 'open']);
+  expect(after.calls.map((call) => call[0])).toEqual(['new', 'open']);
 });

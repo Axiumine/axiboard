@@ -11,7 +11,13 @@ import { mountIsland, unmountIsland } from '../../../app/mount';
 import { Board } from './Board';
 import { useBoard } from './useBoard';
 
-vi.mock('../../../genui/GenUiView', () => ({ GenUiView: ({ source }: { source: string }) => <a className="drawn" href="https://example.com">{source}</a> }));
+vi.mock('../../../genui/GenUiView', () => ({
+  GenUiView: ({ source }: { source: string }) => (
+    <a className="drawn" href="https://example.com">
+      {source}
+    </a>
+  ),
+}));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const LOCAL = { provider: 'local', label: 'Local model', model: 'small', effort: '' };
@@ -19,8 +25,23 @@ const CODEX = { provider: 'codex', label: 'Codex', model: 'm', effort: 'high' };
 const EXACT = { id: 'p', revision: 1, hash: 'h1' };
 const step = (id: number, more: Partial<VoicePlanStep> = {}): VoicePlanStep => ({ id: `step-${id}`, text: `Step ${id}`, marks: [], apps: [], never: [], state: 'waiting', isYours: false, isNew: false, note: '', where: null, sessions: [], ...more });
 const plan = (more: Partial<VoicePlan> = {}): VoicePlan => ({
-  id: 'p', revision: 1, hash: 'h1', state: 'proposed', mode: null, answers: 'voice-or-click', expiresAt: Date.now() + 30 * 60_000, whyNoScreen: 'It is turned off.', goal: 'The goal', steps: [step(1), step(2)],
-  risks: [], touches: [], alternatives: [], questions: [], added: [], gone: [], ...more,
+  id: 'p',
+  revision: 1,
+  hash: 'h1',
+  state: 'proposed',
+  mode: null,
+  answers: 'voice-or-click',
+  expiresAt: Date.now() + 30 * 60_000,
+  whyNoScreen: 'It is turned off.',
+  goal: 'The goal',
+  steps: [step(1), step(2)],
+  risks: [],
+  touches: [],
+  alternatives: [],
+  questions: [],
+  added: [],
+  gone: [],
+  ...more,
 });
 const board = (more: Partial<VoiceBoard> = {}): VoiceBoard => ({ request: 'The task', thinking: null, by: LOCAL, sent: [], problem: null, isInOtherLanguage: false, others: [{ provider: 'claude', label: 'Claude Code' }], plan: plan(), explanation: null, ...more });
 
@@ -30,21 +51,39 @@ let answer = '';
 let brought: string[] = [];
 const listeners = new Set<(next: VoiceBoard | null) => void>();
 const api = {
-  getVoiceBoard: vi.fn(() => Promise.resolve(shown)), onVoiceBoardChanged: (callback: (next: VoiceBoard | null) => void) => { listeners.add(callback); return () => { listeners.delete(callback); }; },
-  voicePlanInSight: vi.fn(() => Promise.resolve()), approveVoicePlan: vi.fn(() => Promise.resolve(answer)), actOnVoicePlan: vi.fn<(act: VoicePlanAct) => Promise<string>>(() => Promise.resolve(answer)),
+  getVoiceBoard: vi.fn(() => Promise.resolve(shown)),
+  onVoiceBoardChanged: (callback: (next: VoiceBoard | null) => void) => {
+    listeners.add(callback);
+    return () => {
+      listeners.delete(callback);
+    };
+  },
+  voicePlanInSight: vi.fn(() => Promise.resolve()),
+  approveVoicePlan: vi.fn(() => Promise.resolve(answer)),
+  actOnVoicePlan: vi.fn<(act: VoicePlanAct) => Promise<string>>(() => Promise.resolve(answer)),
 };
-const settle = (does: () => unknown = () => {}) => act(async () => {
-  does();
-  for (let wait = 0; wait < 10; wait++) await Promise.resolve();
-});
-const pass = (ms: number) => settle(() => { vi.advanceTimersByTime(ms); });
+const settle = (does: () => unknown = () => {}) =>
+  act(async () => {
+    does();
+    for (let wait = 0; wait < 10; wait++) await Promise.resolve();
+  });
+const pass = (ms: number) =>
+  settle(() => {
+    vi.advanceTimersByTime(ms);
+  });
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
-const texts = (selector: string) => all(selector).map(node => node.textContent);
+const texts = (selector: string) => all(selector).map((node) => node.textContent);
 const words = () => document.body.textContent;
-const button = (name: string): HTMLButtonElement => must([...document.querySelectorAll('button')].find(each => (each.getAttribute('aria-label') ?? each.textContent) === name));
-const press = (name: string) => settle(() => { button(name).click(); });
+const button = (name: string): HTMLButtonElement => must([...document.querySelectorAll('button')].find((each) => (each.getAttribute('aria-label') ?? each.textContent) === name));
+const press = (name: string) =>
+  settle(() => {
+    button(name).click();
+  });
 /** The second press of a double click. */
-const pressAgain = (name: string) => settle(() => { button(name).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 })); });
+const pressAgain = (name: string) =>
+  settle(() => {
+    button(name).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
+  });
 const acts = () => api.actOnVoicePlan.mock.calls.map(([did]) => did);
 
 function Shown() {
@@ -52,10 +91,21 @@ function Shown() {
   return now ? <Board board={now} /> : <p>Nothing</p>;
 }
 let place = document.createElement('main');
-const show = (next: VoiceBoard | null) => { shown = next; return settle(() => { mountIsland(place, <Shown />, { sync: true }); }); };
-const tell = (next: VoiceBoard | null) => settle(() => { for (const listener of listeners) listener(next); });
+const show = (next: VoiceBoard | null) => {
+  shown = next;
+  return settle(() => {
+    mountIsland(place, <Shown />, { sync: true });
+  });
+};
+const tell = (next: VoiceBoard | null) =>
+  settle(() => {
+    for (const listener of listeners) listener(next);
+  });
 /** How tall the text of the plan is, in a box of 100. */
-const tall = (height: number) => { vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(height); vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100); };
+const tall = (height: number) => {
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(height);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+};
 
 beforeEach(() => {
   vi.useFakeTimers({ now: Date.UTC(2026, 0, 5, 10) });
@@ -64,11 +114,15 @@ beforeEach(() => {
   document.body.replaceChildren(place);
   document.elementFromPoint = () => document.querySelector('.voice-plan-goal');
   brought = [];
-  HTMLElement.prototype.scrollIntoView = function scrolled(this: HTMLElement) { brought.push(this.querySelector('.voice-step-text')?.textContent ?? ''); };
+  HTMLElement.prototype.scrollIntoView = function scrolled(this: HTMLElement) {
+    brought.push(this.querySelector('.voice-step-text')?.textContent ?? '');
+  };
   Object.assign(window, { api });
 });
 afterEach(async () => {
-  await settle(() => { unmountIsland(place); });
+  await settle(() => {
+    unmountIsland(place);
+  });
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.clearAllMocks();
@@ -77,10 +131,17 @@ afterEach(async () => {
 
 test('it follows the main process, whose first answer is old once a change was heard', async () => {
   let give: (first: VoiceBoard | null) => void = () => {};
-  api.getVoiceBoard.mockImplementationOnce(() => new Promise((resolve) => { give = resolve; }));
+  api.getVoiceBoard.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        give = resolve;
+      }),
+  );
   await show(null);
   await tell(board({ plan: plan({ goal: 'The new one' }) }));
-  await settle(() => { give(board({ plan: plan({ goal: 'The old one' }) })); });
+  await settle(() => {
+    give(board({ plan: plan({ goal: 'The old one' }) }));
+  });
   expect(texts('.voice-plan-goal')).toEqual(['The new one']);
   await tell(null);
   expect(words()).toBe('Nothing');
@@ -126,11 +187,31 @@ test('a CLI: its model and effort, and each text that left, to the letter', asyn
 });
 
 test('a step says what it marks, the apps it uses and all its sessions start with; those together say so', async () => {
-  const details = (prompt: string) => [{ label: 'Project', value: 'App' }, { label: 'CLI', value: 'Codex' }, { label: 'Prompt', value: prompt }];
-  await show(board({ plan: plan({ steps: [
-    step(1, { marks: ['deletes', 'unsure', 'other'], apps: ['Figma', 'Terminal'], never: [{ app: 'Terminal', why: 'It can run commands.' }], isNew: true }),
-    step(2, { sessions: [{ details: details('one'), sessionId: null, state: null }, { details: details('two'), sessionId: null, state: null }] }), step(3, { sessions: [{ details: details('three'), sessionId: null, state: null }] }),
-  ], risks: ['Slow'], questions: ['When?'], added: ['Slow', 'The goal'], gone: ['The old step'] }) }));
+  const details = (prompt: string) => [
+    { label: 'Project', value: 'App' },
+    { label: 'CLI', value: 'Codex' },
+    { label: 'Prompt', value: prompt },
+  ];
+  await show(
+    board({
+      plan: plan({
+        steps: [
+          step(1, { marks: ['deletes', 'unsure', 'other'], apps: ['Figma', 'Terminal'], never: [{ app: 'Terminal', why: 'It can run commands.' }], isNew: true }),
+          step(2, {
+            sessions: [
+              { details: details('one'), sessionId: null, state: null },
+              { details: details('two'), sessionId: null, state: null },
+            ],
+          }),
+          step(3, { sessions: [{ details: details('three'), sessionId: null, state: null }] }),
+        ],
+        risks: ['Slow'],
+        questions: ['When?'],
+        added: ['Slow', 'The goal'],
+        gone: ['The old step'],
+      }),
+    }),
+  );
   expect(texts('.voice-tag')).toEqual(['New', 'New', 'Deletes', 'May change things', 'other', 'Uses the screen of Figma', 'Uses the screen of Terminal', 'New']);
   expect(texts('.voice-step-note')).toEqual(['Axiboard never uses Terminal: this step is yours. It can run commands.']);
   expect(texts('.voice-step .voice-heading')).toEqual(['It starts 2 sessions, together', 'It starts a session']);
@@ -139,7 +220,10 @@ test('a step says what it marks, the apps it uses and all its sessions start wit
   expect(texts('del')).toEqual(['The old step']);
   await press('Explain step 2');
   await press('Take out step 2');
-  expect(acts()).toEqual([{ act: 'explain', step: 2 }, { act: 'remove-step', plan: EXACT, stepId: 'step-2' }]);
+  expect(acts()).toEqual([
+    { act: 'explain', step: 2 },
+    { act: 'remove-step', plan: EXACT, stepId: 'step-2' },
+  ]);
   // The second press of a double click is for nothing: another step may be under it by then.
   await pressAgain('Take out step 2');
   expect(acts()).toHaveLength(2);
@@ -147,16 +231,22 @@ test('a step says what it marks, the apps it uses and all its sessions start wit
 
 test('at work: what each session does, with a way to open it, and what is left to the user', async () => {
   const session = (sessionId: string, state: string) => ({ details: [], sessionId, state });
-  await show(board({ plan: plan({ state: 'approved', mode: 'do-it', steps: [
-    step(1, { state: 'done' }), step(2, { state: 'running', sessions: [session('a', 'working'), session('b', 'waiting'), session('c', 'odd')] }), step(3, { state: 'failed', note: 'It did not start.' }), step(4, { isYours: true, note: 'This one is yours.' }),
-  ] }) }));
+  await show(
+    board({
+      plan: plan({ state: 'approved', mode: 'do-it', steps: [step(1, { state: 'done' }), step(2, { state: 'running', sessions: [session('a', 'working'), session('b', 'waiting'), session('c', 'odd')] }), step(3, { state: 'failed', note: 'It did not start.' }), step(4, { isYours: true, note: 'This one is yours.' })] }),
+    }),
+  );
   expect(texts('.voice-state')).toEqual(['Done', 'At work', 'At work', 'Waits for you', 'odd', 'Not done']);
   expect(texts('.voice-step-note')).toEqual(['It did not start.', 'This one is yours.']);
   expect(all('[aria-current="step"]')).toHaveLength(2);
   expect(new Set(brought)).toEqual(new Set(['Step 2']));
-  await settle(() => { must(all('.voice-session-now button')[1]).click(); });
+  await settle(() => {
+    must(all('.voice-session-now button')[1]).click();
+  });
   await press('Try again');
-  await settle(() => { must(all('.voice-step--yours button')[0]).click(); });
+  await settle(() => {
+    must(all('.voice-step--yours button')[0]).click();
+  });
   await press('Pause');
   await pressAgain('Pause');
   await press('Stop');
@@ -179,7 +269,7 @@ test('"Show me where" is a click on an app of the step to do now, with who gets 
   await press('Show me where in Figma');
   expect(acts().at(-1)).toEqual({ act: 'show-where', plan: EXACT, stepId: 'step-1', app: 'Figma', goesTo: 'Claude Code' });
   await tell(guided({ whyNot: 'It is turned off.' }));
-  expect([texts('.voice-step-note'), all('button').some(each => each.textContent.startsWith('Show me'))]).toEqual([['It is turned off.'], false]);
+  expect([texts('.voice-step-note'), all('button').some((each) => each.textContent.startsWith('Show me'))]).toEqual([['It is turned off.'], false]);
 });
 
 test('the yes waits a moment, says which text it is for, and what the main process answers is told', async () => {
@@ -189,9 +279,14 @@ test('the yes waits a moment, says which text it is for, and what the main proce
   answer = 'The plan changed meanwhile: read it again.';
   await press('Do it');
   await press('Guide me');
-  expect(api.approveVoicePlan.mock.calls).toEqual([[{ id: 'p', revision: 1, hash: 'h1' }, 'do-it'], [{ id: 'p', revision: 1, hash: 'h1' }, 'guide']]);
+  expect(api.approveVoicePlan.mock.calls).toEqual([
+    [{ id: 'p', revision: 1, hash: 'h1' }, 'do-it'],
+    [{ id: 'p', revision: 1, hash: 'h1' }, 'guide'],
+  ]);
   expect(texts('.voice-refusal')).toEqual([answer]);
-  await settle(() => { button('Do it').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 })); });
+  await settle(() => {
+    button('Do it').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
+  });
   expect(api.approveVoicePlan).toHaveBeenCalledTimes(2);
   await press('No');
   await press('Explain');
@@ -239,7 +334,9 @@ test('what the user wants otherwise is sent as they wrote it', async () => {
     must(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set?.call(field, 'usa Codex');
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await settle(() => { form.requestSubmit(); });
+  await settle(() => {
+    form.requestSubmit();
+  });
   expect([acts(), all('.voice-change-plan')]).toEqual([[{ act: 'change', wanted: 'usa Codex' }], []]);
 });
 
@@ -258,13 +355,15 @@ test('one that is over says how, and can be thought through again when nobody an
 
 test('an explanation has a place of its own, where no link opens and nothing is sent', async () => {
   await show(board({ explanation: { step: 2, source: 'Because.', isUi: false } }));
-  expect([texts('.voice-explained h4'), texts('.voice-explained-words p')]).toEqual([['Step 2 explained · the model\'s words, nothing here can be pressed'], ['Because.']]);
+  expect([texts('.voice-explained h4'), texts('.voice-explained-words p')]).toEqual([["Step 2 explained · the model's words, nothing here can be pressed"], ['Because.']]);
   await tell(board({ explanation: { step: null, source: 'root = x', isUi: true } }));
   const link = must(all('.drawn')[0]);
   const heard = vi.fn<(event: MouseEvent) => void>();
   document.body.addEventListener('click', heard);
   const press2 = new MouseEvent('click', { bubbles: true, cancelable: true });
-  await settle(() => { link.dispatchEvent(press2); });
+  await settle(() => {
+    link.dispatchEvent(press2);
+  });
   expect([press2.defaultPrevented, heard.mock.calls.length, texts('.voice-explained h4')[0]?.startsWith('The plan explained')]).toEqual([true, 0, true]);
   document.body.removeEventListener('click', heard);
 });

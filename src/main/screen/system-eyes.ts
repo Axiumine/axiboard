@@ -33,7 +33,10 @@ export interface EyesDeps {
   aside: <T>(look: () => Promise<T>) => Promise<T>;
 }
 
-const wait = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+const wait = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 const pixelsOf = ({ width, height }: Size, scale: number): Size => ({ width: Math.round(width * scale), height: Math.round(height * scale) });
 
 /** One of this app, or of another Axiboard on the same screen. */
@@ -56,9 +59,13 @@ abstract class SystemEyes implements Eyes {
     return Promise.resolve();
   }
 
-  close(): void { /* It keeps nothing of what was allowed. */ }
+  close(): void {
+    /* It keeps nothing of what was allowed. */
+  }
 
-  lock(): void { /* Nor is anything unlocked here. */ }
+  lock(): void {
+    /* Nor is anything unlocked here. */
+  }
 
   windows(): Promise<SeenWindow[]> {
     return Promise.resolve([]);
@@ -81,7 +88,7 @@ abstract class SystemEyes implements Eyes {
   /** A picture out of what the system gives, or null: a capture that fails is one that shows nothing. */
   protected async capture(types: ('screen' | 'window')[], size: Size, isIt: (source: DesktopCapturerSource, all: DesktopCapturerSource[]) => boolean): Promise<NativeImage | null> {
     const sources = await this.deps.electron.desktopCapturer.getSources({ types, thumbnailSize: size, fetchWindowIcons: false }).catch(() => []);
-    const image = sources.find(source => isIt(source, sources))?.thumbnail;
+    const image = sources.find((source) => isIt(source, sources))?.thumbnail;
     return image && !image.isEmpty() ? image : null;
   }
 }
@@ -124,7 +131,7 @@ class WindowEyes extends SystemEyes {
 
   override async lookAt({ id, area }: SeenWindow): Promise<Picture | null> {
     const { scaleFactor } = this.deps.electron.screen.getDisplayNearestPoint(area);
-    const image = await this.capture(['window'], pixelsOf(area, scaleFactor), source => source.id.split(':')[1] === id);
+    const image = await this.capture(['window'], pixelsOf(area, scaleFactor), (source) => source.id.split(':')[1] === id);
     return image && new ImagePicture(image);
   }
 
@@ -149,7 +156,7 @@ class WindowEyes extends SystemEyes {
 
   /** Windows leaves a protected window out of every picture, and shows what is behind it. */
   private async whileProtected<T>(look: () => Promise<T>): Promise<T> {
-    const windows = this.deps.electron.BrowserWindow.getAllWindows().filter(window => !window.isDestroyed() && !window.isContentProtected());
+    const windows = this.deps.electron.BrowserWindow.getAllWindows().filter((window) => !window.isDestroyed() && !window.isContentProtected());
     for (const window of windows) window.setContentProtection(true);
     try {
       await wait(SETTLE_MS);
@@ -162,10 +169,13 @@ class WindowEyes extends SystemEyes {
   /** X11 has no such thing: the drawings go for a moment, and the app's windows, which the user may be typing in, are painted over. */
   private async paintedOver(look: () => Promise<NativeImage | null>, { bounds }: Display): Promise<NativeImage | null> {
     const { nativeImage, screen } = this.deps.electron;
-    const image = await this.deps.aside(async () => { await wait(SETTLE_MS); return look(); });
+    const image = await this.deps.aside(async () => {
+      await wait(SETTLE_MS);
+      return look();
+    });
     if (!image) return null;
     const origin = screen.dipToScreenPoint({ x: bounds.x, y: bounds.y });
-    const over = (await this.deps.lister.list()).map(raw => ({ area: { ...raw.area, x: raw.area.x - origin.x, y: raw.area.y - origin.y }, isOurs: isOurs(raw) }));
+    const over = (await this.deps.lister.list()).map((raw) => ({ area: { ...raw.area, x: raw.area.x - origin.x, y: raw.area.y - origin.y }, isOurs: isOurs(raw) }));
     return nativeImage.createFromBitmap(paintOver(image.toBitmap(), image.getSize(), over), image.getSize());
   }
 }

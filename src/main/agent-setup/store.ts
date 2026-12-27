@@ -57,7 +57,7 @@ function newKey(file: string): Buffer {
 export function setupHash(dataDir: string): Hash {
   const file = path.join(dataDir, KEY_FILE);
   const secret = storedKey(file) ?? newKey(file);
-  return original => crypto.createHmac('sha256', secret).update(original).digest('hex');
+  return (original) => crypto.createHmac('sha256', secret).update(original).digest('hex');
 }
 
 function entryOf(value: unknown): SetupEntry[] {
@@ -69,11 +69,17 @@ function entryOf(value: unknown): SetupEntry[] {
 /** A row nothing can be read from holds no file, so every file of the folder is told again. */
 function filesOf(text: string): Map<string, SetupFile> {
   let parsed: unknown = null;
-  try { parsed = JSON.parse(text); } catch { /* not JSON: no file */ }
-  return new Map(Object.entries(fieldsOf(parsed)).map(([name, value]) => {
-    const { base, told } = fieldsOf(value);
-    return [name, { base: isList(base) ? base.flatMap(entryOf) : [], told: typeof told === 'string' ? told : '' }];
-  }));
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    /* not JSON: no file */
+  }
+  return new Map(
+    Object.entries(fieldsOf(parsed)).map(([name, value]) => {
+      const { base, told } = fieldsOf(value);
+      return [name, { base: isList(base) ? base.flatMap(entryOf) : [], told: typeof told === 'string' ? told : '' }];
+    }),
+  );
 }
 
 export function createSetupStore(database: Database): SetupStore {
@@ -81,15 +87,14 @@ export function createSetupStore(database: Database): SetupStore {
   return {
     read(projectId) {
       const rows = database.prepare<[string], { folder: string; files: string }>('SELECT folder, files FROM agent_setup WHERE projectId = ?').all(projectId);
-      return new Map(rows.map(row => [row.folder, filesOf(row.files)]));
+      return new Map(rows.map((row) => [row.folder, filesOf(row.files)]));
     },
     all() {
       const rows = database.prepare<[], { projectId: string; folder: string; files: string }>('SELECT projectId, folder, files FROM agent_setup').all();
-      return rows.map(row => ({ ...row, files: filesOf(row.files) }));
+      return rows.map((row) => ({ ...row, files: filesOf(row.files) }));
     },
     save(projectId, folder, files) {
-      database.prepare('INSERT OR REPLACE INTO agent_setup (projectId, folder, files) VALUES (?, ?, ?)')
-        .run(projectId, folder, JSON.stringify(Object.fromEntries(files)));
+      database.prepare('INSERT OR REPLACE INTO agent_setup (projectId, folder, files) VALUES (?, ?, ?)').run(projectId, folder, JSON.stringify(Object.fromEntries(files)));
     },
     remove(projectId, folder) {
       database.prepare('DELETE FROM agent_setup WHERE projectId = ? AND folder = ?').run(projectId, folder);

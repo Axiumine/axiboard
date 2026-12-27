@@ -31,10 +31,17 @@ function Composer({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   return (
     <div className="pr-composer">
       <PrEditor
-        editorKey={key} drafts={drafts} placeholder="Leave a comment" buttons={buttonsOf(ctx)} preview={previewer(webOf(ctx.ctl.target))}
+        editorKey={key}
+        drafts={drafts}
+        placeholder="Leave a comment"
+        buttons={buttonsOf(ctx)}
+        preview={previewer(webOf(ctx.ctl.target))}
         onAction={async (act, text, ui) => {
           const answer = await comment(ctx, text, THEN[act] ?? null);
-          if (!answer.ok) { ui.setError(answer.error || 'GitLab did not take the change.'); return; }
+          if (!answer.ok) {
+            ui.setError(answer.error || 'GitLab did not take the change.');
+            return;
+          }
           ui.clear();
           drafts.set(key, '');
         }}
@@ -49,16 +56,22 @@ export function Overview({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
     <div className="pr-conv">
       <div className="pr-conv-main">
         <NoteCard ctx={ctx} card={cardOfDescription(ctx.head, detail.me)} />
-        {ctx.head.state === 'opened'
-          ? <PullOverlap projectId={ctx.ctl.project.id} folder={ctx.ctl.path} ask={{ forge: 'gitlab', remote: ctx.ctl.remote, number: ctx.iid }} />
-          : null}
+        {ctx.head.state === 'opened' ? <PullOverlap projectId={ctx.ctl.project.id} folder={ctx.ctl.path} ask={{ forge: 'gitlab', remote: ctx.ctl.remote, number: ctx.iid }} /> : null}
         <MergeBox ctx={ctx} />
         <Timeline ctx={ctx} />
         {detail.timelineError ? <div className="pr-muted is-error">{`The discussions could not be read: ${detail.timelineError}`}</div> : null}
         {detail.truncated ? (
           <div className="pr-muted">
             {'Only the first discussions are shown. '}
-            <button type="button" className="pr-link-btn" onClick={() => { void window.api.openExternal(ctx.head.url); }}>Open the rest on GitLab</button>
+            <button
+              type="button"
+              className="pr-link-btn"
+              onClick={() => {
+                void window.api.openExternal(ctx.head.url);
+              }}
+            >
+              Open the rest on GitLab
+            </button>
           </div>
         ) : null}
         <Composer ctx={ctx} />

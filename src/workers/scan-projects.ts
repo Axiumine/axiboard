@@ -36,7 +36,7 @@ function readFolderFromFilesystem(folder: string): FolderResult | null {
   const indexMtimeMs = getFolderIndexMtimeMs(folderPath);
 
   try {
-    const jsonlFiles = readdirSync(folderPath).filter(f => f.endsWith('.jsonl'));
+    const jsonlFiles = readdirSync(folderPath).filter((f) => f.endsWith('.jsonl'));
     for (const file of jsonlFiles) {
       const s = readSessionFile(join(folderPath, file), folder, projectPath);
       if (s) sessions.push(s);
@@ -49,8 +49,8 @@ function readFolderFromFilesystem(folder: string): FolderResult | null {
 // Scan all folders
 try {
   const folders = readdirSync(PROJECTS_DIR, { withFileTypes: true })
-    .filter(d => d.isDirectory() && d.name !== '.git')
-    .map(d => d.name);
+    .filter((d) => d.isDirectory() && d.name !== '.git')
+    .map((d) => d.name);
 
   const results: FolderResult[] = [];
   for (let i = 0; i < folders.length; i++) {

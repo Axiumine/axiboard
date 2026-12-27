@@ -210,9 +210,7 @@ export interface WiredFns {
 }
 
 export type WiredId<N extends string, K extends string> = N extends 'register' | 'init' ? `${N} ${K}` : N;
-export type WiredAs<N extends string, K extends string> = Wired<
-  WiredId<N, K> extends keyof WiredFns ? WiredFns[WiredId<N, K>] : (...args: unknown[]) => unknown
->;
+export type WiredAs<N extends string, K extends string> = Wired<WiredId<N, K> extends keyof WiredFns ? WiredFns[WiredId<N, K>] : (...args: unknown[]) => unknown>;
 
 // ---- the fakes of module-fakes.js ----
 

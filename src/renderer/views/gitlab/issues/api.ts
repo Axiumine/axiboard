@@ -8,5 +8,4 @@ import type { Answer } from './model';
 export type IssuesCall = 'getGitlabIssues' | 'getGitlabIssue' | 'getGitlabIssueCandidates' | 'getGitlabIssueTemplates' | 'editGitlabIssue';
 
 /** Calls a method of window.api for a repository of a project. */
-export const ask = <T extends Answer = Answer>(name: IssuesCall, projectId: string, folder: string, opts: Record<string, unknown>): Promise<T> =>
-  answerOf<T>(() => window.api[name](projectId, folder, opts));
+export const ask = <T extends Answer = Answer>(name: IssuesCall, projectId: string, folder: string, opts: Record<string, unknown>): Promise<T> => answerOf<T>(() => window.api[name](projectId, folder, opts));

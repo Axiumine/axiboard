@@ -26,7 +26,14 @@ interface KnowledgeModelApi {
 }
 const KnowledgeModel = require('../../../shared/src/knowledge-model') as KnowledgeModelApi;
 
-export interface DefinitionLocation { file: string; line: number; name: string; label: string | null; qn: string; column?: number }
+export interface DefinitionLocation {
+  file: string;
+  line: number;
+  name: string;
+  label: string | null;
+  qn: string;
+  column?: number;
+}
 export type DefinitionResult = { locations: DefinitionLocation[] } | { error: string; message: string };
 export interface GraphDefinitionDeps {
   folderOf: (filePath: string) => { projectId: string; folder: string } | null;
@@ -48,19 +55,16 @@ export function rankDefinitions(items: GraphSymbol[], { folder, filePath }: { fo
   const kind = (label: string | null): number => (label !== null && KIND_ORDER.includes(label) ? KIND_ORDER.indexOf(label) : KIND_ORDER.length);
   return items
     .filter((i): i is GraphSymbol & { file: string } => !!i.file && !SKIPPED_KINDS.has(i.label ?? ''))
-    .map(i => ({ ...i, rel: path.isAbsolute(i.file) ? path.relative(folder, i.file) : i.file }))
-    .sort((a, b) => Number(b.rel === here) - Number(a.rel === here)
-      || Number(path.dirname(b.rel) === dir) - Number(path.dirname(a.rel) === dir)
-      || kind(a.label) - kind(b.label)
-      || a.rel.localeCompare(b.rel))
-    .map(i => ({ file: path.join(folder, i.rel), line: i.start || 1, name: i.name, label: i.label, qn: i.qn }));
+    .map((i) => ({ ...i, rel: path.isAbsolute(i.file) ? path.relative(folder, i.file) : i.file }))
+    .sort((a, b) => Number(b.rel === here) - Number(a.rel === here) || Number(path.dirname(b.rel) === dir) - Number(path.dirname(a.rel) === dir) || kind(a.label) - kind(b.label) || a.rel.localeCompare(b.rel))
+    .map((i) => ({ file: path.join(folder, i.rel), line: i.start || 1, name: i.name, label: i.label, qn: i.qn }));
 }
 
 /** The places, each at the column of its name (1-based) and with the text of its line, where the file still has it there. */
 export async function onNames<P extends { file: string; line: number; name: string }>(readText: GraphDefinitionDeps['readText'], places: P[]): Promise<(P & { column?: number; text?: string })[]> {
   if (!readText) return places;
-  const files = [...new Set(places.map(p => p.file))];
-  const lines = new Map(await Promise.all(files.map(async file => [file, (await readText(file))?.split(/\r\n|\r|\n/)] as const)));
+  const files = [...new Set(places.map((p) => p.file))];
+  const lines = new Map(await Promise.all(files.map(async (file) => [file, (await readText(file))?.split(/\r\n|\r|\n/)] as const)));
   return places.map((place) => {
     const text = lines.get(place.file)?.[place.line - 1] ?? '';
     const at = indexOfWord(text, place.name);
@@ -86,15 +90,23 @@ export async function findDefinitionInGraph({ folderOf, query, readText }: Graph
   }
   const found = KnowledgeModel.searchResults(result).items;
   // The graph's search ignores case: the names written the same way, when there are any.
-  const same = found.filter(i => i.name === name);
+  const same = found.filter((i) => i.name === name);
   const items = same.length ? same : found;
   // Symbols the search found without their lines: ask for them.
-  await Promise.all(items.filter(i => i.qn && i.start == null).slice(0, 5).map(async (item) => {
-    try {
-      const snippet = KnowledgeModel.snippetModel(await query(place.projectId, place.folder, 'get_code_snippet', { qualified_name: item.qn, source_mode: 'outline', max_lines: 1 }));
-      if (snippet.start != null) { item.start = snippet.start; item.file = item.file || snippet.file; }
-    } catch {}
-  }));
+  await Promise.all(
+    items
+      .filter((i) => i.qn && i.start == null)
+      .slice(0, 5)
+      .map(async (item) => {
+        try {
+          const snippet = KnowledgeModel.snippetModel(await query(place.projectId, place.folder, 'get_code_snippet', { qualified_name: item.qn, source_mode: 'outline', max_lines: 1 }));
+          if (snippet.start != null) {
+            item.start = snippet.start;
+            item.file = item.file || snippet.file;
+          }
+        } catch {}
+      }),
+  );
   const locations = rankDefinitions(items, { folder: place.folder, filePath });
   if (!locations.length) return { error: 'not-found', message: `No definition of ${name} in the code graph` };
   return { locations: await onNames(readText, locations) };

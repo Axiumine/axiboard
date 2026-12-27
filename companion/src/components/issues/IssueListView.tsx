@@ -22,9 +22,19 @@ const Row = memo(function Row({ row, onPress, onLongPress }: { row: IssueLine; o
     <Pressable onPress={() => onPress(row)} onLongPress={onLongPress ? () => onLongPress(row) : undefined} style={({ pressed }) => [p.row, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={`Issue ${row.number}: ${row.title}`}>
       <IssueIcon open={row.open} />
       <View style={p.flex}>
-        <Text style={p.title} numberOfLines={2}>{row.confidential ? '🔒 ' : ''}{row.title}</Text>
-        <Text style={p.meta} numberOfLines={1}>#{row.number} · {row.author} · {relativeTime(row.at)}{row.comments ? ` · ${row.comments} comment${row.comments === 1 ? '' : 's'}` : ''}</Text>
-        {row.assignees.length ? <Text style={p.meta} numberOfLines={1}>Assigned to {row.assignees.join(', ')}</Text> : null}
+        <Text style={p.title} numberOfLines={2}>
+          {row.confidential ? '🔒 ' : ''}
+          {row.title}
+        </Text>
+        <Text style={p.meta} numberOfLines={1}>
+          #{row.number} · {row.author} · {relativeTime(row.at)}
+          {row.comments ? ` · ${row.comments} comment${row.comments === 1 ? '' : 's'}` : ''}
+        </Text>
+        {row.assignees.length ? (
+          <Text style={p.meta} numberOfLines={1}>
+            Assigned to {row.assignees.join(', ')}
+          </Text>
+        ) : null}
         <LabelPills labels={row.labels} />
       </View>
     </Pressable>
@@ -35,7 +45,17 @@ const Row = memo(function Row({ row, onPress, onLongPress }: { row: IssueLine; o
 export type Paged = { error: Error | null; refetch: () => unknown; hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown };
 
 /** The issues of a repository, a page at a time, by state: Open, Closed, All. Tapping one opens its page. */
-export function IssueListView({ query, rows, state, onState, counts, onOpen, onLongPress, onReload, onNew }: {
+export function IssueListView({
+  query,
+  rows,
+  state,
+  onState,
+  counts,
+  onOpen,
+  onLongPress,
+  onReload,
+  onNew,
+}: {
   query: Paged;
   /** Undefined until the first page came. */
   rows: readonly IssueLine[] | undefined;
@@ -55,7 +75,11 @@ export function IssueListView({ query, rows, state, onState, counts, onOpen, onL
       <View style={styles.bar}>
         <Chips items={ISSUE_STATES} selected={state} onSelect={onState} />
         {counts ? <Text style={p.meta}>{counts}</Text> : null}
-        {onNew ? <Pressable onPress={onNew} disabled={!online} accessibilityRole="button"><Text style={s.link}>New issue</Text></Pressable> : null}
+        {onNew ? (
+          <Pressable onPress={onNew} disabled={!online} accessibilityRole="button">
+            <Text style={s.link}>New issue</Text>
+          </Pressable>
+        ) : null}
       </View>
       {query.error && !rows?.length ? <Problem title="Issues" text={query.error.message} onRetry={() => query.refetch()} /> : null}
       {!query.error && !rows ? <Loading text="Reading the issues…" /> : null}

@@ -15,7 +15,7 @@ const NO_MATCH = -1;
 /** How well a path answers: 0 is best (its name, whole), then the start of the name, a part of it, every word of it, a part of the path, and the letters in order. */
 function rankOf(rel: string, typed: string, words: string[]): number {
   const name = rel.slice(rel.lastIndexOf('/') + 1);
-  const ranks = [name === typed, name.startsWith(typed), name.includes(typed), words.every(word => name.includes(word)), rel.includes(typed), words.every(word => rel.includes(word))];
+  const ranks = [name === typed, name.startsWith(typed), name.includes(typed), words.every((word) => name.includes(word)), rel.includes(typed), words.every((word) => rel.includes(word))];
   const rank = ranks.indexOf(true);
   if (rank !== NO_MATCH) return rank;
   const letters = words.join('');
@@ -28,9 +28,9 @@ export function matchFiles(files: QuickOpenFile[], query: string, limit = 50): Q
   if (!typed) return [];
   const words = typed.split(/\s+/);
   return files
-    .map(file => ({ file, rank: rankOf(file.rel.toLowerCase(), typed, words) }))
-    .filter(found => found.rank !== NO_MATCH)
+    .map((file) => ({ file, rank: rankOf(file.rel.toLowerCase(), typed, words) }))
+    .filter((found) => found.rank !== NO_MATCH)
     .sort((a, b) => a.rank - b.rank || a.file.rel.length - b.file.rel.length || a.file.rel.localeCompare(b.file.rel))
     .slice(0, limit)
-    .map(found => found.file);
+    .map((found) => found.file);
 }

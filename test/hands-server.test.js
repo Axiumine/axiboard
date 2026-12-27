@@ -12,7 +12,9 @@ const { HandServer, linesOf, WATCH_MS } = require(srcPaths.file('src/main/hands/
 
 const PERMIT = { apps: ['Numbers'], seconds: 900 };
 const ON = { id: '7', app: 'Numbers' };
-const settled = async () => { for (let turn = 0; turn < 100; turn += 1) await Promise.resolve(); };
+const settled = async () => {
+  for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+};
 
 function serving(t, { fails = false } = {}) {
   t.mock.timers.enable({ apis: ['setInterval'] });
@@ -24,15 +26,33 @@ function serving(t, { fails = false } = {}) {
     open: ({ lends, holds }) => {
       if (fails) throw new Error('There is no X11 display');
       const { ready, press } = native;
-      native.press = (button, down, at) => { holds(down ? [{ button, window: '7', isDrag: false }] : []); press(button, down, at); };
-      native.ready = (letters) => { lends([...letters].map((letter, at) => ({ code: 103 + at, letter }))); return ready(letters); };
+      native.press = (button, down, at) => {
+        holds(down ? [{ button, window: '7', isDrag: false }] : []);
+        press(button, down, at);
+      };
+      native.ready = (letters) => {
+        lends([...letters].map((letter, at) => ({ code: 103 + at, letter })));
+        return ready(letters);
+      };
       return native;
     },
-    ours: [1], say: (message) => { said.push(message); }, pause,
+    ours: [1],
+    say: (message) => {
+      said.push(message);
+    },
+    pause,
   });
   let id = 0;
-  const ask = (message) => { id += 1; server.hear(JSON.stringify({ id, ...message })); };
-  const watch = (ms) => { for (let turn = 0; turn * WATCH_MS < ms; turn += 1) { world.now += WATCH_MS; t.mock.timers.tick(WATCH_MS); } };
+  const ask = (message) => {
+    id += 1;
+    server.hear(JSON.stringify({ id, ...message }));
+  };
+  const watch = (ms) => {
+    for (let turn = 0; turn * WATCH_MS < ms; turn += 1) {
+      world.now += WATCH_MS;
+      t.mock.timers.tick(WATCH_MS);
+    }
+  };
   const touches = () => said.filter(({ event }) => event === 'touched').length;
   return { world, server, said, ask, watch, touches };
 }
@@ -59,7 +79,7 @@ test('nothing is done before it is allowed to', async (t) => {
 
 test('a stop takes back the permit and all that was asked for before it, even when none of it began: only a new permit starts again', async (t) => {
   const { said, ask, world } = serving(t);
-  const type = text => ({ do: 'act', act: { act: 'type', text }, on: ON });
+  const type = (text) => ({ do: 'act', act: { act: 'type', text }, on: ON });
   for (const asked of [{ do: 'begin', permit: PERMIT }, type('abc'), { do: 'stop' }, type('d'), { do: 'begin', permit: PERMIT }, type('e'), { do: 'stop' }]) ask(asked);
   await settled();
   const stopped = { done: false, why: 'stopped', did: 0 };
@@ -68,7 +88,13 @@ test('a stop takes back the permit and all that was asked for before it, even wh
   ask({ do: 'begin', permit: PERMIT });
   ask(type('g'));
   await settled();
-  assert.deepEqual(said.filter(({ done }) => done).slice(-2).map(({ done }) => done), [stopped, { done: true }]);
+  assert.deepEqual(
+    said
+      .filter(({ done }) => done)
+      .slice(-2)
+      .map(({ done }) => done),
+    [stopped, { done: true }],
+  );
   assert.deepEqual(world.log, ['ready g', '"g"']);
 });
 
@@ -78,25 +104,41 @@ test('it tells how often the clipboard changed, and never what is in it', async 
   world.copies = null;
   ask({ do: 'copies' });
   await settled();
-  assert.deepEqual(said, [{ id: 1, copies: 5 }, { id: 2, copies: null }]);
+  assert.deepEqual(said, [
+    { id: 1, copies: 5 },
+    { id: 2, copies: null },
+  ]);
 });
 
 test('what only looks does not wait for the act that goes on', async (t) => {
   const { said, ask, world } = serving(t);
   ask({ do: 'begin', permit: PERMIT });
-  world.onDo = (what) => { if (what === '"a"') { ask({ do: 'under', at: { x: 1, y: 2 } }); ask({ do: 'raise', window: '7' }); } };
+  world.onDo = (what) => {
+    if (what === '"a"') {
+      ask({ do: 'under', at: { x: 1, y: 2 } });
+      ask({ do: 'raise', window: '7' });
+    }
+  };
   ask({ do: 'act', act: { act: 'type', text: 'ab' }, on: ON });
   await settled();
-  assert.deepEqual(said.filter(({ id }) => id).map(({ id }) => id), [1, 3, 2, 4]);
+  assert.deepEqual(
+    said.filter(({ id }) => id).map(({ id }) => id),
+    [1, 3, 2, 4],
+  );
 });
 
 test('a stop ends what is being done too', async (t) => {
   const { said, ask, world } = serving(t);
-  world.onDo = (what) => { if (what === '"b"') ask({ do: 'stop' }); };
+  world.onDo = (what) => {
+    if (what === '"b"') ask({ do: 'stop' });
+  };
   ask({ do: 'begin', permit: PERMIT });
   ask({ do: 'act', act: { act: 'type', text: 'abc' }, on: ON });
   await settled();
-  assert.deepEqual(said.find(({ id }) => id === 2), { id: 2, done: { done: false, why: 'stopped', did: 2 } });
+  assert.deepEqual(
+    said.find(({ id }) => id === 2),
+    { id: 2, done: { done: false, why: 'stopped', did: 2 } },
+  );
 });
 
 test('when the system has no hands to give, each question is answered with why', async (t) => {
@@ -104,7 +146,10 @@ test('when the system has no hands to give, each question is answered with why',
   ask({ do: 'front' });
   ask({ do: 'begin', permit: PERMIT });
   await settled();
-  assert.deepEqual(said, [1, 2].map(id => ({ id, error: 'There is no X11 display' })));
+  assert.deepEqual(
+    said,
+    [1, 2].map((id) => ({ id, error: 'There is no X11 display' })),
+  );
 });
 
 test('from its beginning it says when somebody is at the mouse, once in a tenth of a second, and not for what came before', async (t) => {
@@ -114,7 +159,10 @@ test('from its beginning it says when somebody is at the mouse, once in a tenth 
   await settled();
   watch(100);
   assert.equal(touches(), 0);
-  for (let turn = 0; turn < 5; turn += 1) { world.touches = 1; watch(WATCH_MS); }
+  for (let turn = 0; turn < 5; turn += 1) {
+    world.touches = 1;
+    watch(WATCH_MS);
+  }
   assert.equal(touches(), 1);
   watch(100);
   world.touches = 1;
@@ -131,12 +179,24 @@ test('from its beginning it says when somebody is at the mouse, once in a tenth 
 test('while an act goes on the act itself looks for that, and its answer says it', async (t) => {
   const { said, ask, world, watch, touches } = serving(t);
   ask({ do: 'begin', permit: PERMIT });
-  world.onDo = (what) => { if (what === '"a"') { world.touches = 1; watch(50); } };
+  world.onDo = (what) => {
+    if (what === '"a"') {
+      world.touches = 1;
+      watch(50);
+    }
+  };
   ask({ do: 'act', act: { act: 'type', text: 'ab' }, on: ON });
   await settled();
   assert.deepEqual([said.at(-1), touches()], [{ id: 2, done: { done: false, why: 'user', did: 1 } }, 0]);
-  world.onDo = (what) => { if (what === '"b"') { world.late = 1; world.touches = 0; } };
-  world.onPause = (ms) => { if (ms === 5) world.touches = 1; };
+  world.onDo = (what) => {
+    if (what === '"b"') {
+      world.late = 1;
+      world.touches = 0;
+    }
+  };
+  world.onPause = (ms) => {
+    if (ms === 5) world.touches = 1;
+  };
   ask({ do: 'act', act: { act: 'type', text: 'b' }, on: ON });
   await settled();
   assert.deepEqual([said.at(-1), touches()], [{ id: 3, done: { done: true } }, 1], 'but right after one that is done it is told');
@@ -166,7 +226,9 @@ test('it lets go of what hands that are gone left down, and of the key they were
   ask({ do: 'let-go', key: null, lent: [] });
   await settled();
   assert.deepEqual(world.log, ['enter up', 'let go 103 €', 'let go']);
-  world.onDo = (what) => { if (what === 'enter up') throw new Error('no such key'); };
+  world.onDo = (what) => {
+    if (what === 'enter up') throw new Error('no such key');
+  };
   ask({ do: 'let-go', key: 'enter', lent: [] });
   await settled();
   assert.deepEqual(world.log.slice(-2), ['enter up', 'let go'], 'the key is one thing, and all the rest another');
@@ -176,7 +238,9 @@ test('it lets go of what hands that are gone left down, and of the key they were
 test('it says what it holds before it does, for the one that would have to let go in its place', async (t) => {
   const { said, ask, world } = serving(t);
   const at = [];
-  world.onDo = (what) => { if (what === 'left down') at.push(said.length); };
+  world.onDo = (what) => {
+    if (what === 'left down') at.push(said.length);
+  };
   ask({ do: 'begin', permit: PERMIT });
   ask({ do: 'act', act: { act: 'click', at: { x: 3, y: 4 }, button: 'left', times: 1 }, on: ON });
   await settled();
@@ -198,13 +262,22 @@ test('while the system lets nothing go up it does not end: it says so once, and 
 
 test('what is no question is an error, without what it said', (t) => {
   const { server } = serving(t);
-  assert.throws(() => { server.hear('{"text":"secret"}'); }, err => /Not a question: text/.test(err.message) && !/secret/.test(err.message));
-  assert.throws(() => { server.hear('3'); }, /Not a question/);
+  assert.throws(
+    () => {
+      server.hear('{"text":"secret"}');
+    },
+    (err) => /Not a question: text/.test(err.message) && !/secret/.test(err.message),
+  );
+  assert.throws(() => {
+    server.hear('3');
+  }, /Not a question/);
 });
 
 test('lines come whole, however they are cut', () => {
   const lines = [];
-  const read = linesOf((line) => { lines.push(line); });
+  const read = linesOf((line) => {
+    lines.push(line);
+  });
   for (const chunk of ['on', 'e\ntwo\nth', 'ree', '\n']) read(chunk);
   assert.deepEqual(lines, ['one', 'two', 'three']);
 });

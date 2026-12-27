@@ -12,7 +12,13 @@ import type { LiveSession, WorktreeRepo } from './worktrees-list';
 import { wtMergedHow } from './worktrees-changes';
 import type { WtMergedResult } from './worktrees-changes';
 
-export function WtMergedList({ result, repo, live = new Map(), homeDir = '', word = 'branch' }: {
+export function WtMergedList({
+  result,
+  repo,
+  live = new Map(),
+  homeDir = '',
+  word = 'branch',
+}: {
   result: WtMergedResult;
   repo: WorktreeRepo;
   live?: ReadonlyMap<string, readonly LiveSession[]>;
@@ -22,7 +28,14 @@ export function WtMergedList({ result, repo, live = new Map(), homeDir = '', wor
 }): ReactElement {
   const note = result.note ? <div className="add-project-hint">{result.note}</div> : null;
   if (!result.worktrees.length) {
-    return <><div className="add-project-hint">No worktree has a {word} merged into <span className="mono">{result.base}</span>.</div>{note}</>;
+    return (
+      <>
+        <div className="add-project-hint">
+          No worktree has a {word} merged into <span className="mono">{result.base}</span>.
+        </div>
+        {note}
+      </>
+    );
   }
   return (
     <>
@@ -34,7 +47,10 @@ export function WtMergedList({ result, repo, live = new Map(), homeDir = '', wor
           return (
             <label key={i} className={`wt-check${item.eligible ? '' : ' disabled'}`} title={item.path}>
               <input type="checkbox" data-merged={i} defaultChecked={ticked} disabled={!item.eligible} />
-              <span><span className="mono">{item.branch}</span><span className="wt-check-help">{notes.join(' · ')}</span></span>
+              <span>
+                <span className="mono">{item.branch}</span>
+                <span className="wt-check-help">{notes.join(' · ')}</span>
+              </span>
             </label>
           );
         })}

@@ -12,12 +12,28 @@ test('readProjectPlan without the archive has the active phases and todos, with 
   try {
     const { project } = await projects.createProject({ name: 'Archive' });
     const { ids } = projects.applyPlanOps(project.id, [
-      { op: 'add_phase', text: 'Old', done: true, ref: 'old' }, { op: 'add_phase', text: 'Now', ref: 'now' }, { op: 'add_item', phase: 'now', text: 'go' },
-      { op: 'add_todo', text: 'made', done: true }, { op: 'add_todo', text: 'to make' },
+      { op: 'add_phase', text: 'Old', done: true, ref: 'old' },
+      { op: 'add_phase', text: 'Now', ref: 'now' },
+      { op: 'add_item', phase: 'now', text: 'go' },
+      { op: 'add_todo', text: 'made', done: true },
+      { op: 'add_todo', text: 'to make' },
     ]);
     const all = projects.readProjectPlan(project.id);
-    assert.deepEqual(all.plan.phases.map(p => [p.title, !!p.archivedAt]), [['Old', true], ['Now', false]], 'a phone gets all of it');
-    assert.deepEqual(all.todos.map(x => [x.text, !!x.archivedAt]), [['made', true], ['to make', false]]);
+    assert.deepEqual(
+      all.plan.phases.map((p) => [p.title, !!p.archivedAt]),
+      [
+        ['Old', true],
+        ['Now', false],
+      ],
+      'a phone gets all of it',
+    );
+    assert.deepEqual(
+      all.todos.map((x) => [x.text, !!x.archivedAt]),
+      [
+        ['made', true],
+        ['to make', false],
+      ],
+    );
     const active = projects.readProjectPlan(project.id, { archive: false });
     assert.deepEqual(active.plan.phases, [all.plan.phases[1]], 'the same line as in the whole tracker');
     assert.deepEqual(active.todos, [all.todos[1]]);
@@ -27,5 +43,7 @@ test('readProjectPlan without the archive has the active phases and todos, with 
     projects.applyPlanOps(project.id, [{ op: 'archive', id: ids.now }]);
     const none = projects.readProjectPlan(project.id, { archive: false });
     assert.deepEqual([none.plan.phases, none.plan.next, none.hasPlan, none.plan.total], [[], null, true, 2]);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });

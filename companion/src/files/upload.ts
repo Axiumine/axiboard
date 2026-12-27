@@ -42,7 +42,6 @@ export type UploadSource = 'files' | 'photos';
 /** What sendFile needs of a file: its size, and its bytes a piece at a time from the start. */
 export type PieceReader = { size: number; read(length: number): Promise<Uint8Array> };
 
-
 /** Where an uploaded file lands, as the computer named it there. */
 export type Uploaded = { relativePath: string; name: string };
 
@@ -65,11 +64,7 @@ export type Following = {
  * stops it. Stops with DownloadCancelled once `cancelled()` says so. Resolves
  * with the answer to the last piece.
  */
-export async function sendPieces<A extends { ok?: boolean; error?: string }>(
-  reader: PieceReader,
-  put: (piece: Outgoing) => Promise<A>,
-  { pieceBytes = UPLOAD_CHUNK_BYTES, onProgress, cancelled = () => false, waitForConnection, onWaiting }: Following,
-): Promise<A> {
+export async function sendPieces<A extends { ok?: boolean; error?: string }>(reader: PieceReader, put: (piece: Outgoing) => Promise<A>, { pieceBytes = UPLOAD_CHUNK_BYTES, onProgress, cancelled = () => false, waitForConnection, onWaiting }: Following): Promise<A> {
   let offset = 0;
   for (;;) {
     if (cancelled()) throw new DownloadCancelled();
@@ -87,7 +82,11 @@ export async function sendPieces<A extends { ok?: boolean; error?: string }>(
       } catch (err) {
         if (!(err instanceof ConnectionError) || !waitForConnection) throw err;
         onWaiting?.(true);
-        try { await waitForConnection(); } finally { onWaiting?.(false); }
+        try {
+          await waitForConnection();
+        } finally {
+          onWaiting?.(false);
+        }
       }
     }
     if (!answer?.ok) throw new Error(answer?.error || 'The computer did not take the file');
@@ -98,13 +97,8 @@ export async function sendPieces<A extends { ok?: boolean; error?: string }>(
 }
 
 /** Send one file to the computer, piece by piece, into `folder` of `root` as `name` (sendPieces). */
-export async function sendFile(
-  reader: PieceReader,
-  { root, folder, name, conflict, upload }: { root: string; folder: string; name: string; conflict: UploadConflict; upload: string },
-  { request, ...following }: Following & { request: Request },
-): Promise<Uploaded> {
-  const answer = await sendPieces<Answer>(reader, ({ offset, base64, last }) => (
-    request('upload-project-file-chunk', [root, folder, name, { upload, offset, base64, ...(last ? { last: true, conflict } : {}) }], { timeoutMs: CHUNK_TIMEOUT_MS })), following);
+export async function sendFile(reader: PieceReader, { root, folder, name, conflict, upload }: { root: string; folder: string; name: string; conflict: UploadConflict; upload: string }, { request, ...following }: Following & { request: Request }): Promise<Uploaded> {
+  const answer = await sendPieces<Answer>(reader, ({ offset, base64, last }) => request('upload-project-file-chunk', [root, folder, name, { upload, offset, base64, ...(last ? { last: true, conflict } : {}) }], { timeoutMs: CHUNK_TIMEOUT_MS }), following);
   return { relativePath: answer.relativePath ?? name, name: answer.name ?? name };
 }
 
@@ -114,7 +108,9 @@ export async function withFile<T>(uri: string, fn: (reader: PieceReader) => Prom
   try {
     return await fn({ size: handle.size ?? 0, read: (length) => handle.readBytes(length) });
   } finally {
-    try { handle.close(); } catch {}
+    try {
+      handle.close();
+    } catch {}
   }
 }
 
@@ -126,30 +122,35 @@ export async function withFile<T>(uri: string, fn: (reader: PieceReader) => Prom
  * runs before the first one, with the bar already on it.
  */
 export function uploadFiles(root: string, folder: string, items: UploadItem[], conflict: UploadConflict, prepare?: () => Promise<void>): Promise<TransferOutcome & { uploaded: Uploaded[] }> {
-  return oneTransfer(() => keptAwake(async () => {
-    if (prepare && items[0]) {
-      showInBar(items[0].name, { upload: true, index: 1, count: items.length });
-      await prepare();
-    }
-    const outcome = { done: 0, failed: [] as TransferOutcome['failed'], cancelled: false, uploaded: [] as Uploaded[] };
-    for (const [i, item] of items.entries()) {
-      if (barProgress.cancelled()) { outcome.cancelled = true; break; }
-      showInBar(item.name, { upload: true, index: i + 1, count: items.length });
-      const upload = Crypto.randomUUID();
-      try {
-        outcome.uploaded.push(await withFile(item.uri, (reader) => sendFile(reader, { root, folder, name: item.name, conflict, upload }, { request, ...barProgress })));
-        outcome.done++;
-      } catch (err: any) {
-        if (err instanceof DownloadCancelled) {
+  return oneTransfer(() =>
+    keptAwake(async () => {
+      if (prepare && items[0]) {
+        showInBar(items[0].name, { upload: true, index: 1, count: items.length });
+        await prepare();
+      }
+      const outcome = { done: 0, failed: [] as TransferOutcome['failed'], cancelled: false, uploaded: [] as Uploaded[] };
+      for (const [i, item] of items.entries()) {
+        if (barProgress.cancelled()) {
           outcome.cancelled = true;
-          request('upload-project-file-chunk', [root, folder, item.name, { upload, offset: 0, abort: true }], { timeoutMs: ABORT_TIMEOUT_MS }).catch(() => {});
           break;
         }
-        outcome.failed.push({ rel: item.name, error: err?.message || String(err) });
+        showInBar(item.name, { upload: true, index: i + 1, count: items.length });
+        const upload = Crypto.randomUUID();
+        try {
+          outcome.uploaded.push(await withFile(item.uri, (reader) => sendFile(reader, { root, folder, name: item.name, conflict, upload }, { request, ...barProgress })));
+          outcome.done++;
+        } catch (err: any) {
+          if (err instanceof DownloadCancelled) {
+            outcome.cancelled = true;
+            request('upload-project-file-chunk', [root, folder, item.name, { upload, offset: 0, abort: true }], { timeoutMs: ABORT_TIMEOUT_MS }).catch(() => {});
+            break;
+          }
+          outcome.failed.push({ rel: item.name, error: err?.message || String(err) });
+        }
       }
-    }
-    return outcome;
-  }));
+      return outcome;
+    }),
+  );
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

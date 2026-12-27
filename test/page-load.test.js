@@ -24,13 +24,17 @@ test('a load that fails is logged with the name of the window', async () => {
   const { logLoad } = loader();
   const err = new Error('ERR_FILE_NOT_FOUND');
   logLoad(Promise.reject(err), 'the web window');
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   assert.deepEqual(lines, [['[window] the web window did not load', err]]);
 });
 
 test('a load that goes through says nothing', async () => {
   const { logLoad } = loader();
   logLoad(Promise.resolve(), 'the web window');
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   assert.deepEqual(lines, []);
 });

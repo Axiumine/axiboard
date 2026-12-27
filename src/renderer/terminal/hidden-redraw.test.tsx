@@ -27,8 +27,14 @@ const MOUSE_ON = '\x1b[?1000h';
 
 describe('skipHiddenRedraws', () => {
   let terminal: Xterm.Terminal;
-  const written = (data: string) => new Promise<void>((done) => { terminal.write(data, done); });
-  const frame = () => new Promise((done) => { requestAnimationFrame(done); });
+  const written = (data: string) =>
+    new Promise<void>((done) => {
+      terminal.write(data, done);
+    });
+  const frame = () =>
+    new Promise((done) => {
+      requestAnimationFrame(done);
+    });
 
   /** An open terminal whose first drawing is done. */
   async function open({ skip }: { skip: boolean }) {
@@ -85,7 +91,13 @@ describe('skipHiddenRedraws', () => {
   });
 
   it('is applied to every terminal the page budget registers', async () => {
-    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
     const { service, draw } = await open({ skip: false });
     pageGpu()?.register('session', terminal, document.body);
     service._isPaused = true;

@@ -33,7 +33,10 @@ export interface ProjectChangesDeps {
 }
 
 /** A project, or one of its tracks. */
-export interface Target { projectId: string; trackId: string | null }
+export interface Target {
+  projectId: string;
+  trackId: string | null;
+}
 
 /** A change that was made, with how many scheduled tasks it stopped. */
 export type Outcome = Applied & { pausedSchedules?: number };
@@ -48,7 +51,7 @@ const stillRunning = (count: number, kind: string, of: string, byUser: boolean):
   const [are, them] = count === 1 ? ['is', 'it'] : ['are', 'them'];
   return `${counted(count, kind)} of ${of} ${are} running, so it stays open. Stop ${them}${byUser ? ' first' : ', or ask the user to close it'}.`;
 };
-const pick = (values: Values, keys: string[]): Values => Object.fromEntries(keys.map(key => [key, values[key]]));
+const pick = (values: Values, keys: string[]): Values => Object.fromEntries(keys.map((key) => [key, values[key]]));
 
 export class ProjectChanges {
   private readonly deps: ProjectChangesDeps;
@@ -58,11 +61,11 @@ export class ProjectChanges {
   }
 
   private projectOf(projectId: string): (Project & { snoozedUntil?: string | null }) | undefined {
-    return this.deps.projects.listProjects().find(project => project.id === projectId);
+    return this.deps.projects.listProjects().find((project) => project.id === projectId);
   }
 
   private trackOf({ projectId, trackId }: Target): Track | undefined {
-    return this.deps.projects.listTracks(projectId).find(track => track.id === trackId);
+    return this.deps.projects.listTracks(projectId).find((track) => track.id === trackId);
   }
 
   /** The name and status of a project or a track as they are, or null when it is gone. */
@@ -74,25 +77,24 @@ export class ProjectChanges {
   }
 
   private nameTaken({ projectId, trackId }: Target, name: string): string | null {
-    const taken = this.deps.projects.listTracks(projectId).some(track => track.id !== trackId && sameName(track.name, name));
+    const taken = this.deps.projects.listTracks(projectId).some((track) => track.id !== trackId && sameName(track.name, name));
     return taken ? `${this.projectOf(projectId)?.name} already has a track named "${name}".` : null;
   }
 
   /** The sessions and terminals running in it. */
   private runningSessions({ projectId, trackId }: Target): number {
     const { db, liveStates, reads } = this.deps;
-    return liveStates().filter(session => !session.exited && reads.projectOfSession(session.sessionId)?.id === projectId
-      && (!trackId || (db.getMeta(session.sessionId) ?? session).trackId === trackId)).length;
+    return liveStates().filter((session) => !session.exited && reads.projectOfSession(session.sessionId)?.id === projectId && (!trackId || (db.getMeta(session.sessionId) ?? session).trackId === trackId)).length;
   }
 
   /** The tasks running in its folders; a track has tasks of its own only when it has a folder of its own. */
   private runningTasks(target: Target): number {
     const { app, projects, reads } = this.deps;
     const tasks = app.runningTasks();
-    if (!target.trackId) return tasks.filter(task => reads.projectHolding(task.projectPath)?.id === target.projectId).length;
+    if (!target.trackId) return tasks.filter((task) => reads.projectHolding(task.projectPath)?.id === target.projectId).length;
     const folder = this.trackOf(target)?.cwd;
     if (!folder || folder === this.projectOf(target.projectId)?.root) return 0;
-    return tasks.filter(task => projects.isInside(task.projectPath, folder)).length;
+    return tasks.filter((task) => projects.isInside(task.projectPath, folder)).length;
   }
 
   private busy(target: Target, name: string): string | null {
@@ -106,9 +108,13 @@ export class ProjectChanges {
 
   /** The scheduled tasks that are on there and that closing stops, or reopening starts: not those a done track holds. */
   schedules({ projectId, trackId }: Target): ScheduleInfo[] {
-    const done = new Set(this.deps.projects.listTracks(projectId).filter(track => track.status === 'done').map(track => track.id));
-    return this.deps.app.schedules().filter(schedule => schedule.enabled && schedule.projectId === projectId
-      && (trackId ? schedule.trackId === trackId : !done.has(schedule.trackId ?? '')));
+    const done = new Set(
+      this.deps.projects
+        .listTracks(projectId)
+        .filter((track) => track.status === 'done')
+        .map((track) => track.id),
+    );
+    return this.deps.app.schedules().filter((schedule) => schedule.enabled && schedule.projectId === projectId && (trackId ? schedule.trackId === trackId : !done.has(schedule.trackId ?? '')));
   }
 
   /** What closing or reopening it would do: refused, or how many scheduled tasks stop. */
@@ -141,7 +147,7 @@ export class ProjectChanges {
     const channel = CHANNELS[target.trackId ? 'set_track' : 'set'];
     const error = await refusedBy(this.deps.app.ask, channel, target.trackId ?? target.projectId, wanted);
     if (error) return { error };
-    const keys = Object.keys(wanted).filter(key => key !== 'snoozedUntil');
+    const keys = Object.keys(wanted).filter((key) => key !== 'snoozedUntil');
     // Closing a project ends its snooze: kept, so that the undo gives it back.
     const before = pick(current, wanted.status === 'done' && current.snoozedUntil ? [...keys, 'snoozedUntil'] : keys);
     return { before, after: pick(fieldsOf(this.valuesOf(target)), keys), targetProjectId: target.projectId };
@@ -153,17 +159,14 @@ export class ProjectChanges {
     if (taken) return { error: taken };
     const error = await refusedBy(this.deps.app.ask, CHANNELS.add_track, projectId, { name });
     if (error) return { error };
-    const added = this.deps.projects.listTracks(projectId).find(track => sameName(track.name, name));
+    const added = this.deps.projects.listTracks(projectId).find((track) => sameName(track.name, name));
     return { trackId: String(added?.id) };
   }
 
   private inUse(target: Target, track: Track): boolean {
     const { app, db, liveStates, projects } = this.deps;
     const inIt = (row: { trackId?: string | null }): boolean => row.trackId === target.trackId;
-    return track.status === 'done' || !!track.cwd || !!track.cli
-      || projects.listProjectSessions(target.projectId, true).some(inIt)
-      || liveStates().some(session => inIt(db.getMeta(session.sessionId) ?? session))
-      || app.schedules().some(inIt);
+    return track.status === 'done' || !!track.cwd || !!track.cli || projects.listProjectSessions(target.projectId, true).some(inIt) || liveStates().some((session) => inIt(db.getMeta(session.sessionId) ?? session)) || app.schedules().some(inIt);
   }
 
   /** Takes back an add_track: only while the track is as it was added and nothing is in it. */

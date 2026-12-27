@@ -16,7 +16,7 @@ const CALLED = [
   ['Axiboard. Che cosa è rimasto?', 'Che cosa è rimasto?'],
   ['Axiboard: mostrami le sessioni', 'mostrami le sessioni'],
   ['Axiboard,fermati', 'fermati'],
-  ['A Axiboard, leggimi l\'ultimo messaggio', 'leggimi l\'ultimo messaggio'],
+  ["A Axiboard, leggimi l'ultimo messaggio", "leggimi l'ultimo messaggio"],
   ['Azyboard mostrami le sessioni', 'mostrami le sessioni'],
   ['Azybord, che cosa manca', 'che cosa manca'],
   ['Axibord fermati', 'fermati'],
@@ -32,7 +32,7 @@ const CALLED = [
   ['Axis board, fai il merge', 'fai il merge'],
   ['da Axiboard fermati.', 'fermati.'],
   ['Azibo ad file merge', 'file merge'],
-  ['Axibo, leggi l\'ultimo', 'leggi l\'ultimo'],
+  ["Axibo, leggi l'ultimo", "leggi l'ultimo"],
   ['A cyborg mostrami le sessioni', 'mostrami le sessioni'],
   ['Axiorg, vai al piano', 'vai al piano'],
   ['Maxibor, che cosa manca', 'che cosa manca'],
@@ -60,7 +60,7 @@ const NOT_CALLED = [
   'A bordo ci hanno dato un panino',
   'Il volo per Lisbona era pieno, a bordo ci hanno dato un panino',
   'Il collega di Oxford dice che basta premere',
-  'L\'assicurazione della macchina scade a fine mese',
+  "L'assicurazione della macchina scade a fine mese",
   'Accidenti, ho di nuovo dimenticato le chiavi.',
   'Si comincia dal soffritto: sedano, carota e cipolla',
   'Stamattina il treno delle 7.40 è partito in ritardo',
@@ -80,7 +80,7 @@ const NOT_CALLED = [
   'Assi bordi e bulloni',
   'Sì, bordo',
   'Sì, bordo piscina',
-  'A bordo non c\'è campo',
+  "A bordo non c'è campo",
   'A si bordo',
   'Abbordiamo il problema domani',
   'Assorbe troppa memoria',
@@ -122,14 +122,18 @@ const NOT_CALLED = [
 ];
 
 for (const [text, rest] of CALLED) {
-  test(`"${text}" calls the app`, () => { assert.equal(afterName(text), rest); });
+  test(`"${text}" calls the app`, () => {
+    assert.equal(afterName(text), rest);
+  });
 }
 
 for (const text of NOT_CALLED) {
-  test(`"${text}" does not call the app`, () => { assert.equal(afterName(text), null); });
+  test(`"${text}" does not call the app`, () => {
+    assert.equal(afterName(text), null);
+  });
 }
 
-test('the engine is told the app\'s words first, then the names of the projects, each once', () => {
+test("the engine is told the app's words first, then the names of the projects, each once", () => {
   const words = vocabularyOf(['Girasole', '  ', 'girasole', 'codex', 'Mare aperto ']);
   assert.equal(words[0], 'Axiboard');
   assert.deepEqual(words.slice(-2), ['Girasole', 'Mare aperto']);
@@ -164,7 +168,8 @@ test('words of the list in a sentence are only words, and so are a few of them a
     'Fai la pull request, merge, commit e push, poi apri una sessione e scrivi che cosa manca nel piano di oggi',
     'Quando hai finito con Codex, OpenCode, GitHub, Git, pull request e merge, dimmi che cosa manca ancora nel piano di oggi e in quello di domani',
     '',
-  ]) assert.equal(repeatsVocabulary(text, words), false, text);
+  ])
+    assert.equal(repeatsVocabulary(text, words), false, text);
 });
 
 test('how fast anyone speaks tells what nobody said', () => {

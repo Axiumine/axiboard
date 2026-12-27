@@ -14,14 +14,26 @@ const { runGit } = require('../src/main/factory/git-run');
 const { MergeQueueService } = require('../src/main/merge-queue/service');
 
 function serviceOf(projects, turned) {
-  const entries = [{ id: 'x', state: 'queued', commit: null }, { id: 'y', state: 'landed', commit: null }];
+  const entries = [
+    { id: 'x', state: 'queued', commit: null },
+    { id: 'y', state: 'landed', commit: null },
+  ];
   const engine = {
     status: async () => ({ targetBranch: 'main', entries, paused: true }),
     events: async () => [],
   };
   return new MergeQueueService({
-    engine, git: runGit, run: fakeProgram(), program: () => 'git-mq', store: memoryStore(), projects: () => projects,
-    checkCommand: () => '', platform: 'linux', emit: () => {}, warn: () => {}, endPrograms: () => {},
+    engine,
+    git: runGit,
+    run: fakeProgram(),
+    program: () => 'git-mq',
+    store: memoryStore(),
+    projects: () => projects,
+    checkCommand: () => '',
+    platform: 'linux',
+    emit: () => {},
+    warn: () => {},
+    endPrograms: () => {},
     turnedOff: (projectId, ids) => turned.push([projectId, ids]),
   });
 }
@@ -29,12 +41,21 @@ function serviceOf(projects, turned) {
 test('the waiting commits are named when the last project turns the queue off', async () => {
   const repo = makeRepo({ 'package.json': JSON.stringify({ scripts: { test: 'node check.js' } }) });
   const turned = [];
-  const service = serviceOf([{ id: 'a', name: 'First', folders: [repo.root] }, { id: 'b', folders: [repo.root] }], turned);
+  const service = serviceOf(
+    [
+      { id: 'a', name: 'First', folders: [repo.root] },
+      { id: 'b', folders: [repo.root] },
+    ],
+    turned,
+  );
   await service.activate('a');
   await service.activate('b');
   fs.mkdirSync(path.join(repo.root, '.git', 'mq'), { recursive: true });
   await service.tick();
-  assert.deepEqual(service.sharing('b', repo.root).map(other => other.name), ['First']);
+  assert.deepEqual(
+    service.sharing('b', repo.root).map((other) => other.name),
+    ['First'],
+  );
   await service.deactivate('a');
   assert.deepEqual(turned, []);
   await service.deactivate('b');

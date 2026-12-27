@@ -35,7 +35,13 @@ async function signed(options, keychain = {}, env = {}) {
   const { sign } = await load();
   const { asked, run } = fakeRun(keychain);
   let given = null;
-  await sign(options, null, { run, env, signApp: async (with_) => { given = with_; } });
+  await sign(options, null, {
+    run,
+    env,
+    signApp: async (with_) => {
+      given = with_;
+    },
+  });
   return { asked, given };
 }
 
@@ -47,7 +53,7 @@ test('a build without a certificate is signed ad hoc, as electron-builder asks',
   assert.deepEqual(asked, []);
 });
 
-test('with the certificate in the build\'s keychain the app is signed with the Developer ID of the team, named by its fingerprint', async () => {
+test("with the certificate in the build's keychain the app is signed with the Developer ID of the team, named by its fingerprint", async () => {
   const { TEAM } = await load();
   assert.match(TEAM, /^[0-9A-Z]{10}$/);
   const options = { ...APP, keychain: KEYCHAIN };
@@ -63,10 +69,15 @@ test('with the certificate in the build\'s keychain the app is signed with the D
 
 test('every program in the app gets the hardened runtime and keeps its entitlements, whatever the configuration says', async () => {
   const seen = [];
-  const optionsForFile = (file, about) => { seen.push([file, about]); return { entitlements: `${file}.plist`, hardenedRuntime: false, timestamp: 'none' }; };
+  const optionsForFile = (file, about) => {
+    seen.push([file, about]);
+    return { entitlements: `${file}.plist`, hardenedRuntime: false, timestamp: 'none' };
+  };
   const { given } = await signed({ ...APP, keychain: KEYCHAIN, optionsForFile }, { all: ['team'] });
   assert.deepEqual(given.optionsForFile('/dist/Axiboard.app/Contents/Resources/bin/gh', { about: 'gh' }), {
-    entitlements: '/dist/Axiboard.app/Contents/Resources/bin/gh.plist', hardenedRuntime: true, timestamp: 'none',
+    entitlements: '/dist/Axiboard.app/Contents/Resources/bin/gh.plist',
+    hardenedRuntime: true,
+    timestamp: 'none',
   });
   assert.deepEqual(seen, [['/dist/Axiboard.app/Contents/Resources/bin/gh', { about: 'gh' }]]);
 
@@ -126,12 +137,7 @@ test('the identity is the team, not one certificate: a renewed one that lasts lo
 });
 
 test('another team, another kind of certificate, or a certificate without its key stops the build: no installed app could be updated to it', async () => {
-  for (const keychain of [
-    { all: ['other-team'] },
-    { all: ['development'] },
-    { all: ['team'], withKey: [] },
-    { all: [] },
-  ]) {
+  for (const keychain of [{ all: ['other-team'] }, { all: ['development'] }, { all: ['team'], withKey: [] }, { all: [] }]) {
     await assert.rejects(signed({ ...APP, keychain: KEYCHAIN }, keychain), /does not hold a Developer ID Application certificate of the Apple team 8WSJPMPR2V/);
   }
 });
@@ -143,7 +149,7 @@ test('a release build that has no certificate stops, and so does a notarization 
   assert.equal(given.identity, hashOf('team'));
 });
 
-test('without the tools it is given, it signs with the system\'s and osx-sign', async () => {
+test("without the tools it is given, it signs with the system's and osx-sign", async () => {
   const { sign } = await load();
   const { AXIBOARD_RELEASE_BUILD, APPLE_API_KEY } = process.env;
   delete process.env.AXIBOARD_RELEASE_BUILD;
@@ -177,7 +183,7 @@ test('a dmg is signed, sent to Apple, waited for and stapled, with the keychain 
   assert.equal(info.mock.callCount(), 1);
 });
 
-test('without a keychain of its own, a dmg is signed with what the user\'s search list holds', async (t) => {
+test("without a keychain of its own, a dmg is signed with what the user's search list holds", async (t) => {
   t.mock.method(console, 'info', () => {});
   const { artifactBuildCompleted } = await load();
   const { asked, run } = fakeRun({ all: ['team'], others: accepted('Accepted') });
@@ -194,7 +200,10 @@ test('a dmg that Apple does not accept stops the build, and says where to read w
   const { artifactBuildCompleted } = await load();
   const { asked, run } = fakeRun({ all: ['team'], others: accepted('Invalid') });
   await assert.rejects(artifactBuildCompleted(made(DMG), { run, env: KEY_ENV }), /Apple did not accept Axiboard-1.2.3-arm64.dmg: Invalid. Why: xcrun notarytool log abc-123/);
-  assert.equal(asked.some(([, command]) => command === 'stapler'), false);
+  assert.equal(
+    asked.some(([, command]) => command === 'stapler'),
+    false,
+  );
 });
 
 test('a file that is not a dmg, a build without the Developer ID and one without the key send nothing to Apple', async () => {

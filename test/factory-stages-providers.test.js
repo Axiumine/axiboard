@@ -15,28 +15,72 @@ const { createJobFiles } = require(srcPaths.file('src/main/factory/job-files'));
 const { defaultFactorySettings } = require(srcPaths.file('src/common/factory/settings'));
 
 const roots = [];
-after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 const SUMMARY = ['one', 'two', 'three'];
 const INTAKE = { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 'Build.', why: 'Clear.', questions: [], assumed: [], rest: [], dependsOn: [] };
 const BUILD = {
-  status: 'READY', summary: SUMMARY, changes: ['a.ts'], acceptance: [{ criterion: 'c', met: true, evidence: 'e' }], validation: ['npm test: passed'], log: 'Built.', blocked: '',
+  status: 'READY',
+  summary: SUMMARY,
+  changes: ['a.ts'],
+  acceptance: [{ criterion: 'c', met: true, evidence: 'e' }],
+  validation: ['npm test: passed'],
+  log: 'Built.',
+  blocked: '',
 };
 const REVIEW = { verdict: 'PASS', summary: SUMMARY, findings: [], notes: [] };
 const AT = '2026-12-18T10:00:00.000Z';
 
 const ok = (provider, structured, extra = {}) => ({
-  ok: true, structured, costUsd: 0.5, sessionId: null, denials: [], durationMs: 10, error: null, timedOut: false, cancelled: false, provider, ...extra,
+  ok: true,
+  structured,
+  costUsd: 0.5,
+  sessionId: null,
+  denials: [],
+  durationMs: 10,
+  error: null,
+  timedOut: false,
+  cancelled: false,
+  provider,
+  ...extra,
 });
 const failed = (provider, error, extra = {}) => ({
-  ok: false, structured: null, costUsd: 0.25, sessionId: null, denials: [], durationMs: 0, error, timedOut: false, cancelled: false, provider, ...extra,
+  ok: false,
+  structured: null,
+  costUsd: 0.25,
+  sessionId: null,
+  denials: [],
+  durationMs: 0,
+  error,
+  timedOut: false,
+  cancelled: false,
+  provider,
+  ...extra,
 });
 
 const job = (extra = {}) => ({
-  id: '007-add-filter', projectId: 'p1', seq: 7,
+  id: '007-add-filter',
+  projectId: 'p1',
+  seq: 7,
   item: { key: 'issue:12', source: 'issue', id: '12', title: 'Add a filter', body: 'x', provenance: { trusted: true } },
-  folder: '/repos/app', stage: 'intake', level: 'pr', round: 1, roundLimit: 3, surfaces: [], reviewers: {}, reviews: {},
-  baseBranch: 'main', branch: 'job/007-add-filter', worktree: '/trees/007', dependsOn: [], costUsd: 0, createdAt: AT, updatedAt: AT, ...extra,
+  folder: '/repos/app',
+  stage: 'intake',
+  level: 'pr',
+  round: 1,
+  roundLimit: 3,
+  surfaces: [],
+  reviewers: {},
+  reviews: {},
+  baseBranch: 'main',
+  branch: 'job/007-add-filter',
+  worktree: '/trees/007',
+  dependsOn: [],
+  costUsd: 0,
+  createdAt: AT,
+  updatedAt: AT,
+  ...extra,
 });
 
 /** A runner over scripted answers (a list, in order, or a function of the spec); `sleep` is recorded and does not wait. */
@@ -53,7 +97,13 @@ function setup({ answers = [], settings, noSleep = false } = {}) {
       specs.push(spec);
       return typeof answers === 'function' ? answers(spec) : queue.shift();
     },
-    ...(noSleep ? {} : { sleep: async (ms) => { waits.push(ms); } }),
+    ...(noSleep
+      ? {}
+      : {
+          sleep: async (ms) => {
+            waits.push(ms);
+          },
+        }),
     gitOps: { diff: async () => 'DIFF', changes: async () => [], head: async () => 'a'.repeat(40) },
     settings: () => settings ?? defaultFactorySettings(),
     launchFor: async () => ({ launch: null, env: {} }),
@@ -65,7 +115,10 @@ function setup({ answers = [], settings, noSleep = false } = {}) {
 }
 
 const consenting = (providers, providerModels = {}) => ({
-  ...defaultFactorySettings(), providers, providerModels, providerConsents: { codex: AT, opencode: AT },
+  ...defaultFactorySettings(),
+  providers,
+  providerModels,
+  providerConsents: { codex: AT, opencode: AT },
 });
 
 test('a stage the settings give to Codex runs there, on the model chosen for it, and says so in its run', async () => {
@@ -78,7 +131,7 @@ test('a stage the settings give to Codex runs there, on the model chosen for it,
   assert.deepEqual(result.runs, [{ stage: 'intake', provider: 'codex', model: 'gpt-x', costUsd: 0.07, costEstimated: true }]);
 });
 
-test('a stage with no model chosen runs on the provider\'s own, and the run says default; with no consent it stays on Claude Code', async () => {
+test("a stage with no model chosen runs on the provider's own, and the run says default; with no consent it stays on Claude Code", async () => {
   const none = setup({ answers: [ok('codex', INTAKE)], settings: consenting({ intake: 'codex' }) });
   const result = await none.stages.intake(job());
   assert.equal(none.specs[0].model, '');
@@ -95,16 +148,34 @@ test('spec and approve choose their provider too', async () => {
   const spec = { title: 'T', summary: SUMMARY, context: '', requirements: [], acceptance: [], outOfScope: [], assumptions: [], touches: [] };
   const approve = { decision: 'APPROVE', summary: SUMMARY, why: '', acceptance: [], forHuman: '', kind: 'none' };
   const run = setup({ answers: (s) => ok(s.provider, s.provider === 'codex' ? spec : approve), settings });
-  assert.deepEqual((await run.stages.spec(job())).runs.map((r) => [r.provider, r.model]), [['codex', 'a']]);
-  assert.deepEqual((await run.stages.approve(job())).runs.map((r) => [r.provider, r.model]), [['opencode', 'openrouter/x']]);
+  assert.deepEqual(
+    (await run.stages.spec(job())).runs.map((r) => [r.provider, r.model]),
+    [['codex', 'a']],
+  );
+  assert.deepEqual(
+    (await run.stages.approve(job())).runs.map((r) => [r.provider, r.model]),
+    [['opencode', 'openrouter/x']],
+  );
 });
 
-test('the reviewers run on the provider chosen for the review, each with its run; a reviewer\'s model is Claude Code\'s alone', async () => {
+test("the reviewers run on the provider chosen for the review, each with its run; a reviewer's model is Claude Code's alone", async () => {
   const settings = consenting({ review: 'codex' }, { review: 'gpt-r' });
   const { stages, specs } = setup({ answers: (spec) => ok(spec.provider, REVIEW), settings });
   const result = await stages.review(job({ stage: 'review', reviewers: { code: 'sonnet', security: 'opus' } }));
-  assert.deepEqual(specs.map((spec) => [spec.provider, spec.model]), [['codex', 'gpt-r'], ['codex', 'gpt-r']]);
-  assert.deepEqual(result.runs.map((run) => [run.stage, run.provider, run.model]), [['review-code', 'codex', 'gpt-r'], ['review-security', 'codex', 'gpt-r']]);
+  assert.deepEqual(
+    specs.map((spec) => [spec.provider, spec.model]),
+    [
+      ['codex', 'gpt-r'],
+      ['codex', 'gpt-r'],
+    ],
+  );
+  assert.deepEqual(
+    result.runs.map((run) => [run.stage, run.provider, run.model]),
+    [
+      ['review-code', 'codex', 'gpt-r'],
+      ['review-security', 'codex', 'gpt-r'],
+    ],
+  );
   const onClaude = setup({ answers: (spec) => ok(spec.provider, REVIEW) });
   await onClaude.stages.review(job({ stage: 'review', reviewers: { code: 'sonnet' } }));
   assert.deepEqual([onClaude.specs[0].provider, onClaude.specs[0].model], ['claude', 'sonnet']);
@@ -140,14 +211,23 @@ test('a builder the engine chose a provider for runs on it, whatever the setting
 test('a failure carries its kind, the provider and the cost, for the engine to decide what to do', async () => {
   const settings = consenting({ intake: 'codex' });
   const { stages } = setup({ answers: [failed('codex', 'Quota exceeded.', { errorKind: 'quota' })], settings });
-  const error = await stages.intake(job()).then(() => null, (err) => err);
+  const error = await stages.intake(job()).then(
+    () => null,
+    (err) => err,
+  );
   assert.match(error.message, /^The intake stage failed: Quota exceeded\.$/);
   assert.deepEqual([error.errorKind, error.provider, error.costUsd], ['quota', 'codex', 0.25]);
   const plain = setup({ answers: [failed('claude', 'boom')] });
-  const claude = await plain.stages.intake(job()).then(() => null, (err) => err);
+  const claude = await plain.stages.intake(job()).then(
+    () => null,
+    (err) => err,
+  );
   assert.deepEqual([claude.errorKind, claude.provider], [undefined, 'claude']);
   const invalid = setup({ answers: [ok('codex', { decision: 'MAYBE' }, { costUsd: 0.1 }), ok('codex', { decision: 'MAYBE' }, { costUsd: 0.1 })], settings });
-  const bad = await invalid.stages.intake(job()).then(() => null, (err) => err);
+  const bad = await invalid.stages.intake(job()).then(
+    () => null,
+    (err) => err,
+  );
   assert.match(bad.message, /not valid/);
   assert.deepEqual([bad.provider, bad.costUsd], ['codex', 0.2]);
   assert.deepEqual([invalid.specs.length, invalid.waits], [2, []], 'an answer that does not fit is asked for once more, at once');
@@ -163,7 +243,10 @@ test('an answer that does not fit its schema is asked for again, and the second 
 
 test('a rate limit, or a passing fault of the provider, is waited out and tried once more; both runs are paid for', async () => {
   const settings = consenting({ intake: 'codex' });
-  for (const [kind, wait] of [['rate', 60_000], ['transient', 20_000]]) {
+  for (const [kind, wait] of [
+    ['rate', 60_000],
+    ['transient', 20_000],
+  ]) {
     const { stages, specs, waits } = setup({ answers: [failed('codex', 'busy', { errorKind: kind, costUsd: 0.1 }), ok('codex', INTAKE, { costUsd: 0.4 })], settings });
     const result = await stages.intake(job());
     assert.equal(specs.length, 2);
@@ -176,7 +259,10 @@ test('a rate limit, or a passing fault of the provider, is waited out and tried 
 test('a third failure ends the stage, with what the third one said; a quota, a login, a timeout or no kind is not tried again', async () => {
   const settings = consenting({ intake: 'codex' });
   const thrice = setup({ answers: [failed('codex', 'busy', { errorKind: 'rate' }), failed('codex', 'busy', { errorKind: 'rate' }), failed('codex', 'still busy', { errorKind: 'rate', costUsd: 0.5 })], settings });
-  const error = await thrice.stages.intake(job()).then(() => null, (err) => err);
+  const error = await thrice.stages.intake(job()).then(
+    () => null,
+    (err) => err,
+  );
   assert.match(error.message, /still busy/);
   assert.equal(error.costUsd, 1);
   assert.equal(thrice.specs.length, 3);
@@ -210,7 +296,10 @@ test('a consent taken back while a rate limit is waited out stops the second run
     },
     settings,
   });
-  const error = await stages.intake(job()).then(() => null, (err) => err);
+  const error = await stages.intake(job()).then(
+    () => null,
+    (err) => err,
+  );
   assert.equal(specs.length, 1, 'no second run on a provider that has no consent any more');
   assert.match(error.message, /busy/);
   assert.equal(error.costUsd, 0.1);
@@ -229,7 +318,10 @@ test('a provider that still has its consent is tried again as before, and Claude
 test('a Claude Code run that stopped on a usage limit carries its kind and the time the limit ends, and is not tried again', async () => {
   const resetsAt = '2026-12-18T15:00:00.000Z';
   const { stages, specs } = setup({ answers: [failed('claude', "You've hit your limit", { errorKind: 'quota', resetsAt }), ok('claude', INTAKE)] });
-  const error = await stages.intake(job()).then(() => null, (err) => err);
+  const error = await stages.intake(job()).then(
+    () => null,
+    (err) => err,
+  );
   assert.deepEqual([error.errorKind, error.provider, error.resetsAt], ['quota', 'claude', resetsAt]);
   assert.equal(specs.length, 1);
 });
@@ -253,7 +345,10 @@ test('only the reviewers of the screens are given the screenshots, or told that 
     return specs.map((spec) => [spec.model, spec.prompt]);
   };
   const seen = await told({ files: ['/jobs/shots/home.png'] });
-  assert.deepEqual(seen.filter(([, prompt]) => prompt.includes('- /jobs/shots/home.png')).map(([model]) => model), ['sonnet', 'haiku']);
+  assert.deepEqual(
+    seen.filter(([, prompt]) => prompt.includes('- /jobs/shots/home.png')).map(([model]) => model),
+    ['sonnet', 'haiku'],
+  );
   const failed = await told({ files: [], error: 'the screenshot command failed' });
   assert.equal(failed.filter(([, prompt]) => prompt.includes('could not be taken (the screenshot command failed)')).length, 2);
   const empty = await told({ files: [] });
@@ -275,7 +370,12 @@ test('the builder runs in the sandbox only when the project asks for it and Clau
   assert.equal(await build({}, sandboxOf), undefined);
   assert.equal(await build(on), undefined);
   assert.equal(await build({ ...consenting({ build: 'codex' }), ...on }, sandboxOf), undefined);
-  await assert.rejects(build(on, async () => { throw new Error('no sandbox here'); }), /no sandbox here/);
+  await assert.rejects(
+    build(on, async () => {
+      throw new Error('no sandbox here');
+    }),
+    /no sandbox here/,
+  );
 });
 
 test('the builder is told of an open merge and of a failure that came back', async () => {

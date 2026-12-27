@@ -58,19 +58,17 @@ const KEY = /^[A-Za-z_]\w{0,254}$/;
 const CRON = /^[\w*/,?#@ -]{5,100}$/;
 const TIMEZONE = /^[A-Za-z][\w+/ -]{0,63}$/;
 
-const isBool: Check = v => typeof v === 'boolean';
-const isDescription: Check = v => typeof v === 'string' && v.trim().length > 0 && v.length <= 255;
-const isCron: Check = v => typeof v === 'string' && CRON.test(v) && v.trim().split(/\s+/).length >= 5;
-const isTimezone: Check = v => typeof v === 'string' && TIMEZONE.test(v);
+const isBool: Check = (v) => typeof v === 'boolean';
+const isDescription: Check = (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 255;
+const isCron: Check = (v) => typeof v === 'string' && CRON.test(v) && v.trim().split(/\s+/).length >= 5;
+const isTimezone: Check = (v) => typeof v === 'string' && TIMEZONE.test(v);
 
 /** The variables of a run: at most 50, each a name GitLab takes with a text, a name once. */
 const isVariables: Check = (v) => {
   if (!isList(v) || v.length > MAX_VARIABLES) return false;
   const items = v.map(rec);
-  const keys = items.map(item => item.key);
-  return items.every(item => typeof item.key === 'string' && KEY.test(item.key) && typeof item.value === 'string' && item.value.length <= MAX_VALUE
-    && (item.variableType === undefined || item.variableType === 'env_var' || item.variableType === 'file'))
-    && new Set(keys).size === keys.length;
+  const keys = items.map((item) => item.key);
+  return items.every((item) => typeof item.key === 'string' && KEY.test(item.key) && typeof item.value === 'string' && item.value.length <= MAX_VALUE && (item.variableType === undefined || item.variableType === 'env_var' || item.variableType === 'file')) && new Set(keys).size === keys.length;
 };
 
 const pipelines = (p: Fields): string => `/pipelines/${p.pipelineId}`;
@@ -100,24 +98,24 @@ const KINDS: Record<string, Kind> = {
     optional: ['variables'],
     method: 'POST',
     path: () => '/pipeline',
-    body: p => ({ ref: p.ref, variables: (p.variables ?? []).map(v => ({ key: v.key, value: v.value, variable_type: v.variableType ?? 'env_var' })) }),
-    done: p => `A pipeline is running on ${p.ref}.`,
+    body: (p) => ({ ref: p.ref, variables: (p.variables ?? []).map((v) => ({ key: v.key, value: v.value, variable_type: v.variableType ?? 'env_var' })) }),
+    done: (p) => `A pipeline is running on ${p.ref}.`,
   },
-  'retry-pipeline': { fields: { pipelineId: isId }, method: 'POST', path: p => `${pipelines(p)}/retry`, done: () => 'Retrying the failed jobs of the pipeline.' },
-  'cancel-pipeline': { fields: { pipelineId: isId }, method: 'POST', path: p => `${pipelines(p)}/cancel`, done: () => 'Cancelling the pipeline.' },
+  'retry-pipeline': { fields: { pipelineId: isId }, method: 'POST', path: (p) => `${pipelines(p)}/retry`, done: () => 'Retrying the failed jobs of the pipeline.' },
+  'cancel-pipeline': { fields: { pipelineId: isId }, method: 'POST', path: (p) => `${pipelines(p)}/cancel`, done: () => 'Cancelling the pipeline.' },
   'delete-pipeline': { fields: { pipelineId: isId }, method: 'DELETE', path: pipelines, done: () => 'The pipeline is deleted.' },
-  'retry-job': { fields: { jobId: isId }, method: 'POST', path: p => `${jobs(p)}/retry`, done: () => 'Running the job again.' },
-  'cancel-job': { fields: { jobId: isId }, method: 'POST', path: p => `${jobs(p)}/cancel`, done: () => 'Cancelling the job.' },
+  'retry-job': { fields: { jobId: isId }, method: 'POST', path: (p) => `${jobs(p)}/retry`, done: () => 'Running the job again.' },
+  'cancel-job': { fields: { jobId: isId }, method: 'POST', path: (p) => `${jobs(p)}/cancel`, done: () => 'Cancelling the job.' },
   'play-job': {
     fields: { jobId: isId, variables: isVariables },
     optional: ['variables'],
     method: 'POST',
-    path: p => `${jobs(p)}/play`,
-    body: p => (p.variables?.length ? { job_variables_attributes: p.variables.map(v => ({ key: v.key, value: v.value })) } : null),
+    path: (p) => `${jobs(p)}/play`,
+    body: (p) => (p.variables?.length ? { job_variables_attributes: p.variables.map((v) => ({ key: v.key, value: v.value })) } : null),
     done: () => 'Running the job.',
   },
-  'erase-job': { fields: { jobId: isId }, method: 'POST', path: p => `${jobs(p)}/erase`, done: () => 'The job\'s log and artifacts are erased.' },
-  'delete-artifacts': { fields: { jobId: isId }, method: 'DELETE', path: p => `${jobs(p)}/artifacts`, done: () => 'The job\'s artifacts are deleted.' },
+  'erase-job': { fields: { jobId: isId }, method: 'POST', path: (p) => `${jobs(p)}/erase`, done: () => "The job's log and artifacts are erased." },
+  'delete-artifacts': { fields: { jobId: isId }, method: 'DELETE', path: (p) => `${jobs(p)}/artifacts`, done: () => "The job's artifacts are deleted." },
   'schedule-create': {
     fields: SCHEDULE_FIELDS,
     optional: ['timezone', 'active'],
@@ -129,21 +127,21 @@ const KINDS: Record<string, Kind> = {
   'schedule-edit': {
     fields: { scheduleId: isId, ...SCHEDULE_FIELDS },
     optional: Object.keys(SCHEDULE_FIELDS),
-    check: p => (Object.keys(scheduleBody(p)).length ? null : 'Nothing to change in the schedule'),
+    check: (p) => (Object.keys(scheduleBody(p)).length ? null : 'Nothing to change in the schedule'),
     method: 'PUT',
     path: schedules,
     body: scheduleBody,
     done: () => 'The schedule is saved.',
   },
-  'schedule-take-ownership': { fields: { scheduleId: isId }, method: 'POST', path: p => `${schedules(p)}/take_ownership`, done: () => 'The schedule is yours now.' },
-  'schedule-run': { fields: { scheduleId: isId }, method: 'POST', path: p => `${schedules(p)}/play`, done: () => 'The schedule runs now.' },
+  'schedule-take-ownership': { fields: { scheduleId: isId }, method: 'POST', path: (p) => `${schedules(p)}/take_ownership`, done: () => 'The schedule is yours now.' },
+  'schedule-run': { fields: { scheduleId: isId }, method: 'POST', path: (p) => `${schedules(p)}/play`, done: () => 'The schedule runs now.' },
   'schedule-delete': { fields: { scheduleId: isId }, method: 'DELETE', path: schedules, done: () => 'The schedule is deleted.' },
   'environment-stop': {
     fields: { environmentId: isId, force: isBool },
     optional: ['force'],
     method: 'POST',
-    path: p => `/environments/${p.environmentId}/stop`,
-    body: p => (p.force ? { force: true } : null),
+    path: (p) => `/environments/${p.environmentId}/stop`,
+    body: (p) => (p.force ? { force: true } : null),
     done: () => 'Stopping the environment.',
   },
 };

@@ -37,14 +37,17 @@ function arm(view: View, log: unknown[][], nav: { back: boolean; forward: boolea
   const el = view.document.querySelector('webview') as (HTMLElement & Record<string, unknown>) | null;
   if (!el || el.__armed) return el;
   el.__armed = true;
-  for (const name of ['goBack', 'goForward', 'reload', 'stop', 'focus']) el[name] = () => { log.push([name]); };
+  for (const name of ['goBack', 'goForward', 'reload', 'stop', 'focus'])
+    el[name] = () => {
+      log.push([name]);
+    };
   el.canGoBack = () => nav.back;
   el.canGoForward = () => nav.forward;
   return el;
 }
 
 async function fire(view: View, type: string, props: Record<string, unknown> = {}) {
-  await view.run(win => {
+  await view.run((win) => {
     const el = must(win.document.querySelector('webview'));
     const event = new win.Event(type);
     Object.assign(event, props);
@@ -101,7 +104,7 @@ export async function windowScenario(view: View, log: unknown[][]) {
 
 /** openWebPagePanel, as the harness publishes it on the page's window. */
 function openPanel(view: View, options: object): Promise<unknown> {
-  return view.run(win => {
+  return view.run((win) => {
     const open: unknown = Reflect.get(win, 'openWebPagePanel');
     if (typeof open !== 'function') throw new TypeError('openWebPagePanel is not a function');
     Reflect.apply(open, undefined, [options]);

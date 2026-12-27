@@ -32,8 +32,7 @@ const CHECKS_MS = 60_000;
 const GRACE_MS = 60_000;
 /** GitHub refusing a merge although every check it shows ended well: a check that did not start yet, for this long; then it is something else. */
 const POLICY_MS = 10 * 60_000;
-const STACKED_NOTE =
-  'This job is stacked on another job that is not merged yet, so the engine does not merge it. Merge it after its parent.';
+const STACKED_NOTE = 'This job is stacked on another job that is not merged yet, so the engine does not merge it. Merge it after its parent.';
 /** What GitHub answers to a merge while a check it asks for has not ended (or not even started). */
 const CHECKS_MISSING = /required status check|base branch policy prohibits/i;
 

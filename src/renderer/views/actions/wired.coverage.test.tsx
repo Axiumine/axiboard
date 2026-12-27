@@ -23,18 +23,36 @@ const REPO = must(PROJECT.folders[0]).path;
 let kit: Kit;
 let controller: ActionsTabController | null = null;
 
-const settle = () => act(async () => { for (let i = 0; i < 8; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 8; i++)
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+  });
 const q = (selector: string): HTMLElement => first(document, selector);
-const click = async (selector: string) => { fireEvent.click(q(selector)); await settle(); };
+const click = async (selector: string) => {
+  fireEvent.click(q(selector));
+  await settle();
+};
 /** The tab draws again (the next poll, a click elsewhere): what was read a moment ago shows. */
-const redraw = async () => { act(() => { must(controller, 'the controller').bump(); }); await settle(); };
+const redraw = async () => {
+  act(() => {
+    must(controller, 'the controller').bump();
+  });
+  await settle();
+};
 
 /** The tab on the canned answers of a scenario (with the changes the test makes), already drawn. */
 async function open(results: Record<string, unknown> = must(SCENARIOS.flow).results, mutate: (kit: Kit) => void = () => {}) {
   kit = installKit(PROJECT, results);
   mutate(kit);
   const ref = React.createRef<ActionsTabController>();
-  const view = render(<div id="host"><WiredActionsTab project={PROJECT} body={document.body} controllerRef={ref} /></div>);
+  const view = render(
+    <div id="host">
+      <WiredActionsTab project={PROJECT} body={document.body} controllerRef={ref} />
+    </div>,
+  );
   await settle();
   controller = ref.current;
   return view;
@@ -52,7 +70,9 @@ async function flowAnswer(method: string): Promise<Record<string, unknown>> {
   return fieldsOf(await Reflect.apply(call, undefined, []));
 }
 
-beforeEach(() => { resetActionsTabState(); });
+beforeEach(() => {
+  resetActionsTabState();
+});
 afterEach(() => {
   cleanup();
   resetActionsTabState();
@@ -83,7 +103,7 @@ describe('a run from the list', () => {
     expect(here().data.page.kind).toBe('run');
   });
 
-  test('the workflow file of a run is read at the run\'s commit, and shown', async () => {
+  test("the workflow file of a run is read at the run's commit, and shown", async () => {
     await open(must(SCENARIOS.flow).results);
     await click('[data-act="open-run"][data-id="9001"]');
     await click('#act-side [data-act="run-tab"][data-tab="workflow"]');
@@ -160,13 +180,17 @@ describe('what the run page asks of the tab', () => {
     await click('#act-main [data-act="attempt-menu"]');
     const attempts = nth(kit.menus, -1);
     expect(attempts.map((item) => item.label)).toEqual(['Latest #2', 'Attempt #1']);
-    act(() => { must(attempts[1]).onClick?.(); });
+    act(() => {
+      must(attempts[1]).onClick?.();
+    });
     await settle();
     expect(here().data.page).toMatchObject({ kind: 'run', attempt: 1 });
     // Re-run: the tab's own dialog.
     await click('#act-main [data-act="rerun-menu"]');
     const rerun = nth(kit.menus, -1);
-    act(() => { must(rerun[0]).onClick?.(); });
+    act(() => {
+      must(rerun[0]).onClick?.();
+    });
     expect(document.querySelector('.gg-dialog-overlay')).not.toBeNull();
     expect(here().controller.state.dialogOpen).toBe(true);
     fireEvent.click(q('.gg-dialog-cancel'));
@@ -225,8 +249,11 @@ describe('the hooks', () => {
     const pages: [Page, boolean][] = [
       [{ kind: 'run', runId: 900, attempt: null, tab: 'summary' }, true],
       [{ kind: 'job', runId: 900, jobId: 7, attempt: null }, true],
-      [{ kind: 'caches' }, true], [{ kind: 'runners' }, true], [{ kind: 'deployments' }, true],
-      [{ kind: 'runs', workflowId: null }, false], [{ kind: 'file', path: 'a', ref: 'b' }, false],
+      [{ kind: 'caches' }, true],
+      [{ kind: 'runners' }, true],
+      [{ kind: 'deployments' }, true],
+      [{ kind: 'runs', workflowId: null }, false],
+      [{ kind: 'file', path: 'a', ref: 'b' }, false],
     ];
     for (const [page, drawn] of pages) {
       data.page = page;
@@ -276,7 +303,10 @@ describe('the Management pages', () => {
     window.api.openExternal = openExternal;
     host.openLink('link-view', { url: 'https://example.com/a', title: 'A page' });
     host.openLink('link-view', { url: 'https://example.com/b' });
-    expect(kit.web.slice(-2)).toEqual([{ url: 'https://example.com/a', title: 'A page' }, { url: 'https://example.com/b', title: 'GitHub' }]);
+    expect(kit.web.slice(-2)).toEqual([
+      { url: 'https://example.com/a', title: 'A page' },
+      { url: 'https://example.com/b', title: 'GitHub' },
+    ]);
     host.openLink('link-browser', { url: 'https://example.com/c' });
     expect(openExternal).toHaveBeenCalledWith('https://example.com/c');
     const sha = 'abcdef1234567890abcdef1234567890abcdef12';
@@ -308,7 +338,9 @@ describe('the Management pages', () => {
 describe('activeBody', () => {
   const project = { id: 'p1' };
 
-  beforeEach(() => { kit = installKit({ ...PROJECT, id: 'p1' }); });
+  beforeEach(() => {
+    kit = installKit({ ...PROJECT, id: 'p1' });
+  });
 
   test('a body that left the page is not the one on screen', () => {
     const body = document.createElement('div');

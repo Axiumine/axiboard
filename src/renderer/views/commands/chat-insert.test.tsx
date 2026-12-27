@@ -19,11 +19,15 @@ import type { PaletteHost } from './controller';
 type Request = { id: number; sessionId: string; text: string; kind: ChatInsertKind };
 
 const catalog = partly<CommandCatalog>({
-  cli: 'claude', target: 'agent',
+  cli: 'claude',
+  target: 'agent',
   entries: [{ id: 'claude:slash:compact', cli: 'claude', kind: 'slash', command: '/compact', name: 'compact', description: 'Compact', source: 'official-docs' }],
 });
 const installers: InstallersState = {
-  settings: DEFAULT_SETTINGS, runs: {}, changedDefaults: 0, clis: ['claude'],
+  settings: DEFAULT_SETTINGS,
+  runs: {},
+  changedDefaults: 0,
+  clis: ['claude'],
   installers: [{ id: 'i1', url: 'https://example.com/tool', description: 'A tool', category: 'tool', origin: 'own' }],
 };
 
@@ -33,7 +37,10 @@ const api = {
   getCommandCatalog: vi.fn(() => Promise.resolve(catalog)),
   getInstallers: vi.fn(() => Promise.resolve(installers)),
   onInstallersChanged: () => () => {},
-  onChatInsertRequest: vi.fn((listener: (request: Request) => void) => { asked = listener; return () => {}; }),
+  onChatInsertRequest: vi.fn((listener: (request: Request) => void) => {
+    asked = listener;
+    return () => {};
+  }),
   answerChatInsert: vi.fn(() => Promise.resolve()),
 };
 
@@ -55,9 +62,14 @@ type Chat = NonNullable<PaletteHost['chatInsert']>;
 /** A palette open on session s1, which waits for an answer. */
 async function palette(chatInsert: Chat, inWindow = false) {
   const controller = new CommandPaletteController({
-    inWindow, chatInsert, isMac: () => true, activeSessionId: () => 's1',
+    inWindow,
+    chatInsert,
+    isMac: () => true,
+    activeSessionId: () => 's1',
     openSessions: () => new Map([['s1', { session: { sessionId: 's1' }, terminal: { focus: terminalFocus } }]]),
-    sessionMap: () => new Map(), attention: () => new Set(['s1']), busy: () => new Map(),
+    sessionMap: () => new Map(),
+    attention: () => new Set(['s1']),
+    busy: () => new Map(),
   });
   controller.clis = ['claude'];
   await controller.open();
@@ -65,7 +77,7 @@ async function palette(chatInsert: Chat, inWindow = false) {
 }
 
 describe('a command', () => {
-  test('Insert goes to the chat without asking about the terminal\'s question, and the palette closes', async () => {
+  test("Insert goes to the chat without asking about the terminal's question, and the palette closes", async () => {
     const chat = vi.fn<Chat>(() => true);
     const controller = await palette(chat);
     await controller.act('insert');
@@ -118,7 +130,13 @@ describe('an installer', () => {
 });
 
 test('the main window takes what the window of its own asks for, and says whether it did', () => {
-  render(<div id="terminal-area" className="sessions-chat"><div className="chat-panel" data-session-id="s1"><textarea className="chat-field" /></div></div>);
+  render(
+    <div id="terminal-area" className="sessions-chat">
+      <div className="chat-panel" data-session-id="s1">
+        <textarea className="chat-field" />
+      </div>
+    </div>,
+  );
   const main = setupCommandsMain();
   asked({ id: 4, sessionId: 's1', text: '/compact ', kind: 'command' });
   expect(getChatDraft('s1')).toBe('/compact ');

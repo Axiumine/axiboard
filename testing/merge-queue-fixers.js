@@ -16,13 +16,20 @@ const path = require('node:path');
 function fakeSessions(/** @type {string} */ base, /** @type {FakeHost} */ host) {
   /** @type {import('./merge-queue-fakes').FakeSessions} */
   const sessions = {
-    open: new Map(), settings: { agentSessions: true, agentSessionsMaxRunning: 10 }, disabled: new Set(), runtimes: new Map(),
-    launched: [], made: [], carried: [], notices: [], failLaunch: null,
+    open: new Map(),
+    settings: { agentSessions: true, agentSessionsMaxRunning: 10 },
+    disabled: new Set(),
+    runtimes: new Map(),
+    launched: [],
+    made: [],
+    carried: [],
+    notices: [],
+    failLaunch: null,
     ready: async () => {},
     running: () => [...sessions.open].map(([sessionId, folder]) => ({ sessionId, folder })),
     settingsFor: () => sessions.settings,
-    isCliEnabled: cli => !sessions.disabled.has(cli),
-    runtimeOf: id => sessions.runtimes.get(id) ?? null,
+    isCliEnabled: (cli) => !sessions.disabled.has(cli),
+    runtimeOf: (id) => sessions.runtimes.get(id) ?? null,
     async createWorktree(projectId, spec) {
       const [branch, mainPath] = [String(spec.branch), String(spec.repoPath)];
       const folder = path.join(base, branch.replaceAll('/', '-'));
@@ -30,7 +37,9 @@ function fakeSessions(/** @type {string} */ base, /** @type {FakeHost} */ host) 
       sessions.made.push({ projectId, ...spec, folder });
       return { worktree: { path: folder, branch, mainPath } };
     },
-    carryAnswers: async (from, to) => { sessions.carried.push([from, to]); },
+    carryAnswers: async (from, to) => {
+      sessions.carried.push([from, to]);
+    },
     launcher: {
       async launch(request, extra) {
         if (sessions.failLaunch) return { error: sessions.failLaunch };
@@ -66,23 +75,38 @@ function fixerWorld(/** @type {Partial<FixerDeps>} */ extra = {}) {
   sessions.open.set('s1', base.one);
   /** @type {{ now: number, full: boolean, ids: number, status: ReturnType<FixerDeps['view']>['status'] }} */
   const state = { now: 1000, full: false, ids: 0, status: null };
-  const make = () => new Fixers({
-    engine: base.engine, git: runGit, store: base.store, host: base.host, sessions,
-    projects: () => [{ id: 'p', root: base.repo.root }, { id: 'off', root: base.repo.base }],
-    view: () => ({ status: state.status }),
-    quotaFull: async () => state.full,
-    emit: (/** @type {string} */ id) => emitted.push(id),
-    warn: (/** @type {string} */ message) => base.warned.push(message),
-    now: () => state.now,
-    newId: () => `squad-${++state.ids}`,
-    ...extra,
-  });
+  const make = () =>
+    new Fixers({
+      engine: base.engine,
+      git: runGit,
+      store: base.store,
+      host: base.host,
+      sessions,
+      projects: () => [
+        { id: 'p', root: base.repo.root },
+        { id: 'off', root: base.repo.base },
+      ],
+      view: () => ({ status: state.status }),
+      quotaFull: async () => state.full,
+      emit: (/** @type {string} */ id) => emitted.push(id),
+      warn: (/** @type {string} */ message) => base.warned.push(message),
+      now: () => state.now,
+      newId: () => `squad-${++state.ids}`,
+      ...extra,
+    });
   fixers = make();
   return {
-    ...base, sessions, emitted, state,
-    get fixers() { return fixers; },
+    ...base,
+    sessions,
+    emitted,
+    state,
+    get fixers() {
+      return fixers;
+    },
     /** As after a restart of the app: nothing in memory. */
-    restart() { fixers = make(); },
+    restart() {
+      fixers = make();
+    },
     /** The queue as the service read it last, and one look of the fixers. */
     async look() {
       state.status = await base.engine.status(base.repo.root);

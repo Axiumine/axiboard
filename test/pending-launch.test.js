@@ -12,17 +12,19 @@ const transitions = require(srcPaths.file('session-transitions'));
 // main.js's pending launches, moved to app/pending-launch.ts: `run(context)` makes
 // them read their state from `context`, as main.js's getter does, and puts them on it.
 const { createPendingLaunch } = require(srcPaths.file('src/main/app/pending-launch.ts'));
-const run = (context) => Object.assign(context, createPendingLaunch(() => context));
+const run = (context) =>
+  Object.assign(
+    context,
+    createPendingLaunch(() => context),
+  );
 
 // The ids given to a session are remembered by session-transitions.js, and
 // resolvePendingLaunches asks and tells it. init() starts each test afresh.
 const claims = {
-  isSessionIdClaimed: id => transitions.isSessionIdClaimed(id),
-  claimSessionId: id => transitions.claimSessionId(id),
+  isSessionIdClaimed: (id) => transitions.isSessionIdClaimed(id),
+  claimSessionId: (id) => transitions.claimSessionId(id),
 };
-const resetClaims = (activeSessions = new Map(), PROJECTS_DIR = os.tmpdir(), calls = []) =>
-  transitions.init({ PROJECTS_DIR, activeSessions, log: { info() {}, debug() {}, error() {} }, rekeyMcpServer() {},
-    rekeySessionLaunch: (...args) => calls.push(['detector-rekey', ...args]) });
+const resetClaims = (activeSessions = new Map(), PROJECTS_DIR = os.tmpdir(), calls = []) => transitions.init({ PROJECTS_DIR, activeSessions, log: { info() {}, debug() {}, error() {} }, rekeyMcpServer() {}, rekeySessionLaunch: (...args) => calls.push(['detector-rekey', ...args]) });
 
 /** resolvePendingLaunches from main.js, with one Claude fork waiting for its transcript. */
 function harness({ projectsDir } = {}) {
@@ -35,7 +37,8 @@ function harness({ projectsDir } = {}) {
       readLaunchSignals: () => ({ sessionId: 'real-id', forkedFrom: 'parent' }),
     }),
     log: { info() {}, error() {} },
-    moveSessionAssignment() {}, rekeyPlanLinks() {},
+    moveSessionAssignment() {},
+    rekeyPlanLinks() {},
     dbModule: { rekeyScheduleSession() {}, rekeySessionLaunch: (...args) => calls.push(['rekeySessionLaunch', ...args]) },
     rekeyMcpServer: (...args) => calls.push(['rekeyMcpServer', ...args]),
     emit: (...args) => calls.push(args),
@@ -52,16 +55,25 @@ test('a fork that finds its transcript moves everything to its real id, its IDE 
   assert.equal(session.realSessionId, 'real-id');
   assert.equal(context.activeSessions.get('real-id'), session);
   // Diffs the CLI opens afterwards carry the id the window and phones know.
-  assert.deepEqual(calls, [['rekeyMcpServer', 'temp-id', 'real-id'], ['rekeySessionLaunch', 'temp-id', 'real-id'], ['session-detected', 'temp-id', 'real-id']]);
+  assert.deepEqual(calls, [
+    ['rekeyMcpServer', 'temp-id', 'real-id'],
+    ['rekeySessionLaunch', 'temp-id', 'real-id'],
+    ['session-detected', 'temp-id', 'real-id'],
+  ]);
 });
 
 test('a launch that fails to move its parent link does not stop the session from being detected', () => {
   const { context, session, calls } = harness();
-  context.dbModule.rekeySessionLaunch = () => { throw new Error('locked'); };
+  context.dbModule.rekeySessionLaunch = () => {
+    throw new Error('locked');
+  };
   context.dbModule.rekeyScheduleSession = (...args) => calls.push(['rekeyScheduleSession', ...args]);
   context.resolvePendingLaunches(['/transcripts/real-id.jsonl']);
   assert.equal(session.realSessionId, 'real-id');
-  assert.deepEqual(calls.map(c => c[0]), ['rekeyMcpServer', 'rekeyScheduleSession', 'session-detected']);
+  assert.deepEqual(
+    calls.map((c) => c[0]),
+    ['rekeyMcpServer', 'rekeyScheduleSession', 'session-detected'],
+  );
 });
 
 // --- OpenCode: the id it was started on is what to look for ---
@@ -75,15 +87,26 @@ test('an OpenCode launch is re-keyed onto the id it was started on once OpenCode
   const cx = { runtime: 'codex', pendingLaunch: { tag: 'axiboard_x', spawnedAt: 0 }, realSessionId: null, exited: false };
   const recorded = new Set();
   const harnesses = {
-    opencode: { ...opencode, id: 'opencode', readLaunchSignals: id => (recorded.has(id) ? { sessionId: id } : null) },
-    codex: { id: 'codex', matchesLaunch: () => true, readLaunchSignals: p => { codexChecks.push(p); return { sessionId: 'codex-real' }; } },
+    opencode: { ...opencode, id: 'opencode', readLaunchSignals: (id) => (recorded.has(id) ? { sessionId: id } : null) },
+    codex: {
+      id: 'codex',
+      matchesLaunch: () => true,
+      readLaunchSignals: (p) => {
+        codexChecks.push(p);
+        return { sessionId: 'codex-real' };
+      },
+    },
   };
   const context = run({
-    activeSessions: new Map([['temp-oc', oc], ['temp-cx', cx]]),
-    getHarness: id => harnesses[id],
+    activeSessions: new Map([
+      ['temp-oc', oc],
+      ['temp-cx', cx],
+    ]),
+    getHarness: (id) => harnesses[id],
     DEFAULT_HARNESS: 'claude',
     log: { info() {}, error() {} },
-    moveSessionAssignment() {}, rekeyPlanLinks() {},
+    moveSessionAssignment() {},
+    rekeyPlanLinks() {},
     dbModule: { rekeyScheduleSession() {}, rekeySessionLaunch() {} },
     rekeyMcpServer() {},
     emit: (...args) => calls.push(args),
@@ -135,8 +158,13 @@ test('an id given by resolvePendingLaunches is not given again after its session
     transitions.detectSessionTransitions(folder);
     assert.equal(live.realSessionId, undefined);
     assert.equal(context.activeSessions.get('parent'), live);
-    assert.equal(calls.some(c => c[0] === 'detector-rekey'), false);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    assert.equal(
+      calls.some((c) => c[0] === 'detector-rekey'),
+      false,
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('resolvePendingLaunches tells the detector which id it gave', () => {

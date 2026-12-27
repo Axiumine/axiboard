@@ -29,7 +29,12 @@ describe('dailyCounts', () => {
   test('a map of days takes a number, or the first of messageCount, messages and count', () => {
     const stats: Stats = {
       dailyActivity: {
-        a: 7, b: { messageCount: 3, messages: 9 }, c: { messages: 4, count: 8 }, d: { count: 2 }, e: {}, f: null,
+        a: 7,
+        b: { messageCount: 3, messages: 9 },
+        c: { messages: 4, count: 8 },
+        d: { count: 2 },
+        e: {},
+        f: null,
       },
     };
     expect(dailyCounts(stats)).toEqual({ a: 7, b: 3, c: 4, d: 2, e: 0, f: 0 });
@@ -41,7 +46,7 @@ describe('dailyCounts', () => {
 });
 
 describe('Heatmap', () => {
-  const levels = (container: HTMLElement) => [...container.querySelectorAll('.heatmap-grid .heatmap-cell')].map(cell => /heatmap-level-(\d)/.exec(cell.className)?.[1]);
+  const levels = (container: HTMLElement) => [...container.querySelectorAll('.heatmap-grid .heatmap-cell')].map((cell) => /heatmap-level-(\d)/.exec(cell.className)?.[1]);
 
   test('a year of days ending today, a legend and the month labels', () => {
     const { container } = render(<Heatmap counts={{}} />);
@@ -49,14 +54,16 @@ describe('Heatmap', () => {
     expect(cells).toHaveLength(52 * 7 + 4 + 1);
     expect(cells.at(-1)?.getAttribute('title')).toBe('Jan 1, 2026: No activity');
     expect(new Set(levels(container))).toEqual(new Set(['0']));
-    expect([...container.querySelectorAll('.heatmap-month-label')].map(label => label.textContent)).toContain('Jan');
+    expect([...container.querySelectorAll('.heatmap-month-label')].map((label) => label.textContent)).toContain('Jan');
     expect(container.querySelectorAll('.heatmap-day-label')).toHaveLength(7);
     expect(container.querySelectorAll('.heatmap-legend-cell')).toHaveLength(5);
   });
 
   test('the days are coloured by quartile of the days with activity', () => {
     const counts: Record<string, number> = {};
-    [1, 2, 3, 4, 5, 6, 7, 8].forEach((count, i) => { counts[dateOf(i)] = count; });
+    [1, 2, 3, 4, 5, 6, 7, 8].forEach((count, i) => {
+      counts[dateOf(i)] = count;
+    });
     counts[dateOf(40)] = 0;
     const { container } = render(<Heatmap counts={counts} />);
     const last8 = levels(container).slice(-8).reverse();
@@ -74,11 +81,7 @@ describe('Heatmap', () => {
 describe('DailyBarChart', () => {
   test('30 days with the tokens and the messages of each, the bars scaled to the busiest day', () => {
     const stats: Stats = {
-      dailyModelTokens: [
-        { date: dateOf(0), tokensByModel: { a: 500, b: 500 } },
-        { date: dateOf(1), tokensByModel: { a: 250 } },
-        { date: dateOf(2) },
-      ],
+      dailyModelTokens: [{ date: dateOf(0), tokensByModel: { a: 500, b: 500 } }, { date: dateOf(1), tokensByModel: { a: 250 } }, { date: dateOf(2) }],
       dailyActivity: [{ date: dateOf(0), messageCount: 10, toolCallCount: 4 }, { date: dateOf(3), messageCount: 1 }, { date: dateOf(4) }],
     };
     const { container } = render(<DailyBarChart stats={stats} />);
@@ -96,7 +99,12 @@ describe('DailyBarChart', () => {
   });
 
   test('a tiny day still gets a visible bar', () => {
-    const stats: Stats = { dailyModelTokens: [{ date: dateOf(0), tokensByModel: { a: 1_000_000 } }, { date: dateOf(1), tokensByModel: { a: 1 } }] };
+    const stats: Stats = {
+      dailyModelTokens: [
+        { date: dateOf(0), tokensByModel: { a: 1_000_000 } },
+        { date: dateOf(1), tokensByModel: { a: 1 } },
+      ],
+    };
     const { container } = render(<DailyBarChart stats={stats} />);
     const cols = [...container.querySelectorAll<HTMLElement>('.daily-chart-col')];
     expect(cols[29]?.title).toContain('1.0M tokens');
@@ -114,7 +122,7 @@ describe('DailyBarChart', () => {
 });
 
 describe('calculateStreak', () => {
-  const days = (...ago: number[]) => Object.fromEntries(ago.map(n => [dateOf(n), 3]));
+  const days = (...ago: number[]) => Object.fromEntries(ago.map((n) => [dateOf(n), 3]));
 
   test('no activity, no streak', () => {
     expect(calculateStreak({})).toEqual({ current: 0, longest: 0 });
@@ -139,7 +147,7 @@ describe('calculateStreak', () => {
 });
 
 describe('StatsSummary', () => {
-  const cards = (container: HTMLElement) => [...container.querySelectorAll('.stat-card')].map(card => [card.querySelector('.stat-card-label')?.textContent, card.querySelector('.stat-card-value')?.textContent]);
+  const cards = (container: HTMLElement) => [...container.querySelectorAll('.stat-card')].map((card) => [card.querySelector('.stat-card-label')?.textContent, card.querySelector('.stat-card-value')?.textContent]);
 
   test('sessions, messages, streaks and the tokens of each model', () => {
     const stats: Stats = {
@@ -155,19 +163,34 @@ describe('StatsSummary', () => {
     };
     const { container } = render(<StatsSummary stats={stats} dailyMap={{ [dateOf(0)]: 10, [dateOf(1)]: 20, [dateOf(3)]: 5 }} />);
     expect(cards(container)).toEqual([
-      ['Total Sessions', '1,234'], ['Total Messages', '5,000'], ['Current Streak', '2d'], ['Longest Streak', '2d'],
-      ['opus-4 tokens', '2.5B'], ['sonnet-4-5 tokens', '2.0M'], ['haiku-4 tokens', '1.5K'], ['gpt-x tokens', '12'], ['empty-model tokens', '0'],
+      ['Total Sessions', '1,234'],
+      ['Total Messages', '5,000'],
+      ['Current Streak', '2d'],
+      ['Longest Streak', '2d'],
+      ['opus-4 tokens', '2.5B'],
+      ['sonnet-4-5 tokens', '2.0M'],
+      ['haiku-4 tokens', '1.5K'],
+      ['gpt-x tokens', '12'],
+      ['empty-model tokens', '0'],
     ]);
   });
 
   test('the messages of the days count when the total of the stats is smaller, sessions fall back to the days', () => {
     const { container } = render(<StatsSummary stats={{ totalMessages: 5 }} dailyMap={{ [dateOf(0)]: 10, [dateOf(1)]: 20 }} />);
-    expect(cards(container).slice(0, 2)).toEqual([['Total Sessions', '2'], ['Total Messages', '30']]);
+    expect(cards(container).slice(0, 2)).toEqual([
+      ['Total Sessions', '2'],
+      ['Total Messages', '30'],
+    ]);
   });
 
   test('stats with nothing in them show zeros', () => {
     const { container } = render(<StatsSummary stats={{}} dailyMap={{}} />);
-    expect(cards(container)).toEqual([['Total Sessions', '0'], ['Total Messages', '0'], ['Current Streak', '0d'], ['Longest Streak', '0d']]);
+    expect(cards(container)).toEqual([
+      ['Total Sessions', '0'],
+      ['Total Messages', '0'],
+      ['Current Streak', '0d'],
+      ['Longest Streak', '0d'],
+    ]);
   });
 });
 

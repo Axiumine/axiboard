@@ -31,7 +31,12 @@ jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: async () => {}, de
 jest.mock('@/layout/shown', () => ({ useShown: () => mockIsShown }));
 jest.mock('@/dictation/microphone', () => ({
   askForMicrophone: async () => {},
-  openMicrophone: async (listener: MicrophoneListener) => { mockMicrophone = listener; return () => { mockMicrophone = null; }; },
+  openMicrophone: async (listener: MicrophoneListener) => {
+    mockMicrophone = listener;
+    return () => {
+      mockMicrophone = null;
+    };
+  },
 }));
 jest.mock('@/components/settings/ClaudeAccountsSection', () => ({ ClaudeAccountsSection: () => null }));
 jest.mock('@/components/voice/VoiceNow', () => ({ VoiceNow: () => null }));
@@ -49,8 +54,16 @@ jest.mock('@/store/connection', () => ({
 
 const GB = 1e9;
 const engine = (change: Partial<SpeechEngineDto> = {}): SpeechEngineDto => ({
-  id: 'parakeet', name: 'Parakeet', state: 'missing', bytes: 0, totalBytes: 0.74 * GB, error: null, isBest: true, isUsed: false,
-  license: { name: 'CC BY 4.0', url: 'https://example.com/licence', credit: 'Made by its makers', page: 'https://example.com/model' }, ...change,
+  id: 'parakeet',
+  name: 'Parakeet',
+  state: 'missing',
+  bytes: 0,
+  totalBytes: 0.74 * GB,
+  error: null,
+  isBest: true,
+  isUsed: false,
+  license: { name: 'CC BY 4.0', url: 'https://example.com/licence', credit: 'Made by its makers', page: 'https://example.com/model' },
+  ...change,
 });
 
 let values: Record<string, unknown>;
@@ -83,27 +96,51 @@ beforeEach(() => {
   mockRequest.mockImplementation(async (method) => ANSWERS[method]?.() ?? { error: refusal });
 });
 afterEach(async () => {
-  for (const renderer of mounted.splice(0)) await act(async () => { renderer.unmount(); });
-  await act(async () => { cancelDictation(); });
+  for (const renderer of mounted.splice(0))
+    await act(async () => {
+      renderer.unmount();
+    });
+  await act(async () => {
+    cancelDictation();
+  });
   queryClient.clear();
 });
 
 /** What was asked is answered, and what that asks in its turn. */
-const settle = async () => { for (let turn = 0; turn < 3; turn++) await act(async () => { await new Promise((resolve) => setTimeout(resolve, 15)); }); };
+const settle = async () => {
+  for (let turn = 0; turn < 3; turn++)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    });
+};
 /** What the user answers to the next question; gives back how it was asked. */
-const answer = (label: string) => jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => { buttons?.find(({ text }) => text === label)?.onPress?.(); });
+const answer = (label: string) =>
+  jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+    buttons?.find(({ text }) => text === label)?.onPress?.();
+  });
 
 async function show() {
   const renderer = createRoot();
   mounted.push(renderer);
-  const draw = () => act(async () => { renderer.render(<QueryClientProvider client={queryClient}><CatalogTab tab="voice" /></QueryClientProvider>); });
+  const draw = () =>
+    act(async () => {
+      renderer.render(
+        <QueryClientProvider client={queryClient}>
+          <CatalogTab tab="voice" />
+        </QueryClientProvider>,
+      );
+    });
   await draw();
   await settle();
   return {
     draw,
     texts: () => textsOf(renderer),
     all: () => textsOf(renderer).join('\n'),
-    press: async (label: string) => { const isPressed = await pressText(renderer, label); await settle(); return isPressed; },
+    press: async (label: string) => {
+      const isPressed = await pressText(renderer, label);
+      await settle();
+      return isPressed;
+    },
     progress: () => renderer.container.queryAll((n) => n.props.accessibilityRole === 'progressbar').map((n) => n.props.accessibilityValue as unknown),
   };
 }
@@ -155,7 +192,9 @@ describe('the engines of the computer', () => {
     expect(asked('use-speech-engine')).toEqual([['parakeet']]);
     const next = async (change: Partial<SpeechEngineDto>) => {
       engines = [shared(change, 0)];
-      await act(async () => { await queryClient.invalidateQueries({ queryKey: ['speech'] }); });
+      await act(async () => {
+        await queryClient.invalidateQueries({ queryKey: ['speech'] });
+      });
       await settle();
     };
     await next({ state: 'downloading' });
@@ -169,22 +208,25 @@ describe('the engines of the computer', () => {
 
   it('the last one is deleted by who knows that Always listening goes with it', async () => {
     const off = /^It can be downloaded again\.\s+Always listening turns off, and is turned on again only at the computer\.$/;
-    const said = async () => { const no = answer('Cancel'); await tab.press('Delete'); return no.mock.lastCall?.[1]; };
+    const said = async () => {
+      const no = answer('Cancel');
+      await tab.press('Delete');
+      return no.mock.lastCall?.[1];
+    };
     engines = [engine({ state: 'ready', isUsed: true }), engine({ id: 'other', name: 'Other' })];
     values = { ...values, voiceAlwaysListening: true };
     const tab = await show();
     expect(await said()).toMatch(off);
     engines = [engines[0]!, engine({ id: 'other', name: 'Other', state: 'ready' })];
-    await act(async () => { await queryClient.invalidateQueries({ queryKey: ['speech'] }); });
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['speech'] });
+    });
     await settle();
     expect(await said()).toBe('It can be downloaded again.');
   });
 
   it('say why one did not come, a full disk in words of its own, and what the computer refuses', async () => {
-    engines = [
-      engine({ state: 'partial', bytes: 0.1 * GB, error: { code: 'disk-full', message: 'needs 900000000 bytes', needed: 0.9 * GB, free: 0.2 * GB } }),
-      engine({ id: 'other', name: 'Other', error: { code: 'network', message: 'The connection was lost', needed: null, free: null } }),
-    ];
+    engines = [engine({ state: 'partial', bytes: 0.1 * GB, error: { code: 'disk-full', message: 'needs 900000000 bytes', needed: 0.9 * GB, free: 0.2 * GB } }), engine({ id: 'other', name: 'Other', error: { code: 'network', message: 'The connection was lost', needed: null, free: null } })];
     const tab = await show();
     expect(tab.texts()).toContain('There is not enough room on the computer’s disk: the download needs 900 MB, and 200 MB are free.');
     expect(tab.texts()).toContain('The connection was lost');
@@ -221,7 +263,10 @@ describe('what opens the microphone of the computer', () => {
 
 describe('the model for commands', () => {
   it('is picked among those the computer has, or is none', async () => {
-    local.models = [{ name: 'small:4b', bytes: 4 * GB }, { name: 'other', bytes: GB }];
+    local.models = [
+      { name: 'small:4b', bytes: 4 * GB },
+      { name: 'other', bytes: GB },
+    ];
     const tab = await show();
     expect(tab.texts()).toEqual(expect.arrayContaining(['None', 'small:4b', 'other', 'A new model is downloaded at the computer, in its Settings › Voice.']));
     await tab.press('other');
@@ -256,7 +301,9 @@ describe('a try', () => {
   it('is written on the page, and goes with it', async () => {
     const tab = await show();
     await tab.press('Start');
-    await act(async () => { mockMicrophone!.onSound(new Int16Array(16_000).fill(3000)); });
+    await act(async () => {
+      mockMicrophone!.onSound(new Int16Array(16_000).fill(3000));
+    });
     expect(tab.texts()).toContain('0:01 of 2:00');
     await tab.press('Done');
     expect(mockMicrophone).toBeNull();

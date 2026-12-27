@@ -87,20 +87,38 @@ function reasoningItem(p: RolloutPayload, timestamp: string | undefined): Viewer
 const callId = (p: RolloutPayload): unknown => p.call_id || p.id || null;
 
 function toolCallItem(p: RolloutPayload, timestamp: string | undefined): ViewerEntry {
-  return { type: 'assistant', timestamp, message: { role: 'assistant', content: [{
-    type: 'tool_use',
-    id: callId(p),
-    name: p.name || 'tool',
-    input: p.input ?? p.arguments ?? '',
-  }] } };
+  return {
+    type: 'assistant',
+    timestamp,
+    message: {
+      role: 'assistant',
+      content: [
+        {
+          type: 'tool_use',
+          id: callId(p),
+          name: p.name || 'tool',
+          input: p.input ?? p.arguments ?? '',
+        },
+      ],
+    },
+  };
 }
 
 function toolResultItem(p: RolloutPayload, timestamp: string | undefined): ViewerEntry {
-  return { type: 'user', timestamp, message: { role: 'user', content: [{
-    type: 'tool_result',
-    tool_use_id: callId(p),
-    content: partsText(p.output),
-  }] } };
+  return {
+    type: 'user',
+    timestamp,
+    message: {
+      role: 'user',
+      content: [
+        {
+          type: 'tool_result',
+          tool_use_id: callId(p),
+          content: partsText(p.output),
+        },
+      ],
+    },
+  };
 }
 
 /** The record of a response item that is no message; null for one the viewer does not show. */

@@ -8,7 +8,11 @@ const assert = require('node:assert/strict');
 
 const { cliChoices, withLocalModels, workOptions } = require(srcPaths.file('shared/src/cli-choices'));
 
-const HARNESSES = [{ id: 'claude', enabled: true }, { id: 'codex', enabled: true }, { id: 'opencode', enabled: true }];
+const HARNESSES = [
+  { id: 'claude', enabled: true },
+  { id: 'codex', enabled: true },
+  { id: 'opencode', enabled: true },
+];
 const CODEX = [
   { slug: 'gpt-a', efforts: ['low', 'high', 'persistent'], visible: true },
   { slug: 'gpt-old', efforts: ['low'], visible: false },
@@ -19,7 +23,14 @@ const CLIS = cliChoices(HARNESSES, CODEX);
 test('each CLI that is on, with its models and the efforts a session can be started with', () => {
   assert.deepEqual(CLIS, [
     { cli: 'claude', on: true, models: ['fable', 'opus', 'sonnet'], efforts: ['low', 'medium', 'high', 'xhigh', 'max'] },
-    { cli: 'codex', on: true, models: [{ model: 'gpt-a', efforts: ['low', 'high'] }, { model: 'gpt-plain', efforts: [] }] },
+    {
+      cli: 'codex',
+      on: true,
+      models: [
+        { model: 'gpt-a', efforts: ['low', 'high'] },
+        { model: 'gpt-plain', efforts: [] },
+      ],
+    },
     { cli: 'opencode', on: true },
   ]);
   assert.deepEqual(cliChoices([{ id: 'claude', enabled: false }], CODEX), [{ cli: 'claude', on: false }]);

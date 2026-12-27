@@ -25,7 +25,9 @@ export function SidebarDivider() {
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => { start = useSidebar.getState().width; },
+      onPanResponderGrant: () => {
+        start = useSidebar.getState().width;
+      },
       onPanResponderMove: (_, gesture) => {
         useSidebar.getState().setWidth(clampSidebar(start + gesture.dx, Dimensions.get('window').width));
       },
@@ -35,13 +37,7 @@ export function SidebarDivider() {
   });
   if (!hinge || !hasSidebar() || !besideTabs) return null;
   return (
-    <View
-      {...responder.panHandlers}
-      style={[styles.grab, { left: hinge.x + hinge.width / 2 - GRAB / 2 }]}
-      accessibilityRole="adjustable"
-      accessibilityLabel="Sidebar width"
-      hitSlop={{ left: 4, right: 4 }}
-    >
+    <View {...responder.panHandlers} style={[styles.grab, { left: hinge.x + hinge.width / 2 - GRAB / 2 }]} accessibilityRole="adjustable" accessibilityLabel="Sidebar width" hitSlop={{ left: 4, right: 4 }}>
       <View style={[styles.line, { width: hinge.width }]} />
     </View>
   );

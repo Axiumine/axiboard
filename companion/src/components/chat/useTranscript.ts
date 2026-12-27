@@ -10,7 +10,6 @@ const FIRST_READ_TIMEOUT_MS = 60_000;
 // seconds to decrypt and lay out, and the app does nothing else meanwhile.
 const FIRST_ENTRIES = 500;
 
-
 /** What the reading of one session keeps: a new session id starts a new one. */
 function newReading() {
   // With Claude's thinking, which the chat shows folded. Not live once left.
@@ -51,13 +50,18 @@ export function useTranscript(sessionId: string, enabled = true) {
   useEffect(() => {
     const at = newReading();
     current.current = at;
-    return () => { at.live = false; };
+    return () => {
+      at.live = false;
+    };
   }, [sessionId]);
 
   // One read at a time; a change during a read is picked up by reading again.
   const read = useCallback(async () => {
     const at = current.current;
-    if (at.reading) { at.again = true; return; }
+    if (at.reading) {
+      at.again = true;
+      return;
+    }
     at.reading = true;
     try {
       do {
@@ -65,9 +69,7 @@ export function useTranscript(sessionId: string, enabled = true) {
         try {
           // The first read may carry a long conversation: more time than a call usually gets.
           const first = at.cursor === 0;
-          const result = first && canTail
-            ? await request('read-session-tail', [sessionId, FIRST_ENTRIES], { timeoutMs: FIRST_READ_TIMEOUT_MS })
-            : await request('read-session-entries', [sessionId, at.cursor], { timeoutMs: first ? FIRST_READ_TIMEOUT_MS : undefined });
+          const result = first && canTail ? await request('read-session-tail', [sessionId, FIRST_ENTRIES], { timeoutMs: FIRST_READ_TIMEOUT_MS }) : await request('read-session-entries', [sessionId, at.cursor], { timeoutMs: first ? FIRST_READ_TIMEOUT_MS : undefined });
           // Left the session meanwhile: what came is dropped, and nothing more is read.
           if (!at.live) return;
           if (result.error) {
@@ -99,35 +101,50 @@ export function useTranscript(sessionId: string, enabled = true) {
   }, [sessionId, canTail]);
 
   const { earlier, before } = left;
-  const loadEarlier = useCallback(async (count: number) => {
-    const at = current.current;
-    if (before === undefined || at.readingEarlier) return;
-    at.readingEarlier = true;
-    setLoadingEarlier(true);
-    const into = at.transcript;
-    try {
-      const result = await request('read-session-before', [sessionId, before, count], { timeoutMs: FIRST_READ_TIMEOUT_MS });
-      // Left the session, or its transcript was read again from the start meanwhile: what came is dropped.
-      if (!at.live || at.transcript !== into) return;
-      if (result.error) throw new Error(result.error);
-      setItems(into.prepend(result.entries || []));
-      setLeft({ earlier: result.earlier ?? 0, before: result.before });
-      setError('');
-    } catch (err: any) {
-      if (at.live) setError(err.message);
-    } finally {
-      at.readingEarlier = false;
-      if (at.live) setLoadingEarlier(false);
-    }
-  }, [sessionId, before]);
+  const loadEarlier = useCallback(
+    async (count: number) => {
+      const at = current.current;
+      if (before === undefined || at.readingEarlier) return;
+      at.readingEarlier = true;
+      setLoadingEarlier(true);
+      const into = at.transcript;
+      try {
+        const result = await request('read-session-before', [sessionId, before, count], { timeoutMs: FIRST_READ_TIMEOUT_MS });
+        // Left the session, or its transcript was read again from the start meanwhile: what came is dropped.
+        if (!at.live || at.transcript !== into) return;
+        if (result.error) throw new Error(result.error);
+        setItems(into.prepend(result.entries || []));
+        setLeft({ earlier: result.earlier ?? 0, before: result.before });
+        setError('');
+      } catch (err: any) {
+        if (at.live) setError(err.message);
+      } finally {
+        at.readingEarlier = false;
+        if (at.live) setLoadingEarlier(false);
+      }
+    },
+    [sessionId, before],
+  );
 
-  useEffect(() => { if (online && enabled) read(); }, [online, enabled, read]);
-  useEffect(() => (enabled ? onDesktopEvent((event, args) => {
-    if (event === 'projects-changed' || (event === 'cli-busy-state' && args[0] === sessionId && !args[1])) read();
-  }) : undefined), [enabled, read, sessionId]);
+  useEffect(() => {
+    if (online && enabled) read();
+  }, [online, enabled, read]);
+  useEffect(
+    () =>
+      enabled
+        ? onDesktopEvent((event, args) => {
+            if (event === 'projects-changed' || (event === 'cli-busy-state' && args[0] === sessionId && !args[1])) read();
+          })
+        : undefined,
+    [enabled, read, sessionId],
+  );
 
   return {
-    items, error, loading: enabled && loading, earlier, loadingEarlier,
+    items,
+    error,
+    loading: enabled && loading,
+    earlier,
+    loadingEarlier,
     loadEarlier: canLoadEarlier && earlier > 0 && before !== undefined ? loadEarlier : undefined,
   };
 }

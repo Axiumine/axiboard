@@ -19,12 +19,23 @@ test.each<[string, Detail, { isGone: boolean; says: string[]; isLeft?: boolean }
   const onGone = vi.fn();
   const said: string[] = [];
   let isOpened = false;
-  await showWantedIssue({ number: 7, onGone }, {
-    open: () => { isOpened = true; return Promise.resolve(); },
-    detail: () => { expect(isOpened).toBe(true); return read; },
-    isShown: () => !isLeft,
-    say: text => { said.push(text); },
-  });
+  await showWantedIssue(
+    { number: 7, onGone },
+    {
+      open: () => {
+        isOpened = true;
+        return Promise.resolve();
+      },
+      detail: () => {
+        expect(isOpened).toBe(true);
+        return read;
+      },
+      isShown: () => !isLeft,
+      say: (text) => {
+        said.push(text);
+      },
+    },
+  );
   expect(onGone).toHaveBeenCalledTimes(isGone ? 1 : 0);
   expect(said).toEqual(says);
 });

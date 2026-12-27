@@ -37,11 +37,26 @@ export function VoiceTry() {
       <Hint>{isReady ? VOICE_TRY.description : 'It needs an engine first: download one above, or use one that is on the computer’s disk.'}</Hint>
       {isReady ? (
         <View style={styles.row}>
-          <FactoryButton label={isListening ? 'Done' : 'Start'} accessibilityLabel={isListening ? 'Finish the try' : 'Try the dictation'} disabled={phase !== 'idle' && !isListening} onPress={isListening ? () => { void finishDictation(); } : start} />
+          <FactoryButton
+            label={isListening ? 'Done' : 'Start'}
+            accessibilityLabel={isListening ? 'Finish the try' : 'Try the dictation'}
+            disabled={phase !== 'idle' && !isListening}
+            onPress={
+              isListening
+                ? () => {
+                    void finishDictation();
+                  }
+                : start
+            }
+          />
         </View>
       ) : null}
       <DictationStrip sessionId={TRY} isShown={isShown} />
-      {said ? <Text style={styles.said} selectable accessibilityLiveRegion="polite">{said}</Text> : null}
+      {said ? (
+        <Text style={styles.said} selectable accessibilityLiveRegion="polite">
+          {said}
+        </Text>
+      ) : null}
     </SettingRow>
   );
 }

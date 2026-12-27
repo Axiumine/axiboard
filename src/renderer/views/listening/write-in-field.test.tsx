@@ -12,7 +12,9 @@ beforeEach(() => {
   typed.mockReset().mockReturnValue(false);
   Object.defineProperty(document, 'execCommand', { value: typed, configurable: true });
 });
-afterEach(() => { document.body.innerHTML = ''; });
+afterEach(() => {
+  document.body.innerHTML = '';
+});
 
 function draw(html: string): HTMLElement {
   setHtml(document.body, html);

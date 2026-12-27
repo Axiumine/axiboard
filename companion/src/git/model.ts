@@ -13,19 +13,23 @@ export type DiffLine = { kind: 'meta' | 'hunk' | 'add' | 'del' | 'context'; text
 export function diffLines(diff: string): DiffLine[] {
   if (!diff) return [];
   let inHunk = false;
-  return diff.replace(/\n$/, '').split('\n').map((text) => {
-    if (text.startsWith('@@')) { inHunk = true; return { kind: 'hunk', text }; }
-    if (text.startsWith('diff ')) inHunk = false;
-    if (!inHunk || text.startsWith('\\')) return { kind: 'meta', text };
-    if (text.startsWith('+')) return { kind: 'add', text };
-    if (text.startsWith('-')) return { kind: 'del', text };
-    return { kind: 'context', text };
-  });
+  return diff
+    .replace(/\n$/, '')
+    .split('\n')
+    .map((text) => {
+      if (text.startsWith('@@')) {
+        inHunk = true;
+        return { kind: 'hunk', text };
+      }
+      if (text.startsWith('diff ')) inHunk = false;
+      if (!inHunk || text.startsWith('\\')) return { kind: 'meta', text };
+      if (text.startsWith('+')) return { kind: 'add', text };
+      if (text.startsWith('-')) return { kind: 'del', text };
+      return { kind: 'context', text };
+    });
 }
 
-export type TreeRow<T> =
-  | { kind: 'folder'; key: string; depth: number; name: string; count: number; collapsed: boolean }
-  | { kind: 'file'; key: string; depth: number; name: string; item: T };
+export type TreeRow<T> = { kind: 'folder'; key: string; depth: number; name: string; count: number; collapsed: boolean } | { kind: 'file'; key: string; depth: number; name: string; item: T };
 
 type TreeNode<T> = { folders: Map<string, TreeNode<T>>; files: T[] };
 
@@ -87,7 +91,12 @@ export function isFolderEntry(path: string | undefined): boolean {
 
 /** The colour of each kind of change, in every list of changed files. */
 export const STATUS_COLORS: Record<Change['status'], string> = {
-  modified: colors.attention, added: colors.running, untracked: colors.running, deleted: colors.danger, renamed: colors.accent, conflicted: colors.danger,
+  modified: colors.attention,
+  added: colors.running,
+  untracked: colors.running,
+  deleted: colors.danger,
+  renamed: colors.accent,
+  conflicted: colors.danger,
 };
 
 const LETTERS: Record<Change['status'], string> = { modified: 'M', added: 'A', deleted: 'D', renamed: 'R', untracked: 'U', conflicted: '!' };

@@ -7,10 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const {
-  DONATE_AMOUNTS, DONATE_DEFAULT_AMOUNT, DONATE_EVERY_MS, DONATE_REAPPEAR_MS, DONATE_MAX_STEP_MS,
-  donateUrl, donateLabel, donateState, donateBoxDue, addDonateUsage, closeDonateBox, markDonated,
-} = require(srcPaths.file('public/donate'));
+const { DONATE_AMOUNTS, DONATE_DEFAULT_AMOUNT, DONATE_EVERY_MS, DONATE_REAPPEAR_MS, DONATE_MAX_STEP_MS, donateUrl, donateLabel, donateState, donateBoxDue, addDonateUsage, closeDonateBox, markDonated } = require(srcPaths.file('public/donate'));
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -124,7 +121,7 @@ test('the box that asks for a star sits below the projects list, outside it, and
 
 test('the global Settings end their Application tab with the donation box', () => {
   // React now: the form (SettingsForm.tsx) and what it does once drawn (behaviour.ts).
-  const read = f => fs.readFileSync(path.join(__dirname, '../src/renderer/views/settings', f), 'utf8');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '../src/renderer/views/settings', f), 'utf8');
   const panel = read('SettingsForm.tsx');
   assert.match(panel, /function ApplicationSections[\s\S]*<div className="settings-section">\s*<div className="settings-section-title">Support<\/div>\s*<div className="settings-donate" id="sv-donate"><\/div>\s*<\/div>\s*<\/>/);
   assert.match(read('behaviour.ts'), /donateSlot\.appendChild\(buildDonateBox\(\)\)/);

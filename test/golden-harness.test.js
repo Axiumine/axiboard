@@ -27,15 +27,7 @@ test('normalizeHtml: sorted attributes, classes and styles; whitespace and comme
     </div>`);
   const b = golden.normalizeHtml('<div id="x" class="a b" style="display: none; color: red"> Hello <b>big</b> world <input value="v"><br></div>');
   assert.equal(a, b);
-  assert.equal(a, [
-    '<div class="a b" id="x" style="color: red; display: none">',
-    '  Hello',
-    '  <b>big</b>',
-    '  world',
-    '  <input value="v" @value="v">',
-    '  <br>',
-    '</div>',
-  ].join('\n'));
+  assert.equal(a, ['<div class="a b" id="x" style="color: red; display: none">', '  Hello', '  <b>big</b>', '  world', '  <input value="v" @value="v">', '  <br>', '</div>'].join('\n'));
   assert.equal(golden.normalizeHtml('<p data-x="1" title="t">a</p>', { ignoreAttrs: ['data-x'], indent: 0 }), '<p title="t">a</p>');
   assert.equal(golden.normalizeHtml('<p><i class="s">x</i>y</p>', { skip: '.s', indent: 0 }), '<p>y</p>');
   assert.match(golden.normalizeHtml('<p data-react-owned="">x</p>', { ignoreReactOwned: false }), /data-react-owned/);
@@ -47,8 +39,7 @@ test('normalizeHtml: live form state and SVG attributes', { skip }, () => {
   const env = golden.createEnv({ html: '<body><select><option value="1">1</option><option value="2">2</option></select><input type="checkbox"><svg viewBox="0 0 1 1"></svg></body>' });
   env.document.querySelector('select').value = '2';
   env.document.querySelector('input').checked = true;
-  assert.equal(golden.normalizeHtml(env.document.body, { inner: true, indent: 0 }),
-    '<select @value="2"><option value="1">1</option><option value="2">2</option></select><input type="checkbox" @checked="true"><svg viewBox="0 0 1 1"></svg>');
+  assert.equal(golden.normalizeHtml(env.document.body, { inner: true, indent: 0 }), '<select @value="2"><option value="1">1</option><option value="2">2</option></select><input type="checkbox" @checked="true"><svg viewBox="0 0 1 1"></svg>');
   env.close();
 });
 
@@ -69,7 +60,7 @@ test('createFakeApi: records calls, cans results, subscribes listeners', { skip 
   assert.deepEqual(got, [['pty1', 'hi']]);
   assert.equal(api.then, undefined);
   const shown = [];
-  api.licenseDocuments.onShow(doc => shown.push(doc));
+  api.licenseDocuments.onShow((doc) => shown.push(doc));
   assert.equal(fake.emit('licenseDocuments.onShow', 'NOTICE'), 1);
   assert.deepEqual(shown, ['NOTICE']);
   fake.setResult('licenseDocuments.list', ['MIT']);
@@ -98,9 +89,14 @@ test('createEnv: deterministic time, random, storage, timers and stubs', { skip 
     w.clearInterval(every);
     env.clock.tick(100);
     const out = {
-      now: new w.Date().toISOString(), random: [w.Math.random(), w.Math.random()], order,
-      storage: w.localStorage.getItem('k'), media: w.matchMedia('(min-width: 1px)').matches,
-      ro: typeof new w.ResizeObserver(() => {}).observe, confirm: w.confirm('sure?'), dialogs: env.dialogs,
+      now: new w.Date().toISOString(),
+      random: [w.Math.random(), w.Math.random()],
+      order,
+      storage: w.localStorage.getItem('k'),
+      media: w.matchMedia('(min-width: 1px)').matches,
+      ro: typeof new w.ResizeObserver(() => {}).observe,
+      confirm: w.confirm('sure?'),
+      dialogs: env.dialogs,
     };
     env.close();
     return out;
@@ -108,20 +104,26 @@ test('createEnv: deterministic time, random, storage, timers and stubs', { skip 
   const a = run();
   assert.deepEqual(a, run());
   assert.equal(a.now, '2026-01-01T00:00:00.160Z');
-  assert.deepEqual(a.order.map(o => o[0]), ['raf', 'i20', 'i20', 't50', 'i20']);
+  assert.deepEqual(
+    a.order.map((o) => o[0]),
+    ['raf', 'i20', 'i20', 't50', 'i20'],
+  );
   assert.equal(a.storage, 'v');
   assert.deepEqual(a.dialogs, [{ type: 'confirm', message: 'sure?' }]);
 });
 
-test('loadLegacy: runs the tags in order, in one scope, honouring upTo, scripts and deny', { skip }, async t => {
+test('loadLegacy: runs the tags in order, in one scope, honouring upTo, scripts and deny', { skip }, async (t) => {
   const root = tmpDir(t);
-  fs.writeFileSync(path.join(root, 'page.html'), `<!doctype html><html><head>
+  fs.writeFileSync(
+    path.join(root, 'page.html'),
+    `<!doctype html><html><head>
     <script src="a.js"></script></head><body><div id="out"></div>
     <script src="../node_modules/@xterm/xterm/lib/xterm.js"></script>
     <script src="b.js"></script>
     <script>log('inline')</script>
     <script type="module" src="never.js"></script>
-    <script src="c.js"></script></body></html>`);
+    <script src="c.js"></script></body></html>`,
+  );
   fs.writeFileSync(path.join(root, 'a.js'), "const seen = []; function log(x) { seen.push(x); }\nlog('a');");
   fs.writeFileSync(path.join(root, 'b.js'), "log('b'); document.getElementById('out').textContent = seen.join(','); window.api.hello(1);");
   fs.writeFileSync(path.join(root, 'c.js'), "log('c'); document.addEventListener('DOMContentLoaded', () => log('ready'));");
@@ -153,7 +155,14 @@ class PageMessageChannel {
   constructor() {
     const port1 = { onmessage: null, close() {} };
     this.port1 = port1;
-    this.port2 = { postMessage: (data) => { setTimeout(() => { if (port1.onmessage) port1.onmessage({ data }); }, 0); }, close() {} };
+    this.port2 = {
+      postMessage: (data) => {
+        setTimeout(() => {
+          if (port1.onmessage) port1.onmessage({ data });
+        }, 0);
+      },
+      close() {},
+    };
   }
 }
 
@@ -181,20 +190,33 @@ test('loadLegacy: the real pages load in jsdom (index with every classic script)
     onScriptError: 'collect',
     // The page's MessageChannel (Electron has one, jsdom does not): react-dom/server, which the islands bundle carries,
     // makes one when it loads. A plain one here: Node's would keep the test process alive.
-    beforeScripts: page => { page.window.MessageChannel ??= PageMessageChannel; page.window.eval(terminals); page.window.eval(r16); page.window.eval(viewers); page.window.eval(r15); page.window.eval(converted); page.window.eval(projectHelpers); r20bInstallIslands(page.window); page.window.eval(sessions); },
+    beforeScripts: (page) => {
+      page.window.MessageChannel ??= PageMessageChannel;
+      page.window.eval(terminals);
+      page.window.eval(r16);
+      page.window.eval(viewers);
+      page.window.eval(r15);
+      page.window.eval(converted);
+      page.window.eval(projectHelpers);
+      r20bInstallIslands(page.window);
+      page.window.eval(sessions);
+    },
     results: { remoteAccessStatus: Promise.resolve({ clients: [] }), getProjects: Promise.resolve([]) },
   });
   // Every classic script left on the page loads without throwing. The count goes down as the
   // port moves scripts into the islands, so it is not a fixed number any more.
-  assert.deepEqual(env.errors.map(e => String(e.src || e.message || e)), []);
+  assert.deepEqual(
+    env.errors.map((e) => String(e.src || e.message || e)),
+    [],
+  );
   assert.ok(env.loaded.length > 0, 'no script ran');
-  assert.ok(env.skipped.some(src => src.includes('@xterm/xterm')));
+  assert.ok(env.skipped.some((src) => src.includes('@xterm/xterm')));
   assert.ok(env.calls.length > 0);
   assert.equal(typeof env.window.escapeHtml, 'function');
   env.close();
 });
 
-test('expectGolden writes once, then compares; matchGolden never writes', { skip }, t => {
+test('expectGolden writes once, then compares; matchGolden never writes', { skip }, (t) => {
   const dir = tmpDir(t);
   const value = { html: '<p>\n  x\n</p>', calls: [{ method: 'm', args: [] }] };
   assert.equal(golden.expectGolden('g', value, { dir }).written, true);

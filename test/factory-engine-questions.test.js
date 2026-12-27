@@ -7,7 +7,13 @@ const assert = require('node:assert/strict');
 const { createRig } = require('../testing/factory-engine-rig');
 
 const HOUR = 60 * 60_000;
-const ASKS = { questions: ['Which colour?', 'Which size?'], assumed: [{ answer: 'Blue', reversible: true }, { answer: 'Small', reversible: true }] };
+const ASKS = {
+  questions: ['Which colour?', 'Which size?'],
+  assumed: [
+    { answer: 'Blue', reversible: true },
+    { answer: 'Small', reversible: true },
+  ],
+};
 
 /** A rig whose intake asks once (again and again with `times`), then accepts. */
 function asking(rules, output = {}, times = 1) {
@@ -40,7 +46,10 @@ test('a question waits for the hours set, then the job goes on with what it said
   assert.deepEqual([job.stage, job.recovery.assume, job.recovery.assumed.text], ['pr-ready', undefined, 'Blue\nSmall']);
   assert.equal(h.deps.files.read(h.P, job.id, 'assumed-1.md'), 'You asked:\n1. Which colour?\n2. Which size?\n\nThe factory goes on with:\nBlue\nSmall\n');
   assert.ok(h.names('createDraftPr').some((call) => JSON.stringify(call).includes('Assumed, because nobody answered the question: Blue')));
-  assert.deepEqual(h.engine.state(h.P).report.recovered.map(({ why }) => why), ['Went on without your answer: Blue Small']);
+  assert.deepEqual(
+    h.engine.state(h.P).report.recovered.map(({ why }) => why),
+    ['Went on without your answer: Blue Small'],
+  );
   assert.equal(h.store.note(h.P, 'decisions'), undefined, 'an assumption is no decision of a person');
   h.cleanup();
 });
@@ -67,7 +76,15 @@ test('a job that merges alone asks nobody when the choice can be undone, unless 
   assert.match(waits.get('001-job').question, /within 2 hours/);
   waits.cleanup();
 
-  const final = alone({}, { assumed: [{ answer: 'Blue', reversible: true }, { answer: 'Drop the table', reversible: false }] });
+  const final = alone(
+    {},
+    {
+      assumed: [
+        { answer: 'Blue', reversible: true },
+        { answer: 'Drop the table', reversible: false },
+      ],
+    },
+  );
   await final.settle();
   assert.equal(final.stage('001-job'), 'needs-info', 'what cannot be undone is asked');
   assert.ok(final.notices().some((notice) => notice.startsWith('needs-info')));
@@ -88,9 +105,25 @@ test('a question waits for ever with the rule off, when an answer is missing or 
     assert.ok(!question.includes('goes on with'));
   };
   await never({});
-  await never({ questionHours: 1 }, { assumed: [{ answer: 'Blue', reversible: true }, { answer: 'Drop the table', reversible: false }] });
+  await never(
+    { questionHours: 1 },
+    {
+      assumed: [
+        { answer: 'Blue', reversible: true },
+        { answer: 'Drop the table', reversible: false },
+      ],
+    },
+  );
   await never({ questionHours: 1 }, { assumed: [{ answer: 'Blue', reversible: true }] });
-  await never({ questionHours: 1 }, { assumed: [{ answer: 'Blue', reversible: true }, { answer: ' ', reversible: true }] });
+  await never(
+    { questionHours: 1 },
+    {
+      assumed: [
+        { answer: 'Blue', reversible: true },
+        { answer: ' ', reversible: true },
+      ],
+    },
+  );
   await never({ questionHours: 1 }, { questions: [], assumed: [] });
   await never({ questionHours: 1 }, {}, 2);
 });
@@ -101,7 +134,10 @@ test('an answer in time is the one that counts, and a question that asks again w
   await h.settle();
   assert.match(h.get('001-job').question, /within 1 hour the/);
   const first = h.deps.stages.impl.intake;
-  h.deps.stages.impl.intake = async (job, opts) => { const answer = await first(job, opts); return { ...answer, output: { ...answer.output, assumed: [] } }; };
+  h.deps.stages.impl.intake = async (job, opts) => {
+    const answer = await first(job, opts);
+    return { ...answer, output: { ...answer.output, assumed: [] } };
+  };
   await h.engine.act(h.P, '001-job', { op: 'answer', text: 'Red' });
   await h.settle();
   assert.deepEqual([h.stage('001-job'), h.get('001-job').recovery.assume], ['needs-info', undefined]);
@@ -109,7 +145,13 @@ test('an answer in time is the one that counts, and a question that asks again w
   await h.engine.act(h.P, '001-job', { op: 'answer', text: 'Large' });
   await h.settle();
   assert.deepEqual([h.stage('001-job'), h.deps.files.list(h.P, '001-job').includes('assumed-1.md')], ['pr-ready', false]);
-  assert.deepEqual(h.store.note(h.P, 'decisions').map(({ question, text }) => [question, text]), [['1. Which colour? 2. Which size?', 'Red'], ['1. Which colour? 2. Which size?', 'Large']]);
+  assert.deepEqual(
+    h.store.note(h.P, 'decisions').map(({ question, text }) => [question, text]),
+    [
+      ['1. Which colour? 2. Which size?', 'Red'],
+      ['1. Which colour? 2. Which size?', 'Large'],
+    ],
+  );
   h.cleanup();
 });
 
@@ -163,7 +205,10 @@ test('a kept decision that lost a part is left out, and the others stay', async 
   h.store.saveNote(h.P, 'decisions', [null, 'text', { ...whole, at: 5 }, whole]);
   h.job({ stage: 'needs-info', question: 'q' });
   await h.engine.act(h.P, '001-job', { op: 'answer', text: 'y' });
-  assert.deepEqual(h.store.note(h.P, 'decisions').map(({ text }) => text), ['x', 'y']);
+  assert.deepEqual(
+    h.store.note(h.P, 'decisions').map(({ text }) => text),
+    ['x', 'y'],
+  );
   await h.settle();
   h.cleanup();
 });
@@ -171,7 +216,11 @@ test('a kept decision that lost a part is left out, and the others stay', async 
 test('only the latest decisions are kept', async () => {
   const h = createRig();
   h.enable();
-  h.store.saveNote(h.P, 'decisions', Array.from({ length: 60 }, (_, i) => ({ kind: 'answer', source: 'todo', title: `t${i}`, question: 'q', text: 'x', at: '2026-12-01T00:00:00.000Z' })));
+  h.store.saveNote(
+    h.P,
+    'decisions',
+    Array.from({ length: 60 }, (_, i) => ({ kind: 'answer', source: 'todo', title: `t${i}`, question: 'q', text: 'x', at: '2026-12-01T00:00:00.000Z' })),
+  );
   h.job({ stage: 'needs-info', question: 'q' });
   await h.engine.act(h.P, '001-job', { op: 'answer', text: 'y'.repeat(900) });
   const kept = h.store.note(h.P, 'decisions');

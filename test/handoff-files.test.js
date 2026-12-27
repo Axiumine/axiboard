@@ -11,8 +11,12 @@ const paths = require('../testing/paths');
 const { createHandoffFiles } = require(paths.file('src/main/handoff/files'));
 
 let data;
-beforeEach(() => { data = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-files-')); });
-afterEach(() => { fs.rmSync(data, { recursive: true, force: true }); });
+beforeEach(() => {
+  data = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-files-'));
+});
+afterEach(() => {
+  fs.rmSync(data, { recursive: true, force: true });
+});
 
 const names = () => fs.readdirSync(path.join(data, 'handoffs')).sort();
 

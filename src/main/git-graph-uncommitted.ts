@@ -84,7 +84,7 @@ export async function buildUncommitted(git: UncommittedGit, dir: string): Promis
   }
 
   // `git diff` has no line for an untracked file: its lines are counted from the file.
-  const untracked = changes.filter(change => change.status === 'untracked' && !numstat.has(change.path)).map(change => change.path);
+  const untracked = changes.filter((change) => change.status === 'untracked' && !numstat.has(change.path)).map((change) => change.path);
   const lines = await untrackedLineCounts(dir, untracked);
   const files: GraphChangedFile[] = changes.map((change) => {
     const stat = numstat.get(change.path);

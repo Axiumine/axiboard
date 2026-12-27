@@ -5,10 +5,20 @@
 // (Reload, Keep Mine, Compare) instead of the host showing an error with no way out.
 
 /** What save-file-for-panel answers. */
-export interface SaveAnswer { ok?: boolean; error?: string; code?: string; version?: string }
+export interface SaveAnswer {
+  ok?: boolean;
+  error?: string;
+  code?: string;
+  version?: string;
+}
 
 /** What the panel is told: whether the text was written, the version of it that the next save is held to, or that the file changed. */
-export interface PanelSaved { ok: boolean; code?: string; error?: string; version?: string }
+export interface PanelSaved {
+  ok: boolean;
+  code?: string;
+  error?: string;
+  version?: string;
+}
 
 /**
  * A save that was not made. A file that changed on disk is told to the panel (code CHANGED), which asks; any other

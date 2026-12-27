@@ -19,7 +19,9 @@ export function RemoveProjectPrompt({ project, visible, onClose, after }: { proj
       autoCapitalize="none"
       canSubmit={isRemoveProjectWord}
       onClose={onClose}
-      onSubmit={(value) => { if (isRemoveProjectWord(value)) removeProject(project, after); }}
+      onSubmit={(value) => {
+        if (isRemoveProjectWord(value)) removeProject(project, after);
+      }}
     />
   );
 }

@@ -24,11 +24,23 @@ function setup(t, { settings = {}, about = () => ({ session: '', project: null }
   const store = new NotificationStore(db, files);
   const [events, shown, told, lists] = [[], [], [], []];
   const center = new NotificationCenter({
-    store, emit: (...event) => events.push(event), settings: () => ({ notifyAgents: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings }),
-    about, isSeen: () => false, show: (alert, click) => shown.push({ ...alert, click }), close: key => shown.push({ closed: key }),
-    alerts: { standing: () => [], read: () => undefined }, openSession: () => false, openList: () => lists.push('opened'), now: () => 5000,
+    store,
+    emit: (...event) => events.push(event),
+    settings: () => ({ notifyAgents: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings }),
+    about,
+    isSeen: () => false,
+    show: (alert, click) => shown.push({ ...alert, click }),
+    close: (key) => shown.push({ closed: key }),
+    alerts: { standing: () => [], read: () => undefined },
+    openSession: () => false,
+    openList: () => lists.push('opened'),
+    now: () => 5000,
   });
-  const devices = [{ id: 'phone', name: 'Phone', takesSent: true }, { id: 'tablet', name: 'Tablet', takesSent: true }, { id: 'old', name: 'Old phone' }];
+  const devices = [
+    { id: 'phone', name: 'Phone', takesSent: true },
+    { id: 'tablet', name: 'Tablet', takesSent: true },
+    { id: 'old', name: 'Old phone' },
+  ];
   const sent = new SentCenter({ files, center: () => center, desktopName: 'Studio', devices: () => devices, online: () => ['phone'], tell: (device, item) => told.push([device, item]) });
   const bring = (owner, name) => files.take(owner, name, { upload: `upload-of-${name}-000000`, offset: 0, size: 1, base64: 'YQ==', last: true }).file;
   return { home, dir, files, store, center, sent, devices, events, shown, told, lists, bring };
@@ -65,7 +77,7 @@ test('read on one device, it is still to be read on the other', (t) => {
   const h = setup(t);
   h.sent.send('phone', { to: 'all', text: 'Hi', files: [] });
   const [there] = boxOf(h, 'tablet');
-  assert.deepEqual(h.center.move([there.id], 'read'), { counts: { unread: 1, read: 0, archived: 0 } }, 'it is not the computer\'s to read');
+  assert.deepEqual(h.center.move([there.id], 'read'), { counts: { unread: 1, read: 0, archived: 0 } }, "it is not the computer's to read");
   assert.deepEqual(h.center.move([there.id], 'read', 'tablet'), { counts: { unread: 0, read: 1, archived: 0 } });
   assert.equal(boxOf(h, DESKTOP).length, 1);
 });
@@ -89,7 +101,7 @@ test('only to the devices chosen, each once', (t) => {
 
 test('why it does not go', (t) => {
   const h = setup(t);
-  const why = outgoing => h.sent.send('phone', { to: 'all', text: 'Hi', files: [], ...outgoing }).error;
+  const why = (outgoing) => h.sent.send('phone', { to: 'all', text: 'Hi', files: [], ...outgoing }).error;
   assert.equal(why({ text: ' ' }), 'Write something or add a file');
   assert.equal(why({ to: [] }), 'Choose who to send it to');
   assert.equal(why({ to: ['phone'] }), 'One of these devices is not paired any more', 'nobody sends to themselves');
@@ -120,11 +132,15 @@ test('a send from here that does not go leaves no file', async (t) => {
   const h = setup(t);
   const source = path.join(h.home, 'a.txt');
   fs.writeFileSync(source, 'hello');
-  const send = outgoing => h.sent.sendFromHere({ to: 'all', text: '', paths: [source], ...outgoing });
+  const send = (outgoing) => h.sent.sendFromHere({ to: 'all', text: '', paths: [source], ...outgoing });
   assert.match((await send({ to: ['nobody'] })).error, /not paired/);
   assert.match((await send({ paths: [source, h.home] })).error, /is not a file/);
   const copyIn = h.files.copyIn.bind(h.files);
-  h.files.copyIn = async (...args) => { const file = await copyIn(...args); h.devices.length = 0; return file; };
+  h.files.copyIn = async (...args) => {
+    const file = await copyIn(...args);
+    h.devices.length = 0;
+    return file;
+  };
   assert.match((await send()).error, /not paired/, 'removed while its file was copied');
   assert.deepEqual(fs.readdirSync(h.dir), []);
 });

@@ -12,9 +12,28 @@ function Commit({ commit }: Readonly<{ commit: CommitView }>): ReactElement {
   return (
     <div className="pr-commit-row">
       <div className="pr-commit" data-sha={commit.sha}>
-        <span className="pr-commit-main"><span className="pr-commit-title" title={commit.message}>{commit.title}</span></span>
-        <span className="pr-commit-meta">{commit.authorName}{' '}<When iso={commit.authoredAt} /></span>
-        {commit.url ? <button type="button" className="pr-sha mono pr-link-btn" title="Open the commit on GitLab" onClick={() => { void window.api.openExternal(commit.url); }}>{commit.shortId}</button> : <span className="pr-sha mono">{commit.shortId}</span>}
+        <span className="pr-commit-main">
+          <span className="pr-commit-title" title={commit.message}>
+            {commit.title}
+          </span>
+        </span>
+        <span className="pr-commit-meta">
+          {commit.authorName} <When iso={commit.authoredAt} />
+        </span>
+        {commit.url ? (
+          <button
+            type="button"
+            className="pr-sha mono pr-link-btn"
+            title="Open the commit on GitLab"
+            onClick={() => {
+              void window.api.openExternal(commit.url);
+            }}
+          >
+            {commit.shortId}
+          </button>
+        ) : (
+          <span className="pr-sha mono">{commit.shortId}</span>
+        )}
       </div>
     </div>
   );
@@ -23,8 +42,17 @@ function Commit({ commit }: Readonly<{ commit: CommitView }>): ReactElement {
 export function Commits({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   const { ctl, iid, detail, head } = ctx;
   return (
-    <PartShell part={detail.commits} what="commits" retry={() => { void loadPart(ctl, iid, 'commits'); }} more={() => { void window.api.openExternal(`${head.url}/commits`); }}>
-      {commits => <div className="pr-commits">{commits.length ? commits.map(commit => <Commit key={commit.sha} commit={commit} />) : <div className="pr-muted">No commits.</div>}</div>}
+    <PartShell
+      part={detail.commits}
+      what="commits"
+      retry={() => {
+        void loadPart(ctl, iid, 'commits');
+      }}
+      more={() => {
+        void window.api.openExternal(`${head.url}/commits`);
+      }}
+    >
+      {(commits) => <div className="pr-commits">{commits.length ? commits.map((commit) => <Commit key={commit.sha} commit={commit} />) : <div className="pr-muted">No commits.</div>}</div>}
     </PartShell>
   );
 }

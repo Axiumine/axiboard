@@ -45,19 +45,24 @@ afterEach(() => {
   mock.restoreAll();
   opencode.closeDb();
   db.close();
-  if (saved === undefined) delete process.env.OPENCODE_DB; else process.env.OPENCODE_DB = saved;
+  if (saved === undefined) delete process.env.OPENCODE_DB;
+  else process.env.OPENCODE_DB = saved;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
 function addSession({ id = 'ses_a', project = 'p1', directory = '/work/app', title = null } = {}) {
-  db.prepare(`INSERT INTO session_v2 (id, project_id, slug, directory, title, version, time_created, time_updated)
-    VALUES (?, ?, 'calm-otter', ?, ?, '2.3.2', ?, ?)`).run(id, project, directory, title, T0, T0 + 5000);
+  db.prepare(
+    `INSERT INTO session_v2 (id, project_id, slug, directory, title, version, time_created, time_updated)
+    VALUES (?, ?, 'calm-otter', ?, ?, '2.3.2', ?, ?)`,
+  ).run(id, project, directory, title, T0, T0 + 5000);
 }
 let counter = 0;
 function addMessage(sessionId, type, seq, data) {
   const id = `msg_${++counter}`;
-  db.prepare(`INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data)
-    VALUES (?, ?, ?, ?, ?, ?, ?)`).run(id, sessionId, type, seq, T0 + seq * 1000, T0, JSON.stringify(data));
+  db.prepare(
+    `INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(id, sessionId, type, seq, T0 + seq * 1000, T0, JSON.stringify(data));
   return id;
 }
 
@@ -81,7 +86,10 @@ test('a folder is found by its project id with or without the prefix', () => {
   assert.equal(opencode.folderExists('opencode/p2'), false);
   assert.equal(opencode.folderStamp('p1'), T0 + 5000 + 1);
   assert.equal(opencode.folderStamp('p2'), 0);
-  assert.deepEqual(opencode.listSessionStamps('p1').map((s) => s.sessionId), ['ses_a']);
+  assert.deepEqual(
+    opencode.listSessionStamps('p1').map((s) => s.sessionId),
+    ['ses_a'],
+  );
 });
 
 // --- one session as a row ---
@@ -93,7 +101,11 @@ test('a user message with no text is not counted, and the session path is normal
   const platform = Object.getOwnPropertyDescriptor(process, 'platform');
   Object.defineProperty(process, 'platform', { value: 'win32' });
   let row;
-  try { row = opencode.readSessionFile('ses_a', 'opencode/p1'); } finally { Object.defineProperty(process, 'platform', platform); }
+  try {
+    row = opencode.readSessionFile('ses_a', 'opencode/p1');
+  } finally {
+    Object.defineProperty(process, 'platform', platform);
+  }
   assert.equal(row.summary, 'real question');
   assert.equal(row.messageCount, 1);
   assert.equal(row.projectPath, '/work/app');
@@ -111,8 +123,10 @@ test('a message made only of part rows has the text of those parts, whatever its
   addSession();
   addMessage('ses_a', 'user', 1, { text: 'ask' });
   const id = addMessage('ses_a', 'assistant', 2, { time: { created: T0, completed: T0 + 1 }, content: 'not a list' });
-  db.prepare(`INSERT INTO session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data)
-    VALUES (?, 'ses_a', 0, 'text', NULL, ?, ?, ?)`).run(id, T0, T0, JSON.stringify({ type: 'text', text: 'from a row' }));
+  db.prepare(
+    `INSERT INTO session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data)
+    VALUES (?, 'ses_a', 0, 'text', NULL, ?, ?, ?)`,
+  ).run(id, T0, T0, JSON.stringify({ type: 'text', text: 'from a row' }));
   assert.equal(opencode.readSessionFile('ses_a', 'opencode/p1').textContent, 'ask\nfrom a row');
 });
 
@@ -122,7 +136,8 @@ const texts = (entries) => entries.map((e) => e.message.content[0]);
 
 test('rows that are empty, or whose data is an object, null or not JSON, give what they hold', () => {
   const out = opencode.toViewerEntries([
-    null, undefined,
+    null,
+    undefined,
     { type: 'user', seq: 1, time_created: T0, data: { text: 'from an object' } },
     { type: 'user', seq: 2, time_created: T0, data: null },
     { type: 'user', seq: 3, time_created: T0, data: 'not json' },
@@ -130,7 +145,10 @@ test('rows that are empty, or whose data is an object, null or not JSON, give wh
     { type: 'user', seq: 5, data: '{}' },
     { type: 'assistant', seq: 6, time_created: T0, data: { content: 'not a list' } },
   ]);
-  assert.deepEqual(texts(out).map((c) => c.text), ['from an object', 'no time']);
+  assert.deepEqual(
+    texts(out).map((c) => c.text),
+    ['from an object', 'no time'],
+  );
   assert.equal(out[0].timestamp, new Date(T0).toISOString());
   assert.equal(out[1].timestamp, null);
   assert.deepEqual(opencode.toViewerEntries(null), []);
@@ -143,15 +161,24 @@ test('a shell record with no id, command or output still has its call and result
 });
 
 test('tool calls with no name, input or id, and results that are not text, are shown as they are', () => {
-  const out = opencode.toViewerEntries([{ type: 'assistant', seq: 1, time_created: T0, data: { content: [
-    null,
-    { type: 'tool', state: { status: 'completed', content: 'plain' } },
-    { type: 'tool', name: 'patch', state: { status: 'completed', input: {}, content: { not: 'a list' } } },
-    { type: 'tool', name: 'apply_patch', state: { status: 'error', input: {}, error: {}, content: [{ type: 'text', text: 'a' }, { type: 'image' }, null] } },
-    { type: 'tool', id: 'c1', name: 'bash', state: { status: 'error', input: 'raw', error: { message: 'failed' } } },
-    { type: 'tool', name: 'bash', state: { status: 'completed', input: {} } },
-    { type: 'tool', name: 'bash', state: { status: 'running', input: {} } },
-  ] } }]);
+  const out = opencode.toViewerEntries([
+    {
+      type: 'assistant',
+      seq: 1,
+      time_created: T0,
+      data: {
+        content: [
+          null,
+          { type: 'tool', state: { status: 'completed', content: 'plain' } },
+          { type: 'tool', name: 'patch', state: { status: 'completed', input: {}, content: { not: 'a list' } } },
+          { type: 'tool', name: 'apply_patch', state: { status: 'error', input: {}, error: {}, content: [{ type: 'text', text: 'a' }, { type: 'image' }, null] } },
+          { type: 'tool', id: 'c1', name: 'bash', state: { status: 'error', input: 'raw', error: { message: 'failed' } } },
+          { type: 'tool', name: 'bash', state: { status: 'completed', input: {} } },
+          { type: 'tool', name: 'bash', state: { status: 'running', input: {} } },
+        ],
+      },
+    },
+  ]);
   assert.deepEqual(texts(out), [
     { type: 'tool_use', id: null, name: 'tool', input: '' },
     { type: 'tool_result', tool_use_id: null, content: 'plain', is_error: false },
@@ -172,7 +199,10 @@ test('a cursor that is negative or not a number starts at the beginning, and a s
   addMessage('ses_a', 'user', 1, { text: 'one' });
   for (const cursor of [-3, NaN]) {
     const read = opencode.readEntriesSince({ sessionId: 'ses_a' }, cursor);
-    assert.deepEqual(texts(read.entries).map((c) => c.text), ['one']);
+    assert.deepEqual(
+      texts(read.entries).map((c) => c.text),
+      ['one'],
+    );
     assert.equal(read.reset, false);
   }
   assert.deepEqual(opencode.readEntriesSince({ sessionId: 'ses_none' }, 0), { entries: [], cursor: 0, reset: false });
@@ -197,14 +227,14 @@ test('a status field that is not UTF-8 is dropped, and the message falls back to
 test('a message that asks a question is sent as far as the question while it waits, and nothing of it twice', () => {
   addSession();
   addMessage('ses_a', 'user', 1, { text: 'go' });
-  const text = value => ({ type: 'text', text: value });
-  const ask = state => ({ type: 'tool', id: 'q1', name: 'question', state: { input: { questions: [] }, ...state } });
+  const text = (value) => ({ type: 'text', text: value });
+  const ask = (state) => ({ type: 'tool', id: 'q1', name: 'question', state: { input: { questions: [] }, ...state } });
   const asked = [text('first'), ask({ status: 'running' })];
   // Without `completed`, the message is still being written.
   const written = (content, completed) => ({ time: { created: T0, completed }, content });
   const id = addMessage('ses_a', 'assistant', 2, written(asked));
-  const update = data => db.prepare('UPDATE session_message SET data = ? WHERE id = ?').run(JSON.stringify(data), id);
-  const blocks = read => read.entries.map(e => e.message.content[0]).map(b => b.text ?? `${b.type}:${b.id ?? b.tool_use_id}`);
+  const update = (data) => db.prepare('UPDATE session_message SET data = ? WHERE id = ?').run(JSON.stringify(data), id);
+  const blocks = (read) => read.entries.map((e) => e.message.content[0]).map((b) => b.text ?? `${b.type}:${b.id ?? b.tool_use_id}`);
   const row = { sessionId: 'ses_a' };
 
   const first = opencode.readEntriesSince(row, 0);
@@ -238,7 +268,7 @@ test('the question of a message still being written is found as open, until it h
   addSession();
   addMessage('ses_a', 'user', 1, { text: 'go' });
   const input = { questions: [{ question: 'Which one?', header: 'H', options: [] }] };
-  const written = status => ({ time: { created: T0 }, content: [{ type: 'tool', id: 'q1', name: 'question', state: { status, input, content: 'yes' } }] });
+  const written = (status) => ({ time: { created: T0 }, content: [{ type: 'tool', id: 'q1', name: 'question', state: { status, input, content: 'yes' } }] });
   const id = addMessage('ses_a', 'assistant', 2, written('running'));
   const read = () => readOpenQuestion(opencode, { sessionId: 'ses_a' }, T0, '');
   assert.deepEqual((await read()).question, { callId: 'q1', text: 'Which one?', more: 0, at: T0 });
@@ -259,8 +289,10 @@ test('the mark of the messages changes when one is added or written again, part 
   // A question is a part written into the message that is already there.
   db.prepare('UPDATE session_message SET time_updated = ? WHERE id = ?').run(T0 + 1, id);
   changed();
-  db.prepare(`INSERT INTO session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data)
-    VALUES (?, 'ses_a', 0, 'text', NULL, ?, ?, '{}')`).run(id, T0, T0);
+  db.prepare(
+    `INSERT INTO session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data)
+    VALUES (?, 'ses_a', 0, 'text', NULL, ?, ?, '{}')`,
+  ).run(id, T0, T0);
   changed();
   db.prepare("UPDATE session_part SET time_updated = ? WHERE session_id = 'ses_a'").run(T0 + 2);
   changed();
@@ -275,6 +307,5 @@ test('a message being written with no list of parts asks nothing', () => {
 });
 
 test('a first prompt that starts with a dash is given as one argument, or OpenCode reads it as a flag', () => {
-  assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: true, options: { initialPrompt: '- fix the login=now' } }),
-    ['--session', 'ses_x', '--prompt=- fix the login=now']);
+  assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: true, options: { initialPrompt: '- fix the login=now' } }), ['--session', 'ses_x', '--prompt=- fix the login=now']);
 });

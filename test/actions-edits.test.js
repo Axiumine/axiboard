@@ -34,8 +34,7 @@ const head = ['api', '--hostname', 'github.com', '--method'];
 
 test('each kind makes exactly its own REST call, with its body on stdin', async () => {
   const cases = [
-    [{ kind: 'dispatch', workflowId: 'deploy.yml', ref: 'main', inputs: { target: 'production', dry: 'false' } },
-      ['POST', `${R}/workflows/deploy.yml/dispatches`], { ref: 'main', inputs: { target: 'production', dry: 'false' }, return_run_details: true }],
+    [{ kind: 'dispatch', workflowId: 'deploy.yml', ref: 'main', inputs: { target: 'production', dry: 'false' } }, ['POST', `${R}/workflows/deploy.yml/dispatches`], { ref: 'main', inputs: { target: 'production', dry: 'false' }, return_run_details: true }],
     [{ kind: 'dispatch', workflowId: 11, ref: 'v1.2.0' }, ['POST', `${R}/workflows/11/dispatches`], { ref: 'v1.2.0', inputs: {}, return_run_details: true }],
     [{ kind: 'rerun', runId: 900 }, ['POST', `${R}/runs/900/rerun`], null],
     [{ kind: 'rerun', runId: 900, failedOnly: true, debug: true }, ['POST', `${R}/runs/900/rerun-failed-jobs`], { enable_debug_logging: true }],
@@ -47,8 +46,7 @@ test('each kind makes exactly its own REST call, with its body on stdin', async 
     [{ kind: 'enable', workflowId: 'ci.yml' }, ['PUT', `${R}/workflows/ci.yml/enable`], null],
     [{ kind: 'disable', workflowId: 11 }, ['PUT', `${R}/workflows/11/disable`], null],
     [{ kind: 'approve-fork', runId: 900 }, ['POST', `${R}/runs/900/approve`], null],
-    [{ kind: 'review-deployments', runId: 900, environmentIds: [5, 6], state: 'approved', comment: 'Ship it; "quoted" --method DELETE' },
-      ['POST', `${R}/runs/900/pending_deployments`], { environment_ids: [5, 6], state: 'approved', comment: 'Ship it; "quoted" --method DELETE' }],
+    [{ kind: 'review-deployments', runId: 900, environmentIds: [5, 6], state: 'approved', comment: 'Ship it; "quoted" --method DELETE' }, ['POST', `${R}/runs/900/pending_deployments`], { environment_ids: [5, 6], state: 'approved', comment: 'Ship it; "quoted" --method DELETE' }],
     [{ kind: 'delete-artifact', artifactId: 71 }, ['DELETE', `${R}/artifacts/71`], null],
     [{ kind: 'delete-cache', cacheId: 44 }, ['DELETE', `${R}/caches/44`], null],
     [{ kind: 'delete-cache', key: 'npm-linux-abc &x=1', ref: 'refs/heads/main' }, ['DELETE', `${R}/caches?key=npm-linux-abc%20%26x%3D1&ref=refs%2Fheads%2Fmain`], null],
@@ -130,7 +128,7 @@ test('what a kind does not take, or does not take in that shape, never reaches g
   assert.equal(calls.length, 0);
 });
 
-test('GitHub\'s refusals come in plainer words', async () => {
+test("GitHub's refusals come in plainer words", async () => {
   setup(() => ({ code: 1, stderr: 'gh: Cannot cancel a workflow run that is completed. (HTTP 409)', stdout: '' }));
   assert.deepEqual(await edits.edit(DIR, { kind: 'cancel', runId: 900 }), { error: 'The run has already finished.', code: 'conflict' });
   setup(() => ({ code: 1, stderr: 'gh: Must have admin rights to Repository. (HTTP 403)', stdout: '' }));
@@ -144,7 +142,7 @@ test('GitHub\'s refusals come in plainer words', async () => {
   assert.match((await edits.edit(DIR, { kind: 'dispatch', workflowId: 11, ref: 'main' })).error, /workflow_dispatch/);
 });
 
-test('an artifact downloads into a folder named after it, a job\'s log and a run\'s archive into the file chosen', async () => {
+test("an artifact downloads into a folder named after it, a job's log and a run's archive into the file chosen", async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'actions-edits-'));
   try {
     let calls = setup();
@@ -155,7 +153,11 @@ test('an artifact downloads into a folder named after it, a job\'s log and a run
     assert.equal((await edits.downloadArtifact(DIR, { runId: 900, name: 'coverage report', destDir: tmp })).code, 'exists');
     assert.equal(edits.folderName('a/b:c'), 'a-b-c');
     assert.equal(edits.folderName('..'), 'artifact');
-    for (const bad of [{ runId: 900, name: '', destDir: tmp }, { runId: 900, name: 'x', destDir: 'relative' }, { runId: 'x', name: 'x', destDir: tmp }]) {
+    for (const bad of [
+      { runId: 900, name: '', destDir: tmp },
+      { runId: 900, name: 'x', destDir: 'relative' },
+      { runId: 'x', name: 'x', destDir: tmp },
+    ]) {
       assert.equal((await edits.downloadArtifact(DIR, bad)).code, 'bad-request');
     }
 

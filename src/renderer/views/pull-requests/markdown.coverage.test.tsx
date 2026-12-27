@@ -39,9 +39,11 @@ describe('without DOMPurify', () => {
 });
 
 describe('with DOMPurify', () => {
-  beforeEach(() => { win.DOMPurify = DOMPurify(window); });
+  beforeEach(() => {
+    win.DOMPurify = DOMPurify(window);
+  });
 
-  test('the page\'s own is handed out, with its hook added once', () => {
+  test("the page's own is handed out, with its hook added once", () => {
     const first = prPurify();
     expect(first).toBe(win.DOMPurify);
     expect(prPurify()).toBe(first);
@@ -51,11 +53,11 @@ describe('with DOMPurify', () => {
   });
 
   test('scripts, frames, forms, styles and unsafe links are dropped; links, task boxes and images are marked', () => {
-    const html = prSafeHtml([
-      '<script>alert(1)</script><iframe src="https://example.com"></iframe><form><button>go</button></form>',
-      '<p style="color:red"><a href="javascript:alert(1)">bad</a> <a href="mailto:a@example.com">mail</a></p>',
-      '<ul><li><input type="checkbox" checked> task</li></ul><img src="https://example.com/x.png">',
-    ].join(''));
+    const html = prSafeHtml(
+      ['<script>alert(1)</script><iframe src="https://example.com"></iframe><form><button>go</button></form>', '<p style="color:red"><a href="javascript:alert(1)">bad</a> <a href="mailto:a@example.com">mail</a></p>', '<ul><li><input type="checkbox" checked> task</li></ul><img src="https://example.com/x.png">'].join(
+        '',
+      ),
+    );
     expect(html).not.toMatch(/script|iframe|form|button|style=|javascript:/);
     expect(html).toContain('mailto:a@example.com');
     expect(html).toMatch(/<input[^>]*disabled/);
@@ -105,7 +107,7 @@ describe('escaping and quoting', () => {
   });
 });
 
-describe('a click in GitHub\'s text', () => {
+describe("a click in GitHub's text", () => {
   const holder = (html: string): HTMLElement => {
     const div = document.createElement('div');
     div.append(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
@@ -118,7 +120,7 @@ describe('a click in GitHub\'s text', () => {
     return preventDefault;
   };
 
-  test('a link opens in the browser, never in the app\'s window', () => {
+  test("a link opens in the browser, never in the app's window", () => {
     const div = holder('<p><a href="https://example.com/x"><b>link</b></a></p>');
     const prevented = click(div.querySelector('b'), div);
     expect(prevented).toHaveBeenCalledTimes(1);

@@ -9,14 +9,7 @@ import { chrome, colors } from '@/theme';
 export function SendButton({ onPress, disabled, busy, accessibilityLabel = 'Send' }: { onPress: () => void; disabled?: boolean; busy?: boolean; accessibilityLabel?: string }) {
   const off = disabled || busy;
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={off}
-      style={({ pressed }) => [styles.button, off && styles.off, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: !!off, busy: !!busy }}
-    >
+    <Pressable onPress={onPress} disabled={off} style={({ pressed }) => [styles.button, off && styles.off, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !!off, busy: !!busy }}>
       {busy ? <ActivityIndicator color={colors.text} size="small" /> : <Ionicons name="arrow-up" size={22} color={off ? chrome.button.offText : chrome.button.text} />}
     </Pressable>
   );
@@ -32,13 +25,7 @@ const styles = StyleSheet.create({
 /** Send's place while the session works and the composer is empty: a red ring with ✕ that interrupts (Esc). */
 export function StopButton({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.button, styles.stop, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel="Stop"
-      accessibilityHint="Interrupts the session, like Esc"
-    >
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.button, styles.stop, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Stop" accessibilityHint="Interrupts the session, like Esc">
       <Ionicons name="close" size={22} color={colors.danger} />
     </Pressable>
   );

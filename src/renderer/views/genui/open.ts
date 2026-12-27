@@ -22,6 +22,9 @@ export function setGenUiOpener(open: ((opts: OpenGenUiOptions) => void) | null):
 
 /** Opens the dialog for an interface shown by an agent (the terminal's link, the Chat's card). */
 export function openGenUiDialog(opts: OpenGenUiOptions): void {
-  if (!opener) { console.warn('[genui] The dialog is not mounted on this page.'); return; }
+  if (!opener) {
+    console.warn('[genui] The dialog is not mounted on this page.');
+    return;
+  }
   opener(opts);
 }

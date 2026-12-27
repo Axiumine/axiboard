@@ -43,9 +43,21 @@ const CODE = /\.(ts|tsx|js|mjs|cjs|mts|cts)$/;
 const EXTS = ['.ts', '.tsx', '.js', '.mjs', '.cjs', '.mts', '.cts', '.json'];
 
 /** @param {string} p */
-const isFile = (p) => { try { return fs.statSync(p).isFile(); } catch { return false; } };
+const isFile = (p) => {
+  try {
+    return fs.statSync(p).isFile();
+  } catch {
+    return false;
+  }
+};
 /** @param {string} p */
-const isDir = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+const isDir = (p) => {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+};
 
 // The current absolute path of `abs`, trying the other code extensions and
 // <dir>/index.* when it is not there as named. Unknown paths come back as given.
@@ -133,10 +145,12 @@ function code(rel) {
   const { stripTypeScriptTypes } = /** @type {{ stripTypeScriptTypes(code: string, options: { mode: 'strip' }): string }} */ (require('module'));
   // It is experimental in Node 24: keep its one warning out of the test output.
   const emitWarning = process.emitWarning;
-  process.emitWarning = /** @type {typeof process.emitWarning} */ ((warning, ...rest) => {
-    if (String(typeof warning === 'string' ? warning : warning.message).includes('stripTypeScriptTypes')) return;
-    return emitWarning.call(process, warning, .../** @type {[any]} */ (rest));
-  });
+  process.emitWarning = /** @type {typeof process.emitWarning} */ (
+    (warning, ...rest) => {
+      if (String(typeof warning === 'string' ? warning : warning.message).includes('stripTypeScriptTypes')) return;
+      return emitWarning.call(process, warning, .../** @type {[any]} */ (rest));
+    }
+  );
   try {
     return stripTypeScriptTypes(text, { mode: 'strip' });
   } finally {

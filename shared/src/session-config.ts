@@ -49,8 +49,12 @@ const CODEX_APPROVAL_POLICIES: Choice[] = [
 // the union over its model catalog; each model supports a subset, and the
 // form narrows the choice to what the chosen model accepts.
 const CLAUDE_EFFORTS: Choice[] = [
-  { value: '', label: 'Default' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' }, { value: 'xhigh', label: 'Extra High' }, { value: 'max', label: 'Max' },
+  { value: '', label: 'Default' },
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'xhigh', label: 'Extra High' },
+  { value: 'max', label: 'Max' },
 ];
 const CODEX_EFFORTS = [...CLAUDE_EFFORTS, { value: 'ultra', label: 'Ultra' }];
 const FIELDS: Record<string, Field[]> = {
@@ -95,7 +99,7 @@ const COMMON_FIELDS: Field[] = [
 const own = (o: object | null | undefined, key: string): boolean => Object.hasOwn(o || {}, key);
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 function fieldsFor(runtime: string): Field[] {
-  return [...(FIELDS[runtime] || []), ...COMMON_FIELDS.filter(f => !(f.except || []).includes(runtime))];
+  return [...(FIELDS[runtime] || []), ...COMMON_FIELDS.filter((f) => !(f.except || []).includes(runtime))];
 }
 
 /**
@@ -104,13 +108,15 @@ function fieldsFor(runtime: string): Field[] {
  * keeps its field in view, so nothing already set is ever tucked away.
  */
 function fieldsBehindMore(runtime: string, values: Record<string, unknown> = {}): string[] {
-  const hasValue = (field: Field, value: unknown): boolean => field.type === 'boolean' ? value === true : value !== undefined && value !== null && value !== '';
-  return fieldsFor(runtime).filter(f => f.more && !f.hidden && !hasValue(f, values[f.key])).map(f => f.key);
+  const hasValue = (field: Field, value: unknown): boolean => (field.type === 'boolean' ? value === true : value !== undefined && value !== null && value !== '');
+  return fieldsFor(runtime)
+    .filter((f) => f.more && !f.hidden && !hasValue(f, values[f.key]))
+    .map((f) => f.key);
 }
 
 function normalizeOverrides(runtime: string, input: unknown = {}): Record<string, unknown> {
   if (!isObject(input)) throw new Error('Session settings must be an object');
-  const fields = new Map(fieldsFor(runtime).map(f => [f.key, f]));
+  const fields = new Map(fieldsFor(runtime).map((f) => [f.key, f]));
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input)) {
     const field = fields.get(key);
@@ -119,7 +125,7 @@ function normalizeOverrides(runtime: string, input: unknown = {}): Record<string
       if (typeof value !== 'boolean') throw new Error(`${key} must be on or off`);
       out[key] = value;
     } else if (field.choices) {
-      if (!field.choices.some(c => c.value === value)) throw new Error(`Invalid ${field.label}`);
+      if (!field.choices.some((c) => c.value === value)) throw new Error(`Invalid ${field.label}`);
       out[key] = value;
     } else {
       if (typeof value !== 'string') throw new Error(`${field.label} must be text`);
@@ -156,18 +162,4 @@ function resolveOptions(runtime: string, defaults: Record<string, unknown> | nul
 
 export type { Choice, Field };
 
-export {
-  PERMISSION_MODES,
-  CODEX_SANDBOX_MODES,
-  CODEX_APPROVAL_POLICIES,
-  CLAUDE_EFFORTS,
-  CODEX_EFFORTS,
-  FIELDS,
-  COMMON_FIELDS,
-  fieldsFor,
-  fieldsBehindMore,
-  normalizeOverrides,
-  normalizeByCli,
-  resolveOptions,
-  own,
-};
+export { PERMISSION_MODES, CODEX_SANDBOX_MODES, CODEX_APPROVAL_POLICIES, CLAUDE_EFFORTS, CODEX_EFFORTS, FIELDS, COMMON_FIELDS, fieldsFor, fieldsBehindMore, normalizeOverrides, normalizeByCli, resolveOptions, own };

@@ -7,13 +7,9 @@
 // through these.
 import type { ReactNode } from 'react';
 import { GitGraphCodeReviewControls } from '../../src/renderer/views/git-graph/settings/CodeReviewControls';
-import {
-  CheckboxRow, Field, GlobalPreferences, NumberControl, RepositorySettings, SelectControl, SettingsHeader, TextControl, TextareaControl,
-} from '../../src/renderer/views/git-graph/settings/SettingsPanels';
+import { CheckboxRow, Field, GlobalPreferences, NumberControl, RepositorySettings, SelectControl, SettingsHeader, TextControl, TextareaControl } from '../../src/renderer/views/git-graph/settings/SettingsPanels';
 import type { SelectOption } from '../../src/renderer/views/git-graph/settings/SettingsPanels';
-import {
-  gitGraphGlobalPreferencesProps, gitGraphRepositorySettingsProps, gitGraphSettingsHeaderProps,
-} from '../../src/renderer/views/git-graph/settings/settings';
+import { gitGraphGlobalPreferencesProps, gitGraphRepositorySettingsProps, gitGraphSettingsHeaderProps } from '../../src/renderer/views/git-graph/settings/settings';
 import type { GgRepo, SettingsState } from '../../src/renderer/views/git-graph/settings/settings';
 import { staticMarkup } from './static-markup';
 
@@ -22,7 +18,11 @@ type CodeReviewState = Parameters<typeof GitGraphCodeReviewControls>[0]['state']
 /** A labelled field around a control that is already HTML. */
 export function gitGraphSettingsField(id: string, label: string, controlHtml: string, hint?: string): string {
   const marker = '\u0001control\u0001';
-  return staticMarkup(<Field id={id} label={label} hint={hint}>{marker as ReactNode}</Field>).replace(marker, () => controlHtml);
+  return staticMarkup(
+    <Field id={id} label={label} hint={hint}>
+      {marker as ReactNode}
+    </Field>,
+  ).replace(marker, () => controlHtml);
 }
 
 export function gitGraphSettingsSelect(id: string, options: readonly SelectOption[], selected: string): string {

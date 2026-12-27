@@ -11,27 +11,56 @@ const vm = require('node:vm');
 // that takes the mouse while it is on, and a drag that scrolls the sessions and,
 // past the edge, moves the cards area.
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 
 function element() {
   const classes = new Set();
   const el = {
-    className: '', title: '', innerHTML: '', dataset: {}, attributes: {}, listeners: {},
-    children: [], parentNode: null, clientWidth: 1000, clientHeight: 600,
-    style: { values: {}, setProperty(name, value) { this.values[name] = value; } },
-    classList: {
-      add: name => classes.add(name),
-      remove: name => classes.delete(name),
-      contains: name => classes.has(name),
-      toggle: (name, on) => { if (on) classes.add(name); else classes.delete(name); },
+    className: '',
+    title: '',
+    innerHTML: '',
+    dataset: {},
+    attributes: {},
+    listeners: {},
+    children: [],
+    parentNode: null,
+    clientWidth: 1000,
+    clientHeight: 600,
+    style: {
+      values: {},
+      setProperty(name, value) {
+        this.values[name] = value;
+      },
     },
-    setAttribute(name, value) { el.attributes[name] = value; },
-    addEventListener(type, fn) { (el.listeners[type] ||= []).push(fn); },
-    dispatch(type, event = {}) { for (const fn of el.listeners[type] || []) fn({ preventDefault() {}, ...event }); },
-    appendChild(child) { el.children.push(child); child.parentNode = el; return child; },
-    remove() { el.parentNode.children = el.parentNode.children.filter(c => c !== el); el.parentNode = null; },
+    classList: {
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name),
+      contains: (name) => classes.has(name),
+      toggle: (name, on) => {
+        if (on) classes.add(name);
+        else classes.delete(name);
+      },
+    },
+    setAttribute(name, value) {
+      el.attributes[name] = value;
+    },
+    addEventListener(type, fn) {
+      (el.listeners[type] ||= []).push(fn);
+    },
+    dispatch(type, event = {}) {
+      for (const fn of el.listeners[type] || []) fn({ preventDefault() {}, ...event });
+    },
+    appendChild(child) {
+      el.children.push(child);
+      child.parentNode = el;
+      return child;
+    },
+    remove() {
+      el.parentNode.children = el.parentNode.children.filter((c) => c !== el);
+      el.parentNode = null;
+    },
     setPointerCapture() {},
-    contains: other => other === el,
+    contains: (other) => other === el,
     closest: () => null,
   };
   return el;
@@ -43,8 +72,18 @@ function scroller(maxX, maxY) {
   let top = 0;
   // defineProperties, not Object.assign, which would copy the values and lose the clamp.
   return Object.defineProperties(element(), {
-    scrollLeft: { get: () => left, set: value => { left = Math.min(maxX, Math.max(0, value)); } },
-    scrollTop: { get: () => top, set: value => { top = Math.min(maxY, Math.max(0, value)); } },
+    scrollLeft: {
+      get: () => left,
+      set: (value) => {
+        left = Math.min(maxX, Math.max(0, value));
+      },
+    },
+    scrollTop: {
+      get: () => top,
+      set: (value) => {
+        top = Math.min(maxY, Math.max(0, value));
+      },
+    },
   });
 }
 
@@ -58,8 +97,13 @@ function hostButton() {
   Object.defineProperty(el, 'attributes', { value: attributes });
   // The fake header it is appended to (element().appendChild sets parentNode, element().remove takes it off).
   Object.defineProperty(el, 'parentNode', { value: null, writable: true });
-  el.remove = () => { el.parentNode.children = el.parentNode.children.filter(c => c !== el); el.parentNode = null; };
-  el.dispatch = (type, event = {}) => { el.dispatchEvent(Object.assign(new buttonDocument.defaultView.Event(type), event)); };
+  el.remove = () => {
+    el.parentNode.children = el.parentNode.children.filter((c) => c !== el);
+    el.parentNode = null;
+  };
+  el.dispatch = (type, event = {}) => {
+    el.dispatchEvent(Object.assign(new buttonDocument.defaultView.Event(type), event));
+  };
   return el;
 }
 
@@ -68,13 +112,18 @@ function harness({ maxX = 0, maxY = 0, carousel = null } = {}) {
   const body = element();
   const cardsEl = scroller(maxX, maxY);
   const root = Object.assign(element(), {
-    querySelector: selector => (selector === '.ov-header' ? header : body),
+    querySelector: (selector) => (selector === '.ov-header' ? header : body),
   });
   const context = vm.createContext({
     ovState: { root, cardsEl, maximized: null },
-    setTimeout, clearTimeout, queueMicrotask, console, window: buttonDocument.defaultView, navigator: buttonDocument.defaultView.navigator,
+    setTimeout,
+    clearTimeout,
+    queueMicrotask,
+    console,
+    window: buttonDocument.defaultView,
+    navigator: buttonDocument.defaultView.navigator,
     document: {
-      createElement: tag => (tag === 'button' ? hostButton() : element()),
+      createElement: (tag) => (tag === 'button' ? hostButton() : element()),
       elementsFromPoint: () => (carousel ? [{ closest: () => carousel }] : []),
     },
   });
@@ -185,7 +234,11 @@ test('closing the page takes the tool away and puts the area back', () => {
 
 test('the page loads the hand tool after the overview, which reaches it through guards', () => {
   // R24: the page's module entry as the classic tag of its bundle, its vendor tags where they were (testing/classic/pages.js).
-  const scripts = [...require('../testing/classic/pages').withVendorTags(read('index.html'), 'index').matchAll(/<script src="([^"]+)"><\/script>/g)].map(match => match[1]);
+  const scripts = [
+    ...require('../testing/classic/pages')
+      .withVendorTags(read('index.html'), 'index')
+      .matchAll(/<script src="([^"]+)"><\/script>/g),
+  ].map((match) => match[1]);
   // The overview is TypeScript now (R18a), installed by the islands bundle, which loads before every classic script.
   // The hand tool too (R18b): no tag of its own; the overview page imports it (R23g: no module publishes page globals).
   assert.ok(scripts.includes('islands-index.js'));

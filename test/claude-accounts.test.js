@@ -12,7 +12,15 @@ const { createClaudeAccounts, claudeFolderPath } = require(srcPaths.file('claude
 
 let home;
 let settings;
-const make = (env = {}) => createClaudeAccounts({ home, env, getSetting: key => settings[key] ?? null, setSetting: (key, value) => { settings[key] = value; } });
+const make = (env = {}) =>
+  createClaudeAccounts({
+    home,
+    env,
+    getSetting: (key) => settings[key] ?? null,
+    setSetting: (key, value) => {
+      settings[key] = value;
+    },
+  });
 
 beforeEach(() => {
   home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'claude-accounts-')));
@@ -29,7 +37,13 @@ test('a folder a session uses is remembered once, as it was written', () => {
   assert.deepEqual(accounts.remember(work), { id: work, added: true });
   assert.deepEqual(accounts.remember(`${work}/`), { id: work, added: false }, 'the same folder');
   assert.deepEqual(accounts.remember(path.join(home, '.claude')), { id: 'default', added: false });
-  assert.deepEqual(accounts.list().map(a => [a.id, a.label]), [['default', '~/.claude'], [work, '~/.claude-work']]);
+  assert.deepEqual(
+    accounts.list().map((a) => [a.id, a.label]),
+    [
+      ['default', '~/.claude'],
+      [work, '~/.claude-work'],
+    ],
+  );
   fs.rmdirSync(work);
   assert.deepEqual(accounts.ids(), ['default'], 'a folder that is gone is left out');
 });
@@ -73,7 +87,10 @@ test('accounts that share their conversations with a link are read once', () => 
   const accounts = make();
   const { id } = accounts.add('~/.claude-work');
   fs.symlinkSync(path.join(home, '.claude', 'projects'), path.join(id, 'projects'));
-  assert.deepEqual(accounts.projectsRoots().map(r => r.id), ['default']);
+  assert.deepEqual(
+    accounts.projectsRoots().map((r) => r.id),
+    ['default'],
+  );
   assert.equal(accounts.folderKey(id, '-a-b'), '-a-b');
 });
 

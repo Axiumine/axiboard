@@ -23,7 +23,7 @@ const press = (id: string, selector: string): HTMLButtonElement => {
   button.click();
   return button;
 };
-const labels = (items: OverviewMenuItem[]): (string | undefined)[] => items.map(item => item.label);
+const labels = (items: OverviewMenuItem[]): (string | undefined)[] => items.map((item) => item.label);
 
 beforeEach(() => {
   installBrowserParts();
@@ -95,7 +95,7 @@ describe('the buttons of a card', () => {
 });
 
 describe('the header of a card', () => {
-  test('a press on it focuses the session, keeping the terminal\'s keys; a press on a button or with another button does not', () => {
+  test("a press on it focuses the session, keeping the terminal's keys; a press on a button or with another button does not", () => {
     demoSessions(2);
     ov.openSessionOverview();
     const header = first(card('S1-0000'), '.ov-card-header');
@@ -126,7 +126,7 @@ describe('the header of a card', () => {
     expect(mocks.helpers.rememberProjectSession).toHaveBeenCalledWith('p1', 'S1-0000');
   });
 
-  test('a right click shows the session\'s menu where the pointer is', () => {
+  test("a right click shows the session's menu where the pointer is", () => {
     demoSessions(2);
     ov.openSessionOverview();
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 9, clientY: 8 });
@@ -135,7 +135,7 @@ describe('the header of a card', () => {
     expect(mocks.showContextMenu).toHaveBeenLastCalledWith(expect.any(Array), { x: 9, y: 8 });
   });
 
-  test('typing into a card\'s terminal makes it the session in focus, unless it is already', () => {
+  test("typing into a card's terminal makes it the session in focus, unless it is already", () => {
     demoSessions(2);
     ov.openSessionOverview();
     app.activeSessionId = 'S2-0000';
@@ -150,20 +150,22 @@ describe('the header of a card', () => {
     expect(mocks.setActiveSession).not.toHaveBeenCalled();
   });
 
-  test('a card of a session the app does not list is built from its terminal\'s session', () => {
+  test("a card of a session the app does not list is built from its terminal's session", () => {
     demoSessions(1);
     sessionMap().delete('S1-0000');
     ov.openSessionOverview();
     expect(card('S1-0000').querySelector('.grid-card-name')?.textContent).toBe('Session 1');
     press('S1-0000', '.ov-btn-more');
     expect(mocks.showContextMenu).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ label: 'Rename S1-0000' })]), expect.anything());
-    card('S1-0000').querySelector('.ov-card-header')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    card('S1-0000')
+      .querySelector('.ov-card-header')
+      ?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     expect(mocks.showContextMenu).toHaveBeenCalledTimes(2);
   });
 });
 
 describe('the menu of a session', () => {
-  test('on the page it is Open in project, Maximize, the window, the splits and the session\'s own items', () => {
+  test("on the page it is Open in project, Maximize, the window, the splits and the session's own items", () => {
     demoSessions(2);
     ov.openSessionOverview();
     const items = ov.overviewCardMenuItems(makeSession(0));
@@ -189,7 +191,7 @@ describe('the menu of a session', () => {
     expect(labels(ov.overviewCardMenuItems(makeSession(1)))).toContain('Leave out of this search');
   });
 
-  test('a project\'s Cards open the session in its Split, and a session with no id has no menu', () => {
+  test("a project's Cards open the session in its Split, and a session with no id has no menu", () => {
     demoSessions(2);
     ov.openSessionOverview({ projectId: 'p1' });
     const items = ov.overviewCardMenuItems(makeSession(0));
@@ -216,7 +218,7 @@ describe('the session in focus', () => {
     expect(mocks.setActiveSession).toHaveBeenCalledWith('S2-0000');
     expect(mocks.clearNotifications).toHaveBeenCalledWith('S2-0000');
     expect([row.classList.contains('active'), other.classList.contains('active')]).toEqual([false, true]);
-    expect([card('S1-0000'), card('S2-0000')].map(c => c.classList.contains('focused'))).toEqual([false, true]);
+    expect([card('S1-0000'), card('S2-0000')].map((c) => c.classList.contains('focused'))).toEqual([false, true]);
     expect(card('S2-0000').scrollIntoView).toHaveBeenCalled();
     expect(openSessions.get('S2-0000')?.terminal.focus).toHaveBeenCalled();
     ov.selectOverviewCard('S3-0000', { focusTerminal: false });
@@ -235,7 +237,7 @@ describe('the session in focus', () => {
     expect(mocks.setActiveSession).not.toHaveBeenCalled();
   });
 
-  test('a maximized card is not scrolled to, and a project\'s Cards remember the session for the tab\'s Split', () => {
+  test("a maximized card is not scrolled to, and a project's Cards remember the session for the tab's Split", () => {
     demoSessions(2);
     ov.openSessionOverview({ projectId: 'p1' });
     ov.toggleOverviewMaximize('S1-0000');
@@ -257,7 +259,7 @@ describe('the session in focus', () => {
     expect(ov.overviewHolderOf('S2-0000')).toBe(dock.ovDock.panes.get('S2-0000'));
   });
 
-  test('the card holding the keyboard is the current one, else the active session\'s', () => {
+  test("the card holding the keyboard is the current one, else the active session's", () => {
     demoSessions(2);
     ov.openSessionOverview();
     app.activeSessionId = 'S2-0000';
@@ -309,8 +311,8 @@ describe('focusing a session from outside', () => {
     expect(document.querySelector('#session-overview .ov-card')).toBeNull();
   });
 
-  test('a closed session\'s card takes the keys, the session in focus staying the one it was', () => {
-    demoSessions(2, i => (i === 1 ? 'closed' : 'running'));
+  test("a closed session's card takes the keys, the session in focus staying the one it was", () => {
+    demoSessions(2, (i) => (i === 1 ? 'closed' : 'running'));
     ov.setOverviewPrefs({ includeClosed: true });
     ov.openSessionOverview();
     app.activeSessionId = 'S1-0000';
@@ -335,7 +337,7 @@ describe('the pages', () => {
     expect(ov.ovState.page).toBe(2);
   });
 
-  test('the pager\'s arrows turn the page', () => {
+  test("the pager's arrows turn the page", () => {
     demoSessions(3);
     ov.setOverviewPrefs({ layout: { mode: 'grid-fit', cols: 1, rows: 1 } });
     ov.openSessionOverview();

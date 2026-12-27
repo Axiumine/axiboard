@@ -3,9 +3,7 @@
 // The CI/CD file page: the file at a ref, GitLab's check of it, the merged YAML, and the ref picked.
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import {
-  BASE, flush, makeStore, pick, renderLive, setUpApi, tearDownApi,
-} from '../../../../../testing/pipelines-kit';
+import { BASE, flush, makeStore, pick, renderLive, setUpApi, tearDownApi } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import { CiPage } from './CiPage';
 import type { PipelinesStore } from './store';
@@ -13,12 +11,21 @@ import type { CiFile } from './types';
 
 let api: Api;
 let store: PipelinesStore;
-beforeEach(() => { api = setUpApi(); store = makeStore(); });
+beforeEach(() => {
+  api = setUpApi();
+  store = makeStore();
+});
 afterEach(tearDownApi);
 
 const file = (extra: Partial<CiFile> = {}): CiFile => ({
-  path: '.gitlab-ci.yml', ref: 'main', defaultBranch: 'main', text: 'build:\n  script: [make]\n', note: null, lintError: null,
-  lint: { valid: true, errors: [], warnings: [], includes: [], mergedYaml: null }, ...extra,
+  path: '.gitlab-ci.yml',
+  ref: 'main',
+  defaultBranch: 'main',
+  text: 'build:\n  script: [make]\n',
+  note: null,
+  lintError: null,
+  lint: { valid: true, errors: [], warnings: [], includes: [], mergedYaml: null },
+  ...extra,
 });
 
 async function draw(data: CiFile) {

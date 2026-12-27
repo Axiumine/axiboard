@@ -19,7 +19,12 @@ const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifie
 /** `text` cut to `max` characters, the last being an ellipsis when something was cut. */
 function cut(text: string, max: number): string {
   const letters = Array.from(text);
-  return letters.length <= max ? text : `${letters.slice(0, max - 1).join('').trimEnd()}…`;
+  return letters.length <= max
+    ? text
+    : `${letters
+        .slice(0, max - 1)
+        .join('')
+        .trimEnd()}…`;
 }
 
 /**
@@ -67,7 +72,12 @@ function publicText(text: string): string {
   const lines = text
     .replace(/\p{Cc}/gu, (char) => (char === '\n' || char === '\t' ? char : ''))
     .split('\n')
-    .map((line) => line.replace(/\S+/g, hidePath).replace(/[ \t]+/g, ' ').trim())
+    .map((line) =>
+      line
+        .replace(/\S+/g, hidePath)
+        .replace(/[ \t]+/g, ' ')
+        .trim(),
+    )
     .filter((line) => line !== '');
   const excerpt = cutAtWord(lines.join('\n'), EXCERPT_CHARS);
   return attributionProblems(excerpt).length === 0 ? excerpt : '';
@@ -91,7 +101,10 @@ function publicList(items: readonly string[]): string {
 
 /** `text` with every path of this computer replaced by `[path]` and nothing else changed: no cut, line breaks kept (what a phone reads). */
 function withoutPaths(text: string): string {
-  return text.split('\n').map((line) => line.replace(/\S+/g, hidePath)).join('\n');
+  return text
+    .split('\n')
+    .map((line) => line.replace(/\S+/g, hidePath))
+    .join('\n');
 }
 
 /** A pull request title: one line, no emoji, at most 100 characters; empty when nothing is left. */

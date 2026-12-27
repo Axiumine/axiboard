@@ -154,7 +154,10 @@ test('approve: at level merge a no goes back to the builder, and to a person onl
   assert.deepEqual(after('approve', { decision: 'ESCALATE', question: 'Touches billing' }, { level: 'merge' }), { stage: 'build', round: 2, roundLimit: 3 });
   const last = { level: 'merge', round: 3 };
   assert.deepEqual(after('approve', { decision: 'ESCALATE', question: 'Touches billing' }, last), {
-    stage: 'needs-human', round: 3, roundLimit: 3, humanReason: 'rounds',
+    stage: 'needs-human',
+    round: 3,
+    roundLimit: 3,
+    humanReason: 'rounds',
     question: 'The approver did not let the change through after the last round: Touches billing',
   });
   assert.match(after('approve', { decision: 'ESCALATE' }, last).question, /last round: it gave no reason\.$/);
@@ -220,21 +223,14 @@ test('retry: an error or a stop runs the stage again, anything else is refused',
     round: 1,
     roundLimit: 3,
   });
-  assert.match(
-    human('needs-human', { op: 'retry' }, { humanReason: 'gate' }).refused,
-    /Nothing to retry in needs-human/,
-  );
+  assert.match(human('needs-human', { op: 'retry' }, { humanReason: 'gate' }).refused, /Nothing to retry in needs-human/);
   assert.match(human('pr-ready', { op: 'retry' }).refused, /Nothing to retry in pr-ready/);
   assert.match(human('stopped', { op: 'retry' }).refused, /does not say which stage/);
 });
 
 test('reject: any open job is rejected, and so is a stopped one (its worktree goes only this way); a closed one is refused', () => {
   for (const stage of [...T.RUNNING_STAGES, ...T.WAITING_STAGES, 'stopped']) {
-    assert.deepEqual(
-      human(stage, { op: 'reject', reason: 'no' }),
-      { stage: 'rejected', round: 1, roundLimit: 3 },
-      stage,
-    );
+    assert.deepEqual(human(stage, { op: 'reject', reason: 'no' }), { stage: 'rejected', round: 1, roundLimit: 3 }, stage);
   }
   for (const stage of ['merged', 'rejected']) {
     assert.deepEqual(human(stage, { op: 'reject', reason: 'no' }), { refused: `The job is already ${stage}.` });
@@ -286,10 +282,19 @@ test('stop keeps what a person was asked, and a retry of the stopped job asks it
   const waiting = { humanReason: 'gate', question: 'Keep going?', round: 2 };
   const stopped = human('needs-human', { op: 'stop' }, waiting);
   assert.deepEqual(stopped, {
-    stage: 'stopped', round: 2, roundLimit: 3, resumeStage: 'needs-human', humanReason: 'gate', question: 'Keep going?',
+    stage: 'stopped',
+    round: 2,
+    roundLimit: 3,
+    resumeStage: 'needs-human',
+    humanReason: 'gate',
+    question: 'Keep going?',
   });
   assert.deepEqual(human('stopped', { op: 'retry' }, { ...waiting, ...stopped }), {
-    stage: 'needs-human', round: 2, roundLimit: 3, humanReason: 'gate', question: 'Keep going?',
+    stage: 'needs-human',
+    round: 2,
+    roundLimit: 3,
+    humanReason: 'gate',
+    question: 'Keep going?',
   });
   const info = human('needs-info', { op: 'stop' }, { question: 'Which page?' });
   assert.equal(info.question, 'Which page?');

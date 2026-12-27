@@ -93,8 +93,11 @@ export function refreshProjectViews({ reason = 'project' }: { reason?: string } 
     } else own.leaveWorking();
   } else if (viewer && viewer.style.display !== 'none') {
     const project = call.selectedProject();
-    if (!project) { viewer.style.display = 'none'; el('placeholder').style.display = ''; followVisit(); }
-    else if (reason === 'sessions' || own.editingInPage()) own.applySessionStatus(project);
+    if (!project) {
+      viewer.style.display = 'none';
+      el('placeholder').style.display = '';
+      followVisit();
+    } else if (reason === 'sessions' || own.editingInPage()) own.applySessionStatus(project);
     else {
       // A save re-renders the page; keep the field the user is in.
       const active = activeElementInPage();
@@ -121,8 +124,7 @@ export function ensureWorkingTerminalVisible(project: ShellProject, { refit = fa
   if (el('jsonlViewer').style.display !== 'none') return;
   const entry = openSessions.get(app.activeSessionId);
   const session = sessionMap().get(app.activeSessionId) || entry?.session;
-  const rememberedHere = call.projectNavigation(project).tab === 'session' &&
-    call.projectNavigation(project).sessionId === app.activeSessionId;
+  const rememberedHere = call.projectNavigation(project).tab === 'session' && call.projectNavigation(project).sessionId === app.activeSessionId;
   if (!entry || (call.projectForSession(session ? asSession(session) : null)?.project?.id !== project.id && !rememberedHere)) return;
 
   let repaired = false;
@@ -142,7 +144,7 @@ export function ensureWorkingTerminalVisible(project: ShellProject, { refit = fa
     repaired = true;
   }
   if (!entry.element.classList.contains('visible')) {
-    document.querySelectorAll('.terminal-container.visible').forEach(el => el.classList.remove('visible'));
+    document.querySelectorAll('.terminal-container.visible').forEach((el) => el.classList.remove('visible'));
     entry.element.classList.add('visible');
     repaired = true;
   }
@@ -193,7 +195,7 @@ export function applySessionStatus(project: ShellProject): void {
   if (call.projectTab(project) !== 'overview') return;
   for (const card of viewer.querySelectorAll<HTMLElement>('.tcard[data-track-key]')) {
     const key = String(card.dataset.trackKey);
-    const track = key === 'general' ? null : (project.tracks || []).find(t => t.id === key);
+    const track = key === 'general' ? null : (project.tracks || []).find((t) => t.id === key);
     if (key !== 'general' && !track) continue;
     const next = own.cardSessionKey(own.sessionsOfTrack(project, key));
     if (next === card.dataset.sessionKey) continue;
@@ -211,10 +213,16 @@ export function applySessionStatus(project: ShellProject): void {
  */
 export function onSessionShown(sessionId: string): void {
   if (app.activeTab !== 'projects' && app.activeTab !== 'sessions') return;
-  if (app.gridViewActive) { own.leaveWorking(); return; }
+  if (app.gridViewActive) {
+    own.leaveWorking();
+    return;
+  }
   const session = sessionMap().get(sessionId);
   const info = session && call.projectForSession(session);
-  if (!session || !info) { own.leaveWorking(); return; }
+  if (!session || !info) {
+    own.leaveWorking();
+    return;
+  }
   own.enterWorking(info.project, asSession(session));
 }
 
@@ -278,7 +286,9 @@ let headerHeight = 0;
 /** The measured header height (legacy `workingHeaderHeight`: other scripts read it, and may assign it). */
 export const workingHeaderHeight = {
   get: (): number => headerHeight,
-  set: (value: number): void => { headerHeight = value; },
+  set: (value: number): void => {
+    headerHeight = value;
+  },
 };
 
 export function syncWorkingHeaderHeight(): boolean {
@@ -321,7 +331,10 @@ export function showProjectTab(project: ShellProject, tab: string): void {
     // Chat, Terminal or Cards, as the tab was left (sessions-tab.js).
     const tabMode = maybe.sessionsTabMode;
     if (tabMode) {
-      if (tabMode(project) === 'cards') { maybe.showProjectCards(project); return; }
+      if (tabMode(project) === 'cards') {
+        maybe.showProjectCards(project);
+        return;
+      }
       if (!call.projectTabSession(project) && maybe.projectHasOpenSessions(project)) {
         if (tabMode(project) === 'chat') maybe.showProjectChat(project);
         else maybe.showProjectTerminal(project);
@@ -329,7 +342,10 @@ export function showProjectTab(project: ShellProject, tab: string): void {
       }
     }
     const session = call.projectTabSession(project);
-    if (session) { call.showTabSession(session); return; }
+    if (session) {
+      call.showTabSession(session);
+      return;
+    }
     // The Session tab can stay on screen for a task log with no session behind it.
     if (ui().working) return;
     tab = 'overview';
@@ -355,7 +371,7 @@ export function showProjectOverview(): void {
   call.hideAllViewers();
   el('terminalArea').style.display = 'none';
   el('placeholder').style.display = 'none';
-  queryAllInPage('.session-item.active').forEach(el => el.classList.remove('active'));
+  queryAllInPage('.session-item.active').forEach((el) => el.classList.remove('active'));
   present(projectViewerEl(), 'project page').style.display = 'flex';
   own.renderOverview();
 }

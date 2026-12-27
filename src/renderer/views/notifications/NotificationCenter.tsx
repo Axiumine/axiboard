@@ -20,8 +20,12 @@ const MINUTE_MS = 60_000;
 function useMinutes(): void {
   const [, setMinutes] = useState(0);
   useEffect(() => {
-    const timer = setInterval(() => { setMinutes(minutes => minutes + 1); }, MINUTE_MS);
-    return () => { clearInterval(timer); };
+    const timer = setInterval(() => {
+      setMinutes((minutes) => minutes + 1);
+    }, MINUTE_MS);
+    return () => {
+      clearInterval(timer);
+    };
   }, []);
 }
 
@@ -34,7 +38,16 @@ function Boxes({ store, state }: Readonly<PartProps>): ReactElement {
   return (
     <div className="notif-boxes" role="tablist" aria-label="Notifications">
       {BOXES.map(({ key, label }) => (
-        <button key={key} type="button" role="tab" className={`notif-box${key === state.box ? ' active' : ''}`} aria-selected={key === state.box} onClick={() => { store.show(key); }}>
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          className={`notif-box${key === state.box ? ' active' : ''}`}
+          aria-selected={key === state.box}
+          onClick={() => {
+            store.show(key);
+          }}
+        >
           {label}
           <span className="notif-count">{state.counts[key]}</span>
         </button>
@@ -47,8 +60,17 @@ function WholeBox({ store, state }: Readonly<PartProps>): ReactElement | null {
   if (!state.items?.length) return null;
   return (
     <div className="notif-all">
-      {actionsFor(state.box).all.map(action => (
-        <button key={action.to} type="button" className={`notif-all-btn${action.to === 'deleted' ? ' danger' : ''}`} onClick={() => { void store.actOnAll(action); }}>{action.label}</button>
+      {actionsFor(state.box).all.map((action) => (
+        <button
+          key={action.to}
+          type="button"
+          className={`notif-all-btn${action.to === 'deleted' ? ' danger' : ''}`}
+          onClick={() => {
+            void store.actOnAll(action);
+          }}
+        >
+          {action.label}
+        </button>
       ))}
     </div>
   );
@@ -57,7 +79,7 @@ function WholeBox({ store, state }: Readonly<PartProps>): ReactElement | null {
 function List({ store, state, onOpened }: Readonly<PartProps & { onOpened: () => void }>): ReactElement | null {
   useMinutes();
   if (!state.items) return null;
-  if (!state.items.length) return <p className="notif-empty">{BOXES.find(box => box.key === state.box)?.empty}</p>;
+  if (!state.items.length) return <p className="notif-empty">{BOXES.find((box) => box.key === state.box)?.empty}</p>;
   const open = async (item: UserNotification): Promise<void> => {
     if (item.kind === 'sent') {
       openSent(item);
@@ -67,10 +89,31 @@ function List({ store, state, onOpened }: Readonly<PartProps & { onOpened: () =>
   };
   return (
     <ul className="notif-list">
-      {state.items.map(item => (
-        <NotificationRow key={item.id} item={item} onOpen={(one) => { void open(one); }} onAction={(action, id) => { void store.act(action, id); }} />
+      {state.items.map((item) => (
+        <NotificationRow
+          key={item.id}
+          item={item}
+          onOpen={(one) => {
+            void open(one);
+          }}
+          onAction={(action, id) => {
+            void store.act(action, id);
+          }}
+        />
       ))}
-      {state.more ? <li><button type="button" className="notif-more" onClick={() => { void store.showMore(); }}>Show older</button></li> : null}
+      {state.more ? (
+        <li>
+          <button
+            type="button"
+            className="notif-more"
+            onClick={() => {
+              void store.showMore();
+            }}
+          >
+            Show older
+          </button>
+        </li>
+      ) : null}
     </ul>
   );
 }
@@ -84,7 +127,11 @@ export function NotificationCenter({ store, onOpened }: Readonly<{ store: Notifi
     <div className="notif-center">
       <Boxes store={store} state={state} />
       <WholeBox store={store} state={state} />
-      {state.problem ? <p className="notif-problem" role="alert">{state.problem}</p> : null}
+      {state.problem ? (
+        <p className="notif-problem" role="alert">
+          {state.problem}
+        </p>
+      ) : null}
       <div className="notif-scroll">
         <OpenQuestions onOpened={onOpened} />
         <List store={store} state={state} onOpened={onOpened} />
@@ -92,7 +139,10 @@ export function NotificationCenter({ store, onOpened }: Readonly<{ store: Notifi
       {question ? (
         <ConfirmDestructive
           message={deleteAllQuestion(question.box, question.count)}
-          onResult={(yes) => { if (yes) void store.deleteAll(question); else store.keepAll(); }}
+          onResult={(yes) => {
+            if (yes) void store.deleteAll(question);
+            else store.keepAll();
+          }}
         />
       ) : null}
     </div>

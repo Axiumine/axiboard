@@ -15,7 +15,9 @@ export function useBoard(): VoiceBoard | null {
     setBoard(next);
   });
   useEffect(() => {
-    void window.api.getVoiceBoard().then((first) => { if (!heard.current) setBoard(first); });
+    void window.api.getVoiceBoard().then((first) => {
+      if (!heard.current) setBoard(first);
+    });
   }, []);
   return board;
 }
@@ -31,10 +33,20 @@ export interface Doing {
 /** `about`: what the refusal is about; another one takes it away. */
 export function useDoing(about: string): Doing {
   const [refused, setRefused] = useState({ about, why: '' });
-  const run = useCallback((ask: () => Promise<string>): void => {
-    setRefused({ about, why: '' });
-    void ask().then((why) => { setRefused({ about, why }); });
-  }, [about]);
-  const act = useCallback((what: VoicePlanAct): void => { run(() => window.api.actOnVoicePlan(what)); }, [run]);
+  const run = useCallback(
+    (ask: () => Promise<string>): void => {
+      setRefused({ about, why: '' });
+      void ask().then((why) => {
+        setRefused({ about, why });
+      });
+    },
+    [about],
+  );
+  const act = useCallback(
+    (what: VoicePlanAct): void => {
+      run(() => window.api.actOnVoicePlan(what));
+    },
+    [run],
+  );
   return { refusal: refused.about === about ? refused.why : '', act, run };
 }

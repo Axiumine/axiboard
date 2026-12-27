@@ -43,7 +43,7 @@ export async function saveLog(dir: string, opts: unknown = {}): Promise<Saved | 
   const log = await trace(dir, opts);
   if (!log.ok) return log;
   await fs.promises.writeFile(filePath, plainLog(log.data.toString('utf8')));
-  return { ok: true, path: filePath, message: 'Saved the job\'s log.' };
+  return { ok: true, path: filePath, message: "Saved the job's log." };
 }
 
 /** A job's artifacts, as GitLab zips them, into `filePath` (a file the user picked). */
@@ -57,5 +57,5 @@ export async function saveArtifacts(dir: string, opts: unknown = {}): Promise<Sa
   const answer = await getBytes(target, projectEndpoint(target, `/jobs/${jobId}/artifacts`), ARTIFACTS_TIMEOUT_MS);
   if (!answer.ok) return answer.code === 'not-found' ? { error: 'GitLab has no artifacts for this job: they expired, or were deleted.', code: 'not-found' } : answer;
   await fs.promises.writeFile(filePath, answer.data);
-  return { ok: true, path: filePath, message: 'Saved the job\'s artifacts.' };
+  return { ok: true, path: filePath, message: "Saved the job's artifacts." };
 }

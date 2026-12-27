@@ -54,7 +54,12 @@ export interface StatusBarView {
 }
 
 export const statusBarView = new ObservableValue<StatusBarView>({
-  info: '', resources: null, quota: null, quotaShown: false, activity: { text: '' }, updater: '',
+  info: '',
+  resources: null,
+  quota: null,
+  quotaShown: false,
+  activity: { text: '' },
+  updater: '',
 });
 
 /** Change some parts of the status bar. */
@@ -73,7 +78,6 @@ export function shortQuotaLabel(row: QuotaRow): string {
   return row.model || 'Week';
 }
 
-
 function QuotaBar({ row }: { row: QuotaRow }) {
   const pct = row.percent;
   const who = row.runtime === 'codex' ? 'Codex' : 'Claude';
@@ -82,10 +86,7 @@ function QuotaBar({ row }: { row: QuotaRow }) {
     <span className={row.runtime ? `quota-item quota-item-${row.runtime}` : 'quota-item'} data-tip={title}>
       <span className="quota-label">{shortQuotaLabel(row)}</span>
       <span className="quota-track">
-        <span
-          className={'quota-fill' + (pct >= 80 ? ' quota-high' : pct >= 60 ? ' quota-mid' : '')}
-          style={{ width: Math.min(Math.max(pct, 1), 100) + '%' }}
-        />
+        <span className={'quota-fill' + (pct >= 80 ? ' quota-high' : pct >= 60 ? ' quota-mid' : '')} style={{ width: Math.min(Math.max(pct, 1), 100) + '%' }} />
       </span>
       <span className="quota-pct">{pct + '%'}</span>
     </span>
@@ -105,9 +106,19 @@ function QuotaGroup({ group }: { group: QuotaGroupView }) {
       <span className="quota-runtime-icon" data-tip={codex ? 'Codex' : 'Claude'}>
         {svgElements(codex ? ICONS.codex(12) : ICONS.claude(12))}
       </span>
-      {group.account ? <span className="quota-account" data-tip={`Claude account: ${group.account.dir}`}>{group.account.label}</span> : null}
-      {group.account?.note ? <span className="quota-note" data-tip={group.account.note}>n/a</span> : null}
-      {group.rows.map((row, i) => <QuotaBar key={i} row={row} />)}
+      {group.account ? (
+        <span className="quota-account" data-tip={`Claude account: ${group.account.dir}`}>
+          {group.account.label}
+        </span>
+      ) : null}
+      {group.account?.note ? (
+        <span className="quota-note" data-tip={group.account.note}>
+          n/a
+        </span>
+      ) : null}
+      {group.rows.map((row, i) => (
+        <QuotaBar key={i} row={row} />
+      ))}
     </span>
   );
 }
@@ -121,24 +132,21 @@ export interface StatusBarProps {
 
 /** RAM and disk; a click, Enter or Space opens the Task Manager. */
 function Resources({ resources, onOpen, tip }: Readonly<{ resources: StatusBarView['resources']; onOpen: (() => void) | undefined; tip: StatusTip }>) {
-  const open = onOpen && (() => { tip.hide(); onOpen(); });
-  const onKeyDown = open && ((event: KeyboardEvent<HTMLSpanElement>) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    open();
-  });
+  const open =
+    onOpen &&
+    (() => {
+      tip.hide();
+      onOpen();
+    });
+  const onKeyDown =
+    open &&
+    ((event: KeyboardEvent<HTMLSpanElement>) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      open();
+    });
   return (
-    <span
-      id="status-bar-resources"
-      role="button"
-      tabIndex={0}
-      data-tip={resources ? resources.title : 'Open the Task Manager'}
-      data-window="task-manager"
-      onClick={open}
-      onKeyDown={onKeyDown}
-      onMouseOver={tip.over}
-      onMouseLeave={tip.leave}
-    >
+    <span id="status-bar-resources" role="button" tabIndex={0} data-tip={resources ? resources.title : 'Open the Task Manager'} data-window="task-manager" onClick={open} onKeyDown={onKeyDown} onMouseOver={tip.over} onMouseLeave={tip.leave}>
       {/* Each part in amber or red when it gets close to its limit. */}
       {resources?.parts.map((part, i) => (
         <Fragment key={i}>
@@ -157,18 +165,23 @@ function Quota({ view, onOpen, tip }: Readonly<{ view: StatusBarView; onOpen: ()
       id="status-bar-quota"
       data-window="stats"
       style={view.quotaShown ? undefined : { display: 'none' }}
-      onClick={() => { tip.hide(); onOpen(); }}
+      onClick={() => {
+        tip.hide();
+        onOpen();
+      }}
       onMouseOver={tip.over}
       onMouseLeave={tip.leave}
     >
-      {view.quota
-        ? view.quota.map((group) => <QuotaGroup key={group.runtime} group={group} />)
-        : (
-          <>
-            <span className="quota-track"><span className="quota-fill" /></span>
-            <span className="quota-pct" />
-          </>
-        )}
+      {view.quota ? (
+        view.quota.map((group) => <QuotaGroup key={group.runtime} group={group} />)
+      ) : (
+        <>
+          <span className="quota-track">
+            <span className="quota-fill" />
+          </span>
+          <span className="quota-pct" />
+        </>
+      )}
     </span>
   );
 }
@@ -178,12 +191,16 @@ export function StatusBar({ onOpenResources, onOpenQuota }: StatusBarProps) {
   const tip = useStatusTip();
   return (
     <>
-      <span id="status-bar-info" data-tip={view.infoTip} onMouseOver={tip.over} onMouseLeave={tip.leave}>{view.info}</span>
+      <span id="status-bar-info" data-tip={view.infoTip} onMouseOver={tip.over} onMouseLeave={tip.leave}>
+        {view.info}
+      </span>
       <Resources resources={view.resources} onOpen={onOpenResources} tip={tip} />
       <Quota view={view} onOpen={onOpenQuota} tip={tip} />
       {/* Outside the gauge, whose click opens Stats. */}
       <LimitOffer />
-      <span id="status-bar-activity" className={view.activity.className}>{view.activity.text}</span>
+      <span id="status-bar-activity" className={view.activity.className}>
+        {view.activity.text}
+      </span>
       <span id="status-bar-updater">{view.updater}</span>
       {tip.tip}
     </>

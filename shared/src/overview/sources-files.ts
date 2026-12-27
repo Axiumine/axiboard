@@ -80,7 +80,4 @@ type FoldersSource = { folders: AttachedFolder[] };
 /** The room the project takes in the database, and what it has there from more than `days` days ago. */
 type SpaceSource = { bytes: number; actions: number; sessions: number; days: number };
 
-export type {
-  AddedSource, AttachedFolder, BriefSource, EnvFolder, EnvSource, FoldersSource, LspServer, LspSource, MemoryEntry, MemoryFileSource, PinnedFile, PinnedSource,
-  ProjectFile, RecentSource, RestartSource, SetupSource, SpaceSource, StaleSession, UnreadFolder,
-};
+export type { AddedSource, AttachedFolder, BriefSource, EnvFolder, EnvSource, FoldersSource, LspServer, LspSource, MemoryEntry, MemoryFileSource, PinnedFile, PinnedSource, ProjectFile, RecentSource, RestartSource, SetupSource, SpaceSource, StaleSession, UnreadFolder };

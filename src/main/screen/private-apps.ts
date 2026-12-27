@@ -19,9 +19,13 @@ import { isNameless, lastPartOf, lettersOf } from './names';
 import { brands, browsers, inBrowser, pages, words } from './private-apps.json';
 
 /** A window, as far as it is read here. `program` is the id a Mac gives its program: its name there is in the user's language. */
-interface Named { app: string; title: string; program?: string }
+interface Named {
+  app: string;
+  title: string;
+  program?: string;
+}
 
-const holdsOne = (name: string, of: readonly string[]): boolean => of.some(brand => name.includes(brand));
+const holdsOne = (name: string, of: readonly string[]): boolean => of.some((brand) => name.includes(brand));
 const isOne = (name: string): boolean => holdsOne(lettersOf(name), brands) || words.includes(lettersOf(name)) || words.includes(lastPartOf(name));
 
 /** What a page is called: what follows is the name of the browser. */

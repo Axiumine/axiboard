@@ -33,7 +33,11 @@ const client = { id: 'phone-1', device: { id: 'phone-1', name: 'Phone' } };
 function recorder(/** @type {object} */ target, /** @type {string[]} */ names) {
   /** @type {unknown[][]} */
   const calls = [];
-  for (const name of names) Reflect.set(target, name, (/** @type {unknown[]} */ ...args) => { calls.push([name, ...args]); return { marker: name }; });
+  for (const name of names)
+    Reflect.set(target, name, (/** @type {unknown[]} */ ...args) => {
+      calls.push([name, ...args]);
+      return { marker: name };
+    });
   return calls;
 }
 
@@ -50,7 +54,13 @@ test('a phone attaches to a live session terminal, fits it to its screen and giv
   assert.throws(() => methods['attach-terminal'](client, 'none', 4), /This session is not running/);
   assert.deepEqual(methods['attach-terminal'](client, 'live', 4), { marker: 'attach' });
   methods['attach-terminal'](client, 'live');
-  assert.deepEqual(calls.filter(([name]) => name === 'attach').map((call) => call.slice(2)), [['live', client, 4], ['live', client, null]]);
+  assert.deepEqual(
+    calls.filter(([name]) => name === 'attach').map((call) => call.slice(2)),
+    [
+      ['live', client, 4],
+      ['live', client, null],
+    ],
+  );
   assert.throws(() => methods['fit-terminal'](client, 'none', 50, 20), /not running/);
   assert.deepEqual(methods['fit-terminal'](client, 'live', 50, 20), { cols: 50, rows: 20 });
   assert.equal(session.remoteFit, client);
@@ -65,7 +75,10 @@ test('a phone attaches to a live session terminal, fits it to its screen and giv
   session.remoteFit = client;
   assert.equal(methods['detach-terminal'](client, 'live'), true);
   assert.equal(session.remoteFit, null);
-  assert.deepEqual(calls.filter(([name]) => name === 'detach'), [['detach', session, client]]);
+  assert.deepEqual(
+    calls.filter(([name]) => name === 'detach'),
+    [['detach', session, client]],
+  );
   assert.equal(methods['detach-terminal'](client, 'none'), true);
   sessionsOf(ctx).clear();
 });
@@ -75,7 +88,11 @@ test('a closed phone connection leaves the notices, the fanout and every fitted 
   const calls = recorder(ctx.first('createTerminalFanout').result, ['detachClient', 'resized']);
   /** @type {unknown[]} */
   const left = [];
-  Object.assign(ctx.first('createSessionNotices').result, { clientClosed: (/** @type {unknown} */ who) => { left.push(who); } });
+  Object.assign(ctx.first('createSessionNotices').result, {
+    clientClosed: (/** @type {unknown} */ who) => {
+      left.push(who);
+    },
+  });
   const fitted = { exited: false, remoteFit: client, pty: { resize() {} } };
   const other = { exited: false, remoteFit: { id: 'x' }, pty: { resize() {} } };
   sessionsOf(ctx).set('a', fitted);
@@ -85,7 +102,10 @@ test('a closed phone connection leaves the notices, the fanout and every fitted 
   const remote = h.having(h.need(ctx.fakes.remote.options), 'onClientClosed');
   remote.onClientClosed(client);
   assert.deepEqual(left, [client]);
-  assert.deepEqual(calls.filter(([name]) => name === 'detachClient'), [['detachClient', client]]);
+  assert.deepEqual(
+    calls.filter(([name]) => name === 'detachClient'),
+    [['detachClient', client]],
+  );
   assert.equal(fitted.remoteFit, null);
   assert.notEqual(other.remoteFit, null);
   sessionsOf(ctx).clear();
@@ -100,22 +120,43 @@ test('the notices and the alerts a phone reads and marks go to the session notic
   const seen = [];
   Object.assign(notices, {
     snapshot: () => ({ snapshot: true }),
-    setRead: (/** @type {string} */ id, /** @type {boolean} */ value) => { seen.push(['setRead', id, value]); return 'read-answer'; },
-    setViewing: (/** @type {unknown} */ who, /** @type {string | null} */ id) => { seen.push(['setViewing', who, id]); return 'viewing-answer'; },
+    setRead: (/** @type {string} */ id, /** @type {boolean} */ value) => {
+      seen.push(['setRead', id, value]);
+      return 'read-answer';
+    },
+    setViewing: (/** @type {unknown} */ who, /** @type {string | null} */ id) => {
+      seen.push(['setViewing', who, id]);
+      return 'viewing-answer';
+    },
   });
-  Object.assign(alerts, { opened: (/** @type {string} */ id) => { seen.push(['alertOpened', id]); }, snapshot: () => ({ alerts: true }) });
+  Object.assign(alerts, {
+    opened: (/** @type {string} */ id) => {
+      seen.push(['alertOpened', id]);
+    },
+    snapshot: () => ({ alerts: true }),
+  });
   assert.deepEqual(methods['get-session-notices'](), { snapshot: true });
   assert.equal(methods['mark-read'](client, 's1'), 'read-answer');
   assert.equal(methods['mark-unread'](client, 's2'), 'read-answer');
   assert.equal(methods['set-viewing'](client, 's3'), 'viewing-answer');
   assert.equal(methods['set-viewing'](client, undefined), 'viewing-answer');
   assert.deepEqual(methods['get-session-alerts'](), { alerts: true });
-  assert.deepEqual(seen, [['alertOpened', 's1'], ['setRead', 's1', true], ['setRead', 's2', false], ['alertOpened', 's3'], ['setViewing', client, 's3'], ['setViewing', client, null]]);
+  assert.deepEqual(seen, [
+    ['alertOpened', 's1'],
+    ['setRead', 's1', true],
+    ['setRead', 's2', false],
+    ['alertOpened', 's3'],
+    ['setViewing', client, 's3'],
+    ['setViewing', client, null],
+  ]);
   ctx.fakes.bridge.diffs = [{ id: 'd1' }];
   assert.deepEqual(methods['list-pending-diffs'](), [{ id: 'd1' }]);
   assert.deepEqual(methods['mcp-diff-response'](client, 's1', 'd1', 'accept'), { ok: true });
   assert.deepEqual(methods['mcp-diff-accept-edited'](client, 's1', 'd2', 'the text as edited'), { ok: true });
-  assert.deepEqual(ctx.fakes.bridge.calls.find(([name]) => name === 'resolvePendingDiff'), ['resolvePendingDiff', 's1', 'd1', 'accept', null]);
+  assert.deepEqual(
+    ctx.fakes.bridge.calls.find(([name]) => name === 'resolvePendingDiff'),
+    ['resolvePendingDiff', 's1', 'd1', 'accept', null],
+  );
 });
 
 test('a phone runs a schedule, lists and makes folders, and edits the plan through main', async () => {
@@ -184,7 +225,10 @@ test('a plan file path the phone knows from before the accounts is looked for in
   methods['locate-file'](client, '~/.claude/plans/found.md', '/cwd');
   methods['locate-file'](client, '~/.claude/plans/absent.md', '/cwd');
   methods['locate-file'](client, '/plain/path.md', '/cwd');
-  assert.deepEqual(calls.map((call) => call[1]), [path.join(plansDir, 'found.md'), '~/.claude/plans/absent.md', '/plain/path.md']);
+  assert.deepEqual(
+    calls.map((call) => call[1]),
+    [path.join(plansDir, 'found.md'), '~/.claude/plans/absent.md', '/plain/path.md'],
+  );
   const roots = h.having(ctx.first('createPhoneFiles').args[0], 'readRoots', 'roots');
   assert.deepEqual(roots.readRoots(), [plansDir]);
   assert.equal(roots.uploadsDir, path.join(db().DATA_DIR, 'uploads'));
@@ -212,12 +256,18 @@ test('the Files tab of a phone lists, pins, reads and saves only the files it al
   await methods['set-file-pinned'](client, opened, false);
   assert.deepEqual(app.readOpenedFilesState().pinned, []);
   const described = h.record(await methods['get-opened-files']());
-  assert.deepEqual(h.list(described.opened).map((entry) => h.record(entry).filePath), [opened]);
+  assert.deepEqual(
+    h.list(described.opened).map((entry) => h.record(entry).filePath),
+    [opened],
+  );
   const listed = ctx.first('createListedFiles').result;
   const calls = recorder(listed, ['read', 'save']);
   assert.deepEqual(methods['read-listed-file'](client, opened), { marker: 'read' });
   assert.deepEqual(methods['save-listed-file'](client, opened, 'new', 'v2'), { marker: 'save' });
-  assert.deepEqual(calls, [['read', opened], ['save', opened, 'new', 'v2']]);
+  assert.deepEqual(calls, [
+    ['read', opened],
+    ['save', opened, 'new', 'v2'],
+  ]);
   await methods['remove-opened-file'](client, opened);
   assert.deepEqual(app.readOpenedFilesState().opened, []);
 });
@@ -228,7 +278,12 @@ test('an attachment from a phone is saved for its session, and the tasks of a ph
   const attachments = ctx.first('createAttachments').result;
   /** @type {unknown[][]} */
   const saved = [];
-  Object.assign(attachments, { save: (/** @type {unknown[]} */ ...args) => { saved.push(args); return { saved: true }; } });
+  Object.assign(attachments, {
+    save: (/** @type {unknown[]} */ ...args) => {
+      saved.push(args);
+      return { saved: true };
+    },
+  });
   assert.deepEqual(methods['save-session-attachment'](client, 'sess', 'pic.png', Buffer.from('png').toString('base64')), { saved: true });
   assert.equal(saved[0][0], 'sess');
   assert.equal(String(saved[0][2]), 'png');

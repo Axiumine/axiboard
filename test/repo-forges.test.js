@@ -14,8 +14,13 @@ const glab = require(srcPaths.file('src/main/gitlab/glab'));
 const { glabWord, lastGlabWord, projectForges } = require(srcPaths.file('src/main/repo-forges'));
 
 let root;
-before(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-forges-')); });
-after(() => { glab.init({}); fs.rmSync(root, { recursive: true, force: true }); });
+before(() => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-forges-'));
+});
+after(() => {
+  glab.init({});
+  fs.rmSync(root, { recursive: true, force: true });
+});
 
 // eslint-disable-next-line sonarjs/no-os-command-from-path -- the tests run the git on PATH, in a temporary repository
 const git = (...args) => execFileSync('git', args);
@@ -30,18 +35,25 @@ function repo(name, remotes) {
 /** glab signed in to `hosts`, counting how often it is asked. */
 function glabOn(...hosts) {
   const asked = { times: 0 };
-  const list = hosts.map(host => ({ host, state: 'success', token_source: 'keyring' }));
-  glab.init({ runGlab: async () => { asked.times++; return { stdout: JSON.stringify({ hosts: list }), stderr: '', code: 0 }; } });
+  const list = hosts.map((host) => ({ host, state: 'success', token_source: 'keyring' }));
+  glab.init({
+    runGlab: async () => {
+      asked.times++;
+      return { stdout: JSON.stringify({ hosts: list }), stderr: '', code: 0 };
+    },
+  });
   return asked;
 }
 
 const forges = async (dir, options) => {
-  const { repositories: [{ path: shown, ...rest }] } = await projectForges([dir], options);
+  const {
+    repositories: [{ path: shown, ...rest }],
+  } = await projectForges([dir], options);
   assert.equal(shown, dir);
   return rest;
 };
 
-test('GitHub, GitLab, both or neither, by the names of the remotes\' hosts, without asking glab', async () => {
+test("GitHub, GitLab, both or neither, by the names of the remotes' hosts, without asking glab", async () => {
   const asked = glabOn('gitlab.com');
   const dirs = [
     repo('hub', { origin: 'git@github.com:acme/app.git' }),
@@ -54,14 +66,22 @@ test('GitHub, GitLab, both or neither, by the names of the remotes\' hosts, with
   ];
   const { ok, repositories } = await projectForges(dirs);
   assert.equal(ok, true);
-  assert.deepEqual(repositories.map(({ path: dir, github, gitlab, otherHosts }) => [path.basename(dir), github, gitlab, otherHosts]), [
-    ['hub', true, false, []], ['lab', false, true, []], ['own-lab', false, true, []], ['mirror', true, true, []],
-    ['local', false, false, []], ['on-disk', false, false, []], ['odd', false, false, []],
-  ]);
+  assert.deepEqual(
+    repositories.map(({ path: dir, github, gitlab, otherHosts }) => [path.basename(dir), github, gitlab, otherHosts]),
+    [
+      ['hub', true, false, []],
+      ['lab', false, true, []],
+      ['own-lab', false, true, []],
+      ['mirror', true, true, []],
+      ['local', false, false, []],
+      ['on-disk', false, false, []],
+      ['odd', false, false, []],
+    ],
+  );
   assert.equal(asked.times, 0);
 });
 
-test('a host whose name does not say is GitLab\'s when glab is signed in to it, and its word is kept for five minutes', async () => {
+test("a host whose name does not say is GitLab's when glab is signed in to it, and its word is kept for five minutes", async () => {
   mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
   try {
     const own = repo('own', { origin: 'git@git.example.com:team/app.git', backup: 'https://git.example.com/team/app.git' });
@@ -85,7 +105,11 @@ test('a host whose name does not say is GitLab\'s when glab is signed in to it, 
 });
 
 test('without glab the host is told as one the app does not know', async () => {
-  glab.init({ runGlab: async () => { throw Object.assign(new Error('no glab'), { code: 'glab-missing' }); } });
+  glab.init({
+    runGlab: async () => {
+      throw Object.assign(new Error('no glab'), { code: 'glab-missing' });
+    },
+  });
   const dir = repo('no-glab', { origin: 'git@code.example.org:team/app.git' });
   assert.deepEqual(await forges(dir, { fresh: true }), { github: false, gitlab: false, otherHosts: ['code.example.org'] });
 });
@@ -93,11 +117,21 @@ test('without glab the host is told as one the app does not know', async () => {
 /** A glab that answers when it is told to; `finish` has one for each time it was asked. */
 function slowGlab() {
   const finish = [];
-  const listed = (hosts, out = []) => ({ code: 0, stderr: '', stdout: JSON.stringify({ hosts: [...hosts.map(host => ({ host, state: 'success', token_source: 'keyring' })), ...out.map(host => ({ host, state: 'error' }))] }) });
-  glab.init({ runGlab: () => new Promise((resolve) => { finish.push((hosts, out) => { resolve(hosts ? listed(hosts, out) : { code: 1, stdout: '', stderr: 'glab did not answer within 30 seconds' }); }); }) });
+  const listed = (hosts, out = []) => ({ code: 0, stderr: '', stdout: JSON.stringify({ hosts: [...hosts.map((host) => ({ host, state: 'success', token_source: 'keyring' })), ...out.map((host) => ({ host, state: 'error' }))] }) });
+  glab.init({
+    runGlab: () =>
+      new Promise((resolve) => {
+        finish.push((hosts, out) => {
+          resolve(hosts ? listed(hosts, out) : { code: 1, stdout: '', stderr: 'glab did not answer within 30 seconds' });
+        });
+      }),
+  });
   return finish;
 }
-const settle = () => new Promise((resolve) => { setImmediate(resolve); });
+const settle = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 test('a glab that says nothing does not take back what it said, and is asked again after a minute', async () => {
   mock.timers.enable({ apis: ['Date'], now: 50_000_000 });
@@ -134,7 +168,9 @@ test('nobody waits for a slow glab where it has said enough, and else no longer 
     assert.equal((await waiting).hosts.has('slow.example.com'), false);
     const dir = repo('slow', { origin: 'git@slow.example.com:team/app.git' });
     let answer = null;
-    void projectForges([dir]).then((value) => { answer = value; });
+    void projectForges([dir]).then((value) => {
+      answer = value;
+    });
     while (!answer) {
       mock.timers.tick(5);
       await settle();
@@ -142,7 +178,7 @@ test('nobody waits for a slow glab where it has said enough, and else no longer 
     assert.deepEqual([answer.isAsking, answer.repositories[0].otherHosts, finish.length], [true, ['slow.example.com'], 1], 'glab is asked once, and the page asks again');
     finish[0](['known.example.com'], ['slow.example.com']);
     await settle();
-    assert.ok(lastGlabWord().signedOut.has('slow.example.com'), 'a server without a login is GitLab\'s all the same');
+    assert.ok(lastGlabWord().signedOut.has('slow.example.com'), "a server without a login is GitLab's all the same");
     const again = await projectForges([dir]);
     assert.equal(again.isAsking, undefined);
   } finally {

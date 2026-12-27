@@ -5,9 +5,7 @@
 // withdrawn or with the queue off a person is asked. Where the queue is off nothing changes.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const {
-  rig, waiting, entry, reference, QueueError, HEAD, NEXT, LANDED, MERGING, RECORD, WAITING,
-} = require('../testing/factory-engine-queue-rig');
+const { rig, waiting, entry, reference, QueueError, HEAD, NEXT, LANDED, MERGING, RECORD, WAITING } = require('../testing/factory-engine-queue-rig');
 
 test('the job passes every check, then its commit goes to the queue once, and it waits', async () => {
   const { h, q, later, get } = rig();
@@ -37,7 +35,10 @@ test('several jobs wait in the queue at the same time, and none takes a slot', a
   await later();
   assert.equal(get().waitsFor, 'queue');
   assert.equal(get('002-job').waitsFor, 'queue');
-  assert.deepEqual(q.submitted.map((one) => one.session), [reference('001-job'), reference('002-job')]);
+  assert.deepEqual(
+    q.submitted.map((one) => one.session),
+    [reference('001-job'), reference('002-job')],
+  );
   assert.notEqual(h.stage('003-job'), 'queued');
   h.cleanup();
 });
@@ -173,7 +174,10 @@ test('withdrawn, or rejected for another reason: a person is asked and nothing i
 
 test('an entry the queue no longer lists is what its events say', async () => {
   const landed = rig();
-  landed.q.events = [{ kind: 'landed', entryId: 'e1', commit: LANDED }, { kind: 'landed', entryId: 'other', commit: HEAD }];
+  landed.q.events = [
+    { kind: 'landed', entryId: 'e1', commit: LANDED },
+    { kind: 'landed', entryId: 'other', commit: HEAD },
+  ];
   landed.h.job(WAITING);
   await landed.h.settle();
   assert.equal(landed.get().stage, 'merged');
@@ -310,7 +314,9 @@ test('a queue that cannot take the job is said before the checks run, and nothin
 test('where the queue is off the engine merges the pull request as before', async () => {
   const { h, q, get } = rig();
   q.on = null;
-  h.deps.github.mergePr = async () => { q.pr = { state: 'MERGED', mergeCommit: LANDED }; };
+  h.deps.github.mergePr = async () => {
+    q.pr = { state: 'MERGED', mergeCommit: LANDED };
+  };
   h.job(MERGING);
   await h.settle();
   assert.equal(get().stage, 'merged');
@@ -333,7 +339,7 @@ test('a commit is sent only when GitHub says the pull request may be merged now'
   }
 });
 
-test('a conflict found at the send takes the base branch in again; another refusal is a person\'s', async () => {
+test("a conflict found at the send takes the base branch in again; another refusal is a person's", async () => {
   const conflict = rig();
   let remote = 'r1';
   conflict.h.deps.gitOps.remoteHead = async () => remote;
@@ -343,7 +349,12 @@ test('a conflict found at the send takes the base branch in again; another refus
     const refusing = conflict.q.failSubmit !== null;
     // The base branch moved while the commit was on its way.
     if (refusing) remote = 'r2';
-    try { return await submit(...args); } finally { conflict.q.failSubmit = null; if (refusing) conflict.h.deps.gitOps.resolveRef = async (_dir, ref) => (ref.startsWith('refs/remotes/') ? remote : conflict.q.head); }
+    try {
+      return await submit(...args);
+    } finally {
+      conflict.q.failSubmit = null;
+      if (refusing) conflict.h.deps.gitOps.resolveRef = async (_dir, ref) => (ref.startsWith('refs/remotes/') ? remote : conflict.q.head);
+    }
   };
   conflict.h.job(MERGING);
   await conflict.later();

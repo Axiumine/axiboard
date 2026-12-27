@@ -20,14 +20,16 @@ function Bar(props: Props) {
   if (!prompts.length && !earlier) return null;
   return (
     <div className="chat-prompt-bar">
-      <button type="button" className="chat-btn" onClick={() => step(-1)}>↑ Previous prompt</button>
-      <button type="button" className="chat-btn" onClick={() => step(1)}>↓ Next prompt</button>
-      <button type="button" className="chat-btn" aria-haspopup="dialog" aria-expanded={!!list}
-        onClick={(event) => setList(list ? null : event.currentTarget)}>Prompts</button>
-      {list ? (
-        <PromptList anchor={list} prompts={prompts} earlier={earlier} loadingEarlier={loadingEarlier}
-          onLoadEarlier={onLoadEarlier} onPick={goTo} onClose={() => setList(null)} />
-      ) : null}
+      <button type="button" className="chat-btn" onClick={() => step(-1)}>
+        ↑ Previous prompt
+      </button>
+      <button type="button" className="chat-btn" onClick={() => step(1)}>
+        ↓ Next prompt
+      </button>
+      <button type="button" className="chat-btn" aria-haspopup="dialog" aria-expanded={!!list} onClick={(event) => setList(list ? null : event.currentTarget)}>
+        Prompts
+      </button>
+      {list ? <PromptList anchor={list} prompts={prompts} earlier={earlier} loadingEarlier={loadingEarlier} onLoadEarlier={onLoadEarlier} onPick={goTo} onClose={() => setList(null)} /> : null}
     </div>
   );
 }

@@ -23,7 +23,9 @@ const SIGNS = {
 function File({ file }: Readonly<{ file: DeviceAgentSetupFile }>) {
   return (
     <View style={styles.file}>
-      <Text style={styles.path}>{file.path} <Text style={styles.status}>{file.status}</Text></Text>
+      <Text style={styles.path}>
+        {file.path} <Text style={styles.status}>{file.status}</Text>
+      </Text>
       {file.readOnComputer ? <Text style={styles.note}>Its text is not sent here: read it on the computer.</Text> : null}
       {file.reordered ? <Text style={styles.note}>Lines were reordered</Text> : null}
       {file.lines.map((line, i) => (
@@ -41,8 +43,7 @@ function Changes({ answer }: Readonly<{ answer: Extract<DeviceAgentSetupChanges,
       {answer.project ? <Text style={styles.project}>{answer.project}</Text> : null}
       <Text style={styles.note}>Secret values are hidden. Open the file on the computer to read it.</Text>
       {leavesOut(answer.files) ? <Text style={styles.warn}>Some of this is hidden or left out, and it can hold code. Read the files before you mark them as reviewed.</Text> : null}
-      {answer.files.length ? answer.files.map((file) => <File key={file.path} file={file} />)
-        : <Text style={styles.note}>Nothing has changed since you last reviewed it.</Text>}
+      {answer.files.length ? answer.files.map((file) => <File key={file.path} file={file} />) : <Text style={styles.note}>Nothing has changed since you last reviewed it.</Text>}
     </>
   );
 }

@@ -89,11 +89,22 @@ describe('what a row shows', () => {
   });
 
   test('a pinned, running session with its owner, folder, memory and chips', () => {
-    const { container } = draw(rowData('a', {
-      starred: true, pinTitle: 'Unpin session', pinColor: '#f5be3c', dotRunning: true, leaveOut: true, dismissible: true, stopTitle: 'Dismiss session',
-      owner: { name: 'Demo' }, folder: { text: 'work/demo', title: '/work/demo' }, ram: { props: { className: 'session-ram has-ram' }, text: '1.2 GB' },
-      scheduleChipHtml: '<i class="sched">S</i>', launchChipHtml: '<i class="launch">L</i>',
-    }));
+    const { container } = draw(
+      rowData('a', {
+        starred: true,
+        pinTitle: 'Unpin session',
+        pinColor: '#f5be3c',
+        dotRunning: true,
+        leaveOut: true,
+        dismissible: true,
+        stopTitle: 'Dismiss session',
+        owner: { name: 'Demo' },
+        folder: { text: 'work/demo', title: '/work/demo' },
+        ram: { props: { className: 'session-ram has-ram' }, text: '1.2 GB' },
+        scheduleChipHtml: '<i class="sched">S</i>',
+        launchChipHtml: '<i class="launch">L</i>',
+      }),
+    );
     const pin = container.querySelector<HTMLElement>('.session-pin');
     expect(pin?.className).toBe('session-pin pinned');
     expect(pin?.getAttribute('aria-pressed')).toBe('true');
@@ -125,10 +136,7 @@ describe('what a row shows', () => {
 
   test('a row with no record of its session has no handlers', () => {
     const { container } = render(<Harness row={rowData('a', { leaveOut: true })} bound={undefined} ui={ui} />);
-    for (const selector of [
-      '[data-session-id]', '.session-summary', '.session-exclude-btn', '.session-pin', '.session-archive-btn', '.session-fork-btn',
-      '.session-unread-btn', '.session-stop-btn', '.session-more-btn',
-    ]) {
+    for (const selector of ['[data-session-id]', '.session-summary', '.session-exclude-btn', '.session-pin', '.session-archive-btn', '.session-fork-btn', '.session-unread-btn', '.session-stop-btn', '.session-more-btn']) {
       const target = container.querySelector(selector);
       if (!target) throw new Error('missing ' + selector);
       fireEvent.click(target);
@@ -197,7 +205,9 @@ describe('the buttons', () => {
     expect(forSession).toBe(session);
     expect(target.anchor).toBe(more);
     expect(fakeEnv.showContextMenu).toHaveBeenCalledWith(items, { anchor: more });
-    act(() => { target.rename(); });
+    act(() => {
+      target.rename();
+    });
     expect(container.querySelector('input.session-rename-input')).not.toBeNull();
   });
 });
@@ -232,7 +242,9 @@ describe('a rename', () => {
     const { container, input } = startRename();
     fireEvent.change(input, { target: { value: '  New name  ' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    await vi.waitFor(() => { expect(container.querySelector('.session-summary')?.textContent).toBe('New name'); });
+    await vi.waitFor(() => {
+      expect(container.querySelector('.session-summary')?.textContent).toBe('New name');
+    });
     expect(api.renameSession).toHaveBeenCalledWith('a', 'New name');
     expect(session.name).toBe('New name');
   });
@@ -245,7 +257,9 @@ describe('a rename', () => {
       const { container, input, unmount } = startRename();
       fireEvent.change(input, { target: { value: typed } });
       fireEvent.blur(input);
-      await vi.waitFor(() => { expect(container.querySelector('.session-summary')?.textContent).toBe('AI title'); });
+      await vi.waitFor(() => {
+        expect(container.querySelector('.session-summary')?.textContent).toBe('AI title');
+      });
       expect(api.renameSession).toHaveBeenCalledWith('a', null);
       expect(session.name).toBeNull();
       unmount();
@@ -257,7 +271,9 @@ describe('a rename', () => {
     const { container, input } = startRename();
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.blur(input);
-    await vi.waitFor(() => { expect(container.querySelector('.session-summary')?.textContent).toBe('Only summary'); });
+    await vi.waitFor(() => {
+      expect(container.querySelector('.session-summary')?.textContent).toBe('Only summary');
+    });
     expect(api.renameSession).toHaveBeenCalledWith('a', null);
   });
 
@@ -273,7 +289,11 @@ describe('a rename', () => {
   });
 
   test('Escape shows the name, else the title, else the summary', () => {
-    for (const [fields, shown] of [[{ name: 'Name' }, 'Name'], [{ name: null }, 'AI title'], [{ name: null, aiTitle: null }, 'Original summary']] as const) {
+    for (const [fields, shown] of [
+      [{ name: 'Name' }, 'Name'],
+      [{ name: null }, 'AI title'],
+      [{ name: null, aiTitle: null }, 'Original summary'],
+    ] as const) {
       ui = new SidebarUi();
       Object.assign(session, { name: null, aiTitle: 'AI title' }, fields);
       const { container, input, unmount } = startRename();
@@ -307,7 +327,7 @@ test('the summary shows what a finished rename left, until the next render', () 
   expect(screen.queryByText('Summary of a')).toBeNull();
 });
 
-test('a new render of the data puts the class right again, and a draw of the tree\'s own state does not', () => {
+test("a new render of the data puts the class right again, and a draw of the tree's own state does not", () => {
   const { container, rerender } = draw(rowData('a', { className: 'session-item' }));
   root(container).classList.add('needs-attention');
   rerender(<Harness row={rowData('a', { className: 'session-item' })} bound={session} ui={ui} generation={1} />);

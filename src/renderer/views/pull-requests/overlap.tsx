@@ -31,13 +31,17 @@ function followSwitch(): void {
     if (settings?.overlappingPulls !== false) return;
     drawn.clear();
     dropped += 1;
-    pages.forEach((paint) => { paint(); });
+    pages.forEach((paint) => {
+      paint();
+    });
   });
 }
 
 function watchDrops(paint: () => void): () => void {
   pages.add(paint);
-  return () => { pages.delete(paint); };
+  return () => {
+    pages.delete(paint);
+  };
 }
 
 async function read(projectId: string, folder: string, ask: OverlapAsk): Promise<Overlaps> {
@@ -60,9 +64,21 @@ function Item({ item, sign }: Readonly<{ item: Overlap; sign: string }>): ReactE
   const name = `${sign}${item.number} ${item.title}`;
   return (
     <div className="pr-overlap-item">
-      <button type="button" className="pr-link-btn" onClick={() => { void window.api.openExternal(item.url); }}>{name}</button>
+      <button
+        type="button"
+        className="pr-link-btn"
+        onClick={() => {
+          void window.api.openExternal(item.url);
+        }}
+      >
+        {name}
+      </button>
       <span className="pr-muted">{` · ${plural(item.files.length, 'shared file')}`}</span>
-      <ul>{item.files.map(path => <li key={path}>{path}</li>)}</ul>
+      <ul>
+        {item.files.map((path) => (
+          <li key={path}>{path}</li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -79,7 +95,9 @@ export function PullOverlap({ projectId, folder, ask }: Readonly<{ projectId: st
       drawn.set(key, { found, open: drawn.get(key)?.open ?? false });
       if (on) setAnswered({ key, at: dropped, found });
     });
-    return () => { on = false; };
+    return () => {
+      on = false;
+    };
   }, [key, projectId, folder, forge, remote, number]);
   const found = answered?.key === key && answered.at === drops ? answered.found : drawn.get(key)?.found;
   if (!found?.items.length) return null;
@@ -87,11 +105,16 @@ export function PullOverlap({ projectId, folder, ask }: Readonly<{ projectId: st
   const count = found.items.length;
   return (
     <details
-      className="pr-status pr-overlap" open={drawn.get(key)?.open}
-      onToggle={(e) => { drawn.set(key, { found, open: e.currentTarget.open }); }}
+      className="pr-status pr-overlap"
+      open={drawn.get(key)?.open}
+      onToggle={(e) => {
+        drawn.set(key, { found, open: e.currentTarget.open });
+      }}
     >
       <summary>{headline(count, noun)}</summary>
-      {found.items.map(item => <Item key={item.number} item={item} sign={sign} />)}
+      {found.items.map((item) => (
+        <Item key={item.number} item={item} sign={sign} />
+      ))}
       {found.incomplete ? <div className="pr-muted">{`Not every open ${noun} and file was compared.`}</div> : null}
     </details>
   );

@@ -58,7 +58,10 @@ export function neverOf(apps: readonly string[]): { app: string; why: string }[]
 }
 
 /** How a step ended, and why it is not done. */
-interface Ended { outcome: 'done' | 'failed' | 'stopped'; why: string }
+interface Ended {
+  outcome: 'done' | 'failed' | 'stopped';
+  why: string;
+}
 
 /** The step the user does now, of a plan they asked to be guided through. */
 export interface Guided {
@@ -220,8 +223,8 @@ export class PlanWork {
     try {
       const started = await this.#deps.sessions.startThoseOf(step);
       this.#deps.changed();
-      const ended = await Promise.all(started.map(session => this.#untilItEnds(session, signal)));
-      if (!ended.every(state => state === 'idle')) return { outcome: 'failed', why: ENDED };
+      const ended = await Promise.all(started.map((session) => this.#untilItEnds(session, signal)));
+      if (!ended.every((state) => state === 'idle')) return { outcome: 'failed', why: ENDED };
       const why = step.step.apps.length && !signal.aborted ? await this.#onScreen(step, signal) : '';
       // It waits for the end of a pause by itself: what it says is over is over, also in one.
       return { outcome: why ? 'failed' : 'done', why };

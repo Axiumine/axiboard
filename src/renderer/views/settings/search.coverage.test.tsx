@@ -20,21 +20,34 @@ import { unchecked } from '../../../../testing/stand-in';
 let api: Api;
 let controller: SettingsController | undefined;
 
-beforeEach(() => { api = resetPage(); });
-afterEach(() => { controller?.dispose(); controller = undefined; dropPage(); vi.restoreAllMocks(); vi.useRealTimers(); });
+beforeEach(() => {
+  api = resetPage();
+});
+afterEach(() => {
+  controller?.dispose();
+  controller = undefined;
+  dropPage();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 async function open(scope = 'global', path?: string): Promise<void> {
   const opened = new SettingsController(body());
   controller = opened;
   await act(() => opened.openSettingsViewer(scope, path));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
 }
 
 const search = (): HTMLInputElement => qi('#sv-search');
 const results = (): HTMLElement => q('.settings-search-results');
 const status = (): string => q('.settings-search-status').textContent;
 const buttons = (): HTMLElement[] => [...results().querySelectorAll<HTMLElement>('.settings-search-result')];
-const type = (text: string): void => { search().value = text; search().dispatchEvent(new Event('input', { bubbles: true })); };
+const type = (text: string): void => {
+  search().value = text;
+  search().dispatchEvent(new Event('input', { bubbles: true }));
+};
 const key = (target: Element, name: string, init: KeyboardEventInit = {}): KeyboardEvent => {
   const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init });
   target.dispatchEvent(event);
@@ -157,7 +170,9 @@ test('in the results the arrows move between them, the ends stay, Escape goes ba
 test('a click in the results that is not on a result does nothing', async () => {
   await open();
   type('theme');
-  results().querySelector('.settings-section-title')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  results()
+    .querySelector('.settings-section-title')
+    ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   expect(search().value).toBe('theme');
 });
 
@@ -168,7 +183,9 @@ test('the result in focus stays in focus when the list is drawn again, or the ne
   const title = second.querySelector('.settings-label')?.textContent ?? '';
   second.focus();
   // The page changes under the search: a locked toggle's text, which draws the list again.
-  act(() => { api.getAppVersion?.mockClear(); });
+  act(() => {
+    api.getAppVersion?.mockClear();
+  });
   type('them');
   const focusedTitle = must(document.activeElement?.closest<HTMLElement>('*')).querySelector('.settings-label')?.textContent ?? '';
   expect(focusedTitle).toBe(title);
@@ -197,7 +214,9 @@ test('the page changing while a search is on draws the results again', async () 
   type('kept on');
   expect(buttons()).toHaveLength(0);
   flip(q('.sv-harness-toggle[data-harness="codex"]'));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   type('Scan for');
   expect(buttons().length).toBeGreaterThan(0);
 });
@@ -207,20 +226,22 @@ test('a locked CLI toggle is searched by the description it had, and a setting i
   api.patchSetting?.mockResolvedValue({ ok: true, settings: { disabledHarnesses: ['codex'] } });
   await open();
   flip(q('.sv-harness-toggle[data-harness="codex"]'));
-  await act(async () => { await flushAll(); });
+  await act(async () => {
+    await flushAll();
+  });
   expect(q('.sv-harness-toggle[data-harness="claude"]').closest('.settings-field')?.textContent).toContain('Kept on');
   type('claude sessions');
-  expect(buttons().some(b => b.textContent.includes('Claude Code'))).toBe(true);
-  expect(buttons().some(b => b.textContent.includes('Kept on'))).toBe(false);
+  expect(buttons().some((b) => b.textContent.includes('Claude Code'))).toBe(true);
+  expect(buttons().some((b) => b.textContent.includes('Kept on'))).toBe(false);
   type('improver');
-  expect(buttons().every(b => !b.textContent.includes('Improver prompt'))).toBe(true);
+  expect(buttons().every((b) => !b.textContent.includes('Improver prompt'))).toBe(true);
   qi('#sv-app-theme').value = 'dracula';
   qi('#sv-app-theme').dispatchEvent(new Event('change', { bubbles: true }));
   type('accent');
-  expect(buttons().every(b => !b.textContent.includes('Accent Color'))).toBe(true);
+  expect(buttons().every((b) => !b.textContent.includes('Accent Color'))).toBe(true);
 });
 
-test('a folder\'s page is searched without tabs, and a result leads to its setting', async () => {
+test("a folder's page is searched without tabs, and a result leads to its setting", async () => {
   vi.useFakeTimers();
   await open('project', '/home/u/demo');
   type('chrome');
@@ -237,7 +258,7 @@ test('a tab bar scrolled so that the chosen tab is out of sight is moved to it',
   vi.spyOn(q('#sv-tab-improver'), 'getBoundingClientRect').mockReturnValue({ left: 700, right: 900, top: 0, bottom: 20, width: 200, height: 20, x: 700, y: 0, toJSON: () => ({}) });
   vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 400, top: 0, bottom: 20, width: 400, height: 20, x: 0, y: 0, toJSON: () => ({}) });
   type('improver');
-  const hit = buttons().find(b => b.querySelector('.settings-search-where')?.textContent.includes('Prompt improver'));
+  const hit = buttons().find((b) => b.querySelector('.settings-search-where')?.textContent.includes('Prompt improver'));
   (hit ?? nth(buttons(), 0)).click();
   expect(bar.scrollLeft).toBeGreaterThanOrEqual(0);
 });

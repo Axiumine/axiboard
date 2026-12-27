@@ -50,12 +50,7 @@ export function useSwipeHold(isHeld: boolean): void {
  * nestedScrollEnabled). That is why this is the gesture builder's Pan: a
  * native view grabbing the touch cancels it, which the hook gestures ignore.
  */
-export function SwipeTabs({ tabs, active, onChange, children }: {
-  tabs: readonly { key: ProjectTab }[];
-  active: ProjectTab;
-  onChange: (tab: ProjectTab) => void;
-  children: ReactNode;
-}) {
+export function SwipeTabs({ tabs, active, onChange, children }: { tabs: readonly { key: ProjectTab }[]; active: ProjectTab; onChange: (tab: ProjectTab) => void; children: ReactNode }) {
   const still = useReducedMotion();
   const [isHeld, setIsHeld] = useState(false);
   const shift = useSharedValue(0);
@@ -64,22 +59,23 @@ export function SwipeTabs({ tabs, active, onChange, children }: {
     opacity: 1 - Math.abs(shift.get()) / (SLIDE * 3),
   }));
 
-  const pan = useMemo(() => Gesture.Pan()
-    .runOnJS(true)
-    .enabled(!isHeld)
-    .activeOffsetX([-START, START])
-    .failOffsetY([-START, START])
-    .onEnd((event, success) => {
-      if (!success || isHeld) return;
-      const next = swipeTab(tabs, active, { dx: event.translationX, dy: event.translationY, vx: event.velocityX });
-      if (!next) return;
-      onChange(next);
-      if (still) return;
-      shift.set(withSequence(
-        withTiming(event.translationX < 0 ? SLIDE : -SLIDE, { duration: 0 }),
-        withTiming(0, { duration: SLIDE_MS }),
-      ));
-    }), [tabs, active, onChange, still, shift, isHeld]);
+  const pan = useMemo(
+    () =>
+      Gesture.Pan()
+        .runOnJS(true)
+        .enabled(!isHeld)
+        .activeOffsetX([-START, START])
+        .failOffsetY([-START, START])
+        .onEnd((event, success) => {
+          if (!success || isHeld) return;
+          const next = swipeTab(tabs, active, { dx: event.translationX, dy: event.translationY, vx: event.velocityX });
+          if (!next) return;
+          onChange(next);
+          if (still) return;
+          shift.set(withSequence(withTiming(event.translationX < 0 ? SLIDE : -SLIDE, { duration: 0 }), withTiming(0, { duration: SLIDE_MS })));
+        }),
+    [tabs, active, onChange, still, shift, isHeld],
+  );
 
   return (
     <GestureHandlerRootView style={styles.fill}>

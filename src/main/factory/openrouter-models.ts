@@ -134,8 +134,7 @@ const STORED_FIELDS: Record<string, (value: unknown) => boolean> = {
 };
 
 /** Whether an entry has the fields of a model, each of its kind. */
-const isStored = (raw: unknown): raw is ProviderModel =>
-  isDict(raw) && Object.entries(STORED_FIELDS).every(([field, valid]) => valid(raw[field])) && (raw.expiresAt === undefined || typeof raw.expiresAt === 'string');
+const isStored = (raw: unknown): raw is ProviderModel => isDict(raw) && Object.entries(STORED_FIELDS).every(([field, valid]) => valid(raw[field])) && (raw.expiresAt === undefined || typeof raw.expiresAt === 'string');
 
 /** A model as the copy on disk keeps it, or null for an entry that is not one (the file is not trusted). */
 function storedOf(raw: unknown): ProviderModel | null {
@@ -205,7 +204,9 @@ function createOpenRouterModels(deps: ModelsDeps): { list: (options: { refresh?:
     list({ refresh = false } = {}) {
       if (reading !== null) return reading;
       const run = refresh ? reload(readCopy(deps.file)) : read();
-      reading = run.finally(() => { reading = null; });
+      reading = run.finally(() => {
+        reading = null;
+      });
       return reading;
     },
   };

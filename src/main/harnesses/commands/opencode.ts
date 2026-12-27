@@ -51,11 +51,7 @@ export const TUI_FILES: Record<string, string> = {
   'tui-session': 'routes/session/index.tsx',
 };
 
-export const SOURCES: SourceSpec[] = [
-  ...Object.entries(TUI_FILES).map(([id, file]) => ({ id, url: `${SOURCE}/${file}` })),
-  { id: 'keybinds', url: `${DOCS}/cli/keybinds.md` },
-  { id: 'cli-commands', url: `${DOCS}/cli/commands.md` },
-];
+export const SOURCES: SourceSpec[] = [...Object.entries(TUI_FILES).map(([id, file]) => ({ id, url: `${SOURCE}/${file}` })), { id: 'keybinds', url: `${DOCS}/cli/keybinds.md` }, { id: 'cli-commands', url: `${DOCS}/cli/commands.md` }];
 
 /** The git tag of an OpenCode release. */
 export const tagFor = (version: string): string => `v${version}`;
@@ -66,8 +62,7 @@ export const COMMAND_FLAGS: CommandFlags = {
   endsSession: ['exit'],
   replacesConversation: ['new', 'clear', 'sessions', 'fork', 'undo', 'open'],
   account: ['connect'],
-  opensMenu: ['sessions', 'open', 'models', 'agents', 'mcps', 'variants', 'speed', 'connect', 'settings', 'status',
-    'themes', 'help', 'skills', 'worktrees', 'timeline', 'plugins', 'stats', 'diff', 'usage'],
+  opensMenu: ['sessions', 'open', 'models', 'agents', 'mcps', 'variants', 'speed', 'connect', 'settings', 'status', 'themes', 'help', 'skills', 'worktrees', 'timeline', 'plugins', 'stats', 'diff', 'usage'],
 };
 
 export function flaggedNames(): string[] {
@@ -167,14 +162,26 @@ export function parseKeybinds(md: string | undefined): Map<string, Keybind> {
 
 /** "ctrl+c,<leader>q" as people read it: "Ctrl+C, Leader+Q" (the leader is Ctrl+X unless changed). */
 export function showKeys(keys: string | undefined): string {
-  return String(keys || '').split(',').map((k) => k.trim()).filter(Boolean)
-    .map((k) => k.replace(/<leader>\s*/g, 'leader+').split('+').filter(Boolean)
-      .map((p) => (p.length === 1 ? p.toUpperCase() : p[0].toUpperCase() + p.slice(1))).join('+'))
+  return String(keys || '')
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean)
+    .map((k) =>
+      k
+        .replace(/<leader>\s*/g, 'leader+')
+        .split('+')
+        .filter(Boolean)
+        .map((p) => (p.length === 1 ? p.toUpperCase() : p[0].toUpperCase() + p.slice(1)))
+        .join('+'),
+    )
     .join(', ');
 }
 
 const humanize = (id: string | undefined): string => {
-  const last = String(id || '').split('.').filter(Boolean).join(' ');
+  const last = String(id || '')
+    .split('.')
+    .filter(Boolean)
+    .join(' ');
   return last ? last[0].toUpperCase() + last.slice(1) : '';
 };
 
@@ -186,23 +193,27 @@ function parseSlashCommands(pages: Pages, keybinds: Map<string, Keybind>): Comma
       if (seen.has(d.name)) continue;
       seen.add(d.name);
       const keys = d.id && keybinds.get(d.id);
-      const flags = Object.entries(COMMAND_FLAGS).filter(([, list]) => list.includes(d.name)).map(([flag]) => flag);
+      const flags = Object.entries(COMMAND_FLAGS)
+        .filter(([, list]) => list.includes(d.name))
+        .map(([flag]) => flag);
       const title = d.title || humanize(d.id) || d.name;
-      out.push(compact({
-        id: `${CLI}:slash:${slug(d.name)}`,
-        cli: CLI,
-        kind: 'slash',
-        command: `/${d.name}`,
-        name: d.name,
-        aliases: d.aliases,
-        inputArgs: d.args ? '[args]' : undefined,
-        description: firstSentences(d.description ? `${title}: ${d.description}.` : `${title}.`, 2),
-        outputBehavior: keys && keys.keys && keys.keys !== 'none' ? `Key: ${showKeys(keys.keys)}.` : undefined,
-        group: d.category,
-        flags,
-        source: 'cli-source',
-        docUrl: `${DOCS}/cli/tui#commands`,
-      }));
+      out.push(
+        compact({
+          id: `${CLI}:slash:${slug(d.name)}`,
+          cli: CLI,
+          kind: 'slash',
+          command: `/${d.name}`,
+          name: d.name,
+          aliases: d.aliases,
+          inputArgs: d.args ? '[args]' : undefined,
+          description: firstSentences(d.description ? `${title}: ${d.description}.` : `${title}.`, 2),
+          outputBehavior: keys && keys.keys && keys.keys !== 'none' ? `Key: ${showKeys(keys.keys)}.` : undefined,
+          group: d.category,
+          flags,
+          source: 'cli-source',
+          docUrl: `${DOCS}/cli/tui#commands`,
+        }),
+      );
     }
   }
   return out;
@@ -238,7 +249,10 @@ export function parseCliCommands(md: string | undefined): CommandEntry[] {
     let example: string | undefined;
     let fence = false;
     for (let j = i + 1; j < lines.length && !/^##\s/.test(lines[j]); j++) {
-      if (/^\s*```/.test(lines[j])) { fence = !fence; continue; }
+      if (/^\s*```/.test(lines[j])) {
+        fence = !fence;
+        continue;
+      }
       if (fence) {
         const cmd = /^\$\s+(opencode\s.*)$/.exec(lines[j].trim());
         if (cmd && !example) example = cmd[1];
@@ -246,28 +260,26 @@ export function parseCliCommands(md: string | undefined): CommandEntry[] {
         text = inlineText(lines[j]);
       }
     }
-    out.push(compact({
-      id: `${CLI}:cli:${slug(h[1])}`,
-      cli: CLI,
-      kind: 'cli',
-      command: `${CLI} ${h[1]}`,
-      name: `${CLI} ${h[1]}`,
-      description: firstSentences(text || `${CLI} ${h[1]}`, 2),
-      example,
-      source: 'official-docs',
-      docUrl: `${DOCS}/cli/commands#${slug(h[1])}`,
-    }));
+    out.push(
+      compact({
+        id: `${CLI}:cli:${slug(h[1])}`,
+        cli: CLI,
+        kind: 'cli',
+        command: `${CLI} ${h[1]}`,
+        name: `${CLI} ${h[1]}`,
+        description: firstSentences(text || `${CLI} ${h[1]}`, 2),
+        example,
+        source: 'official-docs',
+        docUrl: `${DOCS}/cli/commands#${slug(h[1])}`,
+      }),
+    );
   }
   return out;
 }
 
 export function parseDocs(pages: Pages): CommandEntry[] {
   const keybinds = parseKeybinds(pages.keybinds);
-  return [
-    ...parseSlashCommands(pages, keybinds),
-    ...parseCliCommands(pages['cli-commands']),
-    ...parseShortcuts(keybinds),
-  ];
+  return [...parseSlashCommands(pages, keybinds), ...parseCliCommands(pages['cli-commands']), ...parseShortcuts(keybinds)];
 }
 
 export function sanity(entries: CommandEntry[]): string[] {

@@ -46,14 +46,20 @@ test('a screen to the left of the main one, or above it, has points below zero',
 
 test('there and back is the same pixel, at every scale', () => {
   const areas = [
-    { x: 0, y: 0, width: 2056, height: 1329 }, { x: -2560, y: 40, width: 2560, height: 1440 },
-    { x: 1512.5, y: -982, width: 1280, height: 800 }, { x: 33, y: 44, width: 301, height: 207 },
+    { x: 0, y: 0, width: 2056, height: 1329 },
+    { x: -2560, y: 40, width: 2560, height: 1440 },
+    { x: 1512.5, y: -982, width: 1280, height: 800 },
+    { x: 33, y: 44, width: 301, height: 207 },
   ];
   for (const area of areas) {
     for (const scale of [1, 1.25, 1.5, 2]) {
       const image = fitted({ width: Math.round(area.width * scale), height: Math.round(area.height * scale) });
       const map = new ShotMap(image, area);
-      for (const point of [{ x: 0, y: 0 }, { x: 17, y: 3 }, { x: image.width - 1, y: image.height - 1 }]) {
+      for (const point of [
+        { x: 0, y: 0 },
+        { x: 17, y: 3 },
+        { x: image.width - 1, y: image.height - 1 },
+      ]) {
         assert.deepEqual(map.toImage(map.toScreen(point)), point);
       }
     }
@@ -63,13 +69,30 @@ test('there and back is the same pixel, at every scale', () => {
 test('a point of the screen the image does not show has no pixel', () => {
   const map = new ShotMap({ width: 100, height: 100 }, { x: 10, y: 10, width: 100, height: 100 });
   assert.deepEqual(map.toImage({ x: 10, y: 10 }), { x: 0, y: 0 });
-  for (const point of [{ x: 9.9, y: 50 }, { x: 50, y: 9.9 }, { x: 110, y: 50 }, { x: 50, y: 110 }]) assert.equal(map.toImage(point), null);
+  for (const point of [
+    { x: 9.9, y: 50 },
+    { x: 50, y: 9.9 },
+    { x: 110, y: 50 },
+    { x: 50, y: 110 },
+  ])
+    assert.equal(map.toImage(point), null);
 });
 
 test('a pixel is in the image, or is not', () => {
   const map = new ShotMap({ width: 100, height: 50 }, { x: 0, y: 0, width: 100, height: 50 });
-  for (const point of [{ x: 0, y: 0 }, { x: 99, y: 49 }]) assert.equal(map.holds(point), true);
-  for (const point of [{ x: -1, y: 0 }, { x: 0, y: -1 }, { x: 100, y: 0 }, { x: 0, y: 50 }, { x: NaN, y: 0 }]) assert.equal(map.holds(point), false);
+  for (const point of [
+    { x: 0, y: 0 },
+    { x: 99, y: 49 },
+  ])
+    assert.equal(map.holds(point), true);
+  for (const point of [
+    { x: -1, y: 0 },
+    { x: 0, y: -1 },
+    { x: 100, y: 0 },
+    { x: 0, y: 50 },
+    { x: NaN, y: 0 },
+  ])
+    assert.equal(map.holds(point), false);
 });
 
 test('a size is as large on the screen as it looks in the image', () => {

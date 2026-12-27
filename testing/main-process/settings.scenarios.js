@@ -18,9 +18,15 @@ const stubs = {
   'db.getCachedSessionInfo': (/** @type {string} */ id) => state.rows.get(id) ?? h.real('db').getCachedSessionInfo(id),
   'db.getMeta': (/** @type {string} */ id) => state.meta.get(id) ?? h.real('db').getMeta(id),
   'shell-profiles.isWslShell': () => state.wsl,
-  'claude-local-commands.scanClaudeLocal': (/** @type {{ env?: NodeJS.ProcessEnv }} */ options) => { state.scanned.push(options); return []; },
+  'claude-local-commands.scanClaudeLocal': (/** @type {{ env?: NodeJS.ProcessEnv }} */ options) => {
+    state.scanned.push(options);
+    return [];
+  },
   'session-version.versionsFor': (/** @type {{ cli: string }} */ { cli }) => ({ installed: `${cli}-installed`, session: `${cli}-session` }),
-  'lsp/locate.locateServer': (/** @type {unknown} */ server, /** @type {unknown} */ context) => { state.located.push([server, context]); return null; },
+  'lsp/locate.locateServer': (/** @type {unknown} */ server, /** @type {unknown} */ context) => {
+    state.located.push([server, context]);
+    return null;
+  },
   'lsp/locate.loginPath': async () => state.loginPath,
   'lsp/locate.serverPath': (/** @type {{ login: string }} */ { login }) => `/servers:${login}`,
 };
@@ -58,7 +64,14 @@ test('a language server message goes to the window that owns the server, if it i
   const manager = h.having(ctx.first('createLspManager').args[0], 'send');
   /** @type {unknown[][]} */
   const sent = [];
-  const target = { id: 41, destroyed: false, isDestroyed() { return this.destroyed; }, send: (/** @type {unknown[]} */ ...args) => sent.push(args) };
+  const target = {
+    id: 41,
+    destroyed: false,
+    isDestroyed() {
+      return this.destroyed;
+    },
+    send: (/** @type {unknown[]} */ ...args) => sent.push(args),
+  };
   ctx.allContents.push(target);
   manager.send(41, 'lsp-message', { a: 1 });
   target.destroyed = true;
@@ -74,7 +87,11 @@ test('a window that asked for a language server is watched once, and its servers
   const { watchLspOwner, lspManager } = ctx.first('register', 'ipc/lsp').args[2]();
   /** @type {number[]} */
   const closed = [];
-  Object.assign(lspManager, { closeOwner: async (/** @type {number} */ id) => { closed.push(id); } });
+  Object.assign(lspManager, {
+    closeOwner: async (/** @type {number} */ id) => {
+      closed.push(id);
+    },
+  });
   watchLspOwner(null);
   watchLspOwner(undefined);
   const { EventEmitter } = require('events');
@@ -98,7 +115,9 @@ test('a folder that joins a project turns its language servers on, unless they a
   const detected = [];
   /** @type {{ ensureDetected(id: string, folders?: string[]): Promise<unknown> }} */
   const servers = ctx.first('createProjectServers').result;
-  servers.ensureDetected = async (id, folders) => { detected.push([id, folders]); };
+  servers.ensureDetected = async (id, folders) => {
+    detected.push([id, folders]);
+  };
   lsp({ change: 'detached', projectId: 'p', folder: { path: '/a' } });
   lsp({ change: 'attached', projectId: 'p', folder: {} });
   lsp({ change: 'attached', projectId: 'p' });
@@ -109,7 +128,9 @@ test('a folder that joins a project turns its language servers on, unless they a
   lsp({ change: 'attached', projectId: 'p', folder: { path: '/b' } });
   assert.equal(detected.length, 1);
   setGlobal({});
-  servers.ensureDetected = async () => { throw new Error('no server'); };
+  servers.ensureDetected = async () => {
+    throw new Error('no server');
+  };
   lsp({ change: 'attached', projectId: 'p', folder: { path: '/c' } });
   await ctx.flush();
   assert.ok(ctx.logCalls.some(([level, text]) => level === 'warn' && text === '[lsp] detection failed: no server'));
@@ -118,7 +139,11 @@ test('a folder that joins a project turns its language servers on, unless they a
 test('the code graph is refreshed when the git graph says a repository changed', async () => {
   /** @type {string[]} */
   const refreshed = [];
-  const ctx = await fresh({ 'knowledge.scheduleRefresh': (/** @type {string} */ dir) => { refreshed.push(dir); } });
+  const ctx = await fresh({
+    'knowledge.scheduleRefresh': (/** @type {string} */ dir) => {
+      refreshed.push(dir);
+    },
+  });
   /** @type {typeof import('../../src/main/broadcast')} */
   const { emit } = require(h.src('broadcast.ts'));
   emit('git-graph-repo-changed', '/repo');
@@ -134,11 +159,20 @@ test('switching the language servers off stops them and tells every open window'
   const { onLanguageServers } = h.having(ctx.first('createSettingsPatcher').args[0], 'onLanguageServers');
   /** @type {boolean[]} */
   const stopped = [];
-  ctx.first('createLspManager').result.stopAll = async () => { stopped.push(true); };
+  ctx.first('createLspManager').result.stopAll = async () => {
+    stopped.push(true);
+  };
   const contents = (/** @type {number} */ id, /** @type {boolean} */ destroyed) => {
     /** @type {unknown[][]} */
     const sent = [];
-    return { id, isDestroyed: () => destroyed, sent, send: (/** @type {unknown[]} */ ...args) => { sent.push(args); } };
+    return {
+      id,
+      isDestroyed: () => destroyed,
+      sent,
+      send: (/** @type {unknown[]} */ ...args) => {
+        sent.push(args);
+      },
+    };
   };
   const live = contents(1, false);
   const dead = contents(2, true);
@@ -146,7 +180,10 @@ test('switching the language servers off stops them and tells every open window'
   await onLanguageServers(false);
   await onLanguageServers(1);
   assert.equal(stopped.length, 1);
-  assert.deepEqual(live.sent, [['language-servers-changed', false], ['language-servers-changed', true]]);
+  assert.deepEqual(live.sent, [
+    ['language-servers-changed', false],
+    ['language-servers-changed', true],
+  ]);
   assert.deepEqual(dead.sent, []);
   ctx.allContents.length = 0;
 });
@@ -165,11 +202,18 @@ test('the settings patch saves through main, tells OpenCode, and rewrites the gu
   assert.ok(options.launchableHarnessIds().includes('claude'));
   assert.ok((await options.shellProfileIds()).length > 0);
   // The global settings are read and written in one transaction of the database: a write that fails in it is rolled back.
-  assert.equal(options.withTransaction(() => 'inside'), 'inside');
-  assert.throws(() => options.withTransaction(() => {
-    options.setSetting('global', { permissionMode: 'bypass' });
-    throw new Error('the write did not finish');
-  }), /did not finish/);
+  assert.equal(
+    options.withTransaction(() => 'inside'),
+    'inside',
+  );
+  assert.throws(
+    () =>
+      options.withTransaction(() => {
+        options.setSetting('global', { permissionMode: 'bypass' });
+        throw new Error('the write did not finish');
+      }),
+    /did not finish/,
+  );
   assert.deepEqual(db().getSetting('global'), { permissionMode: 'default' });
   setGlobal({});
 });
@@ -182,7 +226,11 @@ test('a harness switched on or off restarts the watchers and tells the windows',
   options.onHarnessesChanged();
   assert.ok(events.some(([channel]) => channel === 'harnesses-changed'));
   assert.ok(!ctx.logCalls.some(([level, tag]) => level === 'error' && tag === '[harness-toggle]'));
-  const failing = await fresh({ 'session-cache.reconcileCacheFromFilesystem': () => { throw new Error('disk gone'); } });
+  const failing = await fresh({
+    'session-cache.reconcileCacheFromFilesystem': () => {
+      throw new Error('disk gone');
+    },
+  });
   failing.first('createSettingsPatcher').args[0].onHarnessesChanged();
   assert.deepEqual(h.need(failing.logCalls.find(([, tag]) => tag === '[harness-toggle]')).slice(0, 3), ['error', '[harness-toggle]', 'disk gone']);
 });

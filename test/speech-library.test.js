@@ -15,7 +15,10 @@ const { speechLibraryFile, speechLibraryPackage } = require(srcPaths.file('src/m
 const { speechTarget } = require('../scripts/after-pack-speech');
 
 class OutputTruncated extends Error {
-  constructor(partialResult) { super('it began to repeat itself'); this.partialResult = partialResult; }
+  constructor(partialResult) {
+    super('it began to repeat itself');
+    this.partialResult = partialResult;
+  }
 }
 
 /** transcribe-cpp as far as the app uses it: `devices` of the computer, and what a run answers. */
@@ -24,21 +27,42 @@ function madeUp({ devices = ['cpu'], run = async () => ({ text: ' Ciao. ' }), vo
   const library = {
     OutputTruncated,
     artifactDir: () => folder,
-    initialize: async () => { seen.started += 1; },
+    initialize: async () => {
+      seen.started += 1;
+    },
     getAvailableBackendsAsync: async () => devices.map((deviceType) => ({ deviceType })),
     TranscribeModel: {
       load: async (file, options) => {
         seen.loads.push([file, options]);
         return {
           supports: (feature) => feature === 'vocabulary' && vocabulary,
-          createSession: (given) => { seen.sessions.push(given); return { run: async (samples, asked) => { seen.runs.push([samples, asked]); return run(samples, asked); } }; },
-          createVadSession: (given) => { seen.sessions.push(given); return { streamFeed: async (samples) => ({ probs: [samples.length] }), dispose: () => { seen.freed += 1; } }; },
+          createSession: (given) => {
+            seen.sessions.push(given);
+            return {
+              run: async (samples, asked) => {
+                seen.runs.push([samples, asked]);
+                return run(samples, asked);
+              },
+            };
+          },
+          createVadSession: (given) => {
+            seen.sessions.push(given);
+            return {
+              streamFeed: async (samples) => ({ probs: [samples.length] }),
+              dispose: () => {
+                seen.freed += 1;
+              },
+            };
+          },
         };
       },
     },
   };
   const env = {};
-  const open = async () => { seen.opened += 1; return library; };
+  const open = async () => {
+    seen.opened += 1;
+    return library;
+  };
   return { seen, env, make: (over = {}) => speechLibrary({ open, env, platform: 'darwin', cores: 10, ...over }) };
 }
 
@@ -66,7 +90,11 @@ test('nothing of the library is opened before it is needed, and it is started on
 });
 
 test('in a packed app the native library is the one outside the archive, which the system can open', async () => {
-  for (const [platform, name] of [['darwin', 'libtranscribe.dylib'], ['linux', 'libtranscribe.so'], ['win32', 'transcribe.dll']]) {
+  for (const [platform, name] of [
+    ['darwin', 'libtranscribe.dylib'],
+    ['linux', 'libtranscribe.so'],
+    ['win32', 'transcribe.dll'],
+  ]) {
     const { make, env } = madeUp();
     await make({ platform }).hasGpu();
     assert.equal(env.TRANSCRIBE_LIBRARY, path.join('/apps', 'app.asar.unpacked', 'node_modules', 'native', name));
@@ -91,14 +119,27 @@ test('a packed app opens its own library, whatever the environment says', async 
 });
 
 test('only a graphics card of its own counts as one: the one inside a processor is as slow as it', async () => {
-  assert.equal(await madeUp({ devices: ['cpu', 'gpu'] }).make().hasGpu(), true);
-  assert.equal(await madeUp({ devices: ['cpu', 'igpu', 'accel'] }).make().hasGpu(), false);
+  assert.equal(
+    await madeUp({ devices: ['cpu', 'gpu'] })
+      .make()
+      .hasGpu(),
+    true,
+  );
+  assert.equal(
+    await madeUp({ devices: ['cpu', 'igpu', 'accel'] })
+      .make()
+      .hasGpu(),
+    false,
+  );
 });
 
 test('the models are loaded on the graphics card when there is one, else on the processor', async () => {
   const withCard = madeUp({ devices: ['gpu'] });
   await withCard.make().load(FILES);
-  assert.deepEqual(withCard.seen.loads, [['/models/detector.gguf', { backend: 'cpu' }], ['/models/engine.gguf', { backend: 'auto' }]]);
+  assert.deepEqual(withCard.seen.loads, [
+    ['/models/detector.gguf', { backend: 'cpu' }],
+    ['/models/engine.gguf', { backend: 'auto' }],
+  ]);
   const without = madeUp({ devices: ['igpu'] });
   await without.make().load(FILES);
   assert.deepEqual(without.seen.loads[1], ['/models/engine.gguf', { backend: 'cpu' }]);
@@ -133,7 +174,13 @@ test('an engine that takes no language or no words is not told any', async () =>
 
 test('an engine that began to repeat itself gives what it had written before', async () => {
   const answering = async (partial) => {
-    const models = await madeUp({ run: async () => { throw new OutputTruncated(partial); } }).make().load(FILES);
+    const models = await madeUp({
+      run: async () => {
+        throw new OutputTruncated(partial);
+      },
+    })
+      .make()
+      .load(FILES);
     return models.transcribe(new Float32Array(10), { vocabulary: [], signal: new AbortController().signal });
   };
   assert.equal(await answering({ text: 'fin qui ' }), 'fin qui');
@@ -141,7 +188,13 @@ test('an engine that began to repeat itself gives what it had written before', a
 });
 
 test('any other error is told as it is', async () => {
-  const models = await madeUp({ run: async () => { throw new Error('out of memory'); } }).make().load(FILES);
+  const models = await madeUp({
+    run: async () => {
+      throw new Error('out of memory');
+    },
+  })
+    .make()
+    .load(FILES);
   await assert.rejects(models.transcribe(new Float32Array(10), { vocabulary: [], signal: new AbortController().signal }), /out of memory/);
 });
 
@@ -162,8 +215,21 @@ test('where the library is, for each computer it is made for, without opening it
   assert.equal(speechLibraryFile({ platform: 'darwin', arch: 'arm64' }, inApp), path.join('/apps', 'app.asar.unpacked', 'node_modules', '@transcribe-cpp', 'darwin-arm64-metal', 'libtranscribe.dylib'));
   assert.equal(speechLibraryFile({ platform: 'win32', arch: 'x64' }, inApp), path.join('/apps', 'app.asar.unpacked', 'node_modules', '@transcribe-cpp', 'win32-x64-cpu-vulkan', 'transcribe.dll'));
   assert.equal(speechLibraryFile({ platform: 'win32', arch: 'arm64' }, inApp), null);
-  assert.equal(speechLibraryFile({ platform: 'linux', arch: 'x64' }, () => { throw new Error('Cannot find module'); }), null, 'npm did not bring it');
-  for (const [platform, arch] of [['darwin', 'arm64'], ['linux', 'arm64'], ['linux', 'x64'], ['win32', 'x64'], ['win32', 'arm64'], ['darwin', 'x64']]) {
+  assert.equal(
+    speechLibraryFile({ platform: 'linux', arch: 'x64' }, () => {
+      throw new Error('Cannot find module');
+    }),
+    null,
+    'npm did not bring it',
+  );
+  for (const [platform, arch] of [
+    ['darwin', 'arm64'],
+    ['linux', 'arm64'],
+    ['linux', 'x64'],
+    ['win32', 'x64'],
+    ['win32', 'arm64'],
+    ['darwin', 'x64'],
+  ]) {
     const target = speechTarget(platform, arch);
     assert.equal(speechLibraryPackage(platform, arch), target && `@transcribe-cpp/${target.library}`, 'the one the build looks for');
   }
@@ -173,12 +239,18 @@ test('a Core ML model is run by its program, in pieces it can take, and the voic
   const { make, seen } = madeUp();
   const started = [];
   const program = Object.assign(new EventEmitter(), {
-    stdin: Object.assign(new EventEmitter(), { write: () => { program.stdout.emit('data', '{"text":"Ciao."}\n'); } }),
+    stdin: Object.assign(new EventEmitter(), {
+      write: () => {
+        program.stdout.emit('data', '{"text":"Ciao."}\n');
+      },
+    }),
     stdout: Object.assign(new EventEmitter(), { setEncoding: () => program.stdout }),
   });
   const startCoreMl = (...args) => {
     started.push(args);
-    queueMicrotask(() => { program.stdout.emit('data', '{"ready":"yes"}\n'); });
+    queueMicrotask(() => {
+      program.stdout.emit('data', '{"ready":"yes"}\n');
+    });
     return program;
   };
   const models = await make({ startCoreMl }).load({ ...FILES, engine: '/models/parakeet', program: '/app/axiboard-speech' });

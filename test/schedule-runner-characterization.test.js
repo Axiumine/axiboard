@@ -72,19 +72,34 @@ test('scanSchedules reads schedule-*.md of every project under ~/.claude/project
       const out = r.scanSchedules().sort((a, b) => a.file.localeCompare(b.file));
       process.stdout.write(JSON.stringify(out));`;
     const res = spawnSync(process.execPath, ['-e', script], {
-      env: { ...process.env, HOME: home, USERPROFILE: home }, encoding: 'utf8',
+      env: { ...process.env, HOME: home, USERPROFILE: home },
+      encoding: 'utf8',
     });
     assert.equal(res.status, 0, res.stderr);
     assert.deepEqual(JSON.parse(res.stdout), [
       {
-        file: 'schedule-daily.md', filePath: path.join(commands, 'schedule-daily.md'),
-        projectPath: project, folder: '-work-demo', name: 'Daily', cron: '0 9 * * *', enabled: true,
-        slug: 'daily', cli: { model: 'opus' }, prompt: 'Run the report.',
+        file: 'schedule-daily.md',
+        filePath: path.join(commands, 'schedule-daily.md'),
+        projectPath: project,
+        folder: '-work-demo',
+        name: 'Daily',
+        cron: '0 9 * * *',
+        enabled: true,
+        slug: 'daily',
+        cli: { model: 'opus' },
+        prompt: 'Run the report.',
       },
       {
-        file: 'schedule-off.md', filePath: path.join(commands, 'schedule-off.md'),
-        projectPath: project, folder: '-work-demo', name: 'schedule-off.md', cron: '0 1 * * *', enabled: false,
-        slug: 'custom', cli: {}, prompt: 'Off.',
+        file: 'schedule-off.md',
+        filePath: path.join(commands, 'schedule-off.md'),
+        projectPath: project,
+        folder: '-work-demo',
+        name: 'schedule-off.md',
+        cron: '0 1 * * *',
+        enabled: false,
+        slug: 'custom',
+        cli: {},
+        prompt: 'Off.',
       },
     ]);
   } finally {
@@ -98,7 +113,8 @@ test('scanSchedules returns [] when there is no projects folder', () => {
     const script = `const r = require(${JSON.stringify(srcPaths.file('schedule-runner'))});
       process.stdout.write(JSON.stringify(r.scanSchedules()));`;
     const res = spawnSync(process.execPath, ['-e', script], {
-      env: { ...process.env, HOME: home, USERPROFILE: home }, encoding: 'utf8',
+      env: { ...process.env, HOME: home, USERPROFILE: home },
+      encoding: 'utf8',
     });
     assert.equal(res.status, 0, res.stderr);
     assert.equal(res.stdout, '[]');

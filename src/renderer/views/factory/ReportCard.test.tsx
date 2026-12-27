@@ -33,7 +33,7 @@ describe('ReportCard', () => {
   test('says what happened in each group, with the reason of a stop and the decision taken alone', () => {
     const { container } = render(<ReportCard projectId="p1" report={full} level="pr" jobs={[]} onDone={onDone} />);
     expect(screen.getByRole('region', { name: 'While you were away' })).toBeInTheDocument();
-    expect([...container.querySelectorAll('.fx-report-head')].map(head => head.textContent)).toEqual(['Merged 1', 'Pull requests ready 1', 'Needs you 1', 'Stopped 1', 'Decided alone 1']);
+    expect([...container.querySelectorAll('.fx-report-head')].map((head) => head.textContent)).toEqual(['Merged 1', 'Pull requests ready 1', 'Needs you 1', 'Stopped 1', 'Decided alone 1']);
     expect(screen.getByText('Export CSV')).toBeInTheDocument();
     expect(screen.getByText('The checks still fail')).toBeInTheDocument();
     expect(screen.getByText('Approved and merged')).toBeInTheDocument();
@@ -53,7 +53,7 @@ describe('ReportCard', () => {
   test('the list of ready jobs says pull requests only when each has one, and Ready for you for a branch to merge by hand', () => {
     const heads = (jobs: Parameters<typeof ReportCard>[0]['jobs']): (string | null)[] => {
       const { container, unmount } = render(<ReportCard projectId="p1" report={full} level="pr" jobs={jobs} onDone={onDone} />);
-      const found = [...container.querySelectorAll('.fx-report-head')].map(head => head.textContent);
+      const found = [...container.querySelectorAll('.fx-report-head')].map((head) => head.textContent);
       unmount();
       return found;
     };
@@ -65,17 +65,30 @@ describe('ReportCard', () => {
   });
 
   test('a job that was waiting for the user when the report was taken leaves Needs you once it moved on or was rejected', () => {
-    const report: FactoryReport = { ...empty, needsYou: [{ jobId: 'c', title: 'Shortcut for chat' }, { jobId: 'f', title: 'Dark theme' }, { jobId: 'g', title: 'Export CSV' }] };
+    const report: FactoryReport = {
+      ...empty,
+      needsYou: [
+        { jobId: 'c', title: 'Shortcut for chat' },
+        { jobId: 'f', title: 'Dark theme' },
+        { jobId: 'g', title: 'Export CSV' },
+      ],
+    };
     const jobs = [makeJob({ id: 'c', stage: 'needs-human' }), makeJob({ id: 'f', stage: 'rejected' }), makeJob({ id: 'g', stage: 'build' })];
     const { container } = render(<ReportCard projectId="p1" report={report} level="pr" jobs={jobs} onDone={onDone} />);
-    expect([...container.querySelectorAll('.fx-report-head')].map(head => head.textContent)).toEqual(['Needs you 1']);
-    expect([...container.querySelectorAll('.fx-report-title')].map(title => title.textContent)).toEqual(['Shortcut for chat']);
+    expect([...container.querySelectorAll('.fx-report-head')].map((head) => head.textContent)).toEqual(['Needs you 1']);
+    expect([...container.querySelectorAll('.fx-report-title')].map((title) => title.textContent)).toEqual(['Shortcut for chat']);
   });
 
   test('a report whose only waiting jobs moved on has no Needs you group, and a job that is waiting for a question stays', () => {
-    const report: FactoryReport = { ...empty, needsYou: [{ jobId: 'c', title: 'Shortcut for chat' }, { jobId: 'q', title: 'Which folder' }] };
+    const report: FactoryReport = {
+      ...empty,
+      needsYou: [
+        { jobId: 'c', title: 'Shortcut for chat' },
+        { jobId: 'q', title: 'Which folder' },
+      ],
+    };
     const { container, rerender } = render(<ReportCard projectId="p1" report={report} level="pr" jobs={[makeJob({ id: 'c', stage: 'merged' }), makeJob({ id: 'q', stage: 'needs-info' })]} onDone={onDone} />);
-    expect([...container.querySelectorAll('.fx-report-title')].map(title => title.textContent)).toEqual(['Which folder']);
+    expect([...container.querySelectorAll('.fx-report-title')].map((title) => title.textContent)).toEqual(['Which folder']);
     rerender(<ReportCard projectId="p1" report={report} level="pr" jobs={[makeJob({ id: 'c', stage: 'merged' }), makeJob({ id: 'q', stage: 'stopped' })]} onDone={onDone} />);
     expect(container.querySelector('.fx-report-head')).toBeNull();
   });

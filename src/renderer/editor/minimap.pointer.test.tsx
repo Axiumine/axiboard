@@ -10,7 +10,9 @@ import { nth } from '../../../testing/nth';
 
 const DOC = Array.from({ length: 10 }, (_, i) => `line ${i + 1}`).join('\n');
 
-beforeEach(() => { installCanvas(); });
+beforeEach(() => {
+  installCanvas();
+});
 afterEach(() => {
   closeEditors();
   document.body.innerHTML = '';
@@ -26,7 +28,12 @@ describe('the wheel', () => {
 
   test('scrolls the text, and keeps the page from scrolling too', () => {
     const { view, scroller } = open(DOC);
-    Object.assign(scroller, { scrollBy: vi.fn((x: number, y: number) => { scroller.scrollTop += y; scroller.scrollLeft += x; }) });
+    Object.assign(scroller, {
+      scrollBy: vi.fn((x: number, y: number) => {
+        scroller.scrollTop += y;
+        scroller.scrollLeft += x;
+      }),
+    });
     const event = wheel(view, { deltaY: 30, deltaX: 5 });
     expect(scroller.scrollBy).toHaveBeenCalledWith(5, 30);
     expect(scroller.scrollTop).toBe(30);
@@ -60,8 +67,7 @@ describe('the pointer', () => {
     return { ...made, plugin, layout: plugin.layout };
   }
 
-  const pointer = (type: string, clientY: number, init: PointerEventInit = {}) =>
-    new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, clientY, pointerId: 3, ...init });
+  const pointer = (type: string, clientY: number, init: PointerEventInit = {}) => new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, clientY, pointerId: 3, ...init });
   const sliderMiddle = (layout: { sliderTop: number; sliderHeight: number } | null) => TOP + (layout?.sliderTop ?? 0) + (layout?.sliderHeight ?? 0) / 2;
 
   test('a click off the slider scrolls the text to put that line in the middle, and starts a drag that moves nothing', () => {
@@ -120,7 +126,7 @@ describe('the pointer', () => {
     expect(scroller.scrollTop).toBeGreaterThan(start);
   });
 
-  test('a drag is never faster than a pixel of the minimap for a pixel of the slider\'s travel', () => {
+  test("a drag is never faster than a pixel of the minimap for a pixel of the slider's travel", () => {
     const { scroller, plugin } = drawn();
     const stubbed = { ...must(plugin.layout), total: 1, sliderHeight: 50 };
     plugin.layout = stubbed;

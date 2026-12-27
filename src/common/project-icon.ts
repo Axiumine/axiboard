@@ -28,9 +28,23 @@ const PROJECT_ICON_SIZE = 256;
 const PROJECT_ICON_ACCEPT = '.png,.jpg,.jpeg,.svg';
 // Far above any picture meant for an icon; larger ones only cost memory to open.
 const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
-const EXTENSIONS = new Map([['png', 'png'], ['jpg', 'jpeg'], ['jpeg', 'jpeg'], ['svg', 'svg']]);
+const EXTENSIONS = new Map([
+  ['png', 'png'],
+  ['jpg', 'jpeg'],
+  ['jpeg', 'jpeg'],
+  ['svg', 'svg'],
+]);
 // CSS absolute units in pixels. A relative one (%, em) says nothing about the picture.
-const SVG_UNITS = new Map([['', 1], ['px', 1], ['pt', 96 / 72], ['pc', 16], ['in', 96], ['cm', 96 / 2.54], ['mm', 96 / 25.4], ['q', 96 / 101.6]]);
+const SVG_UNITS = new Map([
+  ['', 1],
+  ['px', 1],
+  ['pt', 96 / 72],
+  ['pc', 16],
+  ['in', 96],
+  ['cm', 96 / 2.54],
+  ['mm', 96 / 25.4],
+  ['q', 96 / 101.6],
+]);
 
 /** 'png', 'jpeg' or 'svg' by the file's extension, else null. */
 function iconSourceKind(name: unknown): string | null {
@@ -57,7 +71,10 @@ function svgLength(value: unknown): number | null {
  * height, else the 300 × 150 a browser gives an SVG without a size.
  */
 function svgViewBox({ viewBox, width, height }: { viewBox?: unknown; width?: unknown; height?: unknown }): string {
-  const box = String(viewBox ?? '').trim().split(/[\s,]+/).map(Number);
+  const box = String(viewBox ?? '')
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
   const [, , across = 0, down = 0] = box;
   if (box.length === 4 && box.every(Number.isFinite) && across > 0 && down > 0) return box.join(' ');
   return `0 0 ${svgLength(width) || 300} ${svgLength(height) || 150}`;
@@ -73,9 +90,14 @@ function squareSvg(text: string): string {
   if (!svg || svg.localName !== 'svg' || doc.getElementsByTagName('parsererror').length) {
     throw new Error('This file is not a readable SVG image.');
   }
-  svg.setAttribute('viewBox', svgViewBox({
-    viewBox: svg.getAttribute('viewBox'), width: svg.getAttribute('width'), height: svg.getAttribute('height'),
-  }));
+  svg.setAttribute(
+    'viewBox',
+    svgViewBox({
+      viewBox: svg.getAttribute('viewBox'),
+      width: svg.getAttribute('width'),
+      height: svg.getAttribute('height'),
+    }),
+  );
   svg.setAttribute('width', String(PROJECT_ICON_SIZE));
   svg.setAttribute('height', String(PROJECT_ICON_SIZE));
   svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
@@ -152,8 +174,15 @@ function pickProjectIconFile(): Promise<File | null> {
 
 (function (root: Record<string, unknown>) {
   const api = {
-    PROJECT_ICON_SIZE, PROJECT_ICON_ACCEPT, iconSourceKind, centerSquare, svgViewBox,
-    squareSvg, makeProjectIcon, projectIconFromBase64, pickProjectIconFile,
+    PROJECT_ICON_SIZE,
+    PROJECT_ICON_ACCEPT,
+    iconSourceKind,
+    centerSquare,
+    svgViewBox,
+    squareSvg,
+    makeProjectIcon,
+    projectIconFromBase64,
+    pickProjectIconFile,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root, api);

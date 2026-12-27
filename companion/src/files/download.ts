@@ -34,7 +34,9 @@ export const CHANGED = 'The file changed on the computer while it downloaded. Tr
 
 /** The user stopped the download. */
 export class DownloadCancelled extends Error {
-  constructor() { super('Download cancelled'); }
+  constructor() {
+    super('Download cancelled');
+  }
 }
 
 /** How many bytes a base64 string holds. */
@@ -47,11 +49,16 @@ function decodedLength(base64: string): number {
 export type Source = (offset: number) => Promise<Chunk>;
 
 /** A file inside a folder of a project. */
-const projectFile = (root: string, relativePath: string, ask: Request): Source => (
-  (offset) => ask('read-project-file-chunk', [root, relativePath, offset], { timeoutMs: CHUNK_TIMEOUT_MS }));
+const projectFile =
+  (root: string, relativePath: string, ask: Request): Source =>
+  (offset) =>
+    ask('read-project-file-chunk', [root, relativePath, offset], { timeoutMs: CHUNK_TIMEOUT_MS });
 
 /** A file another device sent to this one (notifications/send.ts). */
-export const sentFile = (id: string): Source => (offset) => request('read-sent-file-chunk', [id, offset], { timeoutMs: CHUNK_TIMEOUT_MS });
+export const sentFile =
+  (id: string): Source =>
+  (offset) =>
+    request('read-sent-file-chunk', [id, offset], { timeoutMs: CHUNK_TIMEOUT_MS });
 
 /**
  * Read a file of the computer piece by piece, giving each piece (base64) to
@@ -66,7 +73,12 @@ export const sentFile = (id: string): Source => (offset) => request('read-sent-f
 export async function readPieces(
   source: Source,
   write: (base64: string) => Promise<void>,
-  { onProgress, cancelled = () => false, waitForConnection, onWaiting }: {
+  {
+    onProgress,
+    cancelled = () => false,
+    waitForConnection,
+    onWaiting,
+  }: {
     onProgress?: (received: number, size: number) => void;
     cancelled?: () => boolean;
     waitForConnection?: () => Promise<void>;
@@ -83,7 +95,11 @@ export async function readPieces(
     } catch (err) {
       if (!(err instanceof ConnectionError) || !waitForConnection) throw err;
       onWaiting?.(true);
-      try { await waitForConnection(); } finally { onWaiting?.(false); }
+      try {
+        await waitForConnection();
+      } finally {
+        onWaiting?.(false);
+      }
       continue;
     }
     if (!piece?.ok || typeof piece.base64 !== 'string' || typeof piece.size !== 'number') throw new Error(piece?.error || 'The computer did not send the file');
@@ -101,12 +117,7 @@ export async function readPieces(
 }
 
 /** The same for a file inside a folder of a project. */
-export function readFileChunks(
-  root: string,
-  relativePath: string,
-  write: (base64: string) => Promise<void>,
-  { request: ask, ...following }: { request: Request } & Parameters<typeof readPieces>[2],
-): Promise<number> {
+export function readFileChunks(root: string, relativePath: string, write: (base64: string) => Promise<void>, { request: ask, ...following }: { request: Request } & Parameters<typeof readPieces>[2]): Promise<number> {
   return readPieces(projectFile(root, relativePath, ask), write, following);
 }
 
@@ -115,7 +126,10 @@ const DEVICE_NAME = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?=\s*(\.|$
 
 /** A name the file systems here take: no slashes, colons or other characters FAT, SAF and Windows refuse, nor a dot at the end. */
 export function localFileName(name: string): string {
-  const clean = name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim().replace(/[. ]+$/, '');
+  const clean = name
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, '_')
+    .trim()
+    .replace(/[. ]+$/, '');
   return clean.replace(DEVICE_NAME, '_$1') || 'download';
 }
 
@@ -125,8 +139,14 @@ export function localFileName(name: string): string {
  * the one on its way (from 1) of `count`.
  */
 export type DownloadProgress = {
-  name: string; received: number; size: number | null; cancelled: boolean; waiting: boolean;
-  upload?: boolean; index?: number; count?: number;
+  name: string;
+  received: number;
+  size: number | null;
+  cancelled: boolean;
+  waiting: boolean;
+  upload?: boolean;
+  index?: number;
+  count?: number;
 };
 
 export const useDownload = create<{ current: DownloadProgress | null }>(() => ({ current: null }));
@@ -217,14 +237,19 @@ export function downloadFrom(source: Source, name: string): Promise<DownloadOutc
     try {
       // Also clears what a download before left behind (the app quit while it ran).
       const file = emptyFile(dir, name);
-      await keptAwake(() => { showInBar(name); return fetchInto(file, source); });
+      await keptAwake(() => {
+        showInBar(name);
+        return fetchInto(file, source);
+      });
       await whenOnScreen();
       return Platform.OS === 'android' ? await saveInFolder(file) : await share(file);
     } catch (err) {
       if (err instanceof DownloadCancelled) return 'cancelled';
       throw err;
     } finally {
-      try { if (dir.exists) dir.delete(); } catch {}
+      try {
+        if (dir.exists) dir.delete();
+      } catch {}
     }
   });
 }
@@ -258,7 +283,10 @@ export function downloadProjectFiles(root: string, items: DownloadItem[]): Promi
     try {
       await keptAwake(async () => {
         for (const [i, item] of items.entries()) {
-          if (barProgress.cancelled()) { outcome.cancelled = true; break; }
+          if (barProgress.cancelled()) {
+            outcome.cancelled = true;
+            break;
+          }
           showInBar(item.name, { index: i + 1, count: items.length });
           try {
             const file = emptyFile(dir, item.name);
@@ -266,13 +294,18 @@ export function downloadProjectFiles(root: string, items: DownloadItem[]): Promi
             await saveInto(file, subfolder(folder, item.folders, made));
             outcome.done++;
           } catch (err: any) {
-            if (err instanceof DownloadCancelled) { outcome.cancelled = true; break; }
+            if (err instanceof DownloadCancelled) {
+              outcome.cancelled = true;
+              break;
+            }
             outcome.failed.push({ rel: item.relativePath, error: err?.message || String(err) });
           }
         }
       });
     } finally {
-      try { if (dir.exists) dir.delete(); } catch {}
+      try {
+        if (dir.exists) dir.delete();
+      } catch {}
     }
     return outcome;
   });
@@ -315,7 +348,11 @@ export function shareFrom(source: Source, name: string, known?: KnownContent): P
       const file = emptyFile(new Directory(Paths.cache, 'shared'), name);
       if (known && 'text' in known) await file.write(known.text);
       else if (known) await file.write(known.base64, { encoding: 'base64' });
-      else await keptAwake(() => { showInBar(name); return fetchInto(file, source); });
+      else
+        await keptAwake(() => {
+          showInBar(name);
+          return fetchInto(file, source);
+        });
       await whenOnScreen();
       await share(file);
       return 'shared';
@@ -367,7 +404,10 @@ export function waitForComputer(): Promise<void> {
       if (status.state === 'closed') return finish(new Error('No computer is paired'));
       if (paused && status.state === 'online') finish();
     };
-    const timer = setTimeout(() => { paused = true; check(); }, RETRY_PAUSE_MS);
+    const timer = setTimeout(() => {
+      paused = true;
+      check();
+    }, RETRY_PAUSE_MS);
     unsubscribe.push(useConnection.subscribe(check), useDownload.subscribe(check));
     check();
   });

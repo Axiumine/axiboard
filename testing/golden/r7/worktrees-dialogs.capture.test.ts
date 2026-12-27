@@ -52,8 +52,10 @@ const PAGE = '<!doctype html><html><body><script src="session-config.js"></scrip
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
   test(`worktrees dialogs legacy golden: ${name}`, { skip }, async () => {
     const legacy = await golden.loadLegacy({
-      html: PAGE, results: scenario.results, time: Date.UTC(2026, 0, 1, 12),
-      beforeScripts: env => {
+      html: PAGE,
+      results: scenario.results,
+      time: Date.UTC(2026, 0, 1, 12),
+      beforeScripts: (env) => {
         const context = env.dom.getInternalVMContext();
         new vm.Script(block('function pathBasename(', '\n}\n')).runInContext(context);
         new vm.Script(block('function dialogListHtml(', '\n}\n')).runInContext(context);
@@ -62,8 +64,12 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     const win = legacy.window;
     const effects: unknown[] = [];
     // What the tab owns, recorded instead of run (the tab is not on screen).
-    win.wtSetNotice = (project: unknown, notice: unknown) => { effects.push({ notice }); };
-    win.wtReload = async () => { effects.push({ reload: true }); };
+    win.wtSetNotice = (project: unknown, notice: unknown) => {
+      effects.push({ notice });
+    };
+    win.wtReload = async () => {
+      effects.push({ reload: true });
+    };
     let live = new Map<string, unknown[]>();
     win.wtSessionsByWorktree = () => live;
     let pending: unknown = null;
@@ -88,15 +94,22 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
         else if (args.kind === 'remove') pending = call('wtRemoveDialog', project, REPO, args.wt);
         else pending = call('wtForceDeleteBranchDialog', project, REPO, args.branch, args.why);
       },
-      click: async sel => { await legacy.click(sel); },
-      input: async (sel, value) => { await legacy.input(sel, value); },
-      keydown: async (sel, key) => { await legacy.keydown(sel, key); },
-      check: (sel, on) => legacy.run(w => {
-        const el = w.document.querySelector(sel);
-        if (!isCheckable(el)) throw new TypeError(`${sel} has no checked state`);
-        el.checked = on;
-        el.dispatchEvent(new w.Event('change', { bubbles: true }));
-      }),
+      click: async (sel) => {
+        await legacy.click(sel);
+      },
+      input: async (sel, value) => {
+        await legacy.input(sel, value);
+      },
+      keydown: async (sel, key) => {
+        await legacy.keydown(sel, key);
+      },
+      check: (sel, on) =>
+        legacy.run((w) => {
+          const el = w.document.querySelector(sel);
+          if (!isCheckable(el)) throw new TypeError(`${sel} has no checked state`);
+          el.checked = on;
+          el.dispatchEvent(new w.Event('change', { bubbles: true }));
+        }),
       settle: () => golden.settle(),
       snap(label) {
         const overlay = legacy.document.querySelector('.add-project-overlay');
@@ -107,11 +120,14 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
           calls: legacy.fake.take(),
           effects: effects.splice(0),
           dialogOpen: state().dialogOpen,
-          focus: active && active !== legacy.document.body ? (active.id || active.className) : null,
+          focus: active && active !== legacy.document.body ? active.id || active.className : null,
           overlays: legacy.document.querySelectorAll('.add-project-overlay').length,
         });
       },
-      async result() { await golden.settle(); return pending; },
+      async result() {
+        await golden.settle();
+        return pending;
+      },
     };
     // The page opens with a tab state for the project, as the tab makes it.
     driver.setup({});

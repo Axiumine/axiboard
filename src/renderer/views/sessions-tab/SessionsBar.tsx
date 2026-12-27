@@ -64,14 +64,7 @@ export interface CardsSearchActions {
 function SegButton({ mode, current, title, label, disabled }: Readonly<{ mode: SessionsTabMode; current: SessionsTabMode | null; title: string; label: string; disabled?: boolean }>) {
   const on = current === mode;
   return (
-    <button
-      type="button"
-      data-mode={mode}
-      title={title}
-      disabled={disabled || undefined}
-      className={on ? 'active' : undefined}
-      aria-pressed={current === null ? undefined : on}
-    >
+    <button type="button" data-mode={mode} title={title} disabled={disabled || undefined} className={on ? 'active' : undefined} aria-pressed={current === null ? undefined : on}>
       {label}
     </button>
   );
@@ -84,30 +77,13 @@ function CardsSearch({ search }: Readonly<{ search: CardsSearchActions | undefin
     const input = field.current;
     if (input && input.ownerDocument.activeElement !== input) input.value = search?.read() ?? '';
   });
-  return (
-    <input
-      ref={field}
-      type="search"
-      className="ax-search"
-      placeholder="Search sessions..."
-      aria-label="Search sessions"
-      spellCheck={false}
-      autoComplete="off"
-      onChange={e => search?.type(e.target.value)}
-    />
-  );
+  return <input ref={field} type="search" className="ax-search" placeholder="Search sessions..." aria-label="Search sessions" spellCheck={false} autoComplete="off" onChange={(e) => search?.type(e.target.value)} />;
 }
 
 function AddToSplit({ disabled, onAdd }: Readonly<{ disabled: boolean; onAdd: SessionsBarActions['onAdd'] }>) {
   return (
     <div className="ax-tools ax-split-tools">
-      <button
-        type="button"
-        className="ax-btn ax-add"
-        title="Put another open session of the project beside the one in focus"
-        disabled={disabled}
-        onClick={e => onAdd(e.currentTarget)}
-      >
+      <button type="button" className="ax-btn ax-add" title="Put another open session of the project beside the one in focus" disabled={disabled} onClick={(e) => onAdd(e.currentTarget)}>
         + Add to split
       </button>
     </div>
@@ -125,35 +101,25 @@ function CardsTools({ state, actions, search }: Readonly<ToolsProps>) {
   return (
     <div className="ax-tools ax-cards-tools">
       <CardsSearch search={search} />
-      <select
-        className="session-filter-select ax-sort"
-        aria-label="Sort by"
-        title="Sort the cards"
-        onChange={(e: ChangeEvent<HTMLSelectElement>) => actions.onSort(e.target.value)}
-      >
-        {(state.sortChoices || []).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      <select className="session-filter-select ax-sort" aria-label="Sort by" title="Sort the cards" onChange={(e: ChangeEvent<HTMLSelectElement>) => actions.onSort(e.target.value)}>
+        {(state.sortChoices || []).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
       </select>
-      <button
-        type="button"
-        className={state.dirAsc ? 'ax-icon-btn ax-dir active' : 'ax-icon-btn ax-dir'}
-        title="Reverse order"
-        aria-label="Reverse order"
-        aria-pressed={state.dirAsc}
-        onClick={actions.onDir}
-      >
+      <button type="button" className={state.dirAsc ? 'ax-icon-btn ax-dir active' : 'ax-icon-btn ax-dir'} title="Reverse order" aria-label="Reverse order" aria-pressed={state.dirAsc} onClick={actions.onDir}>
         {'↑↓'}
       </button>
-      <button
-        type="button"
-        className={state.viewOpen ? 'ax-btn ax-view active' : 'ax-btn ax-view'}
-        aria-haspopup="dialog"
-        aria-expanded={state.viewOpen}
-        title="Filters, groups and layout of the cards"
-        onClick={e => actions.onView(e.currentTarget)}
-      >
-        Filter &amp; view<span className="ax-badge" hidden={state.badgeHidden}>{state.badgeText}</span>
+      <button type="button" className={state.viewOpen ? 'ax-btn ax-view active' : 'ax-btn ax-view'} aria-haspopup="dialog" aria-expanded={state.viewOpen} title="Filters, groups and layout of the cards" onClick={(e) => actions.onView(e.currentTarget)}>
+        Filter &amp; view
+        <span className="ax-badge" hidden={state.badgeHidden}>
+          {state.badgeText}
+        </span>
       </button>
-      <button type="button" className="ax-btn ax-resort" title="Put the cards in the chosen order" onClick={actions.onResort}>Re-sort</button>
+      <button type="button" className="ax-btn ax-resort" title="Put the cards in the chosen order" onClick={actions.onResort}>
+        Re-sort
+      </button>
     </div>
   );
 }
@@ -162,13 +128,7 @@ export function SessionsBar({ state, actions, search }: Readonly<{ state: Sessio
   return (
     <>
       <div className="ax-seg" role="group" aria-label="Show the sessions as" onClick={actions.onSegClick}>
-        <SegButton
-          mode="chat"
-          current={state.mode}
-          title={state.chatDisabledReason || 'The conversation of the session in focus, as a chat'}
-          label="Chat"
-          disabled={!!state.chatDisabledReason}
-        />
+        <SegButton mode="chat" current={state.mode} title={state.chatDisabledReason || 'The conversation of the session in focus, as a chat'} label="Chat" disabled={!!state.chatDisabledReason} />
         <SegButton mode="terminal" current={state.mode} title="The terminal of the session in focus, with the sessions split beside it" label="Terminal" />
         <SegButton mode="cards" current={state.mode} title="Every session of the project as a card, as in the Session Overview" label="Cards" />
       </div>

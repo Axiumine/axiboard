@@ -7,25 +7,55 @@ import { describe, expect, test, vi } from 'vitest';
 const h = vi.hoisted(() => {
   const echo = (name: string) => vi.fn((...args: unknown[]) => ({ name, args }));
   const helpers = {
-    selectedProject: echo('selectedProject'), findTreeProject: echo('findTreeProject'), launchTargetFor: echo('launchTargetFor'),
-    projectSessionsAll: echo('projectSessionsAll'), sessionTitle: echo('sessionTitle'), cliIcon: echo('cliIcon'),
+    selectedProject: echo('selectedProject'),
+    findTreeProject: echo('findTreeProject'),
+    launchTargetFor: echo('launchTargetFor'),
+    projectSessionsAll: echo('projectSessionsAll'),
+    sessionTitle: echo('sessionTitle'),
+    cliIcon: echo('cliIcon'),
   };
-  const patch = <T extends object>(over: Record<string, unknown>) => async (original: () => Promise<T>): Promise<T> => Object.assign({}, await original(), over);
+  const patch =
+    <T extends object>(over: Record<string, unknown>) =>
+    async (original: () => Promise<T>): Promise<T> =>
+      Object.assign({}, await original(), over);
   return {
     echo,
     patch,
     helpers,
     fns: {
-      pathBasename: echo('pathBasename'), fileKey: echo('fileKey'), renderPlanMeta: echo('renderPlanMeta'), renderOverview: echo('renderOverview'),
-      showProjectTab: echo('showProjectTab'), selectProject: echo('selectProject'), setProjectGitView: echo('setProjectGitView'),
-      sessionEventTime: echo('sessionEventTime'), openSession: echo('openSession'), launchTerminalSession: echo('launchTerminalSession'),
-      resolveDefaultSessionOptions: echo('resolveDefaultSessionOptions'), launchNewSession: echo('launchNewSession'), openFileInWindow: echo('openFileInWindow'),
-      shellEscape: echo('shellEscape'), harnessLabel: echo('harnessLabel'), harnessIcon: echo('harnessIcon'), cliIconClass: echo('cliIconClass'),
-      fileIconHtml: echo('fileIconHtml'), flushViewerDrafts: echo('flushViewerDrafts'), knIsAttached: echo('knIsAttached'), knOpenFileSymbols: echo('knOpenFileSymbols'),
-      gitGraphState: echo('gitGraphState'), gitGraphSaveUiPrefs: echo('gitGraphSaveUiPrefs'), gitGraphFocusPending: echo('gitGraphFocusPending'),
-      applyFilesViewFileAction: echo('applyFilesViewFileAction'), applyBrowserFileAction: echo('applyBrowserFileAction'), canManageBrowserEntry: echo('canManageBrowserEntry'),
-      openFilesSearch: echo('openFilesSearch'), focusFilesSearch: echo('focusFilesSearch'), filesSearchHeadHandlers: echo('filesSearchHeadHandlers'),
-      renderFilesSearch: echo('renderFilesSearch'), createUnifiedMergeViewer: echo('createUnifiedMergeViewer'), createReadOnlyViewer: echo('createReadOnlyViewer'),
+      pathBasename: echo('pathBasename'),
+      fileKey: echo('fileKey'),
+      renderPlanMeta: echo('renderPlanMeta'),
+      renderOverview: echo('renderOverview'),
+      showProjectTab: echo('showProjectTab'),
+      selectProject: echo('selectProject'),
+      setProjectGitView: echo('setProjectGitView'),
+      sessionEventTime: echo('sessionEventTime'),
+      openSession: echo('openSession'),
+      launchTerminalSession: echo('launchTerminalSession'),
+      resolveDefaultSessionOptions: echo('resolveDefaultSessionOptions'),
+      launchNewSession: echo('launchNewSession'),
+      openFileInWindow: echo('openFileInWindow'),
+      shellEscape: echo('shellEscape'),
+      harnessLabel: echo('harnessLabel'),
+      harnessIcon: echo('harnessIcon'),
+      cliIconClass: echo('cliIconClass'),
+      fileIconHtml: echo('fileIconHtml'),
+      flushViewerDrafts: echo('flushViewerDrafts'),
+      knIsAttached: echo('knIsAttached'),
+      knOpenFileSymbols: echo('knOpenFileSymbols'),
+      gitGraphState: echo('gitGraphState'),
+      gitGraphSaveUiPrefs: echo('gitGraphSaveUiPrefs'),
+      gitGraphFocusPending: echo('gitGraphFocusPending'),
+      applyFilesViewFileAction: echo('applyFilesViewFileAction'),
+      applyBrowserFileAction: echo('applyBrowserFileAction'),
+      canManageBrowserEntry: echo('canManageBrowserEntry'),
+      openFilesSearch: echo('openFilesSearch'),
+      focusFilesSearch: echo('focusFilesSearch'),
+      filesSearchHeadHandlers: echo('filesSearchHeadHandlers'),
+      renderFilesSearch: echo('renderFilesSearch'),
+      createUnifiedMergeViewer: echo('createUnifiedMergeViewer'),
+      createReadOnlyViewer: echo('createReadOnlyViewer'),
     },
     ui: { files: new Map<string, unknown>() },
     viewer: { id: 'viewer' },
@@ -57,10 +87,15 @@ vi.mock('../viewer/viewer-panel', h.patch({ flushViewerDrafts: h.fns.flushViewer
 vi.mock('../knowledge/links', h.patch({ knIsAttached: h.fns.knIsAttached, knOpenFileSymbols: h.fns.knOpenFileSymbols }));
 vi.mock('../git-graph/state', h.patch({ gitGraphState: h.fns.gitGraphState, gitGraphSaveUiPrefs: h.fns.gitGraphSaveUiPrefs }));
 vi.mock('../git-graph/data', h.patch({ gitGraphFocusPending: h.fns.gitGraphFocusPending }));
-vi.mock('./search', h.patch({
-  openFilesSearch: h.fns.openFilesSearch, focusFilesSearch: h.fns.focusFilesSearch,
-  filesSearchHeadHandlers: h.fns.filesSearchHeadHandlers, renderFilesSearch: h.fns.renderFilesSearch,
-}));
+vi.mock(
+  './search',
+  h.patch({
+    openFilesSearch: h.fns.openFilesSearch,
+    focusFilesSearch: h.fns.focusFilesSearch,
+    filesSearchHeadHandlers: h.fns.filesSearchHeadHandlers,
+    renderFilesSearch: h.fns.renderFilesSearch,
+  }),
+);
 vi.mock('../../editor/factories', () => ({
   editor: { createUnifiedMergeViewer: h.fns.createUnifiedMergeViewer, createReadOnlyViewer: h.fns.createReadOnlyViewer },
 }));

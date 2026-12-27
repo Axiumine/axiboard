@@ -38,7 +38,7 @@ type Last = ReadTools<MarksSource>['last'];
 
 /** What was read of it before, while it is still its last message; undefined when it is to be read. */
 function keptWords({ sessionId, finishedAt }: UnreadItem, last: Last): string | undefined {
-  const before = last?.value.unread.find(one => one.sessionId === sessionId);
+  const before = last?.value.unread.find((one) => one.sessionId === sessionId);
   if (!last || !before?.said || finishedAt === null || before.finishedAt !== finishedAt) return undefined;
   return last.readAt - finishedAt > WRITTEN_AFTER_MS ? before.said : undefined;
 }
@@ -62,20 +62,27 @@ export function marksReader({ unread, marks, sessions, mayQuote }: MarksDeps): S
     async read({ id: projectId }, tools) {
       // One that asks something did not finish: it is told where it waits.
       const asked = await questioners(tools.ask, sessions);
-      const ids = [...sessions.among(projectId, unread())].filter(id => !asked.has(id) && !sessions.isArchived(id));
+      const ids = [...sessions.among(projectId, unread())].filter((id) => !asked.has(id) && !sessions.isArchived(id));
       const known = marks.of(new Set(ids));
-      const items = ids.map((sessionId): UnreadItem => {
-        const finishedAt = known.get(sessionId)?.finishedAt;
-        return { sessionId, title: sessions.titleOf(sessionId), finishedAt: finishedAt ? Date.parse(finishedAt) : null, said: null };
-      }).sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
+      const items = ids
+        .map((sessionId): UnreadItem => {
+          const finishedAt = known.get(sessionId)?.finishedAt;
+          return { sessionId, title: sessions.titleOf(sessionId), finishedAt: finishedAt ? Date.parse(finishedAt) : null, said: null };
+        })
+        .sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
       if (!mayQuote()) return { value: { unread: items } };
-      const read = await Promise.all(items.slice(0, MOST_READ).map(async item => ({ ...item, said: await wordsOf(item, tools) })));
+      const read = await Promise.all(items.slice(0, MOST_READ).map(async (item) => ({ ...item, said: await wordsOf(item, tools) })));
       return { value: { unread: [...read, ...items.slice(MOST_READ)] } };
     },
   };
 }
 
-interface ActionRow { tool: string; target: string; gist: string | null; at: string }
+interface ActionRow {
+  tool: string;
+  target: string;
+  gist: string | null;
+  at: string;
+}
 
 export type LastActionOf = (sessionId: string, since: number) => ActionRow | null;
 
@@ -101,7 +108,9 @@ const cut = (text: string): string => (text.length > MOST_CHARS ? `${text.slice(
 /** `Edit · src/a.ts`: a file by its place in the project, a command by its first words. */
 function actionText({ tool, target, gist }: ActionRow, { root, folders }: OverviewProject): string {
   const file = gist ? null : placeOfFile([root, ...folders], target);
-  const what = redact(gist || file?.path || shortTarget(target)).replace(/\s+/g, ' ').trim();
+  const what = redact(gist || file?.path || shortTarget(target))
+    .replace(/\s+/g, ' ')
+    .trim();
   return cut(what ? `${toolLabel(tool)} · ${what}` : toolLabel(tool));
 }
 
@@ -126,7 +135,7 @@ export function signsReader({ sessions, row, signsOf, lastActionOf }: SignsDeps)
     async read(project, { ask }) {
       const { index } = await ask<ActivitySettings>('get-activity-settings', project.id);
       const atWork = sessions.openIn(project.id).filter(({ session: { exited, _cliBusy, _subagentsBusy } }) => !exited && (_cliBusy || _subagentsBusy));
-      const signs: WorkSign[] = atWork.map(one => ({ sessionId: one.id, doing: index ? doingOf(one, project) : null, cliTitle: one.session._cliTitle?.trim() || null }));
+      const signs: WorkSign[] = atWork.map((one) => ({ sessionId: one.id, doing: index ? doingOf(one, project) : null, cliTitle: one.session._cliTitle?.trim() || null }));
       return { value: { signs } };
     },
   };

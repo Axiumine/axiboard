@@ -54,9 +54,9 @@ function cloneArg(value, seen = new WeakSet()) {
   seen.add(value);
   /** @type {unknown} */
   let out;
-  if (isArray(value)) out = value.map(v => cloneArg(v, seen));
+  if (isArray(value)) out = value.map((v) => cloneArg(v, seen));
   else if (isMap(value, tag)) out = [...value].map(([k, v]) => [cloneArg(k, seen), cloneArg(v, seen)]);
-  else if (isSet(value, tag)) out = [...value].map(v => cloneArg(v, seen));
+  else if (isSet(value, tag)) out = [...value].map((v) => cloneArg(v, seen));
   else if (isView(value)) out = Array.from(value);
   else {
     /** @type {Record<string, unknown>} */
@@ -104,7 +104,7 @@ function createFakeApi({ results = {}, defaultResult = undefined, promiseByDefau
     const made = fns.get(method);
     if (made) return made;
     const fn = function (/** @type {unknown[]} */ ...args) {
-      if (!DIAGNOSTICS.has(method)) calls.push({ method, args: args.map(a => cloneArg(a)) });
+      if (!DIAGNOSTICS.has(method)) calls.push({ method, args: args.map((a) => cloneArg(a)) });
       if (canned.has(method)) {
         const result = canned.get(method);
         return isFn(result) ? result(...args) : result;
@@ -136,14 +136,19 @@ function createFakeApi({ results = {}, defaultResult = undefined, promiseByDefau
   }
 
   /** @type {FakeApi['api']} */
-  const api = new Proxy({}, {
-    get(_target, prop) {
-      // Not a thenable, not a primitive: `await api` and `${api}` stay sane.
-      if (typeof prop !== 'string' || prop === 'then' || prop === 'toJSON') return undefined;
-      return member(prop);
+  const api = new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        // Not a thenable, not a primitive: `await api` and `${api}` stay sane.
+        if (typeof prop !== 'string' || prop === 'then' || prop === 'toJSON') return undefined;
+        return member(prop);
+      },
+      has(_target, prop) {
+        return typeof prop === 'string' && prop !== 'then';
+      },
     },
-    has(_target, prop) { return typeof prop === 'string' && prop !== 'then'; },
-  });
+  );
 
   return {
     api,
@@ -153,10 +158,16 @@ function createFakeApi({ results = {}, defaultResult = undefined, promiseByDefau
       for (const listener of list) listener(...args);
       return list.length;
     },
-    listeners: method => [...(subs.get(method) || [])],
-    setResult(method, result) { canned.set(method, result); },
-    take() { return calls.splice(0, calls.length); },
-    clear() { calls.length = 0; },
+    listeners: (method) => [...(subs.get(method) || [])],
+    setResult(method, result) {
+      canned.set(method, result);
+    },
+    take() {
+      return calls.splice(0, calls.length);
+    },
+    clear() {
+      calls.length = 0;
+    },
   };
 }
 

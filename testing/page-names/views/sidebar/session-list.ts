@@ -14,7 +14,10 @@ export function defineSessionListLazyGlobals(target: Target): void {
       configurable: true,
       enumerable: true,
       get: () => {
-        if (!made) { value = make(); made = true; }
+        if (!made) {
+          value = make();
+          made = true;
+        }
         return value;
       },
     });

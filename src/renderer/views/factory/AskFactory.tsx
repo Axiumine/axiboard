@@ -24,8 +24,21 @@ function Answer({ projectId, answer, onDone }: Readonly<{ projectId: string; ans
   return (
     <div className="fx-ask-answer">
       <Markdown text={answer.answer} className="fx-file-markdown fx-ask-text" />
-      {proposal === null ? null : <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={() => { void doIt(); }}>{`Do it: ${proposal.label}`}</button>}
-      {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
+      {proposal === null ? null : (
+        <button
+          type="button"
+          className="fx-btn fx-btn-primary"
+          disabled={busy}
+          onClick={() => {
+            void doIt();
+          }}
+        >{`Do it: ${proposal.label}`}</button>
+      )}
+      {error === null ? null : (
+        <div className="fx-error" role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 }
@@ -47,11 +60,25 @@ export function AskFactory({ projectId }: Readonly<{ projectId: string }>): Reac
   return (
     <section className="fx-ask" aria-label="Ask the factory">
       <input
-        className="settings-input fx-ask-input" type="text" aria-label="Ask the factory" placeholder="Ask the factory..." value={text} disabled={busy}
-        onChange={event => setText(event.target.value)}
-        onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void send(); } }}
+        className="settings-input fx-ask-input"
+        type="text"
+        aria-label="Ask the factory"
+        placeholder="Ask the factory..."
+        value={text}
+        disabled={busy}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            void send();
+          }
+        }}
       />
-      {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
+      {error === null ? null : (
+        <div className="fx-error" role="alert">
+          {error}
+        </div>
+      )}
       {answer === null ? null : <Answer key={answer.answer} projectId={projectId} answer={answer} onDone={() => setAnswer({ ...answer, proposal: null })} />}
     </section>
   );

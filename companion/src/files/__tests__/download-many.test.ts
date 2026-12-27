@@ -6,7 +6,7 @@ import { downloadProjectFiles, useDownload } from '../download';
 
 // A fake phone: what is in each folder (by URI), and the folder the picker gives.
 const mockFolders = new Map<string, string[]>();
-let mockPicked: (() => Promise<{ uri: string }>) = async () => ({ uri: 'picked' });
+let mockPicked: () => Promise<{ uri: string }> = async () => ({ uri: 'picked' });
 const mockRequest = jest.fn<(method: string, params?: unknown[]) => Promise<unknown>>();
 
 jest.mock('expo-file-system', () => {
@@ -18,11 +18,19 @@ jest.mock('expo-file-system', () => {
   class Directory {
     uri: string;
     exists = false;
-    constructor(...parts: unknown[]) { this.uri = parts.map(uriOf).join('/'); }
-    get name() { return this.uri.split('/').pop()!; }
+    constructor(...parts: unknown[]) {
+      this.uri = parts.map(uriOf).join('/');
+    }
+    get name() {
+      return this.uri.split('/').pop()!;
+    }
     static pickDirectoryAsync = async () => new Directory((await mockPicked()).uri);
-    delete() { this.exists = false; }
-    create() { this.exists = true; }
+    delete() {
+      this.exists = false;
+    }
+    create() {
+      this.exists = true;
+    }
     list() {
       return contents(this.uri).map((name) => (name.endsWith('/') ? new Directory(this.uri, name.slice(0, -1)) : new File(this.uri, name)));
     }
@@ -33,12 +41,20 @@ jest.mock('expo-file-system', () => {
   }
   class File {
     uri: string;
-    constructor(...parts: unknown[]) { this.uri = parts.map(uriOf).join('/'); }
-    get name() { return this.uri.split('/').pop()!; }
+    constructor(...parts: unknown[]) {
+      this.uri = parts.map(uriOf).join('/');
+    }
+    get name() {
+      return this.uri.split('/').pop()!;
+    }
     create() {}
     async write() {}
-    rename(name: string) { this.uri = `${this.uri.slice(0, this.uri.lastIndexOf('/'))}/${name}`; }
-    async copy(to: Directory) { contents(to.uri).push(this.name); }
+    rename(name: string) {
+      this.uri = `${this.uri.slice(0, this.uri.lastIndexOf('/'))}/${name}`;
+    }
+    async copy(to: Directory) {
+      contents(to.uri).push(this.name);
+    }
   }
   return { Directory, File, Paths: { cache: { uri: 'cache' } } };
 });
@@ -95,7 +111,9 @@ describe('downloadProjectFiles', () => {
     expect(outcome).toEqual({ done: 0, failed: [], cancelled: true });
     expect(mockRequest).toHaveBeenCalledTimes(1);
 
-    mockPicked = async () => { throw new Error('closed'); };
+    mockPicked = async () => {
+      throw new Error('closed');
+    };
     await expect(downloadProjectFiles('/r', [{ relativePath: 'one.md', name: 'one.md', folders: [] }])).resolves.toBeNull();
     expect(mockRequest).toHaveBeenCalledTimes(1);
   });

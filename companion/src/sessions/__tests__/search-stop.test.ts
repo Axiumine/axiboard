@@ -25,27 +25,41 @@ test('a session is live while its process runs, whatever it is doing', () => {
 });
 
 const project = (id: string, name: string, sessions: Session[], trackSessions: Session[] = []): Project => ({
-  id, name, root: `/p/${id}`, status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], schedules: [],
-  sessions, tracks: trackSessions.length ? [{ id: `${id}-t`, name: 'Track', status: 'active', cwd: null, cli: null, sessions: trackSessions }] : [],
+  id,
+  name,
+  root: `/p/${id}`,
+  status: 'active',
+  snoozedUntil: null,
+  defaultCwd: null,
+  folders: [],
+  schedules: [],
+  sessions,
+  tracks: trackSessions.length ? [{ id: `${id}-t`, name: 'Track', status: 'active', cwd: null, cli: null, sessions: trackSessions }] : [],
 });
-const projects = [
-  project('p1', 'Payments', [s('s1'), s('s2')], [s('s3')]),
-  project('p2', 'Docs', [s('d1'), s('d2')]),
-  project('p3', 'Website', [s('x1')]),
-];
+const projects = [project('p1', 'Payments', [s('s1'), s('s2')], [s('s3')]), project('p2', 'Docs', [s('d1'), s('d2')]), project('p3', 'Website', [s('x1')])];
 const running = new Set(['s2', 's3', 'd2']);
-const find = (query: string, matchIds: string[], opts = {}) => projectSearchResults(projects, {
-  query, matchIds: new Set(matchIds), isRunning: (id) => running.has(id), ...opts,
-}).map((r) => [r.project.id, r.sessions.map((x) => x.sessionId)]);
+const find = (query: string, matchIds: string[], opts = {}) =>
+  projectSearchResults(projects, {
+    query,
+    matchIds: new Set(matchIds),
+    isRunning: (id) => running.has(id),
+    ...opts,
+  }).map((r) => [r.project.id, r.sessions.map((x) => x.sessionId)]);
 
 test('the Projects tab lists matching sessions under their project, and the running ones of a project found by name', () => {
-  expect(find('pay', ['d1'])).toEqual([['p1', ['s2', 's3']], ['p2', ['d1']]]);
+  expect(find('pay', ['d1'])).toEqual([
+    ['p1', ['s2', 's3']],
+    ['p2', ['d1']],
+  ]);
   expect(find('zzz', ['s1'])).toEqual([['p1', ['s1']]]);
 });
 
 test('projects and sessions left out of the search are gone from it', () => {
   expect(find('pay', ['d1'], { excludedProjects: new Set(['p2']) })).toEqual([['p1', ['s2', 's3']]]);
-  expect(find('pay', ['d1'], { excludedSessions: new Set(['s3', 'd1']) })).toEqual([['p1', ['s2']], ['p2', []]]);
+  expect(find('pay', ['d1'], { excludedSessions: new Set(['s3', 'd1']) })).toEqual([
+    ['p1', ['s2']],
+    ['p2', []],
+  ]);
 });
 
 test('Stop ends the running sessions shown, each once, after one question', () => {

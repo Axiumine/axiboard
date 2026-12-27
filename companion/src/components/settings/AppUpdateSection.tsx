@@ -33,7 +33,9 @@ const WORDS: Record<State['phase'], (state: State) => string> = {
 };
 
 const releasePage = (version?: string) => `https://${COMPUTER.sourceAddress}/releases${version ? `/tag/v${version}` : '/latest'}`;
-const open = (url: string) => { Linking.openURL(url).catch(() => {}); };
+const open = (url: string) => {
+  Linking.openURL(url).catch(() => {});
+};
 
 /** Updating Axiboard on the computer: the version there, the new one, download and restart to install. */
 export function AppUpdateSection() {
@@ -48,13 +50,15 @@ export function AppUpdateSection() {
     setError(null);
     run()
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
-      .finally(() => { void queryClient.invalidateQueries({ queryKey: ['updater-state'] }); });
+      .finally(() => {
+        void queryClient.invalidateQueries({ queryKey: ['updater-state'] });
+      });
   };
-  const restart = () => Alert.alert(
-    'Restart to update?',
-    'Axiboard on the computer closes and opens again: the connection drops and comes back. Sessions that run inside Axiboard stop with it; those herdr-core keeps go on. With unsaved text there, the computer asks first.',
-    [{ text: 'Cancel', style: 'cancel' }, { text: 'Restart', style: 'destructive', onPress: () => send(() => request('updater-install', [true])) }],
-  );
+  const restart = () =>
+    Alert.alert('Restart to update?', 'Axiboard on the computer closes and opens again: the connection drops and comes back. Sessions that run inside Axiboard stop with it; those herdr-core keeps go on. With unsaved text there, the computer asks first.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Restart', style: 'destructive', onPress: () => send(() => request('updater-install', [true])) },
+    ]);
 
   const words = data.mode === 'off' ? 'this copy does not update itself' : WORDS[data.phase](data);
   const notes = data.phase === 'available' || data.phase === 'ready' ? releasePage(data.version) : null;
@@ -67,8 +71,16 @@ export function AppUpdateSection() {
         {data.mode === 'auto' && data.phase === 'available' ? <FactoryButton label="Download" onPress={() => send(() => request('updater-download', [], { timeoutMs: DOWNLOAD_TIMEOUT_MS }))} /> : null}
         {data.phase === 'ready' ? <FactoryButton label="Restart to Update" onPress={restart} /> : null}
       </View>
-      {notes ? <Text style={formStyles.link} onPress={() => open(notes)} accessibilityRole="link">Release notes</Text> : null}
-      {data.phase === 'failed' || data.mode !== 'auto' ? <Text style={formStyles.link} onPress={() => open(releasePage())} accessibilityRole="link">Download page</Text> : null}
+      {notes ? (
+        <Text style={formStyles.link} onPress={() => open(notes)} accessibilityRole="link">
+          Release notes
+        </Text>
+      ) : null}
+      {data.phase === 'failed' || data.mode !== 'auto' ? (
+        <Text style={formStyles.link} onPress={() => open(releasePage())} accessibilityRole="link">
+          Download page
+        </Text>
+      ) : null}
       <ErrorText>{error}</ErrorText>
     </Section>
   );

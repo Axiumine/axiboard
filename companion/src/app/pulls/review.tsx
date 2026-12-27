@@ -31,14 +31,20 @@ export default function ReviewScreen() {
     setError('');
     const answer = await editPullRequest(ref, { kind: 'review', pullRequestId: id, event, ...(body.trim() ? { body } : {}), ...(pending ? { pendingReviewId: pending } : {}) });
     setBusy(false);
-    if (!answer.ok) { setError(answer.error || 'GitHub did not take the review.'); return; }
+    if (!answer.ok) {
+      setError(answer.error || 'GitHub did not take the review.');
+      return;
+    }
     setPullNotice(projectId, { kind: 'ok', text: answer.message || 'Review submitted.' });
     router.back();
   };
 
   const submit = () => {
     const problem = reviewProblem(event, body, own);
-    if (problem) { setError(problem); return; }
+    if (problem) {
+      setError(problem);
+      return;
+    }
     const label = reviewChoices(own).find((c) => c.key === event)?.label || 'Review';
     Alert.alert(`${label}: #${number}?`, body.trim() ? body.trim().slice(0, 200) : 'Without a comment.', [
       { text: 'Cancel', style: 'cancel' },
@@ -50,16 +56,21 @@ export default function ReviewScreen() {
     <ScrollView style={formStyles.screen} contentContainerStyle={formStyles.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: `Review #${number}` }} />
       <Label>Your review</Label>
-      <Field value={body} onChangeText={(value) => { setBody(value); setError(''); }} multiline autoCapitalize="sentences" autoCorrect spellCheck placeholder="Leave a comment" style={styles.input} />
+      <Field
+        value={body}
+        onChangeText={(value) => {
+          setBody(value);
+          setError('');
+        }}
+        multiline
+        autoCapitalize="sentences"
+        autoCorrect
+        spellCheck
+        placeholder="Leave a comment"
+        style={styles.input}
+      />
       {reviewChoices(own).map((choice) => (
-        <Pressable
-          key={choice.key}
-          onPress={() => setEvent(choice.key)}
-          disabled={choice.disabled}
-          style={[styles.choice, event === choice.key && styles.choiceOn, choice.disabled && { opacity: 0.45 }]}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: event === choice.key, disabled: choice.disabled }}
-        >
+        <Pressable key={choice.key} onPress={() => setEvent(choice.key)} disabled={choice.disabled} style={[styles.choice, event === choice.key && styles.choiceOn, choice.disabled && { opacity: 0.45 }]} accessibilityRole="radio" accessibilityState={{ selected: event === choice.key, disabled: choice.disabled }}>
           <Ionicons name={event === choice.key ? 'radio-button-on' : 'radio-button-off'} size={18} color={event === choice.key ? colors.accent : colors.textDim} />
           <View style={styles.flex}>
             <Text style={styles.choiceLabel}>{choice.label}</Text>

@@ -10,7 +10,9 @@ import type { IssuesRepoData } from './model';
 import { instance, must } from '../../../../testing/must';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 function draw(extra: Partial<IssuesRepoData> = {}) {
@@ -23,10 +25,13 @@ function draw(extra: Partial<IssuesRepoData> = {}) {
   };
   const view = renderLive(rig.ctl, () => <IssueList ctl={rig.ctl} repo={rig.repo} data={rig.data} />);
   const pick = (selector: string): HTMLElement => must(view.container.querySelector<HTMLElement>(selector));
-  return { ...view, ...rig, ...spies, pick, rows: (): string[] => [...view.container.querySelectorAll('.iss-item')].map(row => row.getAttribute('data-issue') ?? '') };
+  return { ...view, ...rig, ...spies, pick, rows: (): string[] => [...view.container.querySelectorAll('.iss-item')].map((row) => row.getAttribute('data-issue') ?? '') };
 }
 
-const REMOTES = [{ name: 'origin', slug: 'me/widgets' }, { name: 'upstream', slug: 'acme/widgets' }];
+const REMOTES = [
+  { name: 'origin', slug: 'me/widgets' },
+  { name: 'upstream', slug: 'acme/widgets' },
+];
 
 describe('the toolbar', () => {
   test('names the repository by its address, with its folder as the title', () => {
@@ -44,7 +49,7 @@ describe('the toolbar', () => {
   test('has one with two, showing the first when none was asked for, and a change reads the other', () => {
     const { pick, setRemote } = draw({ remotes: REMOTES });
     const select = instance(pick('#iss-remote'), HTMLSelectElement);
-    expect([...select.options].map(option => option.textContent)).toEqual(['origin · me/widgets', 'upstream · acme/widgets']);
+    expect([...select.options].map((option) => option.textContent)).toEqual(['origin · me/widgets', 'upstream · acme/widgets']);
     expect(select.value).toBe('origin');
     fireEvent.change(select, { target: { value: 'upstream' } });
     expect(setRemote).toHaveBeenCalledWith(PATH, 'upstream');
@@ -70,7 +75,9 @@ describe('the toolbar', () => {
 
   test('the line over the list shows a notice, and Dismiss clears it', () => {
     const { container, data, ctl } = draw();
-    act(() => { ctl.notice(PATH, { kind: 'error', text: 'Nope' }); });
+    act(() => {
+      ctl.notice(PATH, { kind: 'error', text: 'Nope' });
+    });
     expect(container.querySelector('.wt-notice--error')?.textContent).toContain('Nope');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(data.notice).toBeNull();
@@ -107,7 +114,7 @@ describe('with no rows', () => {
 });
 
 describe('the rows', () => {
-  test('are one for each issue, with the sessions\' badge', () => {
+  test("are one for each issue, with the sessions' badge", () => {
     const { rows, pick, ctl } = draw({ items: [issue(3), issue(2)] });
     ctl.state.links = [];
     expect(rows()).toEqual(['3', '2']);

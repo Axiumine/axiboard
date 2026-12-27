@@ -35,7 +35,11 @@ export function ActivityTab({ project, active = true }: { project: Project; acti
   const pull = usePullRefresh(() => query.refetch());
 
   if (!supported) {
-    return <View style={styles.page}><Empty>The computer does not offer the Activity tab. Update Axiboard on it.</Empty></View>;
+    return (
+      <View style={styles.page}>
+        <Empty>The computer does not offer the Activity tab. Update Axiboard on it.</Empty>
+      </View>
+    );
   }
   const overview = query.data;
   const off = overview ? offText(overview.settings) : null;
@@ -51,7 +55,9 @@ export function ActivityTab({ project, active = true }: { project: Project; acti
       </View>
       {overview && !off ? <ProgressLine progress={overview.progress} /> : null}
       {query.isLoading && !overview ? <Loading /> : null}
-      <View style={styles.error}><Failure error={query.error} /></View>
+      <View style={styles.error}>
+        <Failure error={query.error} />
+      </View>
       {off ? <Text style={styles.off}>{off}</Text> : null}
       {overview && !off ? <ActivityDownload projectId={project.id} settings={overview.settings} /> : null}
       {overview && !off && view === 'overview' ? <ActivityOverviewView project={project} overview={overview} onSignal={pick} /> : null}

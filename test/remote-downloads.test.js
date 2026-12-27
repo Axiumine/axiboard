@@ -44,12 +44,24 @@ const gone = () => waitUntil(() => folders().length === 0, { timeout: 5000, inte
 
 let answer;
 const asked = [];
-before(() => pr.init({
-  git: { remoteList: async () => [{ name: 'origin', url: 'https://github.com/acme/widgets.git' }], configListIncludes: async () => [] },
-  runGh: async (args) => { asked.push(args); return answer; },
-}));
-beforeEach(() => { actions.resetCaches(); asked.length = 0; answer = { code: 0, stderr: '', stdout: ZIP }; });
-after(() => { gitlab.uninstall(); fs.rmSync(DATA_DIR, { recursive: true, force: true }); });
+before(() =>
+  pr.init({
+    git: { remoteList: async () => [{ name: 'origin', url: 'https://github.com/acme/widgets.git' }], configListIncludes: async () => [] },
+    runGh: async (args) => {
+      asked.push(args);
+      return answer;
+    },
+  }),
+);
+beforeEach(() => {
+  actions.resetCaches();
+  asked.length = 0;
+  answer = { code: 0, stderr: '', stdout: ZIP };
+});
+after(() => {
+  gitlab.uninstall();
+  fs.rmSync(DATA_DIR, { recursive: true, force: true });
+});
 
 const artifact = (client, opts = {}) => ask('prepare-actions-artifact', ['p1', REPO, { artifactId: 7, name: 'build', ...opts }], client);
 
@@ -95,7 +107,7 @@ test('the logs of a job, of a run and of an attempt, each with its name', async 
 });
 
 test('the log and the artifacts of a GitLab job', async () => {
-  gitlab.install(endpoint => (endpoint === '/jobs/8/trace' || endpoint === '/jobs/8/artifacts' ? { stdout: '', stderr: '', code: 0, data: ZIP } : null));
+  gitlab.install((endpoint) => (endpoint === '/jobs/8/trace' || endpoint === '/jobs/8/artifacts' ? { stdout: '', stderr: '', code: 0, data: ZIP } : null));
   assert.equal((await ask('prepare-gitlab-download', ['p1', REPO, { remote: 'origin', jobId: 8, what: 'log' }])).name, 'job-log.log');
   assert.equal((await ask('prepare-gitlab-download', ['p1', REPO, { jobId: 8, what: 'artifacts', name: 'dist' }])).name, 'dist.zip');
 });
@@ -142,5 +154,6 @@ test('a device names no path, and only what the views themselves would ask for',
     ['prepare-gitlab-download', ['p1', REPO, { jobId: 1, what: 'trace' }]],
     ['prepare-history-download', ['p1', { sections: 'prd' }]],
     ['read-download-chunk', ['x', -1]],
-  ]) assert.match((await api.call(method, params, phone)).error, /Wrong parameter/, `${method} ${JSON.stringify(params)}`);
+  ])
+    assert.match((await api.call(method, params, phone)).error, /Wrong parameter/, `${method} ${JSON.stringify(params)}`);
 });

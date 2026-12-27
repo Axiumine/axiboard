@@ -13,10 +13,18 @@ vi.mock('./open-file', () => ({ openFileRef }));
 import { ChatMarkdown } from './ChatMarkdown';
 import { findPaths, linkPaths, textPaths } from './path-links';
 
-const resolve = vi.fn((refs: string[]) => Promise.resolve(refs.map(ref => (ref === 'Node.js' ? null : { filePath: `/work/${ref}` }))));
+const resolve = vi.fn((refs: string[]) => Promise.resolve(refs.map((ref) => (ref === 'Node.js' ? null : { filePath: `/work/${ref}` }))));
 
-beforeEach(() => { Object.assign(window, { api: { resolveTerminalFiles: resolve } }); resolve.mockClear(); openFileRef.mockClear(); });
-afterEach(() => { cleanup(); vi.useRealTimers(); Reflect.deleteProperty(window, 'api'); });
+beforeEach(() => {
+  Object.assign(window, { api: { resolveTerminalFiles: resolve } });
+  resolve.mockClear();
+  openFileRef.mockClear();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('the paths of a text', () => {
   const html = '<p title="a > b.ts">See src/a.ts:3, &quot;b.md&quot; and <a href="x.ts">c.ts</a> <code>d.ts</code></p><pre><code>e.ts</code></pre>';
@@ -49,7 +57,10 @@ test('the computer is asked without the line, 32 at a time, once a minute, and a
 
 test('only the last answers are kept: a path asked about before many others is asked about again', async () => {
   const context = { cwd: '/many', projectRoot: null, folders: [] };
-  await findPaths(Array.from({ length: 501 }, (_, i) => `g${i}.ts`), context);
+  await findPaths(
+    Array.from({ length: 501 }, (_, i) => `g${i}.ts`),
+    context,
+  );
   resolve.mockClear();
   await findPaths(['g500.ts'], context);
   expect(resolve).not.toHaveBeenCalled();

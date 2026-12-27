@@ -21,14 +21,28 @@ export const filesPathsCalls = {
   pathBasename: (path: string): string => pathBasename(path),
 };
 
-export interface FolderRef { path: string; mode?: string; realPath?: string }
-export interface FilesProject { id: string; name?: string; root: string; folders?: (FolderRef | null | undefined)[] }
-export interface FilesRoot { path: string; label: string; kind: 'project' | 'worktree' | 'folder'; folder?: FolderRef }
+export interface FolderRef {
+  path: string;
+  mode?: string;
+  realPath?: string;
+}
+export interface FilesProject {
+  id: string;
+  name?: string;
+  root: string;
+  folders?: (FolderRef | null | undefined)[];
+}
+export interface FilesRoot {
+  path: string;
+  label: string;
+  kind: 'project' | 'worktree' | 'folder';
+  folder?: FolderRef;
+}
 
 export function filesRoots(project: FilesProject): FilesRoot[] {
   const roots: FilesRoot[] = [{ path: project.root, label: 'Project', kind: 'project' }];
   for (const folder of project.folders || []) {
-    if (!folder?.path || folder.path === project.root || roots.some(r => r.path === folder.path)) continue;
+    if (!folder?.path || folder.path === project.root || roots.some((r) => r.path === folder.path)) continue;
     const label = filesPathsCalls.folderChipLabel(project, folder);
     roots.push({ path: folder.path, label, kind: folder.mode === 'worktree' ? 'worktree' : 'folder', folder });
   }
@@ -37,8 +51,10 @@ export function filesRoots(project: FilesProject): FilesRoot[] {
 
 /** The root of the project's tabs that holds an absolute path, the deepest one first. */
 export function filesRootFor(project: FilesProject, filePath: string): string | null {
-  const roots = filesRoots(project).map(r => r.path).sort((a, b) => b.length - a.length);
-  return roots.find(root => filePath === root || filePath.startsWith(root + '/') || filePath.startsWith(root + '\\')) || null;
+  const roots = filesRoots(project)
+    .map((r) => r.path)
+    .sort((a, b) => b.length - a.length);
+  return roots.find((root) => filePath === root || filePath.startsWith(root + '/') || filePath.startsWith(root + '\\')) || null;
 }
 
 export function relativeIn(root: string, filePath: string): string {

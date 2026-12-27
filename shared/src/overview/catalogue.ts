@@ -14,9 +14,19 @@ interface CatalogueGroup {
 
 /** The tabs in their order, by the names the apps give them; the widgets of the Overview itself are the project's. */
 const TAB_NAMES: readonly (readonly [ProjectTabKey, string])[] = [
-  ['overview', 'Project'], ['session', 'Sessions'], ['plan', 'Plan'], ['todos', 'Todos'], ['files', 'Files'], ['git', 'Git'],
-  ['hg', 'Mercurial'], ['queue', 'Queue'], ['factory', 'Factory'], ['activity', 'Activity'], ['knowledge', 'Node Knowledge'],
-  ['env', 'Preload'], ['settings', 'Settings'],
+  ['overview', 'Project'],
+  ['session', 'Sessions'],
+  ['plan', 'Plan'],
+  ['todos', 'Todos'],
+  ['files', 'Files'],
+  ['git', 'Git'],
+  ['hg', 'Mercurial'],
+  ['queue', 'Queue'],
+  ['factory', 'Factory'],
+  ['activity', 'Activity'],
+  ['knowledge', 'Node Knowledge'],
+  ['env', 'Preload'],
+  ['settings', 'Settings'],
 ];
 
 const GROUPS: readonly CatalogueGroup[] = TAB_NAMES.map(([tab, name]) => ({ tab, name, entries: WIDGET_IDS.map((id) => CATALOG[id]).filter((entry) => entry.tab === tab) }));

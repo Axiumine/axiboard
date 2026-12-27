@@ -22,11 +22,16 @@ function setup(answer: (folder: string) => Answer | Promise<Answer> = () => ({ o
   const opened: string[] = [];
   const deps: RepoWebLinkDeps = {
     now: () => clock.now,
-    getFolderRepoUrl: async folder => { asked.push(folder); return answer(folder); },
-    openExternal: url => { opened.push(url); },
-    globe: size => `<i class="globe-${size}"></i>`,
+    getFolderRepoUrl: async (folder) => {
+      asked.push(folder);
+      return answer(folder);
+    },
+    openExternal: (url) => {
+      opened.push(url);
+    },
+    globe: (size) => `<i class="globe-${size}"></i>`,
     buttons: () => document.querySelectorAll<HTMLElement>('.repo-web-link'),
-    escapeAttr: text => text.replace(/"/g, '&quot;'),
+    escapeAttr: (text) => text.replace(/"/g, '&quot;'),
   };
   return { links: createRepoWebLinks(deps), clock, asked, opened };
 }
@@ -36,8 +41,12 @@ const mountButton = (links: ReturnType<typeof setup>['links'], folder = FOLDER):
   return queryOf(document, '.repo-web-link', HTMLButtonElement);
 };
 
-beforeEach(() => { document.body.replaceChildren(); });
-afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+beforeEach(() => {
+  document.body.replaceChildren();
+});
+afterEach(() => {
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('the button', () => {
   test('is hidden until the page is known, then opens it without reaching the header', async () => {
@@ -105,7 +114,9 @@ describe('the button', () => {
 
 describe('placing the button', () => {
   const name = (): Element => must(document.querySelector('.name'));
-  const header = (): void => { setHtml(document.body, '<div id="head"><span class="name">demo</span></div>'); };
+  const header = (): void => {
+    setHtml(document.body, '<div id="head"><span class="name">demo</span></div>');
+  };
 
   test('puts it right after the name, once, and swaps it when the folder changes', () => {
     const { links } = setup();
@@ -128,7 +139,7 @@ describe('placing the button', () => {
   });
 });
 
-describe('the page\'s own', () => {
+describe("the page's own", () => {
   test('reads its window.api, buttons and clock when called, and island.ts hands it out once installed', async () => {
     expect(() => repoWebLinks()).toThrow(ReferenceError);
     const api = { getFolderRepoUrl: vi.fn(() => Promise.resolve({ ok: true, url: PAGE })), openExternal: vi.fn() };

@@ -59,16 +59,25 @@ const ENDS = new Set<Heard['did']>(['withdrawn', 'stopped', 'left-thinking', 'th
 const NOTHING_CHOSEN = 'Nothing was chosen.';
 
 /** What the same words may be for. */
-interface Way { action: string; name: string; where: string; at?: number; does: () => Promise<void> }
+interface Way {
+  action: string;
+  name: string;
+  where: string;
+  at?: number;
+  does: () => Promise<void>;
+}
 /** What a list is made of: a command, what the model asked about, or what the words are for. */
 type Offered = Doable | ({ action: string } & Choice) | Way;
 
 /** The lines of a list; two that read the same say when each was used last. */
 function rowsOf(from: readonly Offered[]): VoiceCardRow[] {
   const wordsOfRow = ({ action, name, where }: Offered): string => JSON.stringify([action, name, where]);
-  const isTwin = (doable: Offered): boolean => from.some(other => other !== doable && wordsOfRow(other) === wordsOfRow(doable));
-  return from.map(doable => ({
-    text: doable.action, ...(doable.name && { name: doable.name }), ...(doable.where && { detail: doable.where }), ...(doable.at && isTwin(doable) && { at: doable.at }),
+  const isTwin = (doable: Offered): boolean => from.some((other) => other !== doable && wordsOfRow(other) === wordsOfRow(doable));
+  return from.map((doable) => ({
+    text: doable.action,
+    ...(doable.name && { name: doable.name }),
+    ...(doable.where && { detail: doable.where }),
+    ...(doable.at && isTwin(doable) && { at: doable.at }),
   }));
 }
 
@@ -161,15 +170,20 @@ export class Immediate {
   /** The rest is for the model, when there is one. */
   async #inNoTable(turn: number, said: Spoken, why: string): Promise<void> {
     const { thinking } = this.#deps;
-    if (thinking.isReady()) await this.#think(turn, audience => thinking.ask(said, audience));
+    if (thinking.isReady()) await this.#think(turn, (audience) => thinking.ask(said, audience));
     else this.#notUnderstood(turn, why);
   }
 
   /** What is told to a session needs no model. */
   async #tell(turn: number, said: Spoken, told: Told): Promise<void> {
-    const send = (message: Message): Promise<void> => this.#think(turn, audience => this.#deps.thinking.send(message, said, audience));
+    const send = (message: Message): Promise<void> => this.#think(turn, (audience) => this.#deps.thinking.send(message, said, audience));
     if (told.is === 'message') await send(told.message);
-    else if (told.is === 'several') this.#offer(turn, 'Which session is it for?', told.choices.map(({ message, ...session }) => ({ action: 'Write to', ...session, does: () => send(message) })));
+    else if (told.is === 'several')
+      this.#offer(
+        turn,
+        'Which session is it for?',
+        told.choices.map(({ message, ...session }) => ({ action: 'Write to', ...session, does: () => send(message) })),
+      );
     else this.#turns.change(turn, { state: 'asks', outcome: `What do you want to say to “${told.name}”? Say it in the same sentence, after the name. Nothing was sent.` });
   }
 
@@ -179,11 +193,16 @@ export class Immediate {
     const { finder, projectInFront, spoken, thinking } = this.#deps;
     const here = await projectInFront();
     const { name = '' } = finder.projects().find(({ id }) => id === here) ?? {};
-    const board: Way = { action: 'Change the plan on the board', name: '', where: '', does: () => {
-      const heard = spoken.changeBoard(said.text);
-      this.#turns.change(turn, wordsOf(heard.did, heard));
-      return Promise.resolve();
-    } };
+    const board: Way = {
+      action: 'Change the plan on the board',
+      name: '',
+      where: '',
+      does: () => {
+        const heard = spoken.changeBoard(said.text);
+        this.#turns.change(turn, wordsOf(heard.did, heard));
+        return Promise.resolve();
+      },
+    };
     const project: Way = { action: name ? 'Do it in the project' : 'Do it outside the board', name, where: '', does: () => this.#command(turn, said) };
     // With no model nobody could do the second.
     this.#offer(turn, 'What is it for?', thinking.isReady() ? [board, project] : [board]);
@@ -226,13 +245,23 @@ export class Immediate {
     // It never throws: what goes wrong is told in the turn.
     await act({
       signal: mine.signal,
-      show: (change) => { this.#turns.change(turn, change); },
-      choose: ({ action }, choices) => { this.#offer(turn, 'Which one?', choices.map(choice => ({ ...choice, action }))); },
+      show: (change) => {
+        this.#turns.change(turn, change);
+      },
+      choose: ({ action }, choices) => {
+        this.#offer(
+          turn,
+          'Which one?',
+          choices.map((choice) => ({ ...choice, action })),
+        );
+      },
       look: (looking) => {
         this.#looking = looking;
         this.#turns.change(turn, looking ? { state: 'working', outcome: looking.at, isThinking: true } : { isThinking: false });
       },
-      offer: (things) => { this.#offer(turn, 'This is what there is by that name. Which one do you want to open?', things.map(goTo)); },
+      offer: (things) => {
+        this.#offer(turn, 'This is what there is by that name. Which one do you want to open?', things.map(goTo));
+      },
     });
     this.#turns.change(turn, { isThinking: false });
     if (this.#thinking === mine) this.#thinking = null;
@@ -247,16 +276,20 @@ export class Immediate {
 
   #offer(turn: number, title: string, all: readonly Offered[]): void {
     const from = all.slice(0, SHOWN);
-    const timer = setTimeout(() => { this.#closeList('There was no answer in time: nothing was chosen.'); }, LIST_MS).unref();
+    const timer = setTimeout(() => {
+      this.#closeList('There was no answer in time: nothing was chosen.');
+    }, LIST_MS).unref();
     this.#list = { turn, from, timer };
-    const isToOpen = from.every(offered => 'opens' in offered);
+    const isToOpen = from.every((offered) => 'opens' in offered);
     this.#deps.spoken.list.offer(from.length, isToOpen);
     const isOne = from.length === 1;
     const what = isOne ? 'yes' : 'its number';
     const how = isToOpen && !isOne ? `Say ${what}, or click` : this.#deps.byHand(what);
     const more = all.length > SHOWN ? ` The first ${SHOWN} of ${all.length} are here: say more of the name for another.` : '';
     this.#turns.change(turn, {
-      state: 'asks', outcome: `${how} it.${more}`, card: { title, isChoice: true, rows: rowsOf(from) },
+      state: 'asks',
+      outcome: `${how} it.${more}`,
+      card: { title, isChoice: true, rows: rowsOf(from) },
     });
   }
 
@@ -285,7 +318,7 @@ export class Immediate {
     this.#turns.change(turn, { action: doable.action, name: doable.name, outcome: '', state: 'working', card: null });
     if ('does' in doable) return doable.does();
     if ('goesOn' in doable) {
-      await this.#think(turn, audience => doable.goesOn(audience));
+      await this.#think(turn, (audience) => doable.goesOn(audience));
       return;
     }
     this.#turns.change(turn, 'opens' in doable ? await this.#open(doable.opens) : await this.#start(turn, doable.starts, by));
@@ -310,7 +343,7 @@ export class Immediate {
     }
     const { sessionId } = await start();
     // Whoever has asked for something else since is not taken away from it.
-    const isShown = this.#latest === turn && await this.#show(sessionId);
+    const isShown = this.#latest === turn && (await this.#show(sessionId));
     return { state: 'done', outcome: isShown ? 'The session is open.' : 'The session was started. It is in the list of sessions.' };
   }
 

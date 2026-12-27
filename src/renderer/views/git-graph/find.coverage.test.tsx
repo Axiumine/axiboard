@@ -11,9 +11,7 @@ vi.mock('./paint', () => ({ gitGraphPaint: mocks.paint }));
 vi.mock('./details', () => ({ gitGraphOpenDetails: mocks.openDetails }));
 
 import { pageDeps } from './page-deps';
-import {
-  GgFindWidget, gitGraphApplyFindHighlight, gitGraphFindDrawn, gitGraphFindRun, gitGraphFindStep, gitGraphToggleSettings,
-} from './find';
+import { GgFindWidget, gitGraphApplyFindHighlight, gitGraphFindDrawn, gitGraphFindRun, gitGraphFindStep, gitGraphToggleSettings } from './find';
 import { GgDrawContext } from './root';
 import type { GgProject, GgState } from './types';
 import { first } from '../../../../testing/must';
@@ -23,7 +21,8 @@ import { stateWith } from '../../../../testing/git-graph/state-with';
 const original = { ...pageDeps };
 const project: GgProject = { id: 'p' };
 const ROWS = [
-  { hash: 'h0', subject: 'Add the cart', authorName: 'Ada' }, { hash: 'h1', subject: 'Fix cart total', authorName: 'Grace' },
+  { hash: 'h0', subject: 'Add the cart', authorName: 'Ada' },
+  { hash: 'h1', subject: 'Fix cart total', authorName: 'Grace' },
   { hash: 'h2', subject: 'Unrelated', authorName: 'Ada' },
 ];
 
@@ -45,7 +44,12 @@ function tabBody(rowCount = 3): HTMLElement {
 
 function widget(state: GgState, body: HTMLElement = tabBody()) {
   const ctx = { project, state, body, draw: 1 };
-  const view = render(<GgDrawContext.Provider value={ctx}><GgFindWidget state={state} /></GgDrawContext.Provider>, { container: body.appendChild(document.createElement('div')) });
+  const view = render(
+    <GgDrawContext.Provider value={ctx}>
+      <GgFindWidget state={state} />
+    </GgDrawContext.Provider>,
+    { container: body.appendChild(document.createElement('div')) },
+  );
   return { view, ctx, body };
 }
 
@@ -166,12 +170,17 @@ test('after a draw the open widget takes the focus, and a tab without it is left
   const { body } = widget(state);
   gitGraphFindDrawn(state, body);
   expect(document.activeElement).toBe(body.querySelector('#gg-find-input'));
-  expect(() => { gitGraphFindDrawn(state, document.createElement('div')); }).not.toThrow();
+  expect(() => {
+    gitGraphFindDrawn(state, document.createElement('div'));
+  }).not.toThrow();
 });
 
 test('with several repositories the name of the repository counts in the search too', () => {
   const state = stateOf({
-    rows: [{ hash: 'x1', subject: 'a', repoPath: '/work/shop' }, { hash: 'x2', subject: 'b', repoPath: '/work/api' }],
+    rows: [
+      { hash: 'x1', subject: 'a', repoPath: '/work/shop' },
+      { hash: 'x2', subject: 'b', repoPath: '/work/api' },
+    ],
     repositories: [{ path: '/work/shop', label: 'Storefront' }, { path: '/work/api' }],
   });
   const input = document.createElement('input');
@@ -189,17 +198,24 @@ test('a search with no loaded rows finds nothing', () => {
   expect(state.findMatches).toEqual([]);
 });
 
-test('the settings toggle opens the drawer, and closing it hides the drawer\'s element', () => {
+test("the settings toggle opens the drawer, and closing it hides the drawer's element", () => {
   const draw = vi.fn();
   pageDeps.gitGraphRenderSettingsDrawer = draw;
   const state = stateOf({ settingsOpen: false });
   const body = document.body.appendChild(document.createElement('div'));
   body.innerHTML = '<div id="gg-settings-drawer" style="display: block"></div>';
-  act(() => { gitGraphToggleSettings(project, state, body); });
+  act(() => {
+    gitGraphToggleSettings(project, state, body);
+  });
   expect(state.settingsOpen).toBe(true);
   expect(draw).toHaveBeenCalledWith(project, state, body);
-  act(() => { gitGraphToggleSettings(project, state, body); });
+  act(() => {
+    gitGraphToggleSettings(project, state, body);
+  });
   expect(state.settingsOpen).toBe(false);
   expect(first(body, '#gg-settings-drawer').style.display).toBe('none');
-  expect(() => { gitGraphToggleSettings(project, state, document.createElement('div')); gitGraphToggleSettings(project, state, document.createElement('div')); }).toThrow();
+  expect(() => {
+    gitGraphToggleSettings(project, state, document.createElement('div'));
+    gitGraphToggleSettings(project, state, document.createElement('div'));
+  }).toThrow();
 });

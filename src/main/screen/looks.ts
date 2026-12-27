@@ -18,7 +18,11 @@ import { notSeen, type WhyNotSeen } from './not-seen';
 import { Shots, isSameWindow, type NewShot, type Shot } from './shots';
 
 /** What look_at_screen takes. */
-export interface LookArgs extends Partial<Area> { app?: string; wholeScreen?: boolean; shot?: string }
+export interface LookArgs extends Partial<Area> {
+  app?: string;
+  wholeScreen?: boolean;
+  shot?: string;
+}
 
 interface LooksDeps {
   eyes: Eyes;
@@ -35,7 +39,12 @@ interface LooksDeps {
   drawings: DrawingWindows;
 }
 
-interface Taken { picture: Picture; place: Area | null; window: SeenWindow | null; wanted: Wanted }
+interface Taken {
+  picture: Picture;
+  place: Area | null;
+  window: SeenWindow | null;
+  wanted: Wanted;
+}
 
 const NO_PICTURE = 'Axiboard could not take a picture of it.';
 const MOVED: WhyNotSeen = ['The window moved or was closed. To look again, call look_at_screen.', 'The window moved or was closed.'];
@@ -60,10 +69,8 @@ function chosen(windows: readonly SeenWindow[], app: string | undefined): SeenWi
     return isNameless(front) ? refuse(NAMELESS) : front;
   }
   const name = lettersOf(app);
-  const named = others.filter(window => name && !isNameless(window));
-  return named.find(window => hasName(window, app))
-    ?? named.find(window => lettersOf(window.app).includes(name))
-    ?? notSeen(notThere(app));
+  const named = others.filter((window) => name && !isNameless(window));
+  return named.find((window) => hasName(window, app)) ?? named.find((window) => lettersOf(window.app).includes(name)) ?? notSeen(notThere(app));
 }
 
 /** Only with this whole name: what is done there is for no other. */
@@ -116,7 +123,7 @@ export class Looks {
     const signal = this.gate.signalFor(ending);
     await this.gate.check(looker, signal);
     if (this.eyes.sees !== 'windows') refuse(UNTOLD);
-    const taken = await this.takeWindow(looker, windows => exactly(windows, app), signal);
+    const taken = await this.takeWindow(looker, (windows) => exactly(windows, app), signal);
     if (signal.aborted) refuse(CANCELLED);
     return this.shots.make(shotOf(looker, taken, wholeOf(taken.picture.size)));
   }
@@ -156,7 +163,7 @@ export class Looks {
 
   private async take(looker: Looker, { app, wholeScreen }: LookArgs, signal: AbortSignal): Promise<Taken> {
     if (this.eyes.sees === 'user-picks') return this.takePicked(looker, signal);
-    return wholeScreen ? this.takeDisplay(looker, signal) : this.takeWindow(looker, windows => chosen(windows, app), signal);
+    return wholeScreen ? this.takeDisplay(looker, signal) : this.takeWindow(looker, (windows) => chosen(windows, app), signal);
   }
 
   private async takeWindow(looker: Looker, choose: (windows: readonly SeenWindow[]) => SeenWindow, signal: AbortSignal): Promise<Taken> {
@@ -164,10 +171,9 @@ export class Looks {
     const wanted: Wanted = { kind: 'app', app: before.app };
     await this.gate.open(looker, wanted, signal);
     // By its number and its program: the system gives the number of a window that closed to another.
-    const window = (await this.gate.windows()).find(({ id, app: of, program }) => id === before.id && of === before.app && program === before.program)
-      ?? refuse('The window was closed or hidden before the user answered.');
+    const window = (await this.gate.windows()).find(({ id, app: of, program }) => id === before.id && of === before.app && program === before.program) ?? refuse('The window was closed or hidden before the user answered.');
     const picture = await this.eyes.lookAt(window);
-    if (!(await this.gate.windows()).some(now => isSameWindow(now, window))) notSeen(MOVED);
+    if (!(await this.gate.windows()).some((now) => isSameWindow(now, window))) notSeen(MOVED);
     if (!picture || !isOfShape(picture.size, window.area)) return refuse(NO_PICTURE);
     return { picture, place: window.area, window, wanted };
   }
@@ -186,7 +192,7 @@ export class Looks {
   private async takePicked(looker: Looker, signal: AbortSignal): Promise<Taken> {
     const wanted: Wanted = { kind: 'picked' };
     await this.gate.open(looker, wanted, signal);
-    const picture = await this.eyes.lookAtPicked() ?? refuse('The user chose nothing to share.');
+    const picture = (await this.eyes.lookAtPicked()) ?? refuse('The user chose nothing to share.');
     return { picture, place: null, window: null, wanted };
   }
 
@@ -200,7 +206,9 @@ export class Looks {
     const wanted = new ShotMap(image, part).toScreenArea({ x, y, width, height });
     const from = { x: Math.floor(wanted.x), y: Math.floor(wanted.y) };
     return this.answer(looker, shot, {
-      ...from, width: Math.ceil(wanted.x + wanted.width) - from.x, height: Math.ceil(wanted.y + wanted.height) - from.y,
+      ...from,
+      width: Math.ceil(wanted.x + wanted.width) - from.x,
+      height: Math.ceil(wanted.y + wanted.height) - from.y,
     });
   }
 

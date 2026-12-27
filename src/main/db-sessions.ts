@@ -26,7 +26,7 @@ export function metaStore(db: Database.Database, stmts: Statements) {
 
   /** Pin or unpin a session. A pin gets a tint the other pinned sessions use least. */
   function toggleStar(sessionId: string): { starred: number | null; starTint: number | null } {
-    const used = stmts.starTints.all(sessionId).map(r => r.starTint);
+    const used = stmts.starTints.all(sessionId).map((r) => r.starTint);
     stmts.upsertStar.run({ sessionId, tint: starTints.pickStarTint(used) });
     const row = stmts.get.get(sessionId);
     return { starred: Number(row?.starred), starTint: row?.starTint ?? null };
@@ -35,7 +35,9 @@ export function metaStore(db: Database.Database, stmts: Statements) {
   /** The pinned sessions in the order given, the first one 0. Sessions not pinned are left alone. */
   const setPinnedOrder = db.transaction((sessionIds: string[]) => {
     let changed = 0;
-    sessionIds.forEach((sessionId, rank) => { changed += stmts.setPinRank.run(rank, sessionId).changes; });
+    sessionIds.forEach((sessionId, rank) => {
+      changed += stmts.setPinRank.run(rank, sessionId).changes;
+    });
     return changed;
   });
 
@@ -48,7 +50,7 @@ export function metaStore(db: Database.Database, stmts: Statements) {
 
 export function cacheReads(stmts: Statements) {
   function isCachePopulated(): boolean {
-    return stmts.cacheCount.all().some(row => row.cnt > 0);
+    return stmts.cacheCount.all().some((row) => row.cnt > 0);
   }
 
   function getAllCached(): SessionCacheListRow[] {
@@ -61,7 +63,7 @@ export function cacheReads(stmts: Statements) {
 
   /** { slug, sessionId, projectPath, created, modified, projectId, archived } for every session with a slug. */
   function getSlugSessions(): Array<Omit<SlugSessionRow, 'archived'> & { archived: boolean }> {
-    return stmts.cacheGetSlugSessions.all().map(r => ({ ...r, archived: !!r.archived }));
+    return stmts.cacheGetSlugSessions.all().map((r) => ({ ...r, archived: !!r.archived }));
   }
 
   /** The whole row, its text too: for the indexer, which adds to it. */
@@ -86,13 +88,27 @@ const orNull = <T>(value: T): NonNullable<T> | null => value || null;
 
 function upsertStatementValues(s: CachedSessionInput) {
   return [
-    s.sessionId, s.folder, s.projectPath, s.summary,
-    s.firstPrompt, s.created, s.modified, s.messageCount || 0,
-    orNull(s.slug), orNull(s.aiTitle), orNull(s.fileMtime),
-    s.runtime || 'claude', orNull(s.sessionFile),
-    orNull(s.customTitle), orNull(s.textContent), orNull(s.headHash),
-    s.indexedBytes || 0, orNull(s.firstTimestamp), orNull(s.lastTimestamp),
-    orNull(s.headTexts), orNull(s.tailTexts),
+    s.sessionId,
+    s.folder,
+    s.projectPath,
+    s.summary,
+    s.firstPrompt,
+    s.created,
+    s.modified,
+    s.messageCount || 0,
+    orNull(s.slug),
+    orNull(s.aiTitle),
+    orNull(s.fileMtime),
+    s.runtime || 'claude',
+    orNull(s.sessionFile),
+    orNull(s.customTitle),
+    orNull(s.textContent),
+    orNull(s.headHash),
+    s.indexedBytes || 0,
+    orNull(s.firstTimestamp),
+    orNull(s.lastTimestamp),
+    orNull(s.headTexts),
+    orNull(s.tailTexts),
   ];
 }
 

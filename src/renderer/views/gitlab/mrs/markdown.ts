@@ -18,7 +18,9 @@ export function markdownHtml(text: string, web: string): string {
 }
 
 /** What the editors' Preview calls: the HTML of the text being written. */
-export const previewer = (web: string) => (text: string): PrEditorPreviewResult => ({ ok: true, html: markdownHtml(text, web) });
+export const previewer =
+  (web: string) =>
+  (text: string): PrEditorPreviewResult => ({ ok: true, html: markdownHtml(text, web) });
 
 /** The address of the project on its host, for what GitLab writes relatively. */
 export const webOf = (target: { host: string; path: string }): string => `https://${target.host}/${target.path}`;

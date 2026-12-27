@@ -11,8 +11,13 @@ type Answer = Awaited<NonNullable<ReturnType<Ask>>>;
 
 const entry = { path: '/a/x', name: 'x', bytes: 5, isDir: false };
 
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(1_000_000); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(1_000_000);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function dirs(ask: Ask) {
   const changed = vi.fn();
@@ -22,7 +27,9 @@ function dirs(ask: Ask) {
 /** An answer the test gives when it chooses. */
 function pending() {
   let give!: (answer: Answer) => void;
-  const promise = new Promise<Answer>((resolve) => { give = resolve; });
+  const promise = new Promise<Answer>((resolve) => {
+    give = resolve;
+  });
   return { promise, give };
 }
 
@@ -180,8 +187,7 @@ test('an answer that comes after a later question is left out', async () => {
 
 const many = (count: number): DiskEntry[] => Array.from({ length: count }, (_, i) => ({ path: `/a/f${i}`, name: `f${i}`, bytes: i % 2 ? 1 : null, isDir: false }));
 const ready = (entries: DiskEntry[], others = { count: 0, bytes: 0 }): DiskDirState => ({ status: 'ready', entries, others, limit: entries.length, at: 0 });
-const rowsOf = (folder: DiskDirState, open: string[]) =>
-  diskSliceRows({ kind: 'other-files' }, { open: new Set(open), dirs: new Map([['/a', folder]]), mount: '/a' }) ?? [];
+const rowsOf = (folder: DiskDirState, open: string[]) => diskSliceRows({ kind: 'other-files' }, { open: new Set(open), dirs: new Map([['/a', folder]]), mount: '/a' }) ?? [];
 
 test('the entries past the first ten are behind a row that opens', () => {
   const closed = rowsOf(ready(many(10), { count: 115, bytes: 500 }), []);
@@ -206,12 +212,12 @@ test('closed again, it hides what was read', () => {
 test('the last ones have nothing after them', () => {
   const rows = rowsOf(ready(many(125)), ['more:10:/a', 'more:110:/a']);
   expect(rows.at(-1)?.name).toBe('f124');
-  expect(new Set(rows.map(row => row.key)).size, 'a key for each row').toBe(rows.length);
+  expect(new Set(rows.map((row) => row.key)).size, 'a key for each row').toBe(rows.length);
 });
 
 test('while the rest is read, it says so under the row that was opened', () => {
   const rows = rowsOf({ ...ready(many(10), { count: 5, bytes: 9 }), status: 'loading', limit: 110 }, ['more:10:/a']);
-  expect(rows.slice(-2).map(row => row.name)).toEqual(['5 more', 'Measuring…']);
+  expect(rows.slice(-2).map((row) => row.name)).toEqual(['5 more', 'Measuring…']);
   expect(rows.at(-1)).toMatchObject({ opens: null, bytes: undefined });
 });
 
@@ -219,8 +225,11 @@ test('a folder that is open in two places has rows of its own in each', () => {
   const shared = { path: '/a', name: 'a', bytes: 5, isRoot: false, inside: null, alsoIn: [] };
   const project = (id: string) => ({ id, name: id, status: null, bytes: 5, ringBytes: 5, folders: [shared, { ...shared, path: '/a/x' }] });
   const open = new Set(['project:p1', 'project:p2', 'dir:/a', 'dir:/a/x']);
-  const dirs = new Map([['/a', ready([{ path: '/a/x', name: 'x', bytes: 5, isDir: true }])], ['/a/x', ready([{ ...entry, path: '/a/x/y' }])]]);
+  const dirs = new Map([
+    ['/a', ready([{ path: '/a/x', name: 'x', bytes: 5, isDir: true }])],
+    ['/a/x', ready([{ ...entry, path: '/a/x/y' }])],
+  ]);
   const rows = diskSliceRows({ kind: 'other-projects', projects: [project('p1'), project('p2')] }, { open, dirs, mount: '/' }) ?? [];
   expect(rows).toHaveLength(12);
-  expect(new Set(rows.map(row => row.key)).size).toBe(12);
+  expect(new Set(rows.map((row) => row.key)).size).toBe(12);
 });

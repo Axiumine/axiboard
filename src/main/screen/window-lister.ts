@@ -22,16 +22,22 @@ export interface ListerChild {
   kill: () => boolean;
 }
 
-interface Question { answer: (windows: RawWindow[]) => void; fail: (err: Error) => void }
+interface Question {
+  answer: (windows: RawWindow[]) => void;
+  fail: (err: Error) => void;
+}
 
-interface Running { child: ListerChild; asked: Map<number, Question>; timer?: NodeJS.Timeout }
+interface Running {
+  child: ListerChild;
+  asked: Map<number, Question>;
+  timer?: NodeJS.Timeout;
+}
 
 const UNREAD = 'The windows on the screen could not be read';
 
 const isText = (value: unknown): boolean => typeof value === 'string';
 const isWindow = (value: unknown): value is RawWindow => isRecord(value) && isText(value.id) && isText(value.app) && isText(value.title) && isObject(value.area);
-const isAnswer = (message: unknown): message is FromWindowServer => isRecord(message) && typeof message.id === 'number'
-  && (isText(message.error) || (isList(message.windows) && message.windows.every(isWindow)));
+const isAnswer = (message: unknown): message is FromWindowServer => isRecord(message) && typeof message.id === 'number' && (isText(message.error) || (isList(message.windows) && message.windows.every(isWindow)));
 
 export class WindowLister {
   private readonly deps: { fork: () => ListerChild };
@@ -62,8 +68,12 @@ export class WindowLister {
   private start(): Running {
     const running: Running = { child: this.deps.fork(), asked: new Map() };
     // One that was left says nothing more to anyone.
-    running.child.on('message', (message) => { if (this.running === running && isAnswer(message)) this.hear(running, message); });
-    running.child.on('exit', () => { this.forget(running); });
+    running.child.on('message', (message) => {
+      if (this.running === running && isAnswer(message)) this.hear(running, message);
+    });
+    running.child.on('exit', () => {
+      this.forget(running);
+    });
     return running;
   }
 
@@ -78,7 +88,12 @@ export class WindowLister {
   /** The time it has: to answer, or with nothing to do. */
   private wait(running: Running): void {
     clearTimeout(running.timer);
-    running.timer = setTimeout(() => { this.leave(running); }, running.asked.size ? ANSWER_MS : IDLE_MS);
+    running.timer = setTimeout(
+      () => {
+        this.leave(running);
+      },
+      running.asked.size ? ANSWER_MS : IDLE_MS,
+    );
   }
 
   private leave(running: Running): void {

@@ -14,11 +14,19 @@ test('the matches of a query, inside the selection when it is given, without emp
   const { findMatches, editorRegExp } = await find();
   const text = 'cart Cart\ncart\nCARTS';
   const all = findMatches(text, editorRegExp({ query: 'cart' }));
-  assert.deepEqual(all, [{ from: 0, to: 4 }, { from: 5, to: 9 }, { from: 10, to: 14 }, { from: 15, to: 19 }]);
+  assert.deepEqual(all, [
+    { from: 0, to: 4 },
+    { from: 5, to: 9 },
+    { from: 10, to: 14 },
+    { from: 15, to: 19 },
+  ]);
   assert.equal(findMatches(text, editorRegExp({ query: 'cart', matchCase: true })).length, 2);
   assert.equal(findMatches(text, editorRegExp({ query: 'cart', wholeWord: true })).length, 3);
   // Find in Selection: only what lies wholly inside a range.
-  assert.deepEqual(findMatches(text, editorRegExp({ query: 'cart' }), [{ from: 3, to: 14 }]), [{ from: 5, to: 9 }, { from: 10, to: 14 }]);
+  assert.deepEqual(findMatches(text, editorRegExp({ query: 'cart' }), [{ from: 3, to: 14 }]), [
+    { from: 5, to: 9 },
+    { from: 10, to: 14 },
+  ]);
   assert.deepEqual(findMatches('aaa', editorRegExp({ query: 'x*', isRegex: true })), []);
   assert.equal(findMatches('a'.repeat(50), editorRegExp({ query: 'a' }), null, 10).length, 10);
 });
@@ -33,7 +41,11 @@ test('^ and $ work at every line, and a query can span lines', async () => {
 
 test('next and previous go round the document from the selection', async () => {
   const { nextMatchIndex } = await find();
-  const matches = [{ from: 0, to: 2 }, { from: 5, to: 7 }, { from: 10, to: 12 }];
+  const matches = [
+    { from: 0, to: 2 },
+    { from: 5, to: 7 },
+    { from: 10, to: 12 },
+  ];
   assert.equal(nextMatchIndex(matches, 0, 2, 1), 1);
   assert.equal(nextMatchIndex(matches, 3, 3, 1), 1);
   assert.equal(nextMatchIndex(matches, 10, 12, 1), 0);
@@ -56,7 +68,10 @@ test('the matches live in the editor state, follow edits, and the scope follows 
   const { EditorState } = await codemirror();
   let state = EditorState.create({ doc: 'cart cart\ncart', extensions: searchState });
   state = state.update({ effects: setSearchQuery.of({ regex: editorRegExp({ query: 'cart' }), scope: [{ from: 0, to: 9 }] }) }).state;
-  assert.deepEqual(state.field(searchState).matches, [{ from: 0, to: 4 }, { from: 5, to: 9 }]);
+  assert.deepEqual(state.field(searchState).matches, [
+    { from: 0, to: 4 },
+    { from: 5, to: 9 },
+  ]);
   // Replacing the first match with a longer word keeps both inside the scope.
   state = state.update({ changes: { from: 0, to: 4, insert: 'basket' } }).state;
   assert.deepEqual(state.field(searchState).scope, [{ from: 0, to: 11 }]);
@@ -67,7 +82,7 @@ test('the matches live in the editor state, follow edits, and the scope follows 
 
 test('what was searched is remembered, once, the latest last, at most 50', async () => {
   const stored = new Map();
-  globalThis.localStorage = { getItem: k => (stored.has(k) ? stored.get(k) : null), setItem: (k, v) => stored.set(k, String(v)) };
+  globalThis.localStorage = { getItem: (k) => (stored.has(k) ? stored.get(k) : null), setItem: (k, v) => stored.set(k, String(v)) };
   try {
     const { pushHistory, readHistory } = await find();
     pushHistory('find-test', 'cart');
@@ -83,18 +98,18 @@ test('what was searched is remembered, once, the latest last, at most 50', async
   }
 });
 
-test('the keys are VS Code\'s: Cmd/Ctrl+F, replace, F3, Cmd+G on macOS, Ctrl+G go to line', async () => {
+test("the keys are VS Code's: Cmd/Ctrl+F, replace, F3, Cmd+G on macOS, Ctrl+G go to line", async () => {
   const { findKeymap, KEY_SCOPE } = await find();
   const { EditorState, keymap } = await codemirror();
   const bindings = EditorState.create({ extensions: findKeymap() }).facet(keymap).flat();
-  const has = (props) => bindings.some(b => Object.entries(props).every(([k, v]) => b[k] === v));
+  const has = (props) => bindings.some((b) => Object.entries(props).every(([k, v]) => b[k] === v));
   assert.ok(has({ key: 'Mod-f' }));
   assert.ok(has({ mac: 'Mod-Alt-f', win: 'Ctrl-h', linux: 'Ctrl-h' }));
-  assert.ok(has({ key: 'F3' }) && bindings.find(b => b.key === 'F3').shift);
-  assert.ok(has({ mac: 'Mod-g' }) && !bindings.find(b => b.mac === 'Mod-g').key, 'Cmd+G finds the next match on macOS only');
+  assert.ok(has({ key: 'F3' }) && bindings.find((b) => b.key === 'F3').shift);
+  assert.ok(has({ mac: 'Mod-g' }) && !bindings.find((b) => b.mac === 'Mod-g').key, 'Cmd+G finds the next match on macOS only');
   assert.ok(has({ key: 'Ctrl-g' }), 'Ctrl+G goes to a line everywhere');
   assert.ok(has({ mac: 'Mod-e' }));
   assert.ok(has({ key: 'Mod-s' }));
   // The panels around an editor run these from their toolbars.
-  for (const b of bindings.filter(b => b.key !== 'Escape')) assert.match(b.scope, new RegExp(KEY_SCOPE), JSON.stringify(b));
+  for (const b of bindings.filter((b) => b.key !== 'Escape')) assert.match(b.scope, new RegExp(KEY_SCOPE), JSON.stringify(b));
 });

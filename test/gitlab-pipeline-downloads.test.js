@@ -11,7 +11,10 @@ const fake = require('../testing/gitlab-fake');
 
 const downloads = require(srcPaths.file('src/main/gitlab/pipeline-downloads'));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitlab-downloads-'));
-after(() => { fake.uninstall(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  fake.uninstall();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 const LOG = 'section_start:1700000000:step_script[collapsed=true]\r\u001b[0K\u001b[36;1m$ make test\u001b[0;m\r\nok\r\nsection_end:1700000001:step_script\r\u001b[0K\r\n';
 const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0xff]);
@@ -30,7 +33,7 @@ test('a log is saved as plain text: no colour codes, no section marks, one line 
   gitlab();
   const file = path.join(dir, 'job.log');
   const result = await downloads.saveLog('/code/widgets', { jobId: 8, filePath: file });
-  assert.deepEqual(result, { ok: true, path: file, message: 'Saved the job\'s log.' });
+  assert.deepEqual(result, { ok: true, path: file, message: "Saved the job's log." });
   assert.equal(fs.readFileSync(file, 'utf8'), '$ make test\nok\n\n');
   assert.equal(downloads.plainLog('a\u001b[31mred\u001b[0m\r\nb'), 'ared\nb');
 });
@@ -49,7 +52,7 @@ test('a long run of section marks that never end is cleaned in a blink, and its 
 test('artifacts are saved as the zip GitLab gives, and what is missing is said in words', async () => {
   gitlab();
   const file = path.join(dir, 'artifacts.zip');
-  assert.deepEqual(await downloads.saveArtifacts('/code/widgets', { jobId: 8, filePath: file }), { ok: true, path: file, message: 'Saved the job\'s artifacts.' });
+  assert.deepEqual(await downloads.saveArtifacts('/code/widgets', { jobId: 8, filePath: file }), { ok: true, path: file, message: "Saved the job's artifacts." });
   assert.deepEqual([...fs.readFileSync(file)], [...ZIP]);
   assert.deepEqual(await downloads.saveArtifacts('/code/widgets', { jobId: 9, filePath: file }), { error: 'GitLab has no artifacts for this job: they expired, or were deleted.', code: 'not-found' });
   assert.equal((await downloads.saveArtifacts('/code/widgets', { jobId: 10, filePath: file })).code, 'forbidden');

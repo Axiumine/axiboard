@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  arrowHead, did, dragCrop, fit, handleAt, isDrawn, isEdited, pinch, redone, startHistory, toPhoto, toScreen, turnEdits, turnedSize, undone, wholePixels,
-} from '../photo-page/geometry';
+import { arrowHead, did, dragCrop, fit, handleAt, isDrawn, isEdited, pinch, redone, startHistory, toPhoto, toScreen, turnEdits, turnedSize, undone, wholePixels } from '../photo-page/geometry';
 
 const photo = { width: 2000, height: 1000 };
 const screen = { width: 400, height: 800 };
@@ -24,12 +22,35 @@ describe('a photo on screen', () => {
 
   it('grows under two fingers, with what is between them held there, and has its limits', () => {
     const start = { scale: 0.2, x: 0, y: 200 };
-    const from = [{ x: 100, y: 300 }, { x: 200, y: 300 }];
+    const from = [
+      { x: 100, y: 300 },
+      { x: 200, y: 300 },
+    ];
     const held = toPhoto({ x: 150, y: 300 }, start);
-    const view = pinch(start, from, [{ x: 60, y: 320 }, { x: 260, y: 320 }], 0.2, 2);
+    const view = pinch(
+      start,
+      from,
+      [
+        { x: 60, y: 320 },
+        { x: 260, y: 320 },
+      ],
+      0.2,
+      2,
+    );
     expect(view.scale).toBeCloseTo(0.4);
     expect(toScreen(held, view)).toEqual({ x: expect.closeTo(160), y: expect.closeTo(320) });
-    expect(pinch(start, from, [{ x: 149, y: 300 }, { x: 151, y: 300 }], 0.2, 2).scale).toBe(0.2);
+    expect(
+      pinch(
+        start,
+        from,
+        [
+          { x: 149, y: 300 },
+          { x: 151, y: 300 },
+        ],
+        0.2,
+        2,
+      ).scale,
+    ).toBe(0.2);
   });
 });
 
@@ -60,10 +81,27 @@ describe('the crop', () => {
 
 describe('the edits', () => {
   it('turn with the photo, and four turns are none', () => {
-    const edits = { turns: 0, crop: { x: 100, y: 200, width: 300, height: 400 }, marks: [{ shape: 'arrow', color: '#f00', width: 8, points: [{ x: 0, y: 0 }, { x: 2000, y: 1000 }] }] };
+    const edits = {
+      turns: 0,
+      crop: { x: 100, y: 200, width: 300, height: 400 },
+      marks: [
+        {
+          shape: 'arrow',
+          color: '#f00',
+          width: 8,
+          points: [
+            { x: 0, y: 0 },
+            { x: 2000, y: 1000 },
+          ],
+        },
+      ],
+    };
     const once = turnEdits(edits, photo);
     expect(once.crop).toEqual({ x: 400, y: 100, width: 400, height: 300 });
-    expect(once.marks[0].points).toEqual([{ x: 1000, y: 0 }, { x: 0, y: 2000 }]);
+    expect(once.marks[0].points).toEqual([
+      { x: 1000, y: 0 },
+      { x: 0, y: 2000 },
+    ]);
     let all = edits;
     for (let turn = 0; turn < 4; turn++) all = turnEdits(all, turnedSize(photo, turn));
     expect(all).toEqual(edits);

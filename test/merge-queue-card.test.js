@@ -11,7 +11,7 @@ const path = require('node:path');
 const { readCard, readTail, TAIL_BYTES } = require('../src/main/merge-queue/git-mq-card');
 
 const recorded = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'merge-queue', 'failures-colored.json'), 'utf8'))[0];
-const bytes = card => Buffer.byteLength(JSON.stringify({ ...card, failedTest: null }));
+const bytes = (card) => Buffer.byteLength(JSON.stringify({ ...card, failedTest: null }));
 
 function logFile(t, content) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-mq-card-'));
@@ -21,7 +21,7 @@ function logFile(t, content) {
   return file;
 }
 
-test('a recorded card loses its colours and the program\'s commands', () => {
+test("a recorded card loses its colours and the program's commands", () => {
   const card = readCard(recorded);
   assert.equal(card.entryId, recorded.item_id);
   assert.equal(card.reason, 'check-failed');
@@ -41,12 +41,12 @@ test('a commit that met a conflict has a card with no log', () => {
   assert.deepEqual([card.reason, card.gate, card.exitCode, card.logPath, card.failedTest], ['conflict', 'rebase', null, null, null]);
 });
 
-test('the failed test is read in the log when the card\'s output does not name it', (t) => {
+test("the failed test is read in the log when the card's output does not name it", (t) => {
   const file = logFile(t, '✖ a passing part (1ms)\n\n✖ failing tests:\n\ntest at test/x.js:1:1\n\x1b[31m✖ adds numbers (0.3ms)\x1b[39m\r\n  stack\n');
   assert.equal(readCard({ item_id: 'a', tail: 'stack only', log_path: file }).failedTest, 'adds numbers');
 });
 
-test('each runner\'s way of naming a failed test', () => {
+test("each runner's way of naming a failed test", () => {
   /** @type {[string, string | null][]} */
   const named = [
     ['not ok 2 - tap test', 'tap test'],
@@ -80,8 +80,22 @@ test('what is not a card is none, and a card with nothing is empty', () => {
   assert.equal(readCard(null), null);
   assert.equal(readCard({ tail: 'x' }), null);
   assert.deepEqual(readCard({ item_id: 'a' }), {
-    entryId: 'a', name: 'a', reason: 'unknown', gate: null, exitCode: null, summary: '', log: '', failedTest: null, logPath: null,
-    commit: null, baseCommit: null, branch: null, session: null, owner: null, ownerExpiresAt: null, at: null,
+    entryId: 'a',
+    name: 'a',
+    reason: 'unknown',
+    gate: null,
+    exitCode: null,
+    summary: '',
+    log: '',
+    failedTest: null,
+    logPath: null,
+    commit: null,
+    baseCommit: null,
+    branch: null,
+    session: null,
+    owner: null,
+    ownerExpiresAt: null,
+    at: null,
   });
 });
 

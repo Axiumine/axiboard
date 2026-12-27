@@ -58,7 +58,11 @@ export function DisksCard({ disks, platform, projects, graphBytes, tree, full, o
     <View style={styles.card}>
       <CardHead card="disk" title={disks.length > 1 ? `Disk · ${disks.length} disks` : 'Disk'} full={full} onFill={onFill} />
       <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
-        {format(used)}<Text style={styles.unit}>{' / '}{format(main.totalBytes)}</Text>
+        {format(used)}
+        <Text style={styles.unit}>
+          {' / '}
+          {format(main.totalBytes)}
+        </Text>
       </Text>
       <Text style={styles.key}>used / size</Text>
       <UsageDonut
@@ -75,7 +79,9 @@ export function DisksCard({ disks, platform, projects, graphBytes, tree, full, o
         {level ? <Text style={[styles.low, ring.level === 'high' && styles.lowHigh]}>{` · ${level}`}</Text> : null}
       </Text>
       <Measured projects={projects} onMeasure={onMeasure} />
-      {others.map((disk) => <OtherDisk key={disk.mount} disk={disk} platform={platform} />)}
+      {others.map((disk) => (
+        <OtherDisk key={disk.mount} disk={disk} platform={platform} />
+      ))}
     </View>
   );
 }
@@ -99,12 +105,10 @@ function Measured({ projects, onMeasure }: { projects: ProjectDiskUsage | null; 
 function OtherDisk({ disk, platform }: { disk: Disk; platform: string }) {
   const fill = diskFill(disk);
   return (
-    <View
-      style={styles.disk}
-      accessible
-      accessibilityLabel={`${disk.name}: ${formatDisk(disk.freeBytes, platform)} free of ${formatDisk(disk.totalBytes, platform)}`}
-    >
-      <Text style={styles.diskName} numberOfLines={1}>{disk.name}</Text>
+    <View style={styles.disk} accessible accessibilityLabel={`${disk.name}: ${formatDisk(disk.freeBytes, platform)} free of ${formatDisk(disk.totalBytes, platform)}`}>
+      <Text style={styles.diskName} numberOfLines={1}>
+        {disk.name}
+      </Text>
       <Text style={styles.hint}>
         <Text style={styles.diskFree}>{formatDisk(disk.freeBytes, platform)} free</Text> of {formatDisk(disk.totalBytes, platform)} · {Math.round(fill.used * 100)}% used
       </Text>

@@ -10,24 +10,50 @@ const paths = require('../testing/paths');
 const { UnsavedClose } = require(paths.file('src/main/app/unsaved-close'));
 const { UnsavedOverviews } = require(paths.file('src/main/app/unsaved-overviews'));
 
-const soon = () => new Promise(resolve => { setImmediate(resolve); });
-const eventOf = () => { const event = { defaultPrevented: false, preventDefault() { event.defaultPrevented = true; } }; return event; };
+const soon = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+const eventOf = () => {
+  const event = {
+    defaultPrevented: false,
+    preventDefault() {
+      event.defaultPrevented = true;
+    },
+  };
+  return event;
+};
 
 /** Pages in windows; `say` is what a page sends, `close` a click on the window's close button. */
 function world(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const ipcMain = new EventEmitter();
   const page = ({ hasWindow = true } = {}) => {
-    const win = Object.assign(new EventEmitter(), { closes: 0, shown: 0, gone: false, isDestroyed: () => win.gone, close() { win.closes += 1; }, show() { win.shown += 1; } });
-    const contents = Object.assign(new EventEmitter(), { sent: [], win: hasWindow ? win : null, send: channel => contents.sent.push(channel), getType: () => 'window' });
+    const win = Object.assign(new EventEmitter(), {
+      closes: 0,
+      shown: 0,
+      gone: false,
+      isDestroyed: () => win.gone,
+      close() {
+        win.closes += 1;
+      },
+      show() {
+        win.shown += 1;
+      },
+    });
+    const contents = Object.assign(new EventEmitter(), { sent: [], win: hasWindow ? win : null, send: (channel) => contents.sent.push(channel), getType: () => 'window' });
     return Object.assign(contents, {
       say: (channel, value) => ipcMain.emit(channel, { sender: contents }, value),
       compose: () => ipcMain.emit('set-overview-unsaved', { sender: contents }, true),
-      close: () => { const event = eventOf(); win.emit('close', event); return event.defaultPrevented; },
+      close: () => {
+        const event = eventOf();
+        win.emit('close', event);
+        return event.defaultPrevented;
+      },
       window: win,
     });
   };
-  return { ipcMain, page, windowOf: contents => contents.win, overviews: new UnsavedOverviews(ipcMain, contents => contents.win), pass: ms => t.mock.timers.tick(ms) };
+  return { ipcMain, page, windowOf: (contents) => contents.win, overviews: new UnsavedOverviews(ipcMain, (contents) => contents.win), pass: (ms) => t.mock.timers.tick(ms) };
 }
 
 test('a window whose Overview is not saved closes once its page has asked the user', async (t) => {
@@ -59,7 +85,10 @@ test('a window whose Overview is not saved closes once its page has asked the us
 test('a page that hangs has ten seconds to say that it got the question; the user has as long as it takes', async (t) => {
   const { page, pass } = world(t);
   const [hung, asking] = [page(), page()];
-  for (const one of [hung, asking]) { one.compose(); one.close(); }
+  for (const one of [hung, asking]) {
+    one.compose();
+    one.close();
+  }
   asking.say('answer-overview-close', 'asking');
   pass(9999);
   await soon();
@@ -88,7 +117,11 @@ test('a page that is gone or is loaded again has nothing unsaved, and holds noth
   }
   const still = page();
   still.compose();
-  for (const details of [{ isMainFrame: false, isSameDocument: false }, { isMainFrame: true, isSameDocument: true }]) still.emit('did-start-navigation', details);
+  for (const details of [
+    { isMainFrame: false, isSameDocument: false },
+    { isMainFrame: true, isSameDocument: true },
+  ])
+    still.emit('did-start-navigation', details);
   assert.equal(overviews.has(still), true, 'a frame inside it or a place in the page');
   still.say('answer-overview-close', true);
   assert.equal(overviews.has(still), true, 'an answer that nobody asked for');
@@ -112,11 +145,28 @@ test('before the app goes every page asks in turn, with its window in front, unt
 /** What main.ts makes of it: the quit, an update, and a page that is loaded again. */
 function closing(t) {
   const made = world(t);
-  const app = Object.assign(new EventEmitter(), { quits: 0, quit() { app.quits += 1; } });
+  const app = Object.assign(new EventEmitter(), {
+    quits: 0,
+    quit() {
+      app.quits += 1;
+    },
+  });
   const state = { answer: [], asked: [], failed: [], stays: 0 };
   const close = new UnsavedClose({
-    app, ipcMain: made.ipcMain, windowOf: made.windowOf, mainWindow: () => null, stay: () => { state.stays += 1; }, drafts: { failed: () => state.failed },
-    dialog: { showMessageBoxSync: (...args) => { state.asked.push(args.at(-1).message); return state.answer.shift() ?? 0; } },
+    app,
+    ipcMain: made.ipcMain,
+    windowOf: made.windowOf,
+    mainWindow: () => null,
+    stay: () => {
+      state.stays += 1;
+    },
+    drafts: { failed: () => state.failed },
+    dialog: {
+      showMessageBoxSync: (...args) => {
+        state.asked.push(args.at(-1).message);
+        return state.answer.shift() ?? 0;
+      },
+    },
     untitled: { anyUnsaved: () => false, settle: async () => true, hear() {} },
   });
   const one = made.page();
@@ -131,7 +181,9 @@ test('a quit and an update wait for the Overview that is not saved', async (t) =
   await soon();
   assert.deepEqual([app.quits, state.stays], [0, 1]);
   let installs = 0;
-  const installing = close.thenInstall(() => { installs += 1; });
+  const installing = close.thenInstall(() => {
+    installs += 1;
+  });
   await soon();
   one.say('answer-overview-close', false);
   await installing;

@@ -31,12 +31,19 @@ import { Typings } from './typings';
 /** An act that is about to be done. `things`: what the system says is at each of its places, or has the keyboard; null where it does not say. */
 export type Meant = Press;
 /** Why it waits for the user's click: what it may lead to as far as its names say, and what else there is to know of it. */
-export interface Doubt { may: Lasting[]; warns: ControlWarning[] }
+export interface Doubt {
+  may: Lasting[];
+  warns: ControlWarning[];
+}
 /**
  * `isStill`: what was done last changed nothing in the window. `warns`: what is known of it besides, from what was done so
  * far. `mayWrite`: the user said yes to the fields without a name of this window.
  */
-export interface Seen { isStill: boolean; warns: ControlWarning[]; mayWrite: boolean }
+export interface Seen {
+  isStill: boolean;
+  warns: ControlWarning[];
+  mayWrite: boolean;
+}
 
 const TAKES_AWAY = new Set(['delete', 'backspace']);
 /** What does what it says at the first click, as a Mac calls it. */
@@ -45,14 +52,14 @@ const AT_ONCE = new Set(['button', 'menuitem', 'menubaritem', 'menubutton', 'pop
 const WRITTEN_IN = new Set([...FIELDS, 'cell']);
 const PASTES = /\b(?:paste|incolla)\b/;
 
-const namesOf = ({ target, things }: Meant): string[] => [target, ...things.map(thing => thing?.name ?? '')];
+const namesOf = ({ target, things }: Meant): string[] => [target, ...things.map((thing) => thing?.name ?? '')];
 const isKey = ({ act }: Meant, isIt: (keys: Keys) => boolean): boolean => act.act === 'keys' && isIt(act.keys);
 const isPress = (meant: Meant): boolean => meant.act.act === 'click' || isKey(meant, ({ key }) => PRESSES.has(key));
 const isEnter = (meant: Meant): boolean => isKey(meant, ({ key }) => key === 'enter');
 /** The system is sure that it gives a file its new name, and nothing else. */
 const isNaming = (meant: Meant): boolean => meant.inFiles === 'name' && isEnter(meant);
-const isKnown = ({ things }: Meant): boolean => things.every(thing => Boolean(thing?.name && thing.role));
-const isField = ({ things }: Meant): boolean => things.every(thing => thing !== null && WRITTEN_IN.has(thing.role));
+const isKnown = ({ things }: Meant): boolean => things.every((thing) => Boolean(thing?.name && thing.role));
+const isField = ({ things }: Meant): boolean => things.every((thing) => thing !== null && WRITTEN_IN.has(thing.role));
 /** The system says that it is a field, and not which one. */
 const isUnnamedText = (meant: Meant): boolean => meant.act.act === 'type' && isField(meant) && !isKnown(meant);
 
@@ -60,10 +67,10 @@ const isUnnamedText = (meant: Meant): boolean => meant.act.act === 'type' && isF
 const isCutting = (meant: Meant): boolean => isKey(meant, ({ with: held, key }) => key === 'x' && held.includes('main'));
 export const isCopying = (meant: Meant): boolean => isKey(meant, isCopy);
 /** Marked with every kind: whatever is there, the step has its click for it. */
-export const isForAll = (marks: readonly StepRisk[]): boolean => LASTING.every(kind => marks.includes(kind));
+export const isForAll = (marks: readonly StepRisk[]): boolean => LASTING.every((kind) => marks.includes(kind));
 
 /** By the keys, or by what a menu or a button is called. */
-export const isPasting = (meant: Meant): boolean => isKey(meant, isPaste) || (isPress(meant) && namesOf(meant).some(name => PASTES.test(plain(name))));
+export const isPasting = (meant: Meant): boolean => isKey(meant, isPaste) || (isPress(meant) && namesOf(meant).some((name) => PASTES.test(plain(name))));
 
 export class Caution {
   readonly before: Before[] = [];
@@ -122,17 +129,17 @@ export class Caution {
     const may = [...new Set(this.#mayDo(meant))];
     const isBlind = !isForAll(marks) && !(seen.mayWrite && isUnnamedText(meant)) && this.#isBlind(meant);
     const warns = [...this.#warnsOf(meant, seen), ...(isBlind && isUnnamedText(meant) ? ['unnamed' as const] : [])];
-    const isAsked = isBlind || warns.length > 0 || may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind));
+    const isAsked = isBlind || warns.length > 0 || may.some((kind) => this.#cut.has(kind)) || this.#kindsOf(meant).some((kind) => !marks.includes(kind));
     return isAsked ? { may, warns } : null;
   }
 
   #warnsOf(meant: Meant, { isStill, warns }: Seen): ControlWarning[] {
-    const isIn = (roles: ReadonlySet<string>): boolean => meant.things.some(thing => thing !== null && roles.has(thing.role));
+    const isIn = (roles: ReadonlySet<string>): boolean => meant.things.some((thing) => thing !== null && roles.has(thing.role));
     const isAgain = !isNaming(meant) && this.#presses.isAgain(meant, { mayNotComeBack: this.#kindsOf(meant).length > 0, isStill });
     return [
       ...(mayOpen(meant) ? ['opens' as const] : []),
       ...(meant.name === 'double-click' && isIn(AT_ONCE) ? ['twice' as const] : []),
-      ...(meant.act.act === 'type' && meant.things.some(thing => thing !== null && !WRITTEN_IN.has(thing.role)) ? ['no-field' as const] : []),
+      ...(meant.act.act === 'type' && meant.things.some((thing) => thing !== null && !WRITTEN_IN.has(thing.role)) ? ['no-field' as const] : []),
       // One of the two says it.
       ...(isAgain || this.#typings.isAgain(meant) ? ['again' as const] : warns),
     ];

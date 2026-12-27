@@ -28,12 +28,16 @@ const mounted: ReturnType<typeof createRoot>[] = [];
 async function show() {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(<ActivityTab project={project()} />); });
+  await act(async () => {
+    renderer.render(<ActivityTab project={project()} />);
+  });
   return renderer;
 }
 
 afterEach(async () => {
-  await act(async () => { for (const renderer of mounted.splice(0)) renderer.unmount(); });
+  await act(async () => {
+    for (const renderer of mounted.splice(0)) renderer.unmount();
+  });
 });
 
 beforeEach(() => {

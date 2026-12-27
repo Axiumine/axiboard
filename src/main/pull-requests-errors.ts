@@ -19,12 +19,14 @@ export function cleanGhText(text?: unknown): string {
   const given: unknown = text || '';
   return withoutColours(String(given))
     .split('\n')
-    .map(line => line
-      .replace(/^\s*(?:[✓✔✗✘!X]|gh:)\s+/u, '')
-      // "GraphQL: Head branch was modified. (mergePullRequest)"
-      .replace(/^GraphQL:\s*/, '')
-      .replace(/\([a-z]+[A-Z][A-Za-z]*\)$/, '')
-      .trim())
+    .map((line) =>
+      line
+        .replace(/^\s*(?:[✓✔✗✘!X]|gh:)\s+/u, '')
+        // "GraphQL: Head branch was modified. (mergePullRequest)"
+        .replace(/^GraphQL:\s*/, '')
+        .replace(/\([a-z]+[A-Z][A-Za-z]*\)$/, '')
+        .trim(),
+    )
     .filter(Boolean)
     .join('\n');
 }
@@ -33,9 +35,7 @@ export function cleanGhText(text?: unknown): string {
 function signInError(gh: GhLocation | null | undefined, host: string | undefined): ErrorResult {
   const flag = host && host !== 'github.com' ? ` --hostname ${host}` : '';
   // The gh in the app is not on PATH: the command names it in full.
-  const error = gh?.source === 'bundled'
-    ? `Sign in to GitHub: in a terminal, run "${gh.path}" auth login${flag}, then try again.`
-    : `Sign in to GitHub with "gh auth login${flag}" in a terminal, then try again.`;
+  const error = gh?.source === 'bundled' ? `Sign in to GitHub: in a terminal, run "${gh.path}" auth login${flag}, then try again.` : `Sign in to GitHub with "gh auth login${flag}" in a terminal, then try again.`;
   return { error, code: 'gh-auth' };
 }
 

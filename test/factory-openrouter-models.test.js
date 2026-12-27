@@ -36,7 +36,13 @@ test('prices are dollars per million tokens, and null when they are not a plain 
   assert.equal(models['mistralai/mistral-5-flash'].completionUsd, 0.24);
   assert.equal(models['z-ai/glm-5.3:free'].promptUsd, 0);
   const odd = modelsOf({ data: [{ id: 'a/b', pricing: { prompt: 'cheap', completion: null } }, { id: 'a/c' }] });
-  assert.deepEqual(odd.map((model) => [model.promptUsd, model.completionUsd]), [[null, null], [null, null]]);
+  assert.deepEqual(
+    odd.map((model) => [model.promptUsd, model.completionUsd]),
+    [
+      [null, null],
+      [null, null],
+    ],
+  );
 });
 
 test('routers (a negative price) and models with no text output are left out; the music model with a price per request is not free and has no tools', () => {
@@ -56,13 +62,11 @@ test('an alias is left out when its model is in the list, and kept once when it 
   assert.ok(ids.includes('recursive/flint-v1.1:free'));
   assert.ok(!ids.includes('~z-ai/glm-latest:free'));
   assert.ok(ids.includes('~google/gemini-neon-latest'));
-  const twice = modelsOf({ data: [
-    { id: '~x/y-latest', alias_target: { slug: 'x/y-1' } },
-    { id: '~x/y-newest', alias_target: { slug: 'x/y-1' } },
-    { id: '~x/y-latest:free', alias_target: { slug: 'x/y-1' } },
-    { id: 'x/y-1:free' },
-  ] });
-  assert.deepEqual(twice.map((model) => model.id), ['~x/y-latest', 'x/y-1:free']);
+  const twice = modelsOf({ data: [{ id: '~x/y-latest', alias_target: { slug: 'x/y-1' } }, { id: '~x/y-newest', alias_target: { slug: 'x/y-1' } }, { id: '~x/y-latest:free', alias_target: { slug: 'x/y-1' } }, { id: 'x/y-1:free' }] });
+  assert.deepEqual(
+    twice.map((model) => model.id),
+    ['~x/y-latest', 'x/y-1:free'],
+  );
 });
 
 test('what the settings need: tools and structured outputs from the supported parameters, the context, the expiry', () => {
@@ -119,7 +123,9 @@ test('the first read asks OpenRouter without a key, keeps only the fields it nee
     assert.deepEqual(Object.keys(kept).sort(), ['models', 'readAt']);
     assert.ok(!JSON.stringify(kept).includes('description'));
     assert.ok(fs.statSync(file).size < fs.statSync(path.join(__dirname, 'fixtures', 'openrouter-models.json')).size);
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });
 
 test('within the hour the copy is used and nothing is asked; after it, or on refresh, OpenRouter is asked again', async () => {
@@ -137,7 +143,9 @@ test('within the hour the copy is used and nothing is asked; after it, or on ref
     assert.equal(calls.length, 3);
     await service.list();
     assert.equal(calls.length, 3);
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });
 
 test('a model whose expiration date has passed is left out of what is given, even from a copy', async () => {
@@ -148,17 +156,13 @@ test('a model whose expiration date has passed is left out of what is given, eve
     const later = await service.list({});
     assert.ok(!later.models.some((model) => model.id === 'thinkingmachines/inkling-small'));
     assert.ok(later.models.some((model) => model.id === 'inclusionai/lingsante-3.1-air-vl'));
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });
 
 test('when reading fails the older copy is given with its date and marked stale; with no copy it is an error', async () => {
-  const failures = [
-    new Error('getaddrinfo ENOTFOUND'),
-    { ok: false, status: 503, json: async () => ({}) },
-    ok({ data: [] }),
-    ok({ nonsense: true }),
-    Object.assign(new Error('aborted'), { name: 'AbortError' }),
-  ];
+  const failures = [new Error('getaddrinfo ENOTFOUND'), { ok: false, status: 503, json: async () => ({}) }, ok({ data: [] }), ok({ nonsense: true }), Object.assign(new Error('aborted'), { name: 'AbortError' })];
   for (const failure of failures) {
     const { service, clock, cleanup } = setup({ answers: [ok(FIXTURE), failure] });
     try {
@@ -168,53 +172,76 @@ test('when reading fails the older copy is given with its date and marked stale;
       assert.equal(second.stale, true);
       assert.equal(second.readAt, first.readAt);
       assert.deepEqual(second.models, first.models);
-    } finally { cleanup(); }
+    } finally {
+      cleanup();
+    }
   }
   const bare = setup({ answers: [new Error('offline')] });
   try {
     assert.deepEqual(await bare.service.list({}), { error: 'The model list could not be read: OpenRouter could not be reached (offline).' });
-  } finally { bare.cleanup(); }
+  } finally {
+    bare.cleanup();
+  }
   const slow = setup({ answers: [Object.assign(new Error('x'), { name: 'AbortError' })] });
   try {
     assert.match((await slow.service.list({})).error, /did not answer in time/);
-  } finally { slow.cleanup(); }
+  } finally {
+    slow.cleanup();
+  }
   const bad = setup({ answers: [{ ok: false, status: 500, json: async () => ({}) }] });
   try {
     assert.match((await bad.service.list({})).error, /OpenRouter answered 500/);
-  } finally { bad.cleanup(); }
+  } finally {
+    bad.cleanup();
+  }
   const empty = setup({ answers: [ok({ data: [] })] });
   try {
     assert.match((await empty.service.list({})).error, /no model in it/);
-  } finally { empty.cleanup(); }
+  } finally {
+    empty.cleanup();
+  }
 });
 
 test('a copy that is damaged is not trusted: it is asked again, and its bad entries are dropped', async () => {
   const good = { id: 'a/b', name: 'B', free: false, contextLength: 10, promptUsd: 1, completionUsd: null, tools: true, structuredOutputs: false, expiresAt: '2099-01-01' };
-  const bad = [
-    { ...good, id: 5 }, { ...good, name: 5 }, { ...good, free: 'yes' }, { ...good, contextLength: 'big' }, { ...good, promptUsd: 'x' },
-    { ...good, completionUsd: undefined }, { ...good, tools: 1 }, { ...good, structuredOutputs: null }, { ...good, expiresAt: 5 }, null,
-  ];
+  const bad = [{ ...good, id: 5 }, { ...good, name: 5 }, { ...good, free: 'yes' }, { ...good, contextLength: 'big' }, { ...good, promptUsd: 'x' }, { ...good, completionUsd: undefined }, { ...good, tools: 1 }, { ...good, structuredOutputs: null }, { ...good, expiresAt: 5 }, null];
   const trimmed = { ...good };
   delete trimmed.expiresAt;
   const withGood = setup({ copy: { readAt: new Date(NOW - 1000).toISOString(), models: [good, trimmed, ...bad] } });
   try {
     const got = await withGood.service.list({});
-    assert.deepEqual(got.models.map((model) => model.id), ['a/b', 'a/b']);
+    assert.deepEqual(
+      got.models.map((model) => model.id),
+      ['a/b', 'a/b'],
+    );
     assert.equal(withGood.calls.length, 0);
-  } finally { withGood.cleanup(); }
+  } finally {
+    withGood.cleanup();
+  }
   for (const copy of ['not json', '[]', { readAt: 5, models: [] }, { readAt: 'x', models: [] }, { readAt: 'yesterday', models: [] }, { readAt: new Date(NOW).toISOString(), models: 'x' }]) {
     const broken = setup({ copy, answers: [ok(FIXTURE)] });
     try {
       assert.equal((await broken.service.list({})).stale, false);
       assert.equal(broken.calls.length, 1);
-    } finally { broken.cleanup(); }
+    } finally {
+      broken.cleanup();
+    }
   }
 });
 
 test('two asks at once share one read; a copy that cannot be written is not an error', async () => {
   let release;
-  const gate = new Promise((resolve) => { release = resolve; });
-  const { service, calls, file, cleanup } = setup({ answers: [async () => { await gate; return ok(FIXTURE); }] });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const { service, calls, file, cleanup } = setup({
+    answers: [
+      async () => {
+        await gate;
+        return ok(FIXTURE);
+      },
+    ],
+  });
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.mkdirSync(`${file}.tmp`);
@@ -226,5 +253,7 @@ test('two asks at once share one read; a copy that cannot be written is not an e
     assert.equal(first, second);
     assert.equal(first.stale, false);
     assert.ok(first.models.length > 0);
-  } finally { cleanup(); }
+  } finally {
+    cleanup();
+  }
 });

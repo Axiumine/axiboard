@@ -17,9 +17,7 @@ function quotaText(quota: QuotaView | null): string {
 
 /** The machine's load and free memory as the engine last read them, for the chip that says the factory waits for them. */
 function machineText(resources: FactoryState['resources']): string {
-  return resources === undefined
-    ? 'The machine is busy: a new stage starts when it has room.'
-    : `Load ${resources.load.toFixed(1)} on ${resources.cpus} CPUs, ${resources.freeMb} MB of memory free. A new stage starts when the machine has room.`;
+  return resources === undefined ? 'The machine is busy: a new stage starts when it has room.' : `Load ${resources.load.toFixed(1)} on ${resources.cpus} CPUs, ${resources.freeMb} MB of memory free. A new stage starts when the machine has room.`;
 }
 
 /** What the bar reads of the factory's state. */

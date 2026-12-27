@@ -9,18 +9,22 @@ import type { Point, ShotMap } from '../screen/coordinates';
 import { readKeys, readText, type Keys } from './keys';
 
 export const ACTS = ['click', 'double-click', 'right-click', 'drag', 'scroll', 'type', 'keys'] as const;
-export type ActName = typeof ACTS[number];
+export type ActName = (typeof ACTS)[number];
 
 /** As it is asked for. */
-export interface UseArgs { act: ActName; x?: number; y?: number; toX?: number; toY?: number; by?: number; text?: string; keys?: string }
+export interface UseArgs {
+  act: ActName;
+  x?: number;
+  y?: number;
+  toX?: number;
+  toY?: number;
+  by?: number;
+  text?: string;
+  keys?: string;
+}
 
 /** As it is done. `by`: notches of the wheel, down above zero. */
-export type HandAct =
-  | { act: 'click'; at: Point; button: 'left' | 'right'; times: 1 | 2 }
-  | { act: 'drag'; from: Point; to: Point }
-  | { act: 'scroll'; at: Point; by: number }
-  | { act: 'type'; text: string }
-  | { act: 'keys'; keys: Keys };
+export type HandAct = { act: 'click'; at: Point; button: 'left' | 'right'; times: 1 | 2 } | { act: 'drag'; from: Point; to: Point } | { act: 'scroll'; at: Point; by: number } | { act: 'type'; text: string } | { act: 'keys'; keys: Keys };
 
 const MOST_NOTCHES = 10;
 

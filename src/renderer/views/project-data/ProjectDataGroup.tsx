@@ -15,10 +15,16 @@ function useRoom(projectId: string): string {
   const [round, setRound] = useState(0);
   useEffect(() => {
     let isShown = true;
-    void readProjectData(projectId).then((answer) => { if (isShown) setSaid('error' in answer ? answer.error : projectSpaceText(answer.bytes)); });
-    return () => { isShown = false; };
+    void readProjectData(projectId).then((answer) => {
+      if (isShown) setSaid('error' in answer ? answer.error : projectSpaceText(answer.bytes));
+    });
+    return () => {
+      isShown = false;
+    };
   }, [projectId, round]);
-  useIpcEvent(maintenanceApi()?.onDatabaseChanged, () => { setRound(before => before + 1); });
+  useIpcEvent(maintenanceApi()?.onDatabaseChanged, () => {
+    setRound((before) => before + 1);
+  });
   return said;
 }
 
@@ -26,12 +32,32 @@ export function ProjectDataGroup({ projectId }: Readonly<{ projectId: string }>)
   const room = useRoom(projectId);
   return (
     <>
-      <div className="ws-sec"><span>Data</span></div>
+      <div className="ws-sec">
+        <span>Data</span>
+      </div>
       <div className="ws-card" id="ws-set-data">
-        <div className="ws-row"><div className="ws-row-k"><b>Space</b><span id="ws-set-data-space">{room}</span></div></div>
+        <div className="ws-row">
+          <div className="ws-row-k">
+            <b>Space</b>
+            <span id="ws-set-data-space">{room}</span>
+          </div>
+        </div>
         <div className="ws-row" id="ws-set-data-old">
-          <div className="ws-row-k"><b>Old data</b><span>{OLD_DATA_HELP}</span></div>
-          <div className="ws-row-v"><button type="button" className="ws-ghost ws-ghost--sm" onClick={() => { showOldDataDialog(projectId); }}>Delete old data…</button></div>
+          <div className="ws-row-k">
+            <b>Old data</b>
+            <span>{OLD_DATA_HELP}</span>
+          </div>
+          <div className="ws-row-v">
+            <button
+              type="button"
+              className="ws-ghost ws-ghost--sm"
+              onClick={() => {
+                showOldDataDialog(projectId);
+              }}
+            >
+              Delete old data…
+            </button>
+          </div>
         </div>
       </div>
     </>

@@ -81,14 +81,18 @@ export function useChatScroll({ scroller, content, rows, loading, loadingEarlier
     }
   }, [rows, loading, scroller, stick, toBottom]);
   // A layout effect: it runs before the effects that ask for the next messages and take a new anchor.
-  useLayoutEffect(() => { if (!loadingEarlier) anchor.current = null; }, [loadingEarlier]);
+  useLayoutEffect(() => {
+    if (!loadingEarlier) anchor.current = null;
+  }, [loadingEarlier]);
 
   // Images loading and rows opening change the height of the messages, the bars above the box that of the view:
   // stay on the newest message meanwhile.
   useEffect(() => {
     const el = scroller.current;
     if (!el || !content.current || typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(() => { if (stick.current && !anchor.current) toBottom(el); });
+    const observer = new ResizeObserver(() => {
+      if (stick.current && !anchor.current) toBottom(el);
+    });
     observer.observe(content.current);
     observer.observe(el);
     return () => observer.disconnect();

@@ -43,7 +43,10 @@ test('a command still running is left for the next read', (t) => {
   assert.deepEqual([first.entries.length, first.cursor], [1, 1]);
   s.set(2, { command: 'sleep 9', status: 'completed', exit: 0, output: 'done' });
   const next = s.read(first.cursor);
-  assert.deepEqual(next.entries.map((e) => e.message.content[0].type), ['tool_use', 'tool_result']);
+  assert.deepEqual(
+    next.entries.map((e) => e.message.content[0].type),
+    ['tool_use', 'tool_result'],
+  );
   assert.equal(next.cursor, 2);
 });
 

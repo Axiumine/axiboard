@@ -15,7 +15,9 @@ import type { MrSource } from './MrRow';
 export function MergeRequestsView({ ctl: tab, repo, target }: Readonly<SubviewProps>): ReactElement {
   const ctl = mrsController(tab.project, repo.path, target);
   useSyncExternalStore(ctl.subscribe, ctl.getVersion);
-  useEffect(() => { void ctl.open(); }, [ctl, target.host, target.path, target.remote]);
+  useEffect(() => {
+    void ctl.open();
+  }, [ctl, target.host, target.path, target.remote]);
   const { data } = ctl;
   const source: MrSource = { project: tab.project, repoPath: repo.path, host: target.host, fullPath: target.path };
   const { view } = data;

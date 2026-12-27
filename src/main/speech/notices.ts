@@ -14,5 +14,4 @@ pages below. Each comes under its own licence. The copies are in the GGUF format
 
 const entry = (name: string, license: ModelLicense): string => `${name}\nLicense: ${license.name}, ${license.url}\n${license.credit}\n${license.page}\n`;
 
-export const modelNotices = (): string =>
-  [HEADING, ...ENGINES.map(({ name, license }) => entry(name, license)), entry('Silero VAD', VOICE_DETECTOR_LICENSE)].join('\n');
+export const modelNotices = (): string => [HEADING, ...ENGINES.map(({ name, license }) => entry(name, license)), entry('Silero VAD', VOICE_DETECTOR_LICENSE)].join('\n');

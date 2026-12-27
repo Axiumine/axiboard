@@ -48,7 +48,9 @@ class ShellSocket implements Socket {
     sockets.set(this.id, this);
   }
 
-  send(data: string | Uint8Array) { needShell().sockets.send(this.id, data); }
+  send(data: string | Uint8Array) {
+    needShell().sockets.send(this.id, data);
+  }
 
   close(code?: number, reason?: string) {
     if (this.readyState >= 2) return;

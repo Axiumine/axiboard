@@ -13,7 +13,6 @@ import { prSavedRemote } from './saved-remote';
 import { prParseSearch, prSearchWhereText, type PrTexts, type Search, type SearchWhere } from './search';
 import type { MergeRepo } from './tab-parts';
 
-
 /** A pull request as getPullRequests and getPullRequestsPage give it. */
 export type Pr = PullRequest & { id?: string; title?: string; updatedAt?: string | null; authorAvatar?: string | null; viewerCanUpdate?: boolean; viewerCanClose?: boolean; [key: string]: unknown };
 
@@ -26,13 +25,29 @@ export type Remote = { name: string; slug: string };
 export type Notice = { kind: string; text: string | undefined } | null;
 
 export type PrPage = {
-  key: string; items: Pr[]; endCursor: string | null; hasNextPage: boolean; totalCount: number; loaded: boolean; loading: boolean; error: string | null; request: number;
+  key: string;
+  items: Pr[];
+  endCursor: string | null;
+  hasNextPage: boolean;
+  totalCount: number;
+  loaded: boolean;
+  loading: boolean;
+  error: string | null;
+  request: number;
 };
 
 /** A changed file as getPullRequestFiles gives it, with the diff read for it when GitHub gave no patch. */
 export type PrFile = {
-  path: string; oldPath?: string | null; status?: string; insertions?: number; deletions?: number; patch?: string; tooLarge?: boolean;
-  textDiff?: TextDiff | null; textDiffRead?: Promise<void>; index?: number;
+  path: string;
+  oldPath?: string | null;
+  status?: string;
+  insertions?: number;
+  deletions?: number;
+  patch?: string;
+  tooLarge?: boolean;
+  textDiff?: TextDiff | null;
+  textDiffRead?: Promise<void>;
+  index?: number;
 };
 
 export type TextDiff = { loading?: boolean; error?: string; ok?: boolean; patch?: string; binary?: boolean; tooLarge?: boolean };
@@ -82,7 +97,14 @@ export type PrTabState = {
 
 /** The view for one repository (prShownView). */
 export type PrView = {
-  items: Pr[]; candidates: Pr[]; search: Search; where: Map<number, SearchWhere> | null; read: number; unread: number; people: string[]; narrowed: boolean;
+  items: Pr[];
+  candidates: Pr[];
+  search: Search;
+  where: Map<number, SearchWhere> | null;
+  read: number;
+  unread: number;
+  people: string[];
+  narrowed: boolean;
 };
 
 export type PrEntry = { repo: Repository; path: string; index: number; data: PrRepoData; tag: { name: string; color: string; title: string } };
@@ -90,8 +112,17 @@ export type PrEntry = { repo: Repository; path: string; index: number; data: PrR
 export type PrMergedRow = { entry: PrEntry; order: number; pr: Pr; where: SearchWhere | null };
 
 export type PrMerged = {
-  rows: PrMergedRow[]; items: Pr[]; views: Map<string, PrView | null>; lists: { key: string; items: Pr[]; hasMore: boolean }[];
-  held: Record<string, number>; hasMore: boolean; search: Search; people: string[]; narrowed: boolean; read: number; unread: number;
+  rows: PrMergedRow[];
+  items: Pr[];
+  views: Map<string, PrView | null>;
+  lists: { key: string; items: Pr[]; hasMore: boolean }[];
+  held: Record<string, number>;
+  hasMore: boolean;
+  search: Search;
+  people: string[];
+  narrowed: boolean;
+  read: number;
+  unread: number;
 };
 
 const projectPullRequestsTabState = new Map<string, PrTabState>();
@@ -143,23 +174,23 @@ export function prEmptyPage(key = ''): PrPage {
 
 export function prRepoData(remote: string | null = null): PrRepoData {
   return {
-    remote,           // the remote asked for; null lets main choose
-    remotes: [],      // the repository's GitHub remotes, for the Remote combo
-    open: null,       // { repo, items, totalCount, truncated } once read
+    remote, // the remote asked for; null lets main choose
+    remotes: [], // the repository's GitHub remotes, for the Remote combo
+    open: null, // { repo, items, totalCount, truncated } once read
     error: null,
     errorCode: null,
     loading: false,
     loadedAt: 0,
     request: 0,
     page: prEmptyPage(),
-    expanded: new Set(),  // pull request numbers shown open
-    files: new Map(),     // `${number}@${headOid}` → { loading } | { files, truncated } | { error }
+    expanded: new Set(), // pull request numbers shown open
+    files: new Map(), // `${number}@${headOid}` → { loading } | { files, truncated } | { error }
     openFiles: new Map(), // the same key → Set of file paths whose diff is shown; none at first
     closedFolders: new Map(), // the same key → Set of tree folders closed
-    detail: new Map(),    // number → what an open pull request's tabs hold (detail.ts)
-    drafts: new Map(),    // editor key → its text, kept while it is open
-    titleEdit: null,      // { number, busy, error } while a title is edited in place
-    listPending: false,   // a repaint waiting for the focus to leave a field
+    detail: new Map(), // number → what an open pull request's tabs hold (detail.ts)
+    drafts: new Map(), // editor key → its text, kept while it is open
+    titleEdit: null, // { number, busy, error } while a title is edited in place
+    listPending: false, // a repaint waiting for the focus to leave a field
     // What the search reads per pull request (pull-request-search.js in main):
     // number → { updatedAt, body, comments, files, truncated }.
     texts: { map: new Map(), pending: new Set(), failed: new Set(), running: 0, error: null },
@@ -174,7 +205,6 @@ export function prRepoState(projectId: string, state: PrTabState, path: string):
 
 export const prPlural = (n: number, word: string): string => plural(n, word);
 
-
 let prSearchCache: { raw: string | null; parsed: Search } = { raw: null, parsed: { raw: '', terms: [] } };
 
 /** The search box's text, parsed once per text. */
@@ -186,22 +216,28 @@ export function prSearchOf(state: Partial<Pick<PrTabState, 'search'>> | null | u
 
 /** What makes the rows what they are (not the status line): the list is painted again only when it changes. */
 export function prViewKey(view: PrView): string {
-  return view.items.map(pr => `${pr.number}:${view.where ? prSearchWhereText(view.where.get(pr.number)) : ''}`).join(',');
+  return view.items.map((pr) => `${pr.number}:${view.where ? prSearchWhereText(view.where.get(pr.number)) : ''}`).join(',');
 }
 
 export function prFileView(): 'tree' | 'list' {
   let stored: string | null = null;
-  try { stored = localStorage.getItem(PR_FILE_VIEW_KEY); } catch { /* none */ }
+  try {
+    stored = localStorage.getItem(PR_FILE_VIEW_KEY);
+  } catch {
+    /* none */
+  }
   return stored === 'list' ? 'list' : 'tree';
 }
 
 export function setPrFileView(view: string | undefined): void {
-  try { localStorage.setItem(PR_FILE_VIEW_KEY, view === 'list' ? 'list' : 'tree'); } catch { /* storage refused */ }
+  try {
+    localStorage.setItem(PR_FILE_VIEW_KEY, view === 'list' ? 'list' : 'tree');
+  } catch {
+    /* storage refused */
+  }
 }
 
-export type PrFileRow =
-  | { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean }
-  | { kind: 'file'; depth: number; file: PrFile & { index: number } };
+export type PrFileRow = { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean } | { kind: 'file'; depth: number; file: PrFile & { index: number } };
 
 /** The states a view asks for: the default ones when its state has none. */
 export const prFilterOf = (state: Partial<Pick<PrTabState, 'filter'>>): string[] => state.filter || [...PR_DEFAULT_FILTER];
@@ -229,16 +265,16 @@ export function prShownRepos(state: PrTabState): Repository[] {
     return one ? [one] : [];
   }
   if (shown.length === 1) return shown;
-  const git = shown.filter(repo => repo.git !== false);
+  const git = shown.filter((repo) => repo.git !== false);
   return git.length ? git : shown.slice(0, 1);
 }
 
 export function prIsShown(state: PrTabState, repoPath: string): boolean {
-  return prShownRepos(state).some(repo => repo.path === repoPath);
+  return prShownRepos(state).some((repo) => repo.path === repoPath);
 }
 
 export function prRepoIndex(state: PrTabState, repoPath: string): number {
-  return (state.repositories || []).findIndex(repo => repo.path === repoPath);
+  return (state.repositories || []).findIndex((repo) => repo.path === repoPath);
 }
 
 /** Which row: a number is a repository's own, so with several repositories shown the row's repository goes with it. */
@@ -253,9 +289,8 @@ export function prItemSelectorFor(state: PrTabState, repoPath: string, number: n
 /** What makes the merged rows what they are: the list is painted again only when it changes. */
 export function prMultiViewKey(merged: PrMerged): string {
   const searching = merged.search.terms.length > 0;
-  return merged.rows.map(row => `${row.entry.path}#${row.pr.number}:${searching && row.where ? prSearchWhereText(row.where) : ''}`).join(',');
+  return merged.rows.map((row) => `${row.entry.path}#${row.pr.number}:${searching && row.where ? prSearchWhereText(row.where) : ''}`).join(',');
 }
-
 
 export const PR_STATUS_LETTERS: Readonly<Record<string, string>> = { added: 'A', modified: 'M', deleted: 'D', renamed: 'R' };
 
@@ -274,17 +309,20 @@ export function prNeedsTextDiff(file: PrFile): boolean {
  */
 export const prTextDiffQueue: { running: number; waiting: (() => void)[] } = { running: 0, waiting: [] };
 
-export function prReadTextDiff(read: () => TextDiff & Answer | Promise<TextDiff & Answer>): Promise<TextDiff & Answer> {
+export function prReadTextDiff(read: () => (TextDiff & Answer) | Promise<TextDiff & Answer>): Promise<TextDiff & Answer> {
   return new Promise((resolve) => {
     const start = (): void => {
       prTextDiffQueue.running++;
-      Promise.resolve().then(read).then(
-        value => resolve(value),
-        (err: unknown) => resolve({ error: reasonOf(err) }),
-      ).finally(() => {
-        prTextDiffQueue.running--;
-        prTextDiffQueue.waiting.shift()?.();
-      });
+      Promise.resolve()
+        .then(read)
+        .then(
+          (value) => resolve(value),
+          (err: unknown) => resolve({ error: reasonOf(err) }),
+        )
+        .finally(() => {
+          prTextDiffQueue.running--;
+          prTextDiffQueue.waiting.shift()?.();
+        });
     };
     if (prTextDiffQueue.running < PR_TEXT_DIFFS_PARALLEL) start();
     else prTextDiffQueue.waiting.push(start);
@@ -293,13 +331,13 @@ export function prReadTextDiff(read: () => TextDiff & Answer | Promise<TextDiff 
 
 export function prSelectedRepo(state: PrTabState): Repository | null {
   const repos = state.repositories || [];
-  return repos.find(r => r.path === state.selectedRepo) ?? repos.at(0) ?? null;
+  return repos.find((r) => r.path === state.selectedRepo) ?? repos.at(0) ?? null;
 }
 
 /** The repository's name and how many pull requests are open, drafts apart. What main gave may lack a field. */
 function openSummary({ items, repo }: Partial<NonNullable<PrRepoData['open']>>): string {
   const all = items || [];
-  const drafts = all.filter(pr => pr.isDraft).length;
+  const drafts = all.filter((pr) => pr.isDraft).length;
   const more = drafts ? `, ${plural(drafts, 'draft')}` : '';
   return `${repo?.nameWithOwner || ''} · ${all.length - drafts} open${more}`;
 }

@@ -27,11 +27,14 @@ const { loadLegacy, skip, check, makeStubs, makeApi, viewerResults, shot, done, 
 /** The file window page: all its tags run (codemirror-bundle.js is denied by the harness). */
 const FILE_WINDOW = { page: 'file-window', islands: true };
 
-const loadFileWindow = (file, opts) => loadLegacy({
-  ...FILE_WINDOW, ...opts, url: `http://localhost/file-window.html?file=${encodeURIComponent(file)}`,
-});
+const loadFileWindow = (file, opts) =>
+  loadLegacy({
+    ...FILE_WINDOW,
+    ...opts,
+    url: `http://localhost/file-window.html?file=${encodeURIComponent(file)}`,
+  });
 
-const button = title => `button[title="${title}"]`;
+const button = (title) => `button[title="${title}"]`;
 
 /** The file in its window, the stub editor loaded, ready to be driven. */
 async function openWindow(file, { storage = {}, results = {}, platform = 'darwin', navigatorPlatform, ...resultOptions } = {}) {
@@ -40,7 +43,7 @@ async function openWindow(file, { storage = {}, results = {}, platform = 'darwin
     localStorage: storage,
     api: makeApi({ ...viewerResults(resultOptions), ...results }, platform),
     globals: stubs.globals,
-    beforeScripts: env => stubs.prepare(env, { navigatorPlatform }),
+    beforeScripts: (env) => stubs.prepare(env, { navigatorPlatform }),
   });
   return { legacy, stubs, root: '#file-window' };
 }
@@ -106,11 +109,23 @@ test('file window: a code file, its toolbar and a change on disk', { skip }, asy
 // ── 2. Markdown ─────────────────────────────────────────────────────────────
 
 const GUIDE = [
-  '# Demo Shop', '',
+  '# Demo Shop',
+  '',
   'Read the [guide](docs/guide.md), the [site](https://example.com/shop), [jump](#usage), the [code](src/app.js#L12),',
-  'the [docs folder](docs), a [design file](assets/logo.psd) and a [missing one](nope.md).', '',
-  '## Usage', '', 'Run it.', '', '## Usage', '', 'Again. See [the second one](#usage-1), [setup](#setup--teardown), [the end](#the-end) or [nothing](#nothing-here).', '',
-  '### Setup & Teardown!', '', '<a name="the-end"></a>The end.', '',
+  'the [docs folder](docs), a [design file](assets/logo.psd) and a [missing one](nope.md).',
+  '',
+  '## Usage',
+  '',
+  'Run it.',
+  '',
+  '## Usage',
+  '',
+  'Again. See [the second one](#usage-1), [setup](#setup--teardown), [the end](#the-end) or [nothing](#nothing-here).',
+  '',
+  '### Setup & Teardown!',
+  '',
+  '<a name="the-end"></a>The end.',
+  '',
 ].join('\n');
 
 test('file window: a Markdown file, preview, edit and its links', { skip }, async () => {
@@ -216,11 +231,23 @@ test('file window: an HTML file in a sandboxed preview frame, redrawn on a chang
 
 // ── 6. JSON ─────────────────────────────────────────────────────────────────
 
-const PACKAGE_JSON = JSON.stringify({
-  name: 'demo-shop', version: '1.2.3', private: true, big: 12345678901234567890, ratio: 1.50,
-  scripts: { build: 'vite build', test: 'vitest run' }, tags: ['shop', 'demo', null, true], empty: {}, none: [],
-  nested: { deeper: { deepest: { value: 'x' } } },
-}, null, 2) + '\n';
+const PACKAGE_JSON =
+  JSON.stringify(
+    {
+      name: 'demo-shop',
+      version: '1.2.3',
+      private: true,
+      big: 12345678901234567890,
+      ratio: 1.5,
+      scripts: { build: 'vite build', test: 'vitest run' },
+      tags: ['shop', 'demo', null, true],
+      empty: {},
+      none: [],
+      nested: { deeper: { deepest: { value: 'x' } } },
+    },
+    null,
+    2,
+  ) + '\n';
 
 test('file window: JSON as a tree, a broken file and back to editing', { skip }, async () => {
   const file = `${DEMO}/package.json`;
@@ -272,7 +299,8 @@ test('file window: a file with no preview, a read error and a file that is gone'
   done(a);
 
   const b = await openWindow(binary, {
-    files: { [binary]: unsupported }, results: { openFileExternally: () => Promise.resolve({ ok: false, error: 'No default application' }) },
+    files: { [binary]: unsupported },
+    results: { openFileExternally: () => Promise.resolve({ ok: false, error: 'No default application' }) },
   });
   out.unsupportedCannotOpen = shot(b, b.root);
   done(b);

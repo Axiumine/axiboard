@@ -18,8 +18,14 @@ export interface ControlSettings {
 
 function listenOn(server: net.Server, address: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const onError = (err: Error) => { server.off('listening', onListening); reject(err); };
-    const onListening = () => { server.off('error', onError); resolve(); };
+    const onError = (err: Error) => {
+      server.off('listening', onListening);
+      reject(err);
+    };
+    const onListening = () => {
+      server.off('error', onError);
+      resolve();
+    };
     server.once('error', onError);
     server.once('listening', onListening);
     server.listen(address);
@@ -30,8 +36,13 @@ function listenOn(server: net.Server, address: string): Promise<void> {
 function someoneListens(address: string): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = net.connect(address);
-    socket.once('connect', () => { socket.destroy(); resolve(true); });
-    socket.once('error', () => { resolve(false); });
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', () => {
+      resolve(false);
+    });
   });
 }
 
@@ -39,20 +50,23 @@ function someoneListens(address: string): Promise<boolean> {
 function readConnection(socket: net.Socket, { secret, helloTimeoutMs }: ControlSettings, app: AppSide): void {
   let accepted = false;
   const hello = setTimeout(() => socket.destroy(), helloTimeoutMs);
-  const read = lineReader((raw) => {
-    if (!accepted) {
-      const m = fieldsOf(raw);
-      if (m.t !== 'hello' || !sameSecret(m.secret, secret)) {
-        socket.destroy();
+  const read = lineReader(
+    (raw) => {
+      if (!accepted) {
+        const m = fieldsOf(raw);
+        if (m.t !== 'hello' || !sameSecret(m.secret, secret)) {
+          socket.destroy();
+          return;
+        }
+        accepted = true;
+        clearTimeout(hello);
+        app.welcome(socket, m.version);
         return;
       }
-      accepted = true;
-      clearTimeout(hello);
-      app.welcome(socket, m.version);
-      return;
-    }
-    app.message(raw);
-  }, () => socket.destroy());
+      app.message(raw);
+    },
+    () => socket.destroy(),
+  );
   socket.on('data', read);
   socket.on('error', () => {});
   socket.on('close', () => {
@@ -69,7 +83,9 @@ export function createControlSocket(settings: ControlSettings, app: AppSide) {
 
   function onConnection(socket: net.Socket): void {
     connections.add(socket);
-    socket.on('close', () => { connections.delete(socket); });
+    socket.on('close', () => {
+      connections.delete(socket);
+    });
     readConnection(socket, settings, app);
   }
 
@@ -97,7 +113,11 @@ export function createControlSocket(settings: ControlSettings, app: AppSide) {
     for (const socket of connections) socket.destroy();
     if (!control) return;
     const listening = control;
-    await new Promise<void>((resolve) => listening.close(() => { resolve(); }));
+    await new Promise<void>((resolve) =>
+      listening.close(() => {
+        resolve();
+      }),
+    );
     if (platform !== 'win32') fs.rmSync(address, { force: true });
   }
 

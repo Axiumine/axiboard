@@ -27,10 +27,12 @@ export async function status(repo: Repo, folder: string): Promise<QueueStatus> {
   const behind = await repo.git(['rev-list', '--count', `HEAD..${originRef(target)}`], folder);
   const state = readState(repo.dir);
   const all = byId(state.entries);
-  const blocked = state.entries.filter(entry => entry.state === 'queued').flatMap((entry) => {
-    const parent = heldBy(entry, all);
-    return parent && !isGone(parent) ? [{ id: entry.id, blockedBy: parent.id }] : [];
-  });
+  const blocked = state.entries
+    .filter((entry) => entry.state === 'queued')
+    .flatMap((entry) => {
+      const parent = heldBy(entry, all);
+      return parent && !isGone(parent) ? [{ id: entry.id, blockedBy: parent.id }] : [];
+    });
   return {
     targetBranch: target,
     targetCommit: tip.code === 0 ? tip.stdout.trim() : null,
@@ -44,7 +46,7 @@ export async function status(repo: Repo, folder: string): Promise<QueueStatus> {
 }
 
 function found(state: State, id: string): StoredEntry {
-  const entry = state.entries.find(one => one.id === id);
+  const entry = state.entries.find((one) => one.id === id);
   if (!entry) throw new QueueError('not-found', 'The queue has no such entry.');
   return entry;
 }
@@ -55,19 +57,16 @@ function cancelIn(state: State, id: string, emit: Emit): { entry: StoredEntry; t
   const entry = found(state, id);
   if (entry.state === 'landed') throw new QueueError('refused', 'This entry has landed already.');
   if (entry.reason === 'cancelled') throw new QueueError('not-found', 'The queue has no such entry.');
-  const too = descendants(state.entries, id).filter(one => !isGone(one));
-  if ([entry, ...too].some(one => one.state === 'verifying')) throw testing();
-  const refs = [
-    closeAndTell(entry, { reason: 'cancelled', summary: 'cancelled by user' }, emit),
-    ...too.map(one => closeAndTell(one, { reason: 'cancelled', summary: `parent ${id} cancelled` }, emit)),
-  ];
+  const too = descendants(state.entries, id).filter((one) => !isGone(one));
+  if ([entry, ...too].some((one) => one.state === 'verifying')) throw testing();
+  const refs = [closeAndTell(entry, { reason: 'cancelled', summary: 'cancelled by user' }, emit), ...too.map((one) => closeAndTell(one, { reason: 'cancelled', summary: `parent ${id} cancelled` }, emit))];
   return { entry, too, refs };
 }
 
 export async function cancel(repo: Repo, id: string): Promise<{ entry: QueueEntry; cancelledToo: string[] }> {
   const { entry, too, refs } = await updateState(repo.dir, (state, emit) => cancelIn(state, id, emit));
   await drop(repo, refs);
-  return { entry: entryOf(entry), cancelledToo: too.map(one => one.id) };
+  return { entry: entryOf(entry), cancelledToo: too.map((one) => one.id) };
 }
 
 const expired = (entry: StoredEntry): boolean => entry.ownerExpiresAt !== null && entry.ownerExpiresAt <= Date.now();
@@ -77,7 +76,14 @@ function retryIn(state: State, id: string, emit: Emit): StoredEntry {
   if (entry.state !== 'rejected') throw new QueueError('refused', 'Only a rejected entry can be retried.');
   if (isGone(entry) || expired(entry)) throw new QueueError('refused', 'This entry cannot be taken up again. Submit the commit anew.');
   Object.assign(entry, {
-    state: 'queued', reason: null, summary: null, finishedAt: null, submittedAt: Date.now(), ownerExpiresAt: null, claim: null, card: null,
+    state: 'queued',
+    reason: null,
+    summary: null,
+    finishedAt: null,
+    submittedAt: Date.now(),
+    ownerExpiresAt: null,
+    claim: null,
+    card: null,
   });
   emit({ kind: 'retried', entryId: entry.id, commit: entry.commit });
   return entry;
@@ -93,19 +99,16 @@ export async function retry(repo: Repo, id: string): Promise<QueueEntry> {
 /** Whether someone else has claimed the failure, and the claim holds still. */
 const taken = (entry: StoredEntry, owner: string): boolean => entry.claim !== null && entry.claim.by !== owner && entry.claim.expiresAt > Date.now();
 
-const held = (holder: string | null): QueueError =>
-  new QueueError('claimed', holder ? `This failure is with ${holder}.` : 'This failure is with whoever submitted it.');
+const held = (holder: string | null): QueueError => new QueueError('claimed', holder ? `This failure is with ${holder}.` : 'This failure is with whoever submitted it.');
 
 /** The failure to claim: the one named, or the oldest of one's own that nobody else has. */
 function claimable(state: State, { owner, entryId }: ClaimRequest): StoredEntry | null {
-  const failures = state.entries
-    .filter(entry => isFailure(entry) && entry.card && (entryId === undefined || entry.id === entryId))
-    .sort((a, b) => Number(a.finishedAt) - Number(b.finishedAt));
+  const failures = state.entries.filter((entry) => isFailure(entry) && entry.card && (entryId === undefined || entry.id === entryId)).sort((a, b) => Number(a.finishedAt) - Number(b.finishedAt));
   // Without a name, what another submitter still owns is left to it.
   const mine = (entry: StoredEntry): boolean => entryId !== undefined || entry.owner === null || entry.owner === owner;
-  const free = failures.find(entry => !expired(entry) && !taken(entry, owner) && mine(entry));
+  const free = failures.find((entry) => !expired(entry) && !taken(entry, owner) && mine(entry));
   if (free) return free;
-  const other = failures.find(entry => taken(entry, owner))?.claim;
+  const other = failures.find((entry) => taken(entry, owner))?.claim;
   if (other) throw held(other.by);
   if (failures.length) throw held(null);
   return null;
@@ -125,15 +128,17 @@ function claimIn(state: State, request: ClaimRequest, emit: Emit): Claim | null 
   return { entryId: entry.id, expiresAt, card: cardOf(entry) };
 }
 
-export const claim = (repo: Repo, request: ClaimRequest): Promise<Claim | null> =>
-  updateState(repo.dir, (state, emit) => claimIn(state, request, emit));
+export const claim = (repo: Repo, request: ClaimRequest): Promise<Claim | null> => updateState(repo.dir, (state, emit) => claimIn(state, request, emit));
 
 export function failures(repo: Repo, { entryId, all }: { entryId?: string; all?: boolean } = {}): FailureCard[] {
   const wanted = (entry: StoredEntry): boolean => {
     if (entryId !== undefined) return entry.id === entryId;
     return all === true || entry.claim === null || entry.claim.expiresAt <= Date.now();
   };
-  return readState(repo.dir).entries.filter(entry => isFailure(entry) && wanted(entry)).map(cardOf).filter(card => card !== null);
+  return readState(repo.dir)
+    .entries.filter((entry) => isFailure(entry) && wanted(entry))
+    .map(cardOf)
+    .filter((card) => card !== null);
 }
 
 export function setPaused(repo: Repo, paused: boolean): Promise<{ paused: boolean }> {

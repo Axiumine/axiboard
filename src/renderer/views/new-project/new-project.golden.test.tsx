@@ -47,7 +47,9 @@ describe('new project dialog, React twin against the legacy goldens', () => {
         globals: { ...host, NewProjectModel: MODEL },
         lexical: ['projectsUi', 'activeTab'],
       });
-      env.document.querySelector('.sidebar-tab')?.addEventListener('click', () => { effects.push({ projectsTabClicked: true }); });
+      env.document.querySelector('.sidebar-tab')?.addEventListener('click', () => {
+        effects.push({ projectsTabClicked: true });
+      });
       const steps: unknown[] = [];
       const pick = (selector: string, nth = 0): Element => must(env.document.querySelectorAll(selector)[nth], `a match ${nth} of ${selector}`);
       const driver: Driver = {
@@ -55,16 +57,30 @@ describe('new project dialog, React twin against the legacy goldens', () => {
           if (s.activeTab !== undefined) Reflect.set(env.window, 'activeTab', s.activeTab);
           if (s.projectsTab === false) env.document.querySelector('.sidebar-tab')?.remove();
         },
-        open: options => env.run(() => { void showNewProjectDialog(options); }),
-        click: async (sel, nth = 0) => { await env.click(pick(sel, nth)); },
-        input: async (sel, value, nth = 0) => { await env.input(pick(sel, nth), value); },
+        open: (options) =>
+          env.run(() => {
+            void showNewProjectDialog(options);
+          }),
+        click: async (sel, nth = 0) => {
+          await env.click(pick(sel, nth));
+        },
+        input: async (sel, value, nth = 0) => {
+          await env.input(pick(sel, nth), value);
+        },
         check: async (sel, on, nth = 0) => {
           const el = instance(pick(sel, nth), HTMLInputElement);
           if (el.checked !== on) await env.click(el);
         },
-        keydown: async (sel, key) => { await env.keydown(sel, key); },
-        focus: async sel => { instance(pick(sel), HTMLElement).focus(); },
-        act: fn => env.run(() => { fn(); }),
+        keydown: async (sel, key) => {
+          await env.keydown(sel, key);
+        },
+        focus: async (sel) => {
+          instance(pick(sel), HTMLElement).focus();
+        },
+        act: (fn) =>
+          env.run(() => {
+            fn();
+          }),
         settle: () => golden.settle(),
         snap(label) {
           const overlay = env.document.querySelector('.add-project-overlay');
@@ -76,7 +92,7 @@ describe('new project dialog, React twin against the legacy goldens', () => {
             effects: effects.splice(0),
             dialogs: env.dialogs.splice(0),
             selectedProject: host.projectsUi.selectedProjectId,
-            focus: active && active !== env.document.body ? (active.id || active.className) : null,
+            focus: active && active !== env.document.body ? active.id || active.className : null,
             overlays: env.document.querySelectorAll('.add-project-overlay').length,
           });
         },

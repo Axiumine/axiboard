@@ -13,7 +13,7 @@ const { spawnSync } = require('child_process');
 const service = require(srcPaths.file('git-graph-service'));
 const realGit = require(srcPaths.file('git'));
 
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file));
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file));
 const skip = !GIT && 'git not installed';
 const dirs = [];
 
@@ -42,7 +42,16 @@ function makeRepo() {
 
 function setup() {
   const rows = new Map();
-  service.init({ db: { getSetting: key => rows.get(key) ?? null, setSetting: (key, value) => { rows.set(key, value); } }, log: { info() {}, error() {} }, git: realGit });
+  service.init({
+    db: {
+      getSetting: (key) => rows.get(key) ?? null,
+      setSetting: (key, value) => {
+        rows.set(key, value);
+      },
+    },
+    log: { info() {}, error() {} },
+    git: realGit,
+  });
 }
 
 async function commitFile(repo, name, content) {
@@ -69,7 +78,7 @@ test('a file of the working tree that is too big or not text is not sent to the 
   fs.writeFileSync(path.join(repo, 'big.txt'), 'x'.repeat(2 * 1024 * 1024 + 1));
   fs.writeFileSync(path.join(repo, 'blob.dat'), Buffer.from([65, 0, 66]));
   fs.writeFileSync(path.join(repo, 'image.png'), 'not really a picture');
-  const answer = file => service.getGitGraphFileDiffBetween(repo, 'HEAD', null, file);
+  const answer = (file) => service.getGitGraphFileDiffBetween(repo, 'HEAD', null, file);
   assert.deepEqual(await answer('big.txt'), { ok: false, error: 'File is too large to preview' });
   assert.deepEqual(await answer('blob.dat'), { ok: false, error: 'File type cannot be previewed' });
   assert.deepEqual(await answer('image.png'), { ok: false, error: 'File type cannot be previewed' });

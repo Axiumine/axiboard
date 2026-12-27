@@ -28,7 +28,7 @@ const REPORTED: Partial<Record<string, 'busy' | 'attention'>> = { working: 'busy
 /** What the service says the session does, applied as a record of its own would be; a record heard meanwhile is newer. */
 async function showState(deps: KeptStateDeps, sessionId: string, session: KeptSession): Promise<void> {
   try {
-    const state = REPORTED[await deps.opencodeTools.state(sessionId) ?? ''];
+    const state = REPORTED[(await deps.opencodeTools.state(sessionId)) ?? ''];
     if (!state || session._recordsHeard || session.exited || deps.activeSessions.get(sessionId) !== session) return;
     for (const [channel, ...args] of applyStatusReport(session, { state })) deps.emit(channel, sessionId, ...args);
   } catch (err) {
@@ -37,11 +37,7 @@ async function showState(deps: KeptStateDeps, sessionId: string, session: KeptSe
 }
 
 /** Gives a kept OpenCode session its tools and code graph back, and shows what it does now. */
-export function adoptOpencode(
-  deps: KeptStateDeps,
-  { sessionId, session, labels }: { sessionId: string; session: KeptSession; labels: Record<string, unknown> },
-  graph: unknown,
-): void {
+export function adoptOpencode(deps: KeptStateDeps, { sessionId, session, labels }: { sessionId: string; session: KeptSession; labels: Record<string, unknown> }, graph: unknown): void {
   deps.opencodeTools.adopted(sessionId, session, labels, { graph });
   void showState(deps, sessionId, session);
 }

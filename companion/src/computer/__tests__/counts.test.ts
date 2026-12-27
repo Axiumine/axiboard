@@ -4,7 +4,7 @@ import { expect, test } from '@jest/globals';
 
 import { countsLine } from '../counts';
 
-test('the status bar counts as the desktop\'s does: the running sessions out of all of them, the archived ones too', () => {
+test("the status bar counts as the desktop's does: the running sessions out of all of them, the archived ones too", () => {
   const folders = [{ sessions: [{}, { archived: 1 }] }, { sessions: [{ archived: 0 }] }];
   const counts = countsLine({ running: 2, folders, projects: [{ status: 'active' }, { status: 'done' }] });
   expect(counts.text).toBe('2/3 sessions · 2 folders · 1 project');

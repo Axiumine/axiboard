@@ -11,10 +11,7 @@ const path = require('node:path');
 const SRC = path.join(__dirname, '..', '..', 'src');
 
 // What carries a Modal with a text field: the prompts and sheets of the app, and what draws them for another component.
-const CARRIERS = [
-  '<TextPrompt', '<RenamePrompt', '<RemoveProjectPrompt', '<CommitSheet', '<RepositoryBlock', '<PlanSection',
-  '<FactoryWordsSheet', '<FactoryEnableSheet', 'useJobWords(', 'useFactoryAsk(', 'useQueueSheet(',
-];
+const CARRIERS = ['<TextPrompt', '<RenamePrompt', '<RemoveProjectPrompt', '<CommitSheet', '<RepositoryBlock', '<PlanSection', '<FactoryWordsSheet', '<FactoryEnableSheet', 'useJobWords(', 'useFactoryAsk(', 'useQueueSheet('];
 
 function sources(folder) {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -30,7 +27,9 @@ function openingTag(code, start) {
   let quote = '';
   for (let i = start; i < code.length; i += 1) {
     const char = code[i];
-    if (quote) { if (char === quote && code[i - 1] !== '\\') quote = ''; } else if (depth > 0 && (char === '"' || char === "'" || char === '`')) quote = char;
+    if (quote) {
+      if (char === quote && code[i - 1] !== '\\') quote = '';
+    } else if (depth > 0 && (char === '"' || char === "'" || char === '`')) quote = char;
     else if (char === '{') depth += 1;
     else if (char === '}') depth -= 1;
     else if (char === '>' && depth === 0 && code[i - 1] !== '=') return code.slice(start, i);
@@ -54,7 +53,11 @@ describe('the scrollers around a dialog with a text field', () => {
   it('leave a tap on a button to the button while the keyboard is up (keyboardShouldPersistTaps, or props that carry it)', () => {
     const carriers = files.filter(({ code }) => CARRIERS.some((token) => code.includes(token)));
     expect(carriers.length).toBeGreaterThan(10);
-    const bare = carriers.flatMap(({ file, code }) => verticalScrollers(code).filter((tag) => !tag.includes('keyboardShouldPersistTaps') && !tag.includes('{...')).map(() => file));
+    const bare = carriers.flatMap(({ file, code }) =>
+      verticalScrollers(code)
+        .filter((tag) => !tag.includes('keyboardShouldPersistTaps') && !tag.includes('{...'))
+        .map(() => file),
+    );
     expect(bare).toEqual([]);
   });
 

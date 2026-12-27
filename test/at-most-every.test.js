@@ -16,12 +16,15 @@ function world(t) {
   t.after(() => clock.reset());
   const seen = { runs: 0, errors: [], fails: false };
   const work = atMostEvery({
-    run: () => { seen.runs++; if (seen.fails) throw new Error('disk'); },
+    run: () => {
+      seen.runs++;
+      if (seen.fails) throw new Error('disk');
+    },
     restMs: REST,
-    timers: { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: timer => clearTimeout(timer) },
-    onError: err => seen.errors.push(err.message),
+    timers: { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (timer) => clearTimeout(timer) },
+    onError: (err) => seen.errors.push(err.message),
   });
-  return { work, seen, pass: ms => clock.tick(ms) };
+  return { work, seen, pass: (ms) => clock.tick(ms) };
 }
 
 test('the first ask runs at once, and one with a rest behind it does too', (t) => {
@@ -73,7 +76,7 @@ test('cancel() drops what waits, and the next ask runs at once', (t) => {
   assert.equal(seen.runs, 2);
 });
 
-test('a run that fails is the caller\'s when it asked, and goes to onError when the rest ended', (t) => {
+test("a run that fails is the caller's when it asked, and goes to onError when the rest ended", (t) => {
   const { work, seen, pass } = world(t);
   seen.fails = true;
   assert.throws(() => work.ask(), /disk/);

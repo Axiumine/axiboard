@@ -11,7 +11,18 @@ import { present } from '../../../../common/present';
 /** Draws the popup's overlay and panel at the end of the body; both elements. onBackdrop: a press on the overlay itself (beside the panel). */
 export function gitGraphDrawComparePopup(onBackdrop?: () => void): { overlay: HTMLElement; panel: HTMLElement } {
   const overlay = gitGraphDrawInBody(
-    <div id="gg-cmp-overlay" className="gg-cmp-overlay" data-react-owned="" onMouseDown={onBackdrop ? (e) => { if (e.target === e.currentTarget) onBackdrop(); } : undefined}>
+    <div
+      id="gg-cmp-overlay"
+      className="gg-cmp-overlay"
+      data-react-owned=""
+      onMouseDown={
+        onBackdrop
+          ? (e) => {
+              if (e.target === e.currentTarget) onBackdrop();
+            }
+          : undefined
+      }
+    >
       <div className="gg-cmp-popup" role="dialog" aria-label="Compare commits" />
     </div>,
     document,

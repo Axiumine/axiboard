@@ -15,7 +15,9 @@ export function isRemoveProjectWord(value: unknown): boolean {
   return typeof value === 'string' && value.trim().toLowerCase() === REMOVE_PROJECT_WORD;
 }
 
-const bodyHtml = (root: string): string => `<p class="ws-remove-text">The folder <span class="mono">${escapeHtml(root)}</span> and all its sessions stay on disk, and the plan is saved there in files. What Axiboard keeps of the project is deleted: its tracks and schedules, the activity of its agents and the jobs of its software factory.</p>
+const bodyHtml = (
+  root: string,
+): string => `<p class="ws-remove-text">The folder <span class="mono">${escapeHtml(root)}</span> and all its sessions stay on disk, and the plan is saved there in files. What Axiboard keeps of the project is deleted: its tracks and schedules, the activity of its agents and the jobs of its software factory.</p>
         <p class="ws-remove-text"><button type="button" class="ws-ghost ws-ghost--sm" id="ws-remove-history">Download the history…</button></p>
         <label class="new-project-label" for="ws-remove-word">Type <strong>${REMOVE_PROJECT_WORD}</strong> to confirm</label>
         <div class="folder-input-row"><input type="text" id="ws-remove-word" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${REMOVE_PROJECT_WORD}" aria-label="Type ${REMOVE_PROJECT_WORD} to confirm"></div>`;
@@ -41,7 +43,9 @@ export function askRemoveProject(openDialog: (options: GitGraphDialogOptions) =>
     const field = present(handle.dialog.querySelector<HTMLInputElement>('#ws-remove-word'), '#ws-remove-word');
     input = field;
     const primary = present(handle.dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), '.gg-dialog-primary');
-    const sync = (): void => { primary.disabled = !isRemoveProjectWord(field.value); };
+    const sync = (): void => {
+      primary.disabled = !isRemoveProjectWord(field.value);
+    };
     field.addEventListener('input', sync);
     sync();
     const history = present(handle.dialog.querySelector<HTMLButtonElement>('#ws-remove-history'), '#ws-remove-history');

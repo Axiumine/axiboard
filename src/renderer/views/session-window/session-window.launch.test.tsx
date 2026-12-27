@@ -93,7 +93,10 @@ afterEach(() => {
 });
 
 test('a session started from the session window, ended before its transcript, is resumed here with its launch', async () => {
-  vi.spyOn(sw.sessionWindowPage.calls, 'relayToMainWindow').mockImplementation(() => { adopted('new'); return Promise.resolve('new'); });
+  vi.spyOn(sw.sessionWindowPage.calls, 'relayToMainWindow').mockImplementation(() => {
+    adopted('new');
+    return Promise.resolve('new');
+  });
   expect(await sw.launchFromSessionWindow(project, asked, { focus: false })).toBe('new');
 
   api.openTerminal.mockResolvedValue({ ok: true });
@@ -105,7 +108,10 @@ test('a session started from the session window, ended before its transcript, is
 });
 
 test('Resume with options here keeps what the launch chose that the options picked do not say', async () => {
-  vi.spyOn(sw.sessionWindowPage.calls, 'relayToMainWindow').mockImplementation(() => { adopted('new'); return Promise.resolve('new'); });
+  vi.spyOn(sw.sessionWindowPage.calls, 'relayToMainWindow').mockImplementation(() => {
+    adopted('new');
+    return Promise.resolve('new');
+  });
   await sw.launchFromSessionWindow(project, { ...asked, planItem: { itemText: 'x' }, initialPrompt: 'go' });
 
   api.openTerminal.mockResolvedValue({ ok: true });

@@ -50,16 +50,7 @@ test('measureRepo reads the source files outside the excluded folders, generated
   for (const name of skipped) put(root, name, wide);
   fs.mkdirSync(path.join(root, 'folder.js'));
   put(root, 'folder.js/readme.txt', 'not source');
-  assert.deepEqual(await found(root), [
-    'Z.js::function::long',
-    'a.js::function::long',
-    'src/a.tsx::function::long',
-    'src/b.ts::function::long',
-    'src/c.mjs::function::long',
-    'src/d.cjs::function::long',
-    'src/e.jsx::function::long',
-    'src/f.mts::function::long',
-  ]);
+  assert.deepEqual(await found(root), ['Z.js::function::long', 'a.js::function::long', 'src/a.tsx::function::long', 'src/b.ts::function::long', 'src/c.mjs::function::long', 'src/d.cjs::function::long', 'src/e.jsx::function::long', 'src/f.mts::function::long']);
 });
 
 test('measureRepo in a git repository reads what git knows: tracked and untracked files, not ignored ones', async (t) => {
@@ -141,14 +132,7 @@ test('main fails for everything that is over a cap, and no list of exceptions le
   const run = collect();
   assert.equal(main(['--root', root], run.io), 1);
   assert.deepEqual(run.out, []);
-  assert.deepEqual(run.err, [
-    "src/Big.ts:1: class 'Big' = 301 lines (cap 300)",
-    "src/deep.ts:1: nesting 'deep' = 5 (cap 4)",
-    "src/long.ts:1: function 'long' = 60 lines (cap 50)",
-    "src/many.ts:1: params 'many' = 5 (cap 4)",
-    'src/wide.ts:1: file = 501 lines (cap 500)',
-    failed(5),
-  ]);
+  assert.deepEqual(run.err, ["src/Big.ts:1: class 'Big' = 301 lines (cap 300)", "src/deep.ts:1: nesting 'deep' = 5 (cap 4)", "src/long.ts:1: function 'long' = 60 lines (cap 50)", "src/many.ts:1: params 'many' = 5 (cap 4)", 'src/wide.ts:1: file = 501 lines (cap 500)', failed(5)]);
 });
 
 test('main --files measures those files alone, and leaves out what the caps do not hold', async (t) => {

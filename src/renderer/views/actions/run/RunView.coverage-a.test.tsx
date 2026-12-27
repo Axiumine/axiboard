@@ -18,9 +18,14 @@ afterEach(() => {
 });
 const q = (selector: string): HTMLElement => first(document, selector);
 const results = (extra: Record<string, unknown> = {}) => ({
-  getActionsRun: runAnswer(), getActionsJob: { ok: true, job: jobInfo(7), annotations: [] }, saveActionsLog: { ok: true, message: 'Log saved.' },
-  saveActionsArtifact: { ok: true, message: 'Artifact saved.' }, editActions: { ok: true, message: 'Done it.' }, openFileWindow: false,
-  getActionsStepLog: { ok: true, text: 'a line', truncated: false }, ...extra,
+  getActionsRun: runAnswer(),
+  getActionsJob: { ok: true, job: jobInfo(7), annotations: [] },
+  saveActionsLog: { ok: true, message: 'Log saved.' },
+  saveActionsArtifact: { ok: true, message: 'Artifact saved.' },
+  editActions: { ok: true, message: 'Done it.' },
+  openFileWindow: false,
+  getActionsStepLog: { ok: true, text: 'a line', truncated: false },
+  ...extra,
 });
 const open = (extra: Record<string, unknown> = {}, props: Parameters<typeof mountRunView>[0] = {}, host = makeHost()) => {
   api = installApi(results(extra));
@@ -49,9 +54,17 @@ describe('reading the run', () => {
 
   test('says it is reading, and shows an error with Try again going to the tab', async () => {
     let finish: (value: unknown) => void = () => {};
-    const m = await open({ getActionsRun: () => new Promise((resolve) => { finish = resolve; }) });
+    const m = await open({
+      getActionsRun: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
     expect(document.body.textContent).toContain('Reading the workflow run…');
-    await act(async () => { finish({ ok: false, error: 'Sign in again', code: 'gh-auth' }); await Promise.resolve(); });
+    await act(async () => {
+      finish({ ok: false, error: 'Sign in again', code: 'gh-auth' });
+      await Promise.resolve();
+    });
     await settle();
     expect(document.body.textContent).toContain('Sign in to GitHub');
     expect(m.host.loaded).toHaveBeenCalledWith('run', null);
@@ -72,8 +85,11 @@ describe('reading the run', () => {
   });
 
   test.each([
-    ['gh-missing', 'The GitHub CLI is needed'], ['no-github-remote', 'No GitHub remote'], ['not-found', 'Not found on GitHub'],
-    ['rate-limited', 'GitHub needs a pause'], ['strange', 'The workflow run could not be read'],
+    ['gh-missing', 'The GitHub CLI is needed'],
+    ['no-github-remote', 'No GitHub remote'],
+    ['not-found', 'Not found on GitHub'],
+    ['rate-limited', 'GitHub needs a pause'],
+    ['strange', 'The workflow run could not be read'],
   ])('an error with the code %s', async (code, title) => {
     await open({ getActionsRun: { ok: false, error: 'Details', code } });
     expect(q('.git-empty-title').textContent).toBe(title);
@@ -107,22 +123,41 @@ describe('reading the run', () => {
 
   test('a reading that comes after the page left changes nothing', async () => {
     let finish: (value: unknown) => void = () => {};
-    const m = await open({ getActionsRun: () => new Promise((resolve) => { finish = resolve; }) });
+    const m = await open({
+      getActionsRun: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
     m.unmount();
     m.host.changed.mockClear();
-    await act(async () => { finish(runAnswer()); await Promise.resolve(); });
+    await act(async () => {
+      finish(runAnswer());
+      await Promise.resolve();
+    });
     expect(m.host.changed).not.toHaveBeenCalled();
     expect(m.host.loaded).toHaveBeenCalled();
   });
 
   test('a newer reading wins over an older one that comes after it', async () => {
     const answers: ((value: unknown) => void)[] = [];
-    const m = await open({ getActionsRun: () => new Promise((resolve) => { answers.push(resolve); }) });
+    const m = await open({
+      getActionsRun: () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    });
     m.rerender({ refreshToken: 1 });
     await settle();
     expect(answers).toHaveLength(2);
-    await act(async () => { must(answers[1])(runAnswer({ run: runInfo({ title: 'Newer' }) })); await Promise.resolve(); });
-    await act(async () => { must(answers[0])(runAnswer({ run: runInfo({ title: 'Older' }) })); await Promise.resolve(); });
+    await act(async () => {
+      must(answers[1])(runAnswer({ run: runInfo({ title: 'Newer' }) }));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      must(answers[0])(runAnswer({ run: runInfo({ title: 'Older' }) }));
+      await Promise.resolve();
+    });
     await settle();
     expect(q('.act-page-title h2').textContent).toContain('Newer');
   });
@@ -140,7 +175,7 @@ describe('reading the run', () => {
     expect(m.host.notice).toHaveBeenLastCalledWith({ kind: 'error', text: '' });
   });
 
-  test('the runs it keeps are at most 30, and the tab\'s copy of the oldest goes', async () => {
+  test("the runs it keeps are at most 30, and the tab's copy of the oldest goes", async () => {
     const keep = new Map<string, unknown>();
     const m = await open({}, { keep });
     for (let i = 1; i <= 31; i++) {
@@ -152,7 +187,7 @@ describe('reading the run', () => {
     expect([...keep.keys()].filter((key) => key.startsWith('run:'))).toHaveLength(30);
   });
 
-  test('the store of a project and repository is kept in the tab\'s map, and a new one starts when they change', async () => {
+  test("the store of a project and repository is kept in the tab's map, and a new one starts when they change", async () => {
     const keep = new Map<string, unknown>();
     const m = await open({}, { keep });
     const first = keep.get('run-store');
@@ -323,4 +358,3 @@ describe('the actions of the run page', () => {
     expect(api.openFileWindow).toHaveBeenLastCalledWith('/home/user/demo-shop/src/a.js');
   });
 });
-

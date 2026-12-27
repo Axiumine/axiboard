@@ -22,7 +22,10 @@ const PULLS = { ...BOTH, checks: false };
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-forge-')));
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(root, 'none'), GIT_CONFIG_SYSTEM: path.join(root, 'none') });
-test.afterEach(() => { pr.init({}); gitlab.uninstall(); });
+test.afterEach(() => {
+  pr.init({});
+  gitlab.uninstall();
+});
 
 const GITHUB = 'https://github.com/acme/widgets.git';
 const GITLAB = 'git@gitlab.com:acme/widgets.git';
@@ -41,7 +44,12 @@ const read = (condition, ...folders) => readSignals(condition, { cwd: folders[0]
 /** gh answers with `answer()`, a result of `gh api graphql`; the calls are returned. */
 function fakeGh(answer) {
   const calls = [];
-  pr.init({ runGh: async (args, opts) => { calls.push({ args, input: JSON.parse(opts.input) }); return answer(); } });
+  pr.init({
+    runGh: async (args, opts) => {
+      calls.push({ args, input: JSON.parse(opts.input) });
+      return answer();
+    },
+  });
   return calls;
 }
 const rollup = (state) => ({ statusCheckRollup: state && { state } });
@@ -54,9 +62,7 @@ const github = (branch, pulls) => () => ({
 const head = (oid, state) => ({ oid, ...rollup(state) });
 
 test('GitHub: the failed heads of the default branch and of the open pull requests, and the newest update', async () => {
-  const calls = fakeGh(github(head('main', 'FAILURE'), [
-    pull('one', '2026-12-01T10:00:00Z', 'ERROR'), pull('two', '2026-12-03T10:00:00Z', 'SUCCESS'), pull('three', '2026-12-02T10:00:00Z', null), pull('main', '2026-11-01T10:00:00Z', 'FAILURE'),
-  ]));
+  const calls = fakeGh(github(head('main', 'FAILURE'), [pull('one', '2026-12-01T10:00:00Z', 'ERROR'), pull('two', '2026-12-03T10:00:00Z', 'SUCCESS'), pull('three', '2026-12-02T10:00:00Z', null), pull('main', '2026-11-01T10:00:00Z', 'FAILURE')]));
   const dir = await repo(GITHUB);
   const { state, failures } = await read(BOTH, dir);
   assert.deepEqual(state, { [dir]: { failing: ['one', 'main'], pulls: Date.parse('2026-12-03T10:00:00Z') } });
@@ -93,7 +99,12 @@ test('GitHub: what gh cannot read is left unread, in fixed words', async () => {
   const dir = await repo(GITHUB);
   const answers = [
     [() => ({ code: 4, stdout: '', stderr: 'run gh auth login' }), 'gh is not signed in'],
-    [() => { throw Object.assign(new Error('x'), { code: 'gh-missing' }); }, 'the GitHub CLI (gh) is missing'],
+    [
+      () => {
+        throw Object.assign(new Error('x'), { code: 'gh-missing' });
+      },
+      'the GitHub CLI (gh) is missing',
+    ],
     [() => ({ code: 1, stdout: '', stderr: 'could not reach https://token@github.com' }), 'GitHub did not answer'],
   ];
   for (const [answer, why] of answers) {
@@ -103,24 +114,22 @@ test('GitHub: what gh cannot read is left unread, in fixed words', async () => {
 });
 
 test('GitLab: the newest open merge request and the newest failed pipeline', async () => {
-  const calls = gitlab.install((endpoint) => gitlab.json(endpoint.startsWith('/merge_requests')
-    ? [{ updated_at: '2026-12-02T10:00:00Z' }, { updated_at: '2026-12-01T10:00:00Z' }]
-    : []));
+  const calls = gitlab.install((endpoint) => gitlab.json(endpoint.startsWith('/merge_requests') ? [{ updated_at: '2026-12-02T10:00:00Z' }, { updated_at: '2026-12-01T10:00:00Z' }] : []));
   const dir = await repo(GITLAB);
   const { state, failures } = await read(BOTH, dir);
   assert.deepEqual(state, { [dir]: { pulls: Date.parse('2026-12-02T10:00:00Z'), pipelines: 0 } });
   assert.deepEqual(failures, []);
-  assert.deepEqual(calls.filter(call => call.args[0] === 'api').map(call => call.args[1]), [
-    `${gitlab.PROJECT}/merge_requests?state=opened&order_by=updated_at&per_page=20`,
-    `${gitlab.PROJECT}/pipelines?status=failed&order_by=updated_at&per_page=20`,
-  ]);
+  assert.deepEqual(
+    calls.filter((call) => call.args[0] === 'api').map((call) => call.args[1]),
+    [`${gitlab.PROJECT}/merge_requests?state=opened&order_by=updated_at&per_page=20`, `${gitlab.PROJECT}/pipelines?status=failed&order_by=updated_at&per_page=20`],
+  );
 });
 
 test('GitLab: only the failed pipelines are asked for when the condition names only the checks', async () => {
   const calls = gitlab.install(() => gitlab.json([]));
   const dir = await repo(GITLAB);
   assert.deepEqual((await read(CHECKS, dir)).state, { [dir]: { pipelines: 0 } });
-  assert.equal(calls.filter(call => call.args[0] === 'api').length, 1);
+  assert.equal(calls.filter((call) => call.args[0] === 'api').length, 1);
 });
 
 test('GitLab: a list that cannot be read leaves only its own mark unread', async () => {
@@ -169,6 +178,13 @@ test('new commits and pull requests of one repository are read together', async 
 
 test('a repository whose remotes cannot be listed is not read', async () => {
   const dir = await repo(GITHUB);
-  pr.init({ git: { remoteList: async () => { throw new Error('broken'); }, configListIncludes: async () => [] } });
+  pr.init({
+    git: {
+      remoteList: async () => {
+        throw new Error('broken');
+      },
+      configListIncludes: async () => [],
+    },
+  });
   assert.deepEqual(await read(PULLS, dir), { state: { [dir]: {} }, failures: ['Git could not read the repository'] });
 });

@@ -45,12 +45,19 @@ export function DispatchForm({ actionsRef, workflowId, name }: { actionsRef: Act
   const submit = async () => {
     if (!ok) return;
     const checked = validateDispatch(ok.fields, values);
-    if (checked.error || !checked.inputs) { setErrors(checked.errors || {}); setError(checked.error || 'Some inputs need a look.'); return; }
+    if (checked.error || !checked.inputs) {
+      setErrors(checked.errors || {});
+      setError(checked.error || 'Some inputs need a look.');
+      return;
+    }
     setBusy(true);
     setError('');
     const result = await editActions(actionsRef, { kind: 'dispatch', workflowId, ref: ok.ref, inputs: checked.inputs });
     setBusy(false);
-    if (!result.ok) { setError(result.error || 'GitHub did not run it.'); return; }
+    if (!result.ok) {
+      setError(result.error || 'GitHub did not run it.');
+      return;
+    }
     setActionsNotice(actionsRef.projectId, { kind: 'ok', text: result.message || 'Workflow run was successfully requested.' });
     if (result.runId) router.replace({ pathname: '/actions/run/[id]', params: { id: String(result.runId), ...refParams(actionsRef), title: name } });
     else router.back();
@@ -61,10 +68,33 @@ export function DispatchForm({ actionsRef, workflowId, name }: { actionsRef: Act
     const set = (value: string) => setValues({ ...values, [f.name]: value });
     let control;
     if (f.type === 'boolean') control = <SwitchRow label={label} value={values[f.name] === 'true'} onChange={(v) => set(v ? 'true' : 'false')} />;
-    else if (f.type === 'choice') control = <><Label>{label}</Label><SelectRow title={label} choices={f.options.map((o) => ({ key: o, label: o }))} selected={values[f.name] ?? ''} onSelect={set} /></>;
-    else if (f.type === 'environment' && ok?.environments.length) control = <><Label>{label}</Label><SelectRow title={label} choices={ok.environments.map((e) => ({ key: e, label: e }))} selected={values[f.name] ?? ''} onSelect={set} /></>;
-    else control = <><Label>{label}</Label><Field value={values[f.name] ?? ''} onChangeText={set} keyboardType={f.type === 'number' ? 'numeric' : 'default'} autoCapitalize="none" autoCorrect={false} /></>;
-    return <View key={f.name}>{control}{errors[f.name] ? <ErrorText>{errors[f.name]}</ErrorText> : null}</View>;
+    else if (f.type === 'choice')
+      control = (
+        <>
+          <Label>{label}</Label>
+          <SelectRow title={label} choices={f.options.map((o) => ({ key: o, label: o }))} selected={values[f.name] ?? ''} onSelect={set} />
+        </>
+      );
+    else if (f.type === 'environment' && ok?.environments.length)
+      control = (
+        <>
+          <Label>{label}</Label>
+          <SelectRow title={label} choices={ok.environments.map((e) => ({ key: e, label: e }))} selected={values[f.name] ?? ''} onSelect={set} />
+        </>
+      );
+    else
+      control = (
+        <>
+          <Label>{label}</Label>
+          <Field value={values[f.name] ?? ''} onChangeText={set} keyboardType={f.type === 'number' ? 'numeric' : 'default'} autoCapitalize="none" autoCorrect={false} />
+        </>
+      );
+    return (
+      <View key={f.name}>
+        {control}
+        {errors[f.name] ? <ErrorText>{errors[f.name]}</ErrorText> : null}
+      </View>
+    );
   };
 
   return (
@@ -75,14 +105,27 @@ export function DispatchForm({ actionsRef, workflowId, name }: { actionsRef: Act
       {suggestions.length ? (
         <View style={s.buttons}>
           {suggestions.map((name2) => (
-            <Pressable key={name2} onPress={() => { setTyped(name2); setGitRef(name2); }} style={({ pressed }) => [s.button, ok?.ref === name2 && s.primary, pressed && s.pressed]} accessibilityRole="button">
-              <Text style={[s.buttonText, ok?.ref === name2 && s.primaryText]} numberOfLines={1}>{name2}</Text>
+            <Pressable
+              key={name2}
+              onPress={() => {
+                setTyped(name2);
+                setGitRef(name2);
+              }}
+              style={({ pressed }) => [s.button, ok?.ref === name2 && s.primary, pressed && s.pressed]}
+              accessibilityRole="button"
+            >
+              <Text style={[s.buttonText, ok?.ref === name2 && s.primaryText]} numberOfLines={1}>
+                {name2}
+              </Text>
             </Pressable>
           ))}
         </View>
       ) : null}
       {!answer || form.isFetching ? (
-        <View style={[s.loading, { padding: spacing.md }]}><ActivityIndicator color={colors.accent} /><Hint>{'Reading the workflow\'s inputs…'}</Hint></View>
+        <View style={[s.loading, { padding: spacing.md }]}>
+          <ActivityIndicator color={colors.accent} />
+          <Hint>{"Reading the workflow's inputs…"}</Hint>
+        </View>
       ) : !answer.ok ? (
         <ErrorText>{answer.error || 'The workflow could not be read.'}</ErrorText>
       ) : !answer.available ? (
@@ -109,19 +152,36 @@ export function ReviewForm({ actionsRef, runId }: { actionsRef: ActionsRef; runI
   const ids = pending.map((p) => p.environment.id as number).filter((id) => chosen[id] !== false);
 
   const send = async (state: 'approved' | 'rejected') => {
-    if (!ids.length) { setError('Choose at least one environment.'); return; }
+    if (!ids.length) {
+      setError('Choose at least one environment.');
+      return;
+    }
     setBusy(state);
     setError('');
     const result = await editActions(actionsRef, { kind: 'review-deployments', runId, environmentIds: ids, state, comment });
     setBusy(null);
-    if (!result.ok) { setError(result.error || 'GitHub did not take the review.'); return; }
+    if (!result.ok) {
+      setError(result.error || 'GitHub did not take the review.');
+      return;
+    }
     setActionsNotice(actionsRef.projectId, { kind: 'ok', text: result.message || 'Done.' });
     router.back();
   };
 
-  if (!run.data) return <View style={formStyles.center}><Stack.Screen options={{ title: 'Review deployments' }} /><ActivityIndicator color={colors.accent} /></View>;
+  if (!run.data)
+    return (
+      <View style={formStyles.center}>
+        <Stack.Screen options={{ title: 'Review deployments' }} />
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
   if (!pending.length) {
-    return <View style={formStyles.center}><Stack.Screen options={{ title: 'Review deployments' }} /><Text style={formStyles.empty}>Nothing of this run waits for your review now.</Text></View>;
+    return (
+      <View style={formStyles.center}>
+        <Stack.Screen options={{ title: 'Review deployments' }} />
+        <Text style={formStyles.empty}>Nothing of this run waits for your review now.</Text>
+      </View>
+    );
   }
   return (
     <ScrollView style={formStyles.screen} contentContainerStyle={formStyles.content} keyboardShouldPersistTaps="handled">

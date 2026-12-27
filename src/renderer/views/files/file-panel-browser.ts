@@ -65,8 +65,12 @@ function treeHandlers(sessionId: string, state: SessionState): BrowserTreeHandle
         loadProjectDirectory(sessionId, state, entry.relativePath);
       }
     },
-    onOpenFile: (entry) => { void open(entry.relativePath); },
-    bindRow: (row, entry) => { calls().page.bindFileEntryMenu(row, root, entry, () => open(entry.relativePath)); },
+    onOpenFile: (entry) => {
+      void open(entry.relativePath);
+    },
+    bindRow: (row, entry) => {
+      calls().page.bindFileEntryMenu(row, root, entry, () => open(entry.relativePath));
+    },
   };
 }
 
@@ -74,7 +78,7 @@ function treeHandlers(sessionId: string, state: SessionState): BrowserTreeHandle
 function scrollToRevealed(split: HTMLElement, state: SessionState): void {
   if (!state.revealPath) return;
   const rows = [...split.querySelectorAll<HTMLElement>('#project-file-browser-tree .project-file-tree-row')];
-  const row = rows.find(el => el.dataset.path === state.revealPath);
+  const row = rows.find((el) => el.dataset.path === state.revealPath);
   if (!row) return;
   state.revealPath = '';
   row.scrollIntoView({ block: 'center' });
@@ -118,25 +122,32 @@ export function loadProjectDirectory(sessionId: string, state: SessionState, rel
   };
   state.loadingDirectories.add(relativePath);
 
-  api().listProjectDirectory(requestedRoot, relativePath).then(result => {
-    if (stale()) return;
-    if (result?.ok) state.directoryCache.set(relativePath, result.entries);
-    else failed(result?.error || 'Unable to list project files');
-  }).catch((err: unknown) => {
-    if (!stale()) failed(saidOr(err, 'Unable to list project files'));
-  }).finally(() => {
-    if (stale()) return;
-    state.loadingDirectories.delete(relativePath);
-    const effectiveSessionId = sessionIdForState(state, sessionId);
-    if (effectiveSessionId && currentPanel.sessionId === effectiveSessionId) renderProjectBrowser(effectiveSessionId);
-  });
+  api()
+    .listProjectDirectory(requestedRoot, relativePath)
+    .then((result) => {
+      if (stale()) return;
+      if (result?.ok) state.directoryCache.set(relativePath, result.entries);
+      else failed(result?.error || 'Unable to list project files');
+    })
+    .catch((err: unknown) => {
+      if (!stale()) failed(saidOr(err, 'Unable to list project files'));
+    })
+    .finally(() => {
+      if (stale()) return;
+      state.loadingDirectories.delete(relativePath);
+      const effectiveSessionId = sessionIdForState(state, sessionId);
+      if (effectiveSessionId && currentPanel.sessionId === effectiveSessionId) renderProjectBrowser(effectiveSessionId);
+    });
 }
 
 /** The explorer marks the file shown, when it is one of the session's project. */
 export function selectBrowserFile(sessionId: string, state: SessionState, filePath: string): void {
   const root = state.projectPath;
   if (!root || !(filePath.startsWith(`${root}/`) || filePath.startsWith(`${root}\\`))) return;
-  const relativePath = filePath.slice(root.length + 1).split('\\').join('/');
+  const relativePath = filePath
+    .slice(root.length + 1)
+    .split('\\')
+    .join('/');
   if (state.selectedPath === relativePath) return;
   state.selectedPath = relativePath;
   renderProjectBrowser(sessionId);

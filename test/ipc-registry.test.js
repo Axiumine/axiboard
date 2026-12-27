@@ -11,8 +11,13 @@ function fakeIpcMain() {
   const registered = [];
   return {
     registered,
-    handle(channel, fn) { registered.push(['handle', channel, fn]); },
-    on(channel, fn) { registered.push(['on', channel, fn]); return this; },
+    handle(channel, fn) {
+      registered.push(['handle', channel, fn]);
+    },
+    on(channel, fn) {
+      registered.push(['on', channel, fn]);
+      return this;
+    },
   };
 }
 
@@ -24,10 +29,13 @@ test('handlers are still registered with ipcMain and kept by channel', async () 
   ipcMain.handle('test-rename-session', rename);
   ipcMain.on('test-terminal-input', input);
 
-  assert.deepEqual(ipcMain.registered.map(([kind, channel, fn]) => [kind, channel, fn]), [
-    ['handle', 'test-rename-session', rename],
-    ['on', 'test-terminal-input', input],
-  ]);
+  assert.deepEqual(
+    ipcMain.registered.map(([kind, channel, fn]) => [kind, channel, fn]),
+    [
+      ['handle', 'test-rename-session', rename],
+      ['on', 'test-terminal-input', input],
+    ],
+  );
   assert.deepEqual(getHandler('test-rename-session'), { kind: 'handle', fn: rename });
   assert.deepEqual(getHandler('test-terminal-input'), { kind: 'on', fn: input });
   // Another transport calls the same function with a null event.
@@ -37,7 +45,10 @@ test('handlers are still registered with ipcMain and kept by channel', async () 
 test('ipcMain.on keeps returning what Electron returns, for chaining', () => {
   const ipcMain = fakeIpcMain();
   install(ipcMain);
-  assert.equal(ipcMain.on('test-chain', () => {}), ipcMain);
+  assert.equal(
+    ipcMain.on('test-chain', () => {}),
+    ipcMain,
+  );
 });
 
 test('an unknown channel has no handler', () => {

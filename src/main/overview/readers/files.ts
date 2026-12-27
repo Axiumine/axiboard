@@ -35,7 +35,8 @@ export const recentReader: SourceReader<RecentSource, 'now'> = {
     const { files, isPart } = await inFolder(root, () => recentFilesIn(root, MOST_ROWS + 1));
     return {
       value: {
-        isPart, files: files.slice(0, MOST_ROWS).map(({ relativePath, addedMs }) => ({ path: relativePath, at: addedMs })),
+        isPart,
+        files: files.slice(0, MOST_ROWS).map(({ relativePath, addedMs }) => ({ path: relativePath, at: addedMs })),
         ...(files.length > MOST_ROWS && { hasMore: true as const }),
       },
     };
@@ -45,8 +46,8 @@ export const recentReader: SourceReader<RecentSource, 'now'> = {
 /** The files of a folder, by when each was written there: a copy keeps the time the first one was made. */
 async function filesIn(root: string, dir: string): Promise<AddedSource['files']> {
   const entries = await fs.promises.readdir(path.join(root, dir), { withFileTypes: true });
-  const files = entries.filter(entry => entry.isFile() && !entry.name.startsWith('.')).map(({ name }) => path.join(dir, name));
-  const looked = await mapLimit(files, FILES_AT_ONCE, async file => ({ path: file, at: (await fs.promises.lstat(path.join(root, file)).catch(() => null))?.mtimeMs }));
+  const files = entries.filter((entry) => entry.isFile() && !entry.name.startsWith('.')).map(({ name }) => path.join(dir, name));
+  const looked = await mapLimit(files, FILES_AT_ONCE, async (file) => ({ path: file, at: (await fs.promises.lstat(path.join(root, file)).catch(() => null))?.mtimeMs }));
   return looked.flatMap(({ path: file, at }) => (at === undefined ? [] : { path: file, at }));
 }
 
@@ -77,19 +78,23 @@ export function pinnedReader({ pinned, describe }: PinnedDeps): SourceReader<Pin
     // The second is said when the disk of a file answers again (file-lookup.ts).
     events: [PINNED_CHANGED, 'opened-files-changed'],
     async read({ root, folders }) {
-      const placed = new Map(pinned().flatMap((file) => {
-        const place = placeOfFile([root, ...folders], file);
-        if (!place?.root) return [];
-        const above = place.root === root ? [] : [path.basename(place.root)];
-        return [[file, path.join(...above, path.dirname(place.path))]];
-      }));
+      const placed = new Map(
+        pinned().flatMap((file) => {
+          const place = placeOfFile([root, ...folders], file);
+          if (!place?.root) return [];
+          const above = place.root === root ? [] : [path.basename(place.root)];
+          return [[file, path.join(...above, path.dirname(place.path))]];
+        }),
+      );
       const { pinned: found } = await describe([...placed.keys()]);
       return {
         value: {
-          files: found.filter(({ exists, unreachable }) => exists || unreachable).map(({ filePath, unreachable }): PinnedFile => {
-            const folder = placed.get(filePath) ?? '';
-            return { path: filePath, folder: folder === '.' ? '' : folder, ...(unreachable && { isAway: true }) };
-          }),
+          files: found
+            .filter(({ exists, unreachable }) => exists || unreachable)
+            .map(({ filePath, unreachable }): PinnedFile => {
+              const folder = placed.get(filePath) ?? '';
+              return { path: filePath, folder: folder === '.' ? '' : folder, ...(unreachable && { isAway: true }) };
+            }),
         },
       };
     },
@@ -140,20 +145,22 @@ function keptOf<T>(name: string, none: T, make: (text: string, isWhole: boolean)
     kept.set(file, { stamp, made });
     return made;
   }
-  return root => inFolder(root, async () => {
-    try {
-      return await readNow(root);
-    } catch (error) {
-      throw error instanceof SourceError ? error : new SourceError(`${name} cannot be read.`);
-    }
-  });
+  return (root) =>
+    inFolder(root, async () => {
+      try {
+        return await readNow(root);
+      } catch (error) {
+        throw error instanceof SourceError ? error : new SourceError(`${name} cannot be read.`);
+      }
+    });
 }
 
 const MOST_ENTRIES = 12;
 const linesIn = (text: string): number => (text ? text.replace(/\n$/, '').split('\n').length : 0);
 
 const memoryOf = keptOf<MemoryFileSource>('memory.md', { entries: [], lines: 0 }, (text, isWhole) => ({
-  entries: memoryEntries(text, MOST_ENTRIES), lines: isWhole ? linesIn(text) : null,
+  entries: memoryEntries(text, MOST_ENTRIES),
+  lines: isWhole ? linesIn(text) : null,
 }));
 
 export const memoryFileReader: SourceReader<MemoryFileSource, 'now'> = {
@@ -162,7 +169,7 @@ export const memoryFileReader: SourceReader<MemoryFileSource, 'now'> = {
   read: async ({ root }) => ({ value: await memoryOf(root) }),
 };
 
-const briefOf = keptOf<BriefSource>('CLAUDE.md', { lines: [] }, text => ({ lines: briefLines(text) }));
+const briefOf = keptOf<BriefSource>('CLAUDE.md', { lines: [] }, (text) => ({ lines: briefLines(text) }));
 
 export const briefReader: SourceReader<BriefSource, 'now'> = {
   kind: 'now',

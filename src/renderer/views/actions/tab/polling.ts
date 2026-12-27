@@ -63,7 +63,10 @@ export function scheduleRead(controller: ActionsTabController): void {
   if (delay === null) return;
   state.timer = setTimeout(() => {
     state.timer = null;
-    if (!controller.mounted || !controller.isActive() || state.dialogOpen) { controller.schedule(); return; }
+    if (!controller.mounted || !controller.isActive() || state.dialogOpen) {
+      controller.schedule();
+      return;
+    }
     controller.loadPage({ quiet: true });
   }, delay);
 }

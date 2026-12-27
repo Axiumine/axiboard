@@ -21,7 +21,12 @@ const factoryOf = (api) => api.capabilities().filter((method) => method.includes
 function apiWith(register) {
   const ipc = fakeIpc();
   if (register) register(ipc);
-  return createRemoteApi({ getHandler: (channel) => { const fn = ipc.handlers.get(channel); return fn ? { fn } : null; } });
+  return createRemoteApi({
+    getHandler: (channel) => {
+      const fn = ipc.handlers.get(channel);
+      return fn ? { fn } : null;
+    },
+  });
 }
 
 test('with no Factory tab registered the hello lists the methods the module answers itself, and neither the model list nor Ask the factory', () => {

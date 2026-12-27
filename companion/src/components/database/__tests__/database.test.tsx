@@ -41,12 +41,17 @@ const mounted: ReturnType<typeof createRoot>[] = [];
 async function show(element: React.ReactElement) {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(element); });
+  await act(async () => {
+    renderer.render(element);
+  });
   return renderer;
 }
 
 let alert: jest.SpiedFunction<typeof Alert.alert>;
-const answerAlert = (label: string) => act(async () => { alert.mock.lastCall?.[2]?.find(({ text }) => text === label)?.onPress?.(); });
+const answerAlert = (label: string) =>
+  act(async () => {
+    alert.mock.lastCall?.[2]?.find(({ text }) => text === label)?.onPress?.();
+  });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -57,11 +62,14 @@ beforeEach(() => {
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
 afterEach(async () => {
-  for (const renderer of mounted.splice(0)) await act(async () => { renderer.unmount(); });
+  for (const renderer of mounted.splice(0))
+    await act(async () => {
+      renderer.unmount();
+    });
   alert.mockRestore();
 });
 
-describe('the computer\'s database', () => {
+describe("the computer's database", () => {
   it('says nothing on a computer that cannot say it', async () => {
     mockSupported = false;
     expect(texts(await show(<DatabaseSection />))).toEqual([]);

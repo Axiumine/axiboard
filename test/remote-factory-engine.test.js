@@ -17,13 +17,22 @@ const TYPED = 'Type the name of the project to confirm.';
 const WHEN = '2026-12-18T09:00:00.000Z';
 
 /** The phone's API over the handlers the rig's factory registered (what main.ts hands the remote API). */
-const phoneOf = (r) => createRemoteApi({ getHandler: (channel) => { const fn = r.ipc.handlers.get(channel); return fn ? { fn } : null; } });
+const phoneOf = (r) =>
+  createRemoteApi({
+    getHandler: (channel) => {
+      const fn = r.ipc.handlers.get(channel);
+      return fn ? { fn } : null;
+    },
+  });
 
 /** A phone with its calls spelled short: `ask('factory-action', 'p1', {...})` is the call itself, its result or its error. */
 function phoneWith(r) {
   const api = phoneOf(r);
   const call = async (method, ...params) => api.call(method, params);
-  const act = async (action) => { const answer = await call('factory-action', 'p1', action); return answer.result ?? { rejected: answer.error }; };
+  const act = async (action) => {
+    const answer = await call('factory-action', 'p1', action);
+    return answer.result ?? { rejected: answer.error };
+  };
   const state = async () => (await call('get-factory-state', 'p1')).result;
   return { api, call, act, state };
 }
@@ -55,10 +64,10 @@ test('a phone cannot raise the autonomy to merging alone without the typed name:
   const r = rig(t);
   const phone = phoneWith(r);
   await enable(r);
-  assert.deepEqual(await seeing(phone, { to: 'merge'  }), { error: TYPED });
-  assert.deepEqual(await seeing(phone, { to: 'merge', typed: 'alpha'  }), { error: TYPED });
+  assert.deepEqual(await seeing(phone, { to: 'merge' }), { error: TYPED });
+  assert.deepEqual(await seeing(phone, { to: 'merge', typed: 'alpha' }), { error: TYPED });
   assert.notEqual((await phone.state()).autonomy, 'merge');
-  const raised = await seeing(phone, { to: 'merge', typed: 'Alpha'  });
+  const raised = await seeing(phone, { to: 'merge', typed: 'Alpha' });
   assert.deepEqual([raised.ok, raised.autonomy.to, raised.jobs], [true, 'merge', []]);
   const state = await phone.state();
   assert.equal(state.autonomy, 'merge');
@@ -86,7 +95,7 @@ test('a phone that lowers the autonomy from merging alone takes the consents bac
   const r = rig(t);
   const phone = phoneWith(r);
   await enable(r);
-  assert.equal((await seeing(phone, { to: 'merge', typed: 'Alpha'  })).ok, true);
+  assert.equal((await seeing(phone, { to: 'merge', typed: 'Alpha' })).ok, true);
   saveOther(r, '11', 'build');
   r.store.saveJob({ ...r.store.listJobs('p1').find((job) => job.id === '0011-other'), level: 'merge' });
   const lowered = await phone.act({ op: 'autonomy', to: 'pr' });
@@ -99,12 +108,12 @@ test('a phone that lowers the autonomy from merging alone takes the consents bac
   assert.equal((await phone.act({ op: 'autonomy', to: 'assisted' })).ok, true);
   assert.equal((await phone.state()).settings.autopilotConsentAt, undefined);
   // Taking the consent back is the same path.
-  assert.equal((await seeing(phone, { to: 'merge', typed: 'Alpha'  })).ok, true);
+  assert.equal((await seeing(phone, { to: 'merge', typed: 'Alpha' })).ok, true);
   assert.deepEqual(await phone.act({ op: 'revoke', what: 'merge' }), { ok: true });
   assert.equal((await phone.state()).autonomy, 'pr');
 });
 
-test('a phone that queues work names a level and a folder: the level is held to the autonomy and the consent, the folder to the project\'s', async (t) => {
+test("a phone that queues work names a level and a folder: the level is held to the autonomy and the consent, the folder to the project's", async (t) => {
   const r = rig(t);
   const phone = phoneWith(r);
   await enable(r);
@@ -174,7 +183,10 @@ test('a phone says it looked, and the report of what happened while it was away 
   const phone = phoneWith(r);
   saveOther(r, '1', 'merged');
   const before = await phone.state();
-  assert.deepEqual(before.report.merged.map((job) => job.jobId), ['001-other']);
+  assert.deepEqual(
+    before.report.merged.map((job) => job.jobId),
+    ['001-other'],
+  );
   assert.equal(before.settings.seenAt, undefined);
   assert.deepEqual(await phone.act({ op: 'seen' }), { ok: true });
   const after = await phone.state();
@@ -213,7 +225,7 @@ test('a phone checks a folder of the project, and only one', async (t) => {
   assert.deepEqual(await phone.call('factory-preflight', 'nope', '/repo'), { result: { error: 'There is no such project.' } });
 });
 
-test('Axiboard\'s own repository is as any other: the preflight a phone reads lets it merge', async (t) => {
+test("Axiboard's own repository is as any other: the preflight a phone reads lets it merge", async (t) => {
   const answer = (args) => {
     const joined = args.join(' ');
     if (args[0] === 'repo') return { stdout: JSON.stringify({ nameWithOwner: 'x/y', mergeCommitAllowed: true, viewerPermission: 'WRITE' }), stderr: '', code: 0 };
@@ -230,7 +242,7 @@ test('Axiboard\'s own repository is as any other: the preflight a phone reads le
   assert.deepEqual(await levelOf({ ...GITHUB, owner: 'Axiumine', repo: 'axiboard' }), 'merge');
 });
 
-test('a phone reads the files of a job from the job\'s folder: the names, a text, its tail, and a cut for what is too long', async (t) => {
+test("a phone reads the files of a job from the job's folder: the names, a text, its tail, and a cut for what is too long", async (t) => {
   const r = rig(t);
   const phone = phoneWith(r);
   const dir = path.join(r.dataDir, 'factory', 'jobs', 'p1', '001-add');
@@ -255,7 +267,10 @@ test('a phone that lists the work reads it from the plan, and gets no text of it
   const r = rig(t);
   const phone = phoneWith(r);
   const items = (await phone.call('get-factory-work-items', 'p1', 'todo')).result;
-  assert.deepEqual(items.map((item) => item.key), ['todo:t1']);
+  assert.deepEqual(
+    items.map((item) => item.key),
+    ['todo:t1'],
+  );
   assert.equal('body' in items[0], false);
   assert.deepEqual((await phone.call('get-factory-work-items', 'p1', 'issue')).result, []);
 });

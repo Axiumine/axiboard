@@ -9,7 +9,9 @@ import { change, changeIssue, createIssue, loadIssue, openNewIssue, reloadIssue 
 import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 const note = (id: string) => message(id);
@@ -33,7 +35,7 @@ describe('reading an issue', () => {
     await loadIssue(ctl, 7, { more: true });
     expect(world.api.getGitlabIssue).toHaveBeenLastCalledWith('p1', PATH, { remote: 'origin', number: 7, page: 2 });
     expect(ctl.detailOf(7)).toMatchObject({ page: 2, nextPage: null, loadingMore: false });
-    expect(ctl.detailOf(7).items.map(item => (unchecked<{ id: string }>(item)).id)).toEqual(['1', '2']);
+    expect(ctl.detailOf(7).items.map((item) => unchecked<{ id: string }>(item).id)).toEqual(['1', '2']);
     expect(ctl.detailOf(7).head?.number).toBe(7);
     await loadIssue(ctl, 7, { more: true });
     expect(world.api.getGitlabIssue).toHaveBeenCalledTimes(2);
@@ -52,7 +54,12 @@ describe('reading an issue', () => {
   test('a read that a newer one overtook is dropped', async () => {
     const ctl = makeCtl();
     let release: (value: unknown) => void = () => {};
-    world.api.getGitlabIssue.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    world.api.getGitlabIssue.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
     const slow = loadIssue(ctl, 7);
     await loadIssue(ctl, 7);
     release({ ok: true, issue: head({ title: 'Old' }), timeline: timeline() });
@@ -137,7 +144,7 @@ describe('the new issue page', () => {
     ctl.data.draft = null;
     world.api.getGitlabIssueTemplates.mockResolvedValue({});
     await openNewIssue(ctl);
-    expect((unchecked<{ draft: { templatesError: string } | null }>(ctl.data)).draft?.templatesError).toBe('Could not read the templates.');
+    expect(unchecked<{ draft: { templatesError: string } | null }>(ctl.data).draft?.templatesError).toBe('Could not read the templates.');
   });
 
   test('a draft that was dropped while the templates were read is left alone', async () => {
@@ -152,12 +159,24 @@ describe('the new issue page', () => {
     const ctl = makeCtl();
     await openNewIssue(ctl);
     Object.assign(ctl.data.draft ?? {}, {
-      title: 'New', body: 'Text', labels: [{ name: 'bug' }], assignees: [{ id: '10' }], milestone: { id: '5' }, confidential: true,
+      title: 'New',
+      body: 'Text',
+      labels: [{ name: 'bug' }],
+      assignees: [{ id: '10' }],
+      milestone: { id: '5' },
+      confidential: true,
     });
     world.api.editGitlabIssue.mockResolvedValue({ ok: true, message: 'Issue created.', result: { iid: 9 } });
     expect((await createIssue(ctl)).ok).toBe(true);
     expect(world.api.editGitlabIssue).toHaveBeenCalledWith('p1', PATH, {
-      remote: 'origin', kind: 'create', title: 'New', body: 'Text', labels: ['bug'], assigneeIds: ['10'], milestoneId: '5', confidential: true,
+      remote: 'origin',
+      kind: 'create',
+      title: 'New',
+      body: 'Text',
+      labels: ['bug'],
+      assigneeIds: ['10'],
+      milestoneId: '5',
+      confidential: true,
     });
     expect(ctl.data).toMatchObject({ draft: null, view: { kind: 'issue', number: 9 } });
     await flush();

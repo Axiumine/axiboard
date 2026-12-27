@@ -21,7 +21,9 @@ export function AgentFilter({ agents, value, onChange }: { agents: readonly Acti
         const on = id === value;
         return (
           <Pressable key={id} onPress={() => onChange(id)} style={[styles.choice, on && styles.choiceOn]} accessibilityRole="radio" accessibilityState={{ checked: on }}>
-            <Text style={[styles.text, on && styles.textOn]} numberOfLines={1}>{label}</Text>
+            <Text style={[styles.text, on && styles.textOn]} numberOfLines={1}>
+              {label}
+            </Text>
           </Pressable>
         );
       })}

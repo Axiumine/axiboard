@@ -11,7 +11,10 @@ export function useSeconds(active: boolean): number {
     // Right away too: the time kept from before may be long gone.
     const first = setTimeout(tick, 0);
     const timer = setInterval(tick, 1000);
-    return () => { clearTimeout(first); clearInterval(timer); };
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, [active]);
   return now;
 }

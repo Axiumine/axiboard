@@ -11,23 +11,31 @@ import { unchecked } from '../../../../testing/stand-in';
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 0, 31);
 const session = (id: string, daysAgo: number, extra: Partial<SidebarSession> = {}): SidebarSession => ({
-  sessionId: id, modified: new Date(NOW - daysAgo * DAY).toISOString(), ...extra,
+  sessionId: id,
+  modified: new Date(NOW - daysAgo * DAY).toISOString(),
+  ...extra,
 });
 const item = (id: string, daysAgo: number, extra: Partial<RenderItem> = {}): RenderItem => ({
-  sortTime: NOW - daysAgo * DAY, pinned: false, running: false, element: { id }, ...extra,
+  sortTime: NOW - daysAgo * DAY,
+  pinned: false,
+  running: false,
+  element: { id },
+  ...extra,
 });
-const ids = (items: RenderItem[]): string[] => items.map(i => i.element.id);
+const ids = (items: RenderItem[]): string[] => items.map((i) => i.element.id);
 
 function memory(initial: Record<string, string> = {}) {
   const store = new Map(Object.entries(initial));
   return {
     store,
     getItem: (key: string) => store.get(key) ?? null,
-    setItem: (key: string, value: string) => { store.set(key, value); },
+    setItem: (key: string, value: string) => {
+      store.set(key, value);
+    },
   };
 }
 
-test('the status and pinned choices come from the shared model and the order choices are the list\'s own', () => {
+test("the status and pinned choices come from the shared model and the order choices are the list's own", () => {
   expect(list.sessionStatusFilters().map(([value]) => value)).toContain('running');
   expect(list.sessionPinFilters().map(([value]) => value)).toContain('pinned');
   expect(list.sessionListLazyConstants.SESSION_STATUS_FILTERS()).toBe(list.sessionStatusFilters());
@@ -50,7 +58,12 @@ test('the four choices are read from storage, with defaults for what is missing 
   expect(list.loadSessionListPrefs(memory())).toEqual(list.SESSION_LIST_DEFAULTS);
   const saved = memory({ 'sessions.status': 'running', 'sessions.pinned': 'bogus', 'sessions.order': 'priority', 'sessions.groupByFolders': '1' });
   expect(list.loadSessionListPrefs(saved)).toEqual({ status: 'running', pinned: 'all', order: 'priority', groupByFolders: true });
-  const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => {} };
+  const broken = {
+    getItem: () => {
+      throw new Error('denied');
+    },
+    setItem: () => {},
+  };
   expect(list.loadSessionListPrefs(broken)).toEqual(list.SESSION_LIST_DEFAULTS);
 });
 
@@ -65,7 +78,17 @@ test('the choices are saved, and a storage that throws changes nothing', () => {
   ]);
   list.saveSessionListPrefs(storage, { ...list.SESSION_LIST_DEFAULTS });
   expect(storage.store.get(list.SESSION_LIST_STORAGE_KEYS.groupByFolders)).toBe('0');
-  expect(() => list.saveSessionListPrefs({ getItem: () => null, setItem: () => { throw new Error('full'); } }, list.SESSION_LIST_DEFAULTS)).not.toThrow();
+  expect(() =>
+    list.saveSessionListPrefs(
+      {
+        getItem: () => null,
+        setItem: () => {
+          throw new Error('full');
+        },
+      },
+      list.SESSION_LIST_DEFAULTS,
+    ),
+  ).not.toThrow();
 });
 
 test('only the status and pinned choices count as a filter', () => {
@@ -78,7 +101,7 @@ test('only the status and pinned choices count as a filter', () => {
 test('the sessions that pass the status and pinned choices', () => {
   const sessions = [session('a', 1, { starred: 1 }), session('b', 2), session('c', 3, { starred: 1 })];
   const probes = { isRunning: (id: string) => id !== 'b', needsInput: (id: string) => id === 'c' };
-  const pick = (status: string, pinned: string) => list.filterSessionsByPrefs(sessions, { ...list.SESSION_LIST_DEFAULTS, status, pinned }, probes).map(s => s.sessionId);
+  const pick = (status: string, pinned: string) => list.filterSessionsByPrefs(sessions, { ...list.SESSION_LIST_DEFAULTS, status, pinned }, probes).map((s) => s.sessionId);
   expect(pick('all', 'all')).toEqual(['a', 'b', 'c']);
   expect(pick('running', 'all')).toEqual(['a', 'c']);
   expect(pick('attention', 'all')).toEqual(['c']);
@@ -90,9 +113,9 @@ test('the sessions that pass the status and pinned choices', () => {
 test('sessions sort by time alone, or with running and pinned first; the list given is left as it was', () => {
   const sessions = [session('old', 9), session('new', 1), session('pinned', 5, { starred: 1 }), session('busy', 7)];
   const running = (id: string) => id === 'busy';
-  expect(list.sortSessionsByOrder(sessions, 'recent', running).map(s => s.sessionId)).toEqual(['new', 'pinned', 'busy', 'old']);
-  expect(list.sortSessionsByOrder(sessions, 'priority', running).map(s => s.sessionId)).toEqual(['busy', 'pinned', 'new', 'old']);
-  expect(sessions.map(s => s.sessionId)).toEqual(['old', 'new', 'pinned', 'busy']);
+  expect(list.sortSessionsByOrder(sessions, 'recent', running).map((s) => s.sessionId)).toEqual(['new', 'pinned', 'busy', 'old']);
+  expect(list.sortSessionsByOrder(sessions, 'priority', running).map((s) => s.sessionId)).toEqual(['busy', 'pinned', 'new', 'old']);
+  expect(sessions.map((s) => s.sessionId)).toEqual(['old', 'new', 'pinned', 'busy']);
 });
 
 test('render items sort by the chosen order when asked to, or when there is no earlier order', () => {
@@ -130,7 +153,7 @@ test('a list with nothing to show shows its older rows; an empty one stays empty
   expect(ids(list.truncateRenderItems(fresh, { showAll: false, visibleCount: 1, maxAgeDays: 1 }).visible)).toEqual(['f']);
 });
 
-test('a folder\'s label for a row of the flat list', () => {
+test("a folder's label for a row of the flat list", () => {
   expect(list.sessionFolderLabel(null)).toBe('');
   expect(list.sessionFolderLabel(undefined)).toBe('');
   expect(list.sessionFolderLabel('/home/u/repo/.claude/worktrees/feat-x')).toBe('repo/feat-x');
@@ -149,9 +172,13 @@ test('the flat list is one folder of every session once, each with the place it 
     { projectPath: '/a', sessions: [session('s1', 1), session('s2', 2)] },
     { projectPath: '/b', sessions: [session('s2', 2), session('s3', 3)] },
   ];
-  const flat = list.flatSessionsFolder(folders, path => `label${path}`);
+  const flat = list.flatSessionsFolder(folders, (path) => `label${path}`);
   expect(flat.projectPath).toBe(list.FLAT_SESSIONS_KEY);
-  expect(flat.sessions.map(s => s.sessionId)).toEqual(['s1', 's2', 's3']);
-  expect([...(unchecked<Map<string, string>>(flat.folderLabels))]).toEqual([['s1', 'label/a'], ['s2', 'label/a'], ['s3', 'label/b']]);
+  expect(flat.sessions.map((s) => s.sessionId)).toEqual(['s1', 's2', 's3']);
+  expect([...unchecked<Map<string, string>>(flat.folderLabels)]).toEqual([
+    ['s1', 'label/a'],
+    ['s2', 'label/a'],
+    ['s3', 'label/b'],
+  ]);
   expect(list.flatSessionsFolder([], () => '').sessions).toEqual([]);
 });

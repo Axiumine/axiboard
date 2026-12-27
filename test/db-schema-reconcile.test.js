@@ -11,7 +11,8 @@ const path = require('path');
 test('schedule settings preserve explicit defaults and separate CLI choices across restarts', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-schedule-config-'));
   try {
-    const r = runInElectronNode(`
+    const r = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       let db = require(${JSON.stringify(srcPaths.file('db'))});
       const sessionConfig = { claude: { permissionMode: null, chrome: false, addDirs: '',
@@ -35,15 +36,20 @@ test('schedule settings preserve explicit defaults and separate CLI choices acro
       db = require(${JSON.stringify(srcPaths.file('db'))});
       assert.deepEqual(db.getSchedule('configured').sessionConfig, {});
       db.closeDb();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(r.status, 0, r.stderr);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('legacy schedule imports survive restarts and deletion, and failed inserts remain retryable', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-schedule-imports-'));
   try {
-    const r = runInElectronNode(`
+    const r = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       let db = require(${JSON.stringify(srcPaths.file('db'))});
       const row = { id: 'legacy', name: 'Existing task', cwd: '/project',
@@ -78,15 +84,20 @@ test('legacy schedule imports survive restarts and deletion, and failed inserts 
       assert.equal(db.listSchedules().length, 1);
       assert.equal(db.getSchedule(later.id).sourceFile, later.sourceFile);
       db.closeDb();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(r.status, 0, r.stderr);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('identical search entries perform no database writes, including after reopening', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-search-noop-'));
   try {
-    const r = runInElectronNode(`
+    const r = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       const Database = require('better-sqlite3');
       let db = require(${JSON.stringify(srcPaths.file('db'))});
@@ -133,7 +144,9 @@ test('identical search entries perform no database writes, including after reope
       assert.deepEqual(db.searchSessionIds('move_fna_lines', ['legacy']), []);
       db.closeDb();
       observer.close();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(r.status, 0, r.stderr);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -143,7 +156,8 @@ test('identical search entries perform no database writes, including after reope
 test('tool-only transcript refreshes update metadata without writing the search index', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-search-refresh-'));
   try {
-    const r = runInElectronNode(`
+    const r = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       const fs = require('node:fs');
       const path = require('node:path');
@@ -209,7 +223,9 @@ test('tool-only transcript refreshes update metadata without writing the search 
       cache.refreshFolder('project');
       assert.deepEqual(db.searchSessionIds('move_fna_lines', ['session']), []);
       db.closeDb();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(r.status, 0, r.stderr);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -219,7 +235,8 @@ test('tool-only transcript refreshes update metadata without writing the search 
 test('session search scopes before limiting and supports archived and title-only matches', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-scoped-search-'));
   try {
-    const r = runInElectronNode(`
+    const r = runInElectronNode(
+      `
       const assert = require('node:assert/strict');
       const db = require(${JSON.stringify(srcPaths.file('db'))});
       db.upsertSearchEntries([
@@ -242,7 +259,9 @@ test('session search scopes before limiting and supports archived and title-only
       for (let i = 0; i < 100; i++) db.searchSessionIds('needle', scope);
       console.log('Scoped ID search average ms:', (performance.now() - start) / 100);
       db.closeDb();
-    `, dir);
+    `,
+      dir,
+    );
     assert.equal(r.status, 0, r.stderr);
     console.log(r.stdout.trim());
   } finally {

@@ -20,8 +20,14 @@ jest.mock('expo-router', () => ({ router: { push: (href: unknown) => mockPush(hr
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0, top: 0, left: 0, right: 0 }) }));
 
 const question = (id: string) => ({
-  id, sessionId: 's1', from: 'Lead', tool: 'run_task', title: `Start ${id}`,
-  details: [{ label: 'Command', value: 'npm run deploy' }], askedAt: 0, expiresAt: Date.UTC(2026, 0, 5, 10),
+  id,
+  sessionId: 's1',
+  from: 'Lead',
+  tool: 'run_task',
+  title: `Start ${id}`,
+  details: [{ label: 'Command', value: 'npm run deploy' }],
+  askedAt: 0,
+  expiresAt: Date.UTC(2026, 0, 5, 10),
 });
 
 function Bar() {
@@ -36,19 +42,28 @@ async function draw(node: React.ReactNode) {
   const renderer = createRoot();
   drawn.push(renderer);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
-  await act(async () => { renderer.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>); });
-  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  await act(async () => {
+    renderer.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   const all = (type: string) => renderer.container.queryAll((found) => found.type === type);
   const texts = () => all('Text').map((found) => found.children.filter((child) => typeof child === 'string').join(''));
   const press = async (label: string) => {
     const host = renderer.container.queryAll((found) => !!found.props.onClick && found.queryAll((inner) => inner.children.includes(label)).length > 0).at(-1);
-    await act(async () => { host?.props.onClick({ stopPropagation() {} }); });
+    await act(async () => {
+      host?.props.onClick({ stopPropagation() {} });
+    });
   };
   return { texts, press };
 }
 
 /** Past the moment in which Allow does not answer, after the list changed. */
-const rest = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 1050)); });
+const rest = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 1050));
+  });
 
 beforeEach(() => {
   mockOffered = true;
@@ -59,7 +74,9 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => { for (const renderer of drawn.splice(0)) renderer.unmount(); });
+  await act(async () => {
+    for (const renderer of drawn.splice(0)) renderer.unmount();
+  });
 });
 
 describe('the questions of sessions', () => {

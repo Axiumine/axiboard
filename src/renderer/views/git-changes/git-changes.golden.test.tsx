@@ -32,8 +32,7 @@ const fail = (message: string) => () => Promise.reject(new Error(message));
 const PROJECT = { id: 'p1', name: 'Demo shop', path: '/work/shop' };
 
 const commits = [{ subject: 'Add the <cart> page', shortHash: 'abc1234', author: 'Ada', date: new Date(NOW - 3600_000).toISOString() }];
-const change = (p: string, status: string, indexStatus: string, worktreeStatus: string, extra: Record<string, unknown> = {}) =>
-  ({ path: p, status, indexStatus, worktreeStatus, ...extra });
+const change = (p: string, status: string, indexStatus: string, worktreeStatus: string, extra: Record<string, unknown> = {}) => ({ path: p, status, indexStatus, worktreeStatus, ...extra });
 
 const TYPICAL_CHANGES = [
   change('src/cart/total.js', 'modified', 'M', ' '),
@@ -46,8 +45,19 @@ const TYPICAL_CHANGES = [
 ];
 
 const repo = (over: Record<string, unknown>) => ({
-  path: '/work/shop', git: true, branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0, head: 'abc1234',
-  detached: false, operation: null, commits, stats: { insertions: 0, deletions: 0 }, changes: [], ...over,
+  path: '/work/shop',
+  git: true,
+  branch: 'main',
+  upstream: 'origin/main',
+  ahead: 0,
+  behind: 0,
+  head: 'abc1234',
+  detached: false,
+  operation: null,
+  commits,
+  stats: { insertions: 0, deletions: 0 },
+  changes: [],
+  ...over,
 });
 
 const typicalRepo = repo({ ahead: 2, behind: 1, stats: { insertions: 12, deletions: 3 }, operation: 'merge', changes: TYPICAL_CHANGES });
@@ -72,11 +82,7 @@ export const SCENARIOS: Record<string, Results> = {
     getProjectGitCommitMessage: ok({ ok: true, message: 'Update the cart\n\n- total.js\n- view.js' }),
   },
   multi: {
-    getProjectGitInfo: info([
-      repo({ path: '/work/shop', ahead: null, behind: null, changes: [change('a.txt', 'added', 'A', ' ')] }),
-      { path: '/work/assets', git: false },
-      repo({ path: '/work/api', branch: '', detached: true, head: 'fe12ab3', commits: [], changes: [] }),
-    ]),
+    getProjectGitInfo: info([repo({ path: '/work/shop', ahead: null, behind: null, changes: [change('a.txt', 'added', 'A', ' ')] }), { path: '/work/assets', git: false }, repo({ path: '/work/api', branch: '', detached: true, head: 'fe12ab3', commits: [], changes: [] })]),
   },
   none: { getProjectGitInfo: info([]) },
   failed: { getProjectGitInfo: ok({ ok: false, error: 'git is not installed' }) },
@@ -108,7 +114,7 @@ export function shot(view: View) {
     html: view.html(ROOT),
     dialog: dialog ? view.html('.gg-dialog-overlay') : '',
     toast: toast ? (toast.textContent || '').trim() : '',
-    calls: view.fake.take().filter(call => OWN.test(call.method)),
+    calls: view.fake.take().filter((call) => OWN.test(call.method)),
   };
 }
 
@@ -123,7 +129,7 @@ export async function openTab(view: View) {
     win.selectedProject = () => PROJECT;
     win.projectTab = () => 'git';
     win.projectGitView = () => 'changes';
-    (unchecked<(p: unknown, b: Element) => void>(win.renderProjectGitTab))(PROJECT, body);
+    unchecked<(p: unknown, b: Element) => void>(win.renderProjectGitTab)(PROJECT, body);
   });
   await view.settle();
 }
@@ -132,7 +138,7 @@ export async function openTab(view: View) {
 export async function clickRow(view: View, key: string, act?: string) {
   await view.run((win) => {
     const doc = unchecked<Document>(win.document);
-    const row = [...doc.querySelectorAll<HTMLElement>(`${ROOT} .git-file-row`)].find(el => el.dataset.key === key);
+    const row = [...doc.querySelectorAll<HTMLElement>(`${ROOT} .git-file-row`)].find((el) => el.dataset.key === key);
     if (!row) throw new Error(`no row ${JSON.stringify(key)}`);
     const target = act ? row.querySelector(`.git-row-act[data-act="${act}"]`) : row;
     if (!target) throw new Error(`no ${act} button on ${JSON.stringify(key)}`);

@@ -15,7 +15,11 @@ function answer(text: string | null, names = ['build.log', 'spec.md']): void {
   readFactoryJobFile.mockImplementation((_project: string, _job: string, name: string) => Promise.resolve({ names, text: name === '' ? null : text }));
 }
 
-const tick = async (ms: number): Promise<void> => { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); };
+const tick = async (ms: number): Promise<void> => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -86,7 +90,13 @@ describe('LiveLog', () => {
     const tops: number[] = [];
     const proto = HTMLElement.prototype;
     Object.defineProperty(proto, 'scrollHeight', { configurable: true, get: () => 480 });
-    Object.defineProperty(proto, 'scrollTop', { configurable: true, get: () => 0, set: (value: number) => { tops.push(value); } });
+    Object.defineProperty(proto, 'scrollTop', {
+      configurable: true,
+      get: () => 0,
+      set: (value: number) => {
+        tops.push(value);
+      },
+    });
     try {
       answer('one');
       render(<LiveLog projectId="p1" job={running()} />);
@@ -134,13 +144,20 @@ describe('LiveLog', () => {
 
   test('a read that comes after the drawer closed shows nothing', async () => {
     const finishers: ((value: unknown) => void)[] = [];
-    readFactoryJobFile.mockImplementation((_project: string, _job: string, name: string) => (name === ''
-      ? Promise.resolve({ names: ['build.log'], text: null })
-      : new Promise((resolve) => { finishers.push(resolve); })));
+    readFactoryJobFile.mockImplementation((_project: string, _job: string, name: string) =>
+      name === ''
+        ? Promise.resolve({ names: ['build.log'], text: null })
+        : new Promise((resolve) => {
+            finishers.push(resolve);
+          }),
+    );
     const view = render(<LiveLog projectId="p1" job={running()} />);
     await tick(0);
     view.unmount();
-    await act(async () => { finishers.forEach(finish => finish({ names: [], text: 'late' })); await Promise.resolve(); });
+    await act(async () => {
+      finishers.forEach((finish) => finish({ names: [], text: 'late' }));
+      await Promise.resolve();
+    });
     expect(document.querySelector('.fx-live-log')).toBeNull();
   });
 

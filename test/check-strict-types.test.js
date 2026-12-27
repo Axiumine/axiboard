@@ -50,16 +50,7 @@ test('main compiles every project again with the two strict options, in the root
   assert.equal(await main(['--init'], run.io, dir), 0);
   const tsc = path.join(dir, 'node_modules/typescript/bin/tsc');
   for (const project of PROJECTS) {
-    assert.deepEqual(argsOf(tsc, project), [
-      fs.realpathSync(dir),
-      '-p',
-      project,
-      '--noEmit',
-      '--pretty',
-      'false',
-      '--noUncheckedIndexedAccess',
-      '--exactOptionalPropertyTypes',
-    ]);
+    assert.deepEqual(argsOf(tsc, project), [fs.realpathSync(dir), '-p', project, '--noEmit', '--pretty', 'false', '--noUncheckedIndexedAccess', '--exactOptionalPropertyTypes']);
   }
 });
 
@@ -103,10 +94,7 @@ test('main checks the errors against the baseline: ok when nothing is new', asyn
   put(dir, BASELINE, JSON.stringify({ version: 1, counts: { 'src/a.ts::TS2532': 2 } }));
   const run = collect();
   assert.equal(await main([], run.io, dir), 0);
-  assert.deepEqual(run.out, [
-    'better: src/a.ts::TS2532 2 -> 1 (run --update-baseline to lock it in)',
-    'strict types ok (1 tolerated finding(s) in the baseline)',
-  ]);
+  assert.deepEqual(run.out, ['better: src/a.ts::TS2532 2 -> 1 (run --update-baseline to lock it in)', 'strict types ok (1 tolerated finding(s) in the baseline)']);
 });
 
 test('main fails on an error that is new or more frequent, and says how to see it', async (t) => {
@@ -117,11 +105,7 @@ test('main fails on an error that is new or more frequent, and says how to see i
   put(dir, BASELINE, JSON.stringify({ version: 1, counts: { 'src/a.ts::TS2532': 1 } }));
   const run = collect();
   assert.equal(await main([], run.io, dir), 1);
-  assert.deepEqual(run.err, [
-    'NEW   src/new.ts::TS2375 (1)',
-    'GREW  src/a.ts::TS2532 1 -> 2',
-    'strict types FAILED: new or grown findings (see above). Run tsc -p <tsconfig> --noUncheckedIndexedAccess --exactOptionalPropertyTypes to see them.',
-  ]);
+  assert.deepEqual(run.err, ['NEW   src/new.ts::TS2375 (1)', 'GREW  src/a.ts::TS2532 1 -> 2', 'strict types FAILED: new or grown findings (see above). Run tsc -p <tsconfig> --noUncheckedIndexedAccess --exactOptionalPropertyTypes to see them.']);
 });
 
 test('main --update-baseline lowers the baseline to the errors that are left', async (t) => {

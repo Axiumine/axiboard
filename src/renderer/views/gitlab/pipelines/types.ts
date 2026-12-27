@@ -224,9 +224,4 @@ export interface Filters {
 }
 
 /** Where the view is: the list, a pipeline, a job, the CI file, a Manage list. */
-export type Page =
-  | { kind: 'list' }
-  | { kind: 'pipeline'; id: number }
-  | { kind: 'job'; id: number }
-  | { kind: 'ci' }
-  | { kind: 'manage'; section: Section };
+export type Page = { kind: 'list' } | { kind: 'pipeline'; id: number } | { kind: 'job'; id: number } | { kind: 'ci' } | { kind: 'manage'; section: Section };

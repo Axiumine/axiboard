@@ -34,12 +34,14 @@ const prompt = (...parts: string[]): string => [...parts, FORGE, HANDS_OFF].join
 const WAIT_FOR: ScheduleCondition = { commits: false, checks: false, pulls: false, command: null };
 
 /** A template that looks every hour, and runs only when there is news of what it waits for. */
-const watched = ({ id, name, on }: { id: string; name: string; on: Partial<ScheduleCondition> }, ...parts: string[]): Template =>
-  ({ ...BLANK, id, name, every: 'hour', changed: true, condition: { ...WAIT_FOR, ...on }, prompt: prompt(...parts) });
+const watched = ({ id, name, on }: { id: string; name: string; on: Partial<ScheduleCondition> }, ...parts: string[]): Template => ({ ...BLANK, id, name, every: 'hour', changed: true, condition: { ...WAIT_FOR, ...on }, prompt: prompt(...parts) });
 
 const TEMPLATES: readonly Template[] = [
   {
-    ...BLANK, id: 'triage', name: 'Morning triage', every: 'weekdays',
+    ...BLANK,
+    id: 'triage',
+    name: 'Morning triage',
+    every: 'weekdays',
     prompt: prompt(
       'Tell me what needs my attention today in the project of this folder.',
       'Look at what changed since the previous working day (three days back on a Monday): the commits on every branch, the open pull requests or merge requests and what they wait for, the checks that fail, the new or active issues, and the open todos of the project, if you have a tool or a file that lists them.',
@@ -70,7 +72,7 @@ function withoutCondition(fill: TemplateFill): TemplateFill {
 
 /** Whether a test check could read what a condition waits for; main says "could not check" when it cannot (schedules/watch.ts). */
 function canBeChecked({ error, lines = [] }: ScheduleCheckAnswer): boolean {
-  return !error && !lines.some(line => /could not check/i.test(line));
+  return !error && !lines.some((line) => /could not check/i.test(line));
 }
 
 export type { Template, TemplateFill };

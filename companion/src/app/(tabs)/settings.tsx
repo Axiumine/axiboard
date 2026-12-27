@@ -57,14 +57,16 @@ export default function SettingsScreen() {
   }, [found]);
 
   // Android's back empties the search first, while this screen is the one in front.
-  useFocusEffect(useCallback(() => {
-    if (!searching) return undefined;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setQuery('');
-      return true;
-    });
-    return () => sub.remove();
-  }, [searching]));
+  useFocusEffect(
+    useCallback(() => {
+      if (!searching) return undefined;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setQuery('');
+        return true;
+      });
+      return () => sub.remove();
+    }, [searching]),
+  );
 
   if (!desktop) return null;
   const tabs = settingsTabs({ global, knowledge, improver }, settings);
@@ -86,7 +88,9 @@ export default function SettingsScreen() {
   return (
     <View style={styles.screen}>
       <SettingsSearchBar value={query} onChange={setQuery} />
-      {searching ? <SettingsSearchResults tabs={tabs} query={query} onPick={open} /> : (
+      {searching ? (
+        <SettingsSearchResults tabs={tabs} query={query} onPick={open} />
+      ) : (
         <>
           <TabBar tabs={tabs} active={tab} onChange={choose} />
           <FoundSetting.Provider value={found}>
@@ -100,16 +104,21 @@ export default function SettingsScreen() {
 
 function body(tab: PhoneSettingsTab) {
   switch (tab) {
-    case 'computer': return <ComputerTab />;
-    case 'improver': return <PromptImproverTab />;
+    case 'computer':
+      return <ComputerTab />;
+    case 'improver':
+      return <PromptImproverTab />;
     case 'application':
     case 'notifications':
     case 'features':
     case 'agents':
     case 'voice':
-    case 'editor': return <CatalogTab key={tab} tab={tab} />;
-    case 'knowledge': return <KnowledgeSettingsTab />;
-    default: return null;
+    case 'editor':
+      return <CatalogTab key={tab} tab={tab} />;
+    case 'knowledge':
+      return <KnowledgeSettingsTab />;
+    default:
+      return null;
   }
 }
 

@@ -23,7 +23,9 @@ function fakeChild(options = {}) {
     stderr: new EventEmitter(),
     stdin: Object.assign(new EventEmitter(), { end() {} }),
     killed: [],
-    kill(signal) { child.killed.push(signal); },
+    kill(signal) {
+      child.killed.push(signal);
+    },
   });
   return child;
 }
@@ -33,16 +35,23 @@ const SPEC = { binary: 'claude', args: ['-p'], stdin: 'text', cwd: '/tmp', env: 
 test('a run that times out ends the process group, politely and then for good, and is over when the pipes are still held', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const sent = [];
-  t.mock.method(process, 'kill', (pid, signal) => { sent.push([pid, signal]); });
+  t.mock.method(process, 'kill', (pid, signal) => {
+    sent.push([pid, signal]);
+  });
   const child = fakeChild();
   const running = runThroughShell(SPEC, { spawn: () => child, platform: 'linux' });
   child.stdout.emit('data', 'half an answer');
   t.mock.timers.tick(100);
   assert.deepEqual(sent, [[-4242, 'SIGTERM']]);
   t.mock.timers.tick(2000);
-  assert.deepEqual(sent, [[-4242, 'SIGTERM'], [-4242, 'SIGKILL']]);
+  assert.deepEqual(sent, [
+    [-4242, 'SIGTERM'],
+    [-4242, 'SIGKILL'],
+  ]);
   let settled = false;
-  running.then(() => { settled = true; });
+  running.then(() => {
+    settled = true;
+  });
   await Promise.resolve();
   assert.equal(settled, false, 'the pipes may still close');
   t.mock.timers.tick(2000);
@@ -53,10 +62,20 @@ test('a run that times out ends the process group, politely and then for good, a
 test('a run that is cancelled and then times out is ended once, and a close that does come cancels the rest', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const sent = [];
-  t.mock.method(process, 'kill', (pid, signal) => { sent.push([pid, signal]); });
+  t.mock.method(process, 'kill', (pid, signal) => {
+    sent.push([pid, signal]);
+  });
   const child = fakeChild();
   let stop;
-  const running = runThroughShell({ ...SPEC, onKill: (kill) => { stop = kill; } }, { spawn: () => child, platform: 'linux' });
+  const running = runThroughShell(
+    {
+      ...SPEC,
+      onKill: (kill) => {
+        stop = kill;
+      },
+    },
+    { spawn: () => child, platform: 'linux' },
+  );
   stop();
   t.mock.timers.tick(100);
   assert.deepEqual(sent, [[-4242, 'SIGTERM']], 'the timeout does not end it a second time');
@@ -91,12 +110,16 @@ test('the improver is free for the same session again after a run that never clo
 
 test('endTree signals a child without a pid, or one whose group cannot be signalled, the plain way', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const unused = () => { throw new Error('no taskkill here'); };
+  const unused = () => {
+    throw new Error('no taskkill here');
+  };
   const options = { platform: 'linux', spawn: unused, graceMs: 10, settleMs: 10, onGiveUp() {} };
   const noPid = fakeChild({ pid: undefined });
   endTree(noPid, options).cancel();
   assert.deepEqual(noPid.killed, ['SIGTERM']);
-  t.mock.method(process, 'kill', () => { throw new Error('ESRCH'); });
+  t.mock.method(process, 'kill', () => {
+    throw new Error('ESRCH');
+  });
   const grouped = fakeChild();
   endTree(grouped, options).cancel();
   assert.deepEqual(grouped.killed, ['SIGTERM']);
@@ -107,6 +130,8 @@ test('endTree signals a child without a pid, or one whose group cannot be signal
   endTree(brokenTaskkill, { ...options, platform: 'win32' }).cancel();
   assert.deepEqual(brokenTaskkill.killed, ['SIGTERM'], 'a spawn that throws also falls back on the child');
   const gone = fakeChild();
-  gone.kill = () => { throw new Error('already gone'); };
+  gone.kill = () => {
+    throw new Error('already gone');
+  };
   assert.doesNotThrow(() => endTree(gone, options).cancel());
 });

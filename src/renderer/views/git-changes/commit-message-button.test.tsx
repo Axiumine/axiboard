@@ -10,11 +10,19 @@ import type { CommitInputContext } from './commit-dialog';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
-const tick = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 4; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 interface FakeInput {
-  value: string; disabled: boolean; isConnected: boolean; selected: boolean; caret?: number[];
-  focus(): void; select(): void; setSelectionRange(start: number, end: number): void;
+  value: string;
+  disabled: boolean;
+  isConnected: boolean;
+  selected: boolean;
+  caret?: number[];
+  focus(): void;
+  select(): void;
+  setSelectionRange(start: number, end: number): void;
 }
 interface SetupOptions {
   staged?: string[] | null;
@@ -32,29 +40,57 @@ afterEach(() => {
 function setup({ staged = ['a.js'], answer = { ok: true, empty: false, message: 'fix: update a.js' }, value = '', execCommand }: SetupOptions = {}) {
   const calls: unknown[][] = [];
   const input: FakeInput = {
-    value, disabled: false, isConnected: true, selected: false,
-    focus() {}, select() { this.selected = true; },
-    setSelectionRange(start, end) { this.caret = [start, end]; },
+    value,
+    disabled: false,
+    isConnected: true,
+    selected: false,
+    focus() {},
+    select() {
+      this.selected = true;
+    },
+    setSelectionRange(start, end) {
+      this.caret = [start, end];
+    },
   };
   const slot = document.createElement('span');
   document.body.appendChild(slot);
   const context = unchecked<CommitInputContext>({
-    projectId: 'p', repoPath: '/r', input, slot,
+    projectId: 'p',
+    repoPath: '/r',
+    input,
+    slot,
     ready: Promise.resolve(staged === null ? null : { stagedFiles: staged }),
     getMessage: () => input.value,
-    setMessage(text: string) { calls.push(['set', text]); input.value = text; },
+    setMessage(text: string) {
+      calls.push(['set', text]);
+      input.value = text;
+    },
   });
   Object.assign(window, {
-    api: { getProjectGitCommitMessage: async (...args: unknown[]) => { calls.push(['generate', ...args]); return answer; } },
+    api: {
+      getProjectGitCommitMessage: async (...args: unknown[]) => {
+        calls.push(['generate', ...args]);
+        return answer;
+      },
+    },
     ICONS: { sparkle: () => '<svg></svg>' },
   });
   (document as { execCommand?: unknown }).execCommand = execCommand ? (...args: [string, boolean, string]) => execCommand(input, ...args) : undefined;
   const returned = gitCommitGenerateButton(context);
   const button = () => must(slot.querySelector<HTMLButtonElement>('button'));
-  const toasts = () => [...document.querySelectorAll('.git-commit-toast')].map(t => t.textContent);
+  const toasts = () => [...document.querySelectorAll('.git-commit-toast')].map((t) => t.textContent);
   return {
-    returned, get element() { return button(); }, input, calls, toasts,
-    click: async () => { button().click(); await tick(); },
+    returned,
+    get element() {
+      return button();
+    },
+    input,
+    calls,
+    toasts,
+    click: async () => {
+      button().click();
+      await tick();
+    },
   };
 }
 

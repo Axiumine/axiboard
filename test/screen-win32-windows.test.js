@@ -16,34 +16,55 @@ const NOTEPAD = { title: 'Notes è', pid: 40, exe: 'C:\\Windows\\notepad.exe', f
 /** A desktop that is made up, behind koffi. A window without a frame has only its rectangle. */
 function fakeWindows(windows, front = 0) {
   const closed = [];
-  const put = (text, buffer) => { [...text].forEach((letter, i) => { buffer[i] = letter.charCodeAt(0); }); return text.length; };
-  const of = id => windows[Number(id) - 1];
+  const put = (text, buffer) => {
+    [...text].forEach((letter, i) => {
+      buffer[i] = letter.charCodeAt(0);
+    });
+    return text.length;
+  };
+  const of = (id) => windows[Number(id) - 1];
   const calls = {
-    EnumWindows: (each) => { windows.every((_window, i) => each(i + 1, 0)); return true; },
-    IsWindowVisible: id => !of(id).hidden,
+    EnumWindows: (each) => {
+      windows.every((_window, i) => each(i + 1, 0));
+      return true;
+    },
+    IsWindowVisible: (id) => !of(id).hidden,
     GetForegroundWindow: () => front,
-    IsIconic: id => Boolean(of(id).minimised),
+    IsIconic: (id) => Boolean(of(id).minimised),
     GetWindowTextW: (id, buffer) => put(of(id).title ?? '', buffer),
-    GetWindowThreadProcessId: (id, out) => { out[0] = of(id).pid ?? 0; return 1; },
-    GetWindowRect: (id, out) => { out[0] = of(id).rect; return Boolean(of(id).rect); },
+    GetWindowThreadProcessId: (id, out) => {
+      out[0] = of(id).pid ?? 0;
+      return 1;
+    },
+    GetWindowRect: (id, out) => {
+      out[0] = of(id).rect;
+      return Boolean(of(id).rect);
+    },
     DwmGetWindowAttribute: (id, what, out) => {
-      if (what === CLOAKED) { out[0] = of(id).cloaked ? 1 : 0; return 0; }
+      if (what === CLOAKED) {
+        out[0] = of(id).cloaked ? 1 : 0;
+        return 0;
+      }
       assert.equal(what, FRAME);
       if (!of(id).frame) return -1;
       out[0] = of(id).frame;
       return 0;
     },
-    OpenProcess: (_access, _inherit, pid) => windows.find(window => window.pid === pid)?.exe ? pid : 0,
+    OpenProcess: (_access, _inherit, pid) => (windows.find((window) => window.pid === pid)?.exe ? pid : 0),
     QueryFullProcessImageNameW: (pid, _flags, buffer, length) => {
-      const { exe, isEnding = false } = windows.find(window => window.pid === pid);
+      const { exe, isEnding = false } = windows.find((window) => window.pid === pid);
       length[0] = put(exe, buffer);
       return !isEnding;
     },
     GetClassNameW: (id, buffer) => put(of(id).kind ?? 'Window', buffer),
-    FindWindowExW: (id, _after, kind) => (kind === 'Windows.UI.Core.CoreWindow' ? of(id).inside ?? 0 : assert.fail(kind)),
+    FindWindowExW: (id, _after, kind) => (kind === 'Windows.UI.Core.CoreWindow' ? (of(id).inside ?? 0) : assert.fail(kind)),
     // How far a program is trusted changes nothing of its name.
-    OpenProcessToken: () => false, GetTokenInformation: () => false,
-    CloseHandle: (handle) => { closed.push(handle); return true; },
+    OpenProcessToken: () => false,
+    GetTokenInformation: () => false,
+    CloseHandle: (handle) => {
+      closed.push(handle);
+      return true;
+    },
   };
   return { koffi: koffiOver(calls), closed };
 }
@@ -58,17 +79,26 @@ test('the windows come from the front to the back, with their program, class, ti
 });
 
 test('a window that is hidden, minimised, on another desktop, or has no place is not on the screen', () => {
-  const { koffi } = fakeWindows([{ ...NOTEPAD, hidden: true }, { ...NOTEPAD, minimised: true }, { ...NOTEPAD, cloaked: true }, { ...NOTEPAD, frame: undefined }, { ...NOTEPAD, frame: { left: 5, top: 5, right: 5, bottom: 9 } }]);
+  const { koffi } = fakeWindows([
+    { ...NOTEPAD, hidden: true },
+    { ...NOTEPAD, minimised: true },
+    { ...NOTEPAD, cloaked: true },
+    { ...NOTEPAD, frame: undefined },
+    { ...NOTEPAD, frame: { left: 5, top: 5, right: 5, bottom: 9 } },
+  ]);
   assert.deepEqual(win32Windows(koffi)(), []);
 });
 
-test('a window without a title is told all the same: it may be a password manager\'s', () => {
+test("a window without a title is told all the same: it may be a password manager's", () => {
   assert.equal(win32Windows(fakeWindows([{ ...NOTEPAD, title: '' }]).koffi)()[0].title, '');
 });
 
 test('the window that has the keyboard is told, whatever is kept over it', () => {
   const over = { ...NOTEPAD, title: 'Always on top' };
-  assert.deepEqual(win32Windows(fakeWindows([over, NOTEPAD], 2).koffi)().map(({ isActive }) => isActive), [undefined, true]);
+  assert.deepEqual(
+    win32Windows(fakeWindows([over, NOTEPAD], 2).koffi)().map(({ isActive }) => isActive),
+    [undefined, true],
+  );
 });
 
 test('an app of the Store has its own name, and none while Windows does not say which it is', () => {

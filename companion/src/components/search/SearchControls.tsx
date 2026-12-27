@@ -15,27 +15,13 @@ const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
  */
 export function SearchToggle({ on, label, onPress, children }: { on: boolean; label: string; onPress: () => void; children: ReactNode }) {
   return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={4}
-      style={[searchStyles.toggle, on && searchStyles.toggleOn]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: on }}
-    >
+    <Pressable onPress={onPress} hitSlop={4} style={[searchStyles.toggle, on && searchStyles.toggleOn]} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }}>
       {children}
     </Pressable>
   );
 }
 
-export function SearchIconButton({ icon, label, onPress, small, active, disabled }: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  onPress: () => void;
-  small?: boolean;
-  active?: boolean;
-  disabled?: boolean;
-}) {
+export function SearchIconButton({ icon, label, onPress, small, active, disabled }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; small?: boolean; active?: boolean; disabled?: boolean }) {
   return (
     <Pressable
       onPress={onPress}

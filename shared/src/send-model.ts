@@ -68,7 +68,7 @@ function sendProblem({ to, text, files }: { to: SendTo; text: string; files: rea
 /** The choice after a click on a device: alone when it was everyone, else added or taken away. */
 function pickTarget(to: SendTo, id: string): string[] {
   if (to === 'all') return [id];
-  return to.includes(id) ? to.filter(one => one !== id) : [...to, id];
+  return to.includes(id) ? to.filter((one) => one !== id) : [...to, id];
 }
 
 /** What is said beside a device that will not get it at once; '' for one that will. */

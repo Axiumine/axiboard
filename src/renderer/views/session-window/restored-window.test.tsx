@@ -6,8 +6,12 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
 import { dropClosedWindowLayouts, restoredWindow } from './restored-window';
 
-const at = (search: string): void => { history.replaceState(null, '', `/${search}`); };
-const answering = (getSetting: () => Promise<unknown>): void => { Object.assign(window, { api: { getSetting } }); };
+const at = (search: string): void => {
+  history.replaceState(null, '', `/${search}`);
+};
+const answering = (getSetting: () => Promise<unknown>): void => {
+  Object.assign(window, { api: { getSetting } });
+};
 
 afterEach(() => {
   at('');
@@ -32,7 +36,7 @@ test('the layouts of the windows that do not come back go; those of the ones tha
   const drop = vi.fn<(stale: (scope: string) => boolean) => void>();
   await dropClosedWindowLayouts(drop);
   const [stale] = must(drop.mock.calls[0]);
-  expect(['window:s0', 'window:s9', 'window:gone', 'main'].map(scope => stale(scope))).toEqual([false, true, true, false]);
+  expect(['window:s0', 'window:s9', 'window:gone', 'main'].map((scope) => stale(scope))).toEqual([false, true, true, false]);
   answering(() => Promise.resolve(null));
   await dropClosedWindowLayouts(drop);
   const [next] = must(drop.mock.calls[1]);

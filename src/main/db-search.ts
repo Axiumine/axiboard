@@ -22,8 +22,7 @@ function upsertSearchEntry(stmts: Statements, e: SearchEntryInput): void {
   // Transcript mtime also changes for tool output and CLI bookkeeping. Keep
   // the FTS row when its searchable content is identical, including across
   // app restarts. Comparing the stored text needs no migration or rebuild.
-  if (existing && existing.folder === folder &&
-      stmts.searchContentMatches.get(existing.rowid, title, body)) return;
+  if (existing && existing.folder === folder && stmts.searchContentMatches.get(existing.rowid, title, body)) return;
 
   // Delete any existing FTS row for this (id, type) pair before inserting.
   // search_map uses INSERT OR REPLACE which deletes the old row and creates
@@ -65,7 +64,9 @@ export function searchWrites(db: Database.Database, stmts: Statements) {
   function updateSearchTitle(id: string, type: string, title: string): void {
     try {
       stmts.searchUpdateTitle.run(title, id, type);
-    } catch { /* a title that cannot be indexed is left as it was */ }
+    } catch {
+      /* a title that cannot be indexed is left as it was */
+    }
   }
 
   return { upsertSearchEntries, deleteSearchSession, deleteSearchFolder, deleteSearchType, updateSearchTitle };
@@ -89,7 +90,7 @@ export function searchReads(db: Database.Database, stmts: Statements) {
   function searchSessionIds(query: string, sessionIds: string[]): string[] {
     if (!query.trim() || !sessionIds.length) return [];
     const match = '"' + query.replace(/"/g, '""') + '"';
-    return stmts.searchSessionIds.all(JSON.stringify(sessionIds), match).map(row => row.id);
+    return stmts.searchSessionIds.all(JSON.stringify(sessionIds), match).map((row) => row.id);
   }
 
   // What "Search in messages" reads, on this connection (message-window-db.ts).
@@ -101,7 +102,10 @@ export function searchReads(db: Database.Database, stmts: Statements) {
   }
 
   function isSearchIndexPopulated(): boolean {
-    return db.prepare<[string], { cnt: number }>('SELECT COUNT(*) as cnt FROM search_map WHERE type = ?').all('session').some(row => row.cnt > 0);
+    return db
+      .prepare<[string], { cnt: number }>('SELECT COUNT(*) as cnt FROM search_map WHERE type = ?')
+      .all('session')
+      .some((row) => row.cnt > 0);
   }
 
   return { searchByType, searchSessionIds, searchSessionBodyIds, matchSessionBodyIds, getMessageWindows, getUnindexedSessionIds, isSearchIndexPopulated };
@@ -111,7 +115,11 @@ export function settingsStore(stmts: Statements) {
   function getSetting(key: string): unknown {
     const row = stmts.settingsGet.get(key);
     if (!row) return null;
-    try { return JSON.parse(row.value); } catch { return row.value; }
+    try {
+      return JSON.parse(row.value);
+    } catch {
+      return row.value;
+    }
   }
 
   function setSetting(key: string, value: unknown): void {

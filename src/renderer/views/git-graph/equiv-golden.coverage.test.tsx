@@ -77,18 +77,24 @@ describe('equivGolden against a stored golden', () => {
     recorder.check({ a: 1 }, legacy);
     recorder.check([2, 3], legacy);
     expect(legacy).not.toHaveBeenCalled();
-    expect(() => { recorder.check({ a: 'other' }, legacy); }).toThrow();
+    expect(() => {
+      recorder.check({ a: 'other' }, legacy);
+    }).toThrow();
   });
 
   test('a comparison that has no golden says which one is missing', () => {
     store({ 'something else': [] });
     const recorder = equivGolden('unit', ['x.js']);
-    expect(() => { recorder.check(1, vi.fn()); }).toThrow(/no comparison #1 for "equivGolden against a stored golden > a comparison that has no golden says which one is missing"/);
+    expect(() => {
+      recorder.check(1, vi.fn());
+    }).toThrow(/no comparison #1 for "equivGolden against a stored golden > a comparison that has no golden says which one is missing"/);
   });
 
   test('a golden file that is not there says how to capture it', () => {
     store(null);
-    expect(() => { equivGolden('unit', ['x.js']).check(1, vi.fn()); }).toThrow(/missing .*unit\.json; capture it from the legacy files/);
+    expect(() => {
+      equivGolden('unit', ['x.js']).check(1, vi.fn());
+    }).toThrow(/missing .*unit\.json; capture it from the legacy files/);
   });
 
   test('an awaited comparison and the value of the next one are read from the golden', async () => {
@@ -127,7 +133,9 @@ describe('equivGolden capturing from the legacy files', () => {
     recorder.check({ a: 1 }, () => ({ a: 1 }));
     await recorder.checkAsync([undefined], () => Promise.resolve([undefined]));
     expect(recorder.next(() => new Set([1]))).toEqual({ $set: [1] });
-    expect(() => { recorder.check({ a: 1 }, () => ({ a: 2 })); }).toThrow();
+    expect(() => {
+      recorder.check({ a: 1 }, () => ({ a: 2 }));
+    }).toThrow();
     recorder.save();
     expect(mkdir).toHaveBeenCalledWith(expect.stringContaining('r12-equiv'), { recursive: true });
     const text = narrowed(write.mock.calls[0]?.[1], (value): value is string => typeof value === 'string', 'the text written');
@@ -169,8 +177,8 @@ describe('equivGolden outside a test', () => {
   test('a comparison made outside a test is looked up under that name', () => {
     vi.spyOn(fs, 'existsSync').mockReturnValue(true);
     const unnamed = { ...expect.getState() };
-  delete unnamed.currentTestName;
-  vi.spyOn(expect, 'getState').mockReturnValue(unnamed);
+    delete unnamed.currentTestName;
+    vi.spyOn(expect, 'getState').mockReturnValue(unnamed);
     vi.spyOn(fs, 'readFileSync').mockReturnValue(JSON.stringify({ '(outside a test)': [7] }));
     expect(equivGolden('unit', ['x.js']).capturing).toBe(true);
     vi.stubEnv('GIT_GRAPH_LEGACY_DIR', '/x');

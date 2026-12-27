@@ -46,11 +46,20 @@ export function CardHead(props: HeadProps) {
   const scale = useCardScale();
   return (
     <View style={styles.head}>
-      <CardText style={styles.title} numberOfLines={1} accessibilityRole="header">{title}</CardText>
+      <CardText style={styles.title} numberOfLines={1} accessibilityRole="header">
+        {title}
+      </CardText>
       <Whole title={title} text={besideText(props)} isCut={!hasRoomBeside(props, scale)} style={styles.beside}>
         <CardText style={[styles.count, isCountLast && styles.last]} numberOfLines={1}>
           {count}
-          {time ? <Later><CardText>{count ? ' · ' : ''}{time}</CardText></Later> : null}
+          {time ? (
+            <Later>
+              <CardText>
+                {count ? ' · ' : ''}
+                {time}
+              </CardText>
+            </Later>
+          ) : null}
         </CardText>
       </Whole>
       {trouble ? (

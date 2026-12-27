@@ -14,10 +14,7 @@ import type { Control } from './vocabulary';
 export type Level = 'none' | Answers;
 
 /** All the voice can do. */
-export type VoiceActionName =
-  | 'find' | 'read' | 'show_card' | 'open' | 'start_empty_session' | 'watch' | 'add_note' | 'put_draft'
-  | 'start_empty_session_in_worktree' | 'start_more_empty_sessions' | 'update_plan' | 'start_session' | 'send_to_session' | 'approve_plan' | 'give_screen_control'
-  | 'stop_session';
+export type VoiceActionName = 'find' | 'read' | 'show_card' | 'open' | 'start_empty_session' | 'watch' | 'add_note' | 'put_draft' | 'start_empty_session_in_worktree' | 'start_more_empty_sessions' | 'update_plan' | 'start_session' | 'send_to_session' | 'approve_plan' | 'give_screen_control' | 'stop_session';
 
 const LEVELS = {
   // Nothing is changed, or nothing that runs: the user sees it and goes on from there.
@@ -66,13 +63,23 @@ export function answersFor(action: AskedAction | FreeChange, hasOthersText: bool
  * back or looks at the screen is said with the microphone opened by hand.
  */
 export const BY_NAME = {
-  no: true, stop: true, cancel: true, pause: true,
-  explain: true, 'explain-step': true,
+  no: true,
+  stop: true,
+  cancel: true,
+  pause: true,
+  explain: true,
+  'explain-step': true,
   // But where nothing of the app's begins after it (plan-work.ts).
   'step-done': false,
   // A plan on the board is as the user left it.
   'remove-step': false,
-  yes: false, 'do-it': false, guide: false, resume: false, again: false, undo: false, 'show-where': false,
+  yes: false,
+  'do-it': false,
+  guide: false,
+  resume: false,
+  again: false,
+  undo: false,
+  'show-where': false,
   // But for a list that only leads to what there is (offered-list.ts).
   pick: false,
 } as const satisfies Readonly<Record<Control['kind'], boolean>>;

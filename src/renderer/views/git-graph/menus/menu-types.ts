@@ -9,18 +9,49 @@ export interface GgMenuItem extends MenuItem {
   checked?: boolean;
 }
 
-export interface GgRemote { name: string; url?: string }
-export interface GgHead { hash?: string | null; branch?: string | null }
-export interface GgCommit { hash?: string; shortHash?: string; subject?: string; parents?: string[]; children?: { hash?: string; parents?: string[] }[] }
-export interface GgFile {
-  path: string; relativePath?: string; absolutePath?: string; status?: string; existsOnDisk?: boolean;
-  isWorkingTreeSide?: boolean; isHistoricalSingleCommit?: boolean; revisionHash?: string; revisionShortHash?: string;
+export interface GgRemote {
+  name: string;
+  url?: string;
 }
-export interface GgTag { name: string; hash?: string; annotated?: boolean }
+export interface GgHead {
+  hash?: string | null;
+  branch?: string | null;
+}
+export interface GgCommit {
+  hash?: string;
+  shortHash?: string;
+  subject?: string;
+  parents?: string[];
+  children?: { hash?: string; parents?: string[] }[];
+}
+export interface GgFile {
+  path: string;
+  relativePath?: string;
+  absolutePath?: string;
+  status?: string;
+  existsOnDisk?: boolean;
+  isWorkingTreeSide?: boolean;
+  isHistoricalSingleCommit?: boolean;
+  revisionHash?: string;
+  revisionShortHash?: string;
+}
+export interface GgTag {
+  name: string;
+  hash?: string;
+  annotated?: boolean;
+}
 export type SelectedBranchKeys = 'all' | Set<string> | string[] | null;
-export interface IssueLinking { regex?: string; url?: string }
+export interface IssueLinking {
+  regex?: string;
+  url?: string;
+}
 export interface PullRequestProvider {
-  kind?: string; name?: string; templateUrl?: string; sourceRemote?: string; destRemote?: string; destBranch?: string;
+  kind?: string;
+  name?: string;
+  templateUrl?: string;
+  sourceRemote?: string;
+  destRemote?: string;
+  destBranch?: string;
 }
 
 /** What the History view gives a menu builder (the fields each menu reads). */

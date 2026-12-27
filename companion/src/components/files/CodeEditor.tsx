@@ -55,7 +55,20 @@ export type CodeEditorHandle = {
  * `onFind` hears what a search found (and its count as the text changes),
  * `onOpenFind` that Cmd/Ctrl+F was pressed on a hardware keyboard.
  */
-export function CodeEditor({ text, filename, editable, line, wrap = false, base, fontSize, onState, onChange, onFind, onOpenFind, ref }: {
+export function CodeEditor({
+  text,
+  filename,
+  editable,
+  line,
+  wrap = false,
+  base,
+  fontSize,
+  onState,
+  onChange,
+  onFind,
+  onOpenFind,
+  ref,
+}: {
   text: string;
   filename: string;
   editable: boolean;
@@ -86,10 +99,18 @@ export function CodeEditor({ text, filename, editable, line, wrap = false, base,
   const [dirty, setDirty] = useState(false);
   useReloadHold(dirty);
 
-  useEffect(() => { onStateRef.current = onState; }, [onState]);
-  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
-  useEffect(() => { onFindRef.current = onFind; }, [onFind]);
-  useEffect(() => { onOpenFindRef.current = onOpenFind; }, [onOpenFind]);
+  useEffect(() => {
+    onStateRef.current = onState;
+  }, [onState]);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+  useEffect(() => {
+    onFindRef.current = onFind;
+  }, [onFind]);
+  useEffect(() => {
+    onOpenFindRef.current = onOpenFind;
+  }, [onOpenFind]);
 
   // Before the page is ready a call is dropped: undo, redo and the rest only
   // come after a file is shown, and the file and the mode go with `ready`.
@@ -110,34 +131,42 @@ export function CodeEditor({ text, filename, editable, line, wrap = false, base,
     run(shown.current.fontSize);
   }, [size, run]);
 
-  useImperativeHandle(ref, () => ({
-    getText: () => new Promise<string>((resolve, reject) => {
-      const id = nextId.current++;
-      const timer = setTimeout(() => {
-        texts.current.delete(id);
-        reject(new Error('The editor did not answer. Close the file and open it again.'));
-      }, TEXT_TIMEOUT_MS);
-      texts.current.set(id, (value) => { clearTimeout(timer); resolve(value); });
-      run(call('getText', id));
+  useImperativeHandle(
+    ref,
+    () => ({
+      getText: () =>
+        new Promise<string>((resolve, reject) => {
+          const id = nextId.current++;
+          const timer = setTimeout(() => {
+            texts.current.delete(id);
+            reject(new Error('The editor did not answer. Close the file and open it again.'));
+          }, TEXT_TIMEOUT_MS);
+          texts.current.set(id, (value) => {
+            clearTimeout(timer);
+            resolve(value);
+          });
+          run(call('getText', id));
+        }),
+      undo: () => run(call('undo')),
+      redo: () => run(call('redo')),
+      revert: () => run(call('revert')),
+      cursors: (action) => run(call('cursors', action)),
+      saved: (text) => run(call('saved', text)),
+      find: (query, options) => {
+        // The search goes with the page when it starts again, as the file does.
+        shown.current.find = query ? call('find', query, options) : '';
+        run(query ? shown.current.find : call('clearFind'));
+      },
+      findNext: (direction) => run(call('findNext', direction)),
+      replace: (value, options) => run(call('replace', value, options)),
+      replaceAll: (value, options) => run(call('replaceAll', value, options)),
+      clearFind: () => {
+        shown.current.find = '';
+        run(call('clearFind'));
+      },
     }),
-    undo: () => run(call('undo')),
-    redo: () => run(call('redo')),
-    revert: () => run(call('revert')),
-    cursors: (action) => run(call('cursors', action)),
-    saved: (text) => run(call('saved', text)),
-    find: (query, options) => {
-      // The search goes with the page when it starts again, as the file does.
-      shown.current.find = query ? call('find', query, options) : '';
-      run(query ? shown.current.find : call('clearFind'));
-    },
-    findNext: (direction) => run(call('findNext', direction)),
-    replace: (value, options) => run(call('replace', value, options)),
-    replaceAll: (value, options) => run(call('replaceAll', value, options)),
-    clearFind: () => {
-      shown.current.find = '';
-      run(call('clearFind'));
-    },
-  }), [run]);
+    [run],
+  );
 
   const onMessage = useCallback((event: WebViewMessageEvent) => {
     const message = parseMessage(event.nativeEvent.data);

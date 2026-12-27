@@ -147,7 +147,9 @@ test('reattaching a session with no terminal, or one being reattached, does noth
   expect(await host.reattachHere('a')).toBeNull();
   expect(api().openTerminal).not.toHaveBeenCalled();
   e.reattaching = false;
-  e.terminal.reset.mockImplementationOnce(() => { throw new Error('disposed'); });
+  e.terminal.reset.mockImplementationOnce(() => {
+    throw new Error('disposed');
+  });
   await expect(host.reattachHere('a')).rejects.toThrow('disposed');
   expect(e.reattaching).toBe(false);
 });
@@ -171,7 +173,7 @@ test('the panes of a closed window come back in place of the placeholder in the 
   expect(s.set).toHaveBeenCalledWith('m1', 'grafted', 'main');
 });
 
-test('without a layout of the main scope the panes go beside the overview\'s cards, else into a layout of their own', () => {
+test("without a layout of the main scope the panes go beside the overview's cards, else into a layout of their own", () => {
   const dock = pair('d', 'b');
   const s = store([L('w1', 'window:x', pair('a', 'b'))]);
   stubs.overviewDock.mockReturnValue(dock);
@@ -193,7 +195,7 @@ test('without a layout of the main scope the panes go beside the overview\'s car
   expect(s.set).toHaveBeenCalledTimes(2);
 });
 
-test('a main layout that holds none of the window\'s sessions is not the one to graft into', () => {
+test("a main layout that holds none of the window's sessions is not the one to graft into", () => {
   const s = store([L('w1', 'window:x', pair('a', 'b')), L('m1', 'main', pair('c', 'd')), L('p1', 'project:p', pair('a', 'b'))]);
   stubs.overviewDock.mockReturnValue(null);
   stubs.newTileLayoutId.mockReturnValue('new2');
@@ -274,7 +276,10 @@ test('a session that changes owner: back here, to a window, or to this window ag
 test('a start asked for by a session window: the session starts here unseen and moves to the window', async () => {
   stubs.launchNewSession.mockResolvedValue('new-id');
   const made = entry('new-id');
-  stubs.launchNewSession.mockImplementation(() => { keepOpen('new-id', made); return Promise.resolve('new-id'); });
+  stubs.launchNewSession.mockImplementation(() => {
+    keepOpen('new-id', made);
+    return Promise.resolve('new-id');
+  });
   await runFor('launchNewSession', [{ id: 'p' }, { runtime: 'claude' }, { focus: true, extra: 1, relayId: 'launch-1' }], 'win1');
   expect(callsOf(stubs.launchNewSession)[0]?.slice(0, 2)).toEqual([{ id: 'p' }, { runtime: 'claude' }]);
   // The token of the start is for the window that sent it: the start itself is not given it.
@@ -304,7 +309,10 @@ test('a start that fails here is told to the window that asked for it, by its to
   // One that sent no token (or a bad one) names none: the window still hears why.
   await runFor('launchNewSession', [{ id: 'p' }, null, { relayId: 7 }], 'win1');
   await runFor('launchNewSession', [{ id: 'p' }], 'win1');
-  expect(callsOf(stubs.tellStartFailed).slice(1)).toEqual([['win1', null, 'claude not found'], ['win1', null, 'claude not found']]);
+  expect(callsOf(stubs.tellStartFailed).slice(1)).toEqual([
+    ['win1', null, 'claude not found'],
+    ['win1', null, 'claude not found'],
+  ]);
   stubs.tellStartFailed.mockClear();
   stubs.launchNewSession.mockResolvedValue('new-id');
   await runFor('launchNewSession', [{ id: 'p' }], 'win1');
@@ -350,7 +358,10 @@ test('a terminal this window already had keeps what it knows about its layout', 
 test('a main window loaded again shows what is in a session window as being there, and leaves the rest', async () => {
   const sessions = [{ sessionId: 'away' }, { sessionId: 'here' }, { sessionId: 'open' }];
   const made = entry('away');
-  stubs.createTerminalEntry.mockImplementation(() => { keepOpen('away', made); return made; });
+  stubs.createTerminalEntry.mockImplementation(() => {
+    keepOpen('away', made);
+    return made;
+  });
   keepOpen('open', entry('open'));
   api().getSessionOwners = vi.fn().mockResolvedValue(['away', 'open']);
   expect(await host.shadowSessionsInWindows(sessions)).toEqual([{ sessionId: 'here' }]);
@@ -382,7 +393,9 @@ test('the main window registers what main tells it, and nothing in another windo
 
   const handlers: Partial<Record<'onSessionOwnerChanged' | 'onSessionWindowRun' | 'onProcessExited' | 'onSessionDetected' | 'onSessionForked', (...args: unknown[]) => unknown>> = {};
   for (const name of ['onSessionOwnerChanged', 'onSessionWindowRun', 'onProcessExited', 'onSessionDetected', 'onSessionForked'] as const) {
-    mainApi[name] = vi.fn((cb: (...args: unknown[]) => unknown) => { handlers[name] = cb; });
+    mainApi[name] = vi.fn((cb: (...args: unknown[]) => unknown) => {
+      handlers[name] = cb;
+    });
   }
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   mainApi.getSetting = vi.fn().mockResolvedValue({});

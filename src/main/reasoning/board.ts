@@ -157,7 +157,7 @@ export class Board {
     this.#levelNow();
     this.#asked = () => this.change(wanted);
     void this.#thinking('change', who, async (asking) => {
-      const { content, isInOtherLanguage } = await this.#deps.thinker.plan({ task: this.#notes.request || plan.content.goal, change: { plan: plan.content, wanted }, ...await this.#places() }, asking);
+      const { content, isInOtherLanguage } = await this.#deps.thinker.plan({ task: this.#notes.request || plan.content.goal, change: { plan: plan.content, wanted }, ...(await this.#places()) }, asking);
       return () => {
         this.#checkStill(plan);
         // One the user does by themselves stays theirs.
@@ -215,8 +215,10 @@ export class Board {
     const { request } = this.#notes;
     this.#asked = () => this.#plan(who);
     void this.#thinking('plan', who, async (asking) => {
-      const { content, isInOtherLanguage } = await this.#deps.thinker.plan({ task: request, change: null, ...await this.#places() }, asking);
-      return () => { this.#setPlan(this.#deps.plans.propose(content, this.#levelNow(), this.#mayBegin(content)), who, isInOtherLanguage); };
+      const { content, isInOtherLanguage } = await this.#deps.thinker.plan({ task: request, change: null, ...(await this.#places()) }, asking);
+      return () => {
+        this.#setPlan(this.#deps.plans.propose(content, this.#levelNow(), this.#mayBegin(content)), who, isInOtherLanguage);
+      };
     });
     return 'thinking';
   }
@@ -224,7 +226,7 @@ export class Board {
   /** One thing is thought of at a time: another one takes its place. `think` gives what is done with the answer, unless it was cancelled meanwhile. */
   async #thinking(at: At, who: WorkChoice, think: (asking: Asking) => Promise<() => void>): Promise<void> {
     this.#ending.abort();
-    const { signal } = this.#ending = new AbortController();
+    const { signal } = (this.#ending = new AbortController());
     const by = thinkerOf(who);
     const goesOut = isWorkCli(who.provider);
     const begin = (asks: boolean): void => {
@@ -234,7 +236,7 @@ export class Board {
     const asks = goesOut && !this.#deps.isLetOut(by);
     begin(asks);
     const problem = await this.#whyNot(async () => {
-      if (goesOut && !await this.#deps.mayGoOut(by, signal)) throw new ReasoningProblem(NOT_SENT);
+      if (goesOut && !(await this.#deps.mayGoOut(by, signal))) throw new ReasoningProblem(NOT_SENT);
       signal.throwIfAborted();
       if (asks) begin(false);
       const sent = (message: string): void => {
@@ -299,13 +301,13 @@ export class Board {
   /** Who else could think, none of them on this computer. */
   #others(): VoiceBoard['others'] {
     const { by, request } = this.#notes;
-    const others = CLIS.filter(cli => cli !== by?.provider && this.#deps.isCliEnabled(cli));
-    return request ? others.map(provider => ({ provider, label: providerLabel(provider) })) : [];
+    const others = CLIS.filter((cli) => cli !== by?.provider && this.#deps.isCliEnabled(cli));
+    return request ? others.map((provider) => ({ provider, label: providerLabel(provider) })) : [];
   }
 
   async #places(): Promise<{ projects: readonly NamedProject[]; inFront: string | null }> {
     const projects = this.#deps.projects();
     const id = await this.#deps.projectInFront();
-    return { projects, inFront: projects.find(project => project.id === id)?.ref ?? null };
+    return { projects, inFront: projects.find((project) => project.id === id)?.ref ?? null };
   }
 }

@@ -16,19 +16,16 @@ const REQUIRED = ['model', 'compact', 'review', 'exit', 'new'];
 /** A Codex slash_command.rs and docs page with enough commands and shortcuts to pass the sanity check. */
 function codexPages() {
   const names = [...REQUIRED, ...Array.from({ length: 26 }, (_, i) => `filler${i}`)];
-  const variant = name => name[0].toUpperCase() + name.slice(1);
-  const arms = names.map(n => 'SlashCommand::' + variant(n) + ' => "does ' + n + '",').join(' ');
-  const source = [
-    `pub enum SlashCommand { ${names.map(variant).join(', ')}, }`,
-    `impl SlashCommand { pub fn description(self) -> &'static str { match self { ${arms} } } }`,
-  ].join('\n');
-  const shortcuts = ['A', 'B', 'C', 'D'].map(k => `- Press <kbd>Ctrl</kbd>+<kbd>${k}</kbd> to do ${k}.`);
+  const variant = (name) => name[0].toUpperCase() + name.slice(1);
+  const arms = names.map((n) => 'SlashCommand::' + variant(n) + ' => "does ' + n + '",').join(' ');
+  const source = [`pub enum SlashCommand { ${names.map(variant).join(', ')}, }`, `impl SlashCommand { pub fn description(self) -> &'static str { match self { ${arms} } } }`].join('\n');
+  const shortcuts = ['A', 'B', 'C', 'D'].map((k) => `- Press <kbd>Ctrl</kbd>+<kbd>${k}</kbd> to do ${k}.`);
   return { 'slash-commands': source, 'developer-commands': ['## Interactive shortcuts', ...shortcuts].join('\n') };
 }
 
 const previous = () => ({
   ...snapshot.clis.codex,
-  entries: snapshot.clis.codex.entries.filter(e => e.source === 'cli-completion'),
+  entries: snapshot.clis.codex.entries.filter((e) => e.source === 'cli-completion'),
 });
 
 test('a build-only page the build was not given is kept from the last build, with its entries and its version', () => {
@@ -37,7 +34,7 @@ test('a build-only page the build was not given is kept from the last build, wit
   assert.equal(part.cliVersion, snapshot.clis.codex.cliVersion);
   assert.equal(part.generatedAt, '2026-03-04T05:06:07.000Z');
   assert.equal(part.parser, catalog.parserHash('codex'));
-  assert.ok(part.entries.some(e => e.id === 'codex:cli:exec'));
+  assert.ok(part.entries.some((e) => e.id === 'codex:cli:exec'));
   assert.deepEqual(catalog.validateSnapshot({ schema: catalog.SCHEMA, clis: { codex: part } }), []);
 });
 
@@ -62,7 +59,7 @@ function previousCompletion() {
     const description = `Does ${s} ${'x'.repeat(i)}`;
     return `complete -c codex ${top} -a ${s} -d '${description}'`;
   });
-  const flags = ['model', 'sandbox', 'cd', ...Array.from({ length: 9 }, (_, i) => `flag${i}`)].map(f => `complete -c codex ${top} -l ${f} -d 'Sets ${f}'`);
+  const flags = ['model', 'sandbox', 'cd', ...Array.from({ length: 9 }, (_, i) => `flag${i}`)].map((f) => `complete -c codex ${top} -l ${f} -d 'Sets ${f}'`);
   return [...subs, ...flags].join('\n');
 }
 

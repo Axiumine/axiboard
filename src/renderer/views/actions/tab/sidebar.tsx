@@ -11,12 +11,20 @@ import { kept } from '../kept';
 
 const ACT_SIDE_SHOWN = 50;
 
-interface NavItemProps { attrs: Record<string, string>; label: React.ReactNode; on: boolean; extra?: React.ReactNode; icon?: React.ReactNode }
+interface NavItemProps {
+  attrs: Record<string, string>;
+  label: React.ReactNode;
+  on: boolean;
+  extra?: React.ReactNode;
+  icon?: React.ReactNode;
+}
 
 function NavItem({ attrs, label, on, extra, icon }: Readonly<NavItemProps>): React.ReactElement {
   return (
     <button type="button" className={`act-nav-item${on ? ' is-on' : ''}`} {...attrs} aria-current={on ? 'page' : undefined}>
-      {icon}<span className="act-nav-label">{label}</span>{extra}
+      {icon}
+      <span className="act-nav-label">{label}</span>
+      {extra}
     </button>
   );
 }
@@ -25,11 +33,7 @@ function NavItem({ attrs, label, on, extra, icon }: Readonly<NavItemProps>): Rea
 function WorkflowItem({ workflow: w, page }: Readonly<{ workflow: Workflow; page: Page }>): React.ReactElement {
   const off = AM.workflowStateText(w.state);
   const tag = off.startsWith('Disabled') ? 'Disabled' : off;
-  return (
-    <NavItem attrs={{ 'data-act': 'nav-workflow', 'data-id': String(w.id), title: w.dynamic ? `${w.name} (run by GitHub)` : w.path }} label={w.name}
-      on={page.kind === 'runs' && String(page.workflowId) === String(w.id)}
-      extra={off ? <span className="act-nav-tag">{tag}</span> : ''} />
-  );
+  return <NavItem attrs={{ 'data-act': 'nav-workflow', 'data-id': String(w.id), title: w.dynamic ? `${w.name} (run by GitHub)` : w.path }} label={w.name} on={page.kind === 'runs' && String(page.workflowId) === String(w.id)} extra={off ? <span className="act-nav-tag">{tag}</span> : ''} />;
 }
 
 function WorkflowSection({ data }: Readonly<{ data: RepoData }>): React.ReactElement {
@@ -39,8 +43,12 @@ function WorkflowSection({ data }: Readonly<{ data: RepoData }>): React.ReactEle
   return (
     <div className="act-side-section">
       <div className="act-side-head">Workflows</div>
-      {shown.length ? shown.map(w => <WorkflowItem key={w.id} workflow={w} page={data.page} />) : <div className="act-side-note">{none}</div>}
-      {list.length > shown.length ? <button type="button" className="act-nav-more" data-act="nav-more">Show more workflows…</button> : null}
+      {shown.length ? shown.map((w) => <WorkflowItem key={w.id} workflow={w} page={data.page} />) : <div className="act-side-note">{none}</div>}
+      {list.length > shown.length ? (
+        <button type="button" className="act-nav-more" data-act="nav-more">
+          Show more workflows…
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -51,9 +59,9 @@ function GitHubItems({ lockfile }: Readonly<{ lockfile: boolean | undefined }>):
   const external = ACT_ICONS.globe(11);
   return (
     <>
-      <NavItem attrs={{ 'data-act': 'nav-github', 'data-page': 'attestations', title: 'Opens GitHub\'s page in the app' }} label="Attestations" on={false} extra={ext(external)} icon={ACT_ICONS.shield(13)} />
-      <NavItem attrs={{ 'data-act': 'nav-github', 'data-page': 'usageMetrics', title: 'Opens GitHub\'s page in the app' }} label="Usage metrics" on={false} extra={ext(external)} icon={ACT_ICONS.chart(13)} />
-      <NavItem attrs={{ 'data-act': 'nav-github', 'data-page': 'performanceMetrics', title: 'Opens GitHub\'s page in the app' }} label="Performance metrics" on={false} extra={ext(external)} icon={ACT_ICONS.gauge(13)} />
+      <NavItem attrs={{ 'data-act': 'nav-github', 'data-page': 'attestations', title: "Opens GitHub's page in the app" }} label="Attestations" on={false} extra={ext(external)} icon={ACT_ICONS.shield(13)} />
+      <NavItem attrs={{ 'data-act': 'nav-github', 'data-page': 'usageMetrics', title: "Opens GitHub's page in the app" }} label="Usage metrics" on={false} extra={ext(external)} icon={ACT_ICONS.chart(13)} />
+      <NavItem attrs={{ 'data-act': 'nav-github', 'data-page': 'performanceMetrics', title: "Opens GitHub's page in the app" }} label="Performance metrics" on={false} extra={ext(external)} icon={ACT_ICONS.gauge(13)} />
       {lockfile ? <NavItem attrs={{ 'data-act': 'nav-lockfile', title: 'Opens .github/workflows/actions.lock' }} label="Lockfile" on={false} extra={ext(ACT_ICONS.file(11))} icon={ACT_ICONS.lock(13)} /> : null}
     </>
   );
@@ -94,10 +102,11 @@ function JobsSection({ data, page }: Readonly<{ data: RepoData; page: RunPages }
   return (
     <div className="act-side-section">
       <div className="act-side-head">Jobs</div>
-      {jobs.length ? jobs.map(job => (
-        <NavItem key={job.id} attrs={{ 'data-act': 'open-job', 'data-id': String(job.id), title: job.name }} label={job.name}
-          on={page.kind === 'job' && String(page.jobId) === String(job.id)} icon={<StateIcon state={AM.runState(job.status, job.conclusion)} size={13} />} />
-      )) : <div className="act-side-note">{none}</div>}
+      {jobs.length ? (
+        jobs.map((job) => <NavItem key={job.id} attrs={{ 'data-act': 'open-job', 'data-id': String(job.id), title: job.name }} label={job.name} on={page.kind === 'job' && String(page.jobId) === String(job.id)} icon={<StateIcon state={AM.runState(job.status, job.conclusion)} size={13} />} />)
+      ) : (
+        <div className="act-side-note">{none}</div>
+      )}
     </div>
   );
 }
@@ -105,11 +114,14 @@ function JobsSection({ data, page }: Readonly<{ data: RepoData; page: RunPages }
 /** The sidebar of a run's pages: back, Summary, the jobs, Run details. */
 export function RunSidebar({ data, page }: Readonly<{ data: RepoData; page: RunPages }>): React.ReactElement {
   const run = kept(data.extra, `run:${page.runId}@${page.attempt || ''}`)?.data?.run;
-  const tab = page.kind === 'run' ? (page.tab || 'summary') : null;
+  const tab = page.kind === 'run' ? page.tab || 'summary' : null;
   return (
     <>
       <div className="act-side-section">
-        <button type="button" className="act-back" data-act="back">{PICONS.back(12)}<span>{run ? run.workflow : 'Back'}</span></button>
+        <button type="button" className="act-back" data-act="back">
+          {PICONS.back(12)}
+          <span>{run ? run.workflow : 'Back'}</span>
+        </button>
         <NavItem attrs={{ 'data-act': 'run-tab', 'data-tab': 'summary' }} label="Summary" on={tab === 'summary'} icon={ACT_ICONS.workflow(13)} />
       </div>
       <JobsSection data={data} page={page} />

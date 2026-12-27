@@ -8,9 +8,18 @@ import { askMain } from '../api-call';
 
 /** What window.api answers with, as far as the tab reads it. */
 export interface Answer {
-  ok?: boolean; error?: string; code?: string; remotes?: { name: string; slug: string }[]; rate?: Rate;
-  workflows?: Workflow[]; lockfile?: boolean; repo?: RepoData['repo']; message?: string; runId?: number;
-  branches?: string[]; tags?: string[];
+  ok?: boolean;
+  error?: string;
+  code?: string;
+  remotes?: { name: string; slug: string }[];
+  rate?: Rate;
+  workflows?: Workflow[];
+  lockfile?: boolean;
+  repo?: RepoData['repo'];
+  message?: string;
+  runId?: number;
+  branches?: string[];
+  tags?: string[];
   [key: string]: unknown;
 }
 
@@ -30,7 +39,7 @@ export function actRunsKey(data: RepoData): string {
 
 export function actWorkflow(data: RepoData, id: number | string | null): Workflow | null {
   const list = data.workflows.data?.workflows || [];
-  return list.find(w => String(w.id) === String(id)) || null;
+  return list.find((w) => String(w.id) === String(id)) || null;
 }
 
 export function actRemoteOpts(data: RepoData, extra: Record<string, unknown> = {}): Record<string, unknown> {

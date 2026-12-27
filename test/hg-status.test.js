@@ -31,7 +31,8 @@ test('the chosen files of a repository are added and taken out', () => {
 
 test('parseStatus gives an added file its source', () => {
   assert.deepEqual(parseStatus('A new\0  old\0M f\0\0'), [
-    { letter: 'A', path: 'new', source: 'old' }, { letter: 'M', path: 'f', source: null },
+    { letter: 'A', path: 'new', source: 'old' },
+    { letter: 'M', path: 'f', source: null },
   ]);
   assert.deepEqual(parseStatus('  x\0'), [{ letter: ' ', path: 'x', source: null }]);
 });

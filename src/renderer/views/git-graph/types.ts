@@ -427,7 +427,11 @@ export interface GlobalPrefs extends GlobalPrefsView {
   customEmojiShortcodeMappings?: unknown;
 }
 
-export interface CodeReviewState { key: string; reviewedPaths: Set<string>; startedAt: number | undefined }
+export interface CodeReviewState {
+  key: string;
+  reviewedPaths: Set<string>;
+  startedAt: number | undefined;
+}
 
 /** A repository's answer from window.api: loosely typed, every field optional. */
 export interface GgApiResult {

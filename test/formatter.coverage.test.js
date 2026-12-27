@@ -29,7 +29,7 @@ async function formatWith(text) {
     fs.writeFileSync(path.join(dir, 'node_modules', 'prettier', 'package.json'), JSON.stringify({ name: 'prettier', main: 'index.js' }));
     fs.writeFileSync(path.join(dir, 'node_modules', 'prettier', 'index.js'), FAILING_PRETTIER);
     fs.writeFileSync(path.join(dir, 'a.js'), '');
-    const formatter = createFormatter({ folderOf: f => (f.startsWith(dir) ? { projectId: 'p', folder: dir } : null), log: { warn: message => warned.push(message.replace(dir, '<dir>')) } });
+    const formatter = createFormatter({ folderOf: (f) => (f.startsWith(dir) ? { projectId: 'p', folder: dir } : null), log: { warn: (message) => warned.push(message.replace(dir, '<dir>')) } });
     const result = await formatter.format({ filePath: path.join(dir, 'a.js'), text });
     return { result, warned };
   } finally {

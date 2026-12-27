@@ -25,7 +25,9 @@ function readExternalConfigFile(dir: string): object | null {
     if (!stat.isFile() || stat.size > EXTERNAL_CONFIG_MAX_BYTES) return null;
     const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
     return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 function pickExternalFields(raw: object): Dict {
@@ -68,7 +70,9 @@ async function getStoredRepoConfigBase(dir: string): Promise<GraphRepoConfig> {
   const saved = store().getSetting(repoConfigKey(dir));
   const stored = fieldsOf(saved);
   let rootHashes: string[];
-  try { rootHashes = await graph.git.rootCommitHashes(dir); } catch (err) {
+  try {
+    rootHashes = await graph.git.rootCommitHashes(dir);
+  } catch (err) {
     // A git that gave no answer is not a repository with no commits: what is
     // stored stays as it is, and nothing is written, for the repository that
     // holds this path is not known.
@@ -96,7 +100,10 @@ const configTurns = new Map<string, Promise<unknown>>();
  */
 function inConfigOrder<T>(dir: string, run: () => Promise<T>): Promise<T> {
   const turn = (configTurns.get(dir) || Promise.resolve()).then(run);
-  configTurns.set(dir, turn.catch(() => {}));
+  configTurns.set(
+    dir,
+    turn.catch(() => {}),
+  );
   return turn;
 }
 
@@ -149,7 +156,6 @@ async function readRepoConfig(dir: string) {
 // CONFIG/DEFAULT_GLOBAL_PREFS above, so a full schema would just restate
 // that table a second time. ---
 
-
 const REPO_CONFIG_VALIDATORS: Partial<Record<string, Validator>> = {
   showRemoteBranches: isBoolean,
   showRemoteHeads: isBoolean,
@@ -171,10 +177,7 @@ const REPO_CONFIG_VALIDATORS: Partial<Record<string, Validator>> = {
   onLoadShowSpecificBranches: isArrayOfStrings,
   customDisplayName: isStringOrNull,
   perRemoteVisibility: (v) => isPlainObject(v) && Object.values(v).every(isBoolean),
-  issueLinking: (v) => v === null || (isPlainObject(v)
-    && (v.regex === undefined || typeof v.regex === 'string')
-    && (v.url === undefined || typeof v.url === 'string')
-    && (v.useGlobally === undefined || isBoolean(v.useGlobally))),
+  issueLinking: (v) => v === null || (isPlainObject(v) && (v.regex === undefined || typeof v.regex === 'string') && (v.url === undefined || typeof v.url === 'string') && (v.useGlobally === undefined || isBoolean(v.useGlobally))),
   pullRequestProvider: (v) => v === null || isPlainObject(v),
   branchDropdownSelection: (v) => v === 'all' || isArrayOfStrings(v),
   columnWidths: (v) => isPlainObject(v) && Object.values(v).every(isFiniteNumber),

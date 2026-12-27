@@ -20,8 +20,11 @@ function start(t, { projectsRoot } = {}) {
   const db = makeFakeDb({ global: { projectsRoot: root } });
   const errors = [];
   projects.init({
-    db, log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) }, buildProjectsFromCache: () => [],
-    notifyRendererProjectsChanged() {}, iconsDir: path.join(base, '.project-icons'),
+    db,
+    log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) },
+    buildProjectsFromCache: () => [],
+    notifyRendererProjectsChanged() {},
+    iconsDir: path.join(base, '.project-icons'),
   });
   return { base, root, db, errors };
 }
@@ -34,7 +37,10 @@ test('the brief is saved in both files, whole, and nothing is left beside them',
   const saved = await projects.saveBrief(project.id, 'My rules');
   assert.equal(saved.ok, true);
   for (const file of ['CLAUDE.md', 'AGENTS.md']) assert.match(fs.readFileSync(path.join(project.root, file), 'utf8'), /My rules/);
-  assert.deepEqual(names(project.root).filter((name) => /\.tmp$/.test(name)), []);
+  assert.deepEqual(
+    names(project.root).filter((name) => /\.tmp$/.test(name)),
+    [],
+  );
   assert.equal(project.root.startsWith(root), true);
 });
 
@@ -47,7 +53,10 @@ test('a brief that an agent wrote since the editor read it is not written over, 
     const read = { file, version: version(file) };
     fs.writeFileSync(at(file), 'Written by an agent\n');
     assert.deepEqual(await projects.saveBrief(project.id, 'Mine', read), {
-      ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: version(file),
+      ok: false,
+      code: 'CHANGED',
+      error: 'The file changed on the computer',
+      version: version(file),
     });
     assert.equal(fs.readFileSync(at(file), 'utf8'), 'Written by an agent\n');
     const saved = await projects.saveBrief(project.id, 'Mine', { file, version: version(file) });
@@ -85,14 +94,20 @@ test('a brief that cannot be written whole leaves the old one as it was', posix,
   const before = fs.readFileSync(path.join(project.root, 'CLAUDE.md'), 'utf8');
   const write = fs.writeFileSync;
   t.mock.method(fs, 'writeFileSync', (file, data, ...rest) => {
-    if (String(file).includes('CLAUDE.md')) { write.call(fs, file, String(data).slice(0, 4), ...rest); throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' }); }
+    if (String(file).includes('CLAUDE.md')) {
+      write.call(fs, file, String(data).slice(0, 4), ...rest);
+      throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
+    }
     return write.call(fs, file, data, ...rest);
   });
   const saved = await projects.saveBrief(project.id, 'New rules');
   assert.match(saved.error, /^Could not write the brief: ENOSPC/);
   t.mock.restoreAll();
   assert.equal(fs.readFileSync(path.join(project.root, 'CLAUDE.md'), 'utf8'), before);
-  assert.deepEqual(names(project.root).filter((name) => /\.tmp$/.test(name)), []);
+  assert.deepEqual(
+    names(project.root).filter((name) => /\.tmp$/.test(name)),
+    [],
+  );
 });
 
 test('the managed block put back in a brief is written through a link too', posix, async (t) => {

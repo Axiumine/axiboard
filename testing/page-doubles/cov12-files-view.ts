@@ -33,15 +33,18 @@ type FilesView = typeof import('../../src/renderer/views/files/files-view');
 export let view: FilesView;
 /** The page the tab reads, as the last `fresh()` set it. */
 export let page: MockFilesPage;
-type ApiName = 'getMemories' | 'getOpenedFiles' | 'listDrafts' | 'setFilePinned' | 'movePinnedFile' | 'setFilesProjectPinned'
-  | 'movePinnedFilesProject' | 'removeOpenedFile' | 'revealFile' | 'openFileWindow' | 'readFileForPanel' | 'getDraft' | 'saveMemory'
-  | 'saveFileForPanel' | 'addOpenedFiles';
+type ApiName = 'getMemories' | 'getOpenedFiles' | 'listDrafts' | 'setFilePinned' | 'movePinnedFile' | 'setFilesProjectPinned' | 'movePinnedFilesProject' | 'removeOpenedFile' | 'revealFile' | 'openFileWindow' | 'readFileForPanel' | 'getDraft' | 'saveMemory' | 'saveFileForPanel' | 'addOpenedFiles';
 /** window.api of the test: a mock for each call the tab makes. */
 export let api: Record<ApiName, Mock>;
 
 const base = (filePath: string): string => filePath.split('/').pop() ?? filePath;
 export const file = (filePath: string, extra: object = {}) => ({
-  filePath, filename: base(filePath), displayPath: filePath.slice(0, filePath.lastIndexOf('/')), modified: Date.UTC(2026, 0, 1), exists: true, ...extra,
+  filePath,
+  filename: base(filePath),
+  displayPath: filePath.slice(0, filePath.lastIndexOf('/')),
+  modified: Date.UTC(2026, 0, 1),
+  exists: true,
+  ...extra,
 });
 
 export const AGENTS = {
@@ -75,15 +78,18 @@ export async function fresh(over: { agents?: unknown; opened?: unknown } = {}): 
 export const rows = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>('#memory-content .memory-item'));
 export const paths = (): (string | undefined)[] => rows().map((row) => row.dataset.filepath);
 export const rowFor = (filePath: string): HTMLElement => must(rows().find((row) => row.dataset.filepath === filePath));
-export const headerOf = (label: string): HTMLElement => must(Array.from(document.querySelectorAll<HTMLElement>('#memory-content .project-header'))
-  .find((el) => el.querySelector('.project-name')?.textContent === label));
+export const headerOf = (label: string): HTMLElement => must(Array.from(document.querySelectorAll<HTMLElement>('#memory-content .project-header')).find((el) => el.querySelector('.project-name')?.textContent === label));
 export const labels = (menu: { items: MenuItem[] }): (string | undefined)[] => menu.items.map((item) => (item.sep ? '-' : item.label));
 export const lastMenu = () => must(page.shown.at(-1));
 export const item = (label: string): MenuItem => must(lastMenu().items.find((entry) => entry.label === label));
 export const editor = (): FakeTabs => unchecked<FakeTabs>(Reflect.get(must(page.newEditorTabs.mock.results[0]), 'value'));
-export const setPlatform = (platform: string): void => { Object.assign(window.api, { platform }); };
+export const setPlatform = (platform: string): void => {
+  Object.assign(window.api, { platform });
+};
 /** Lets the timers and promises of the module run, with the fake clock the harness sets. */
-export const settle = async (): Promise<void> => { await vi.advanceTimersByTimeAsync(0); };
+export const settle = async (): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(0);
+};
 
 // The listeners the module puts on the window: taken off after each test, so an old copy does not answer the next one.
 const listening: [string, EventListenerOrEventListenerObject][] = [];
@@ -92,9 +98,20 @@ const listening: [string, EventListenerOrEventListenerObject][] = [];
 export function setUpFilesView(): void {
   beforeEach(() => {
     api = {
-      getMemories: vi.fn(), getOpenedFiles: vi.fn(), listDrafts: vi.fn().mockResolvedValue([]), setFilePinned: vi.fn(), movePinnedFile: vi.fn(),
-      setFilesProjectPinned: vi.fn(), movePinnedFilesProject: vi.fn(), removeOpenedFile: vi.fn(), revealFile: vi.fn(),
-      openFileWindow: vi.fn().mockResolvedValue(true), readFileForPanel: vi.fn(), getDraft: vi.fn(), saveMemory: vi.fn(), saveFileForPanel: vi.fn(),
+      getMemories: vi.fn(),
+      getOpenedFiles: vi.fn(),
+      listDrafts: vi.fn().mockResolvedValue([]),
+      setFilePinned: vi.fn(),
+      movePinnedFile: vi.fn(),
+      setFilesProjectPinned: vi.fn(),
+      movePinnedFilesProject: vi.fn(),
+      removeOpenedFile: vi.fn(),
+      revealFile: vi.fn(),
+      openFileWindow: vi.fn().mockResolvedValue(true),
+      readFileForPanel: vi.fn(),
+      getDraft: vi.fn(),
+      saveMemory: vi.fn(),
+      saveFileForPanel: vi.fn(),
       addOpenedFiles: vi.fn(),
     };
     // The platform is a plain value of the api, not a call.

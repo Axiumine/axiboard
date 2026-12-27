@@ -8,21 +8,16 @@
 // computer's folders taken out. Everything added later is optional, because an older computer sends none of it: the phone draws
 // the full tab only when the computer's hello lists `get-factory-work-items` and the state holds `settings`, and otherwise the
 // reduced one, which says to update Axiboard on the computer.
-import type {
-  FactoryModels, FactoryPreflight, FactorySettings, FolderView, ModelAlias, ProviderStatus, QuotaView, ReviewerRole, StageSpan, WorkItem,
-} from '../factory-types';
+import type { FactoryModels, FactoryPreflight, FactorySettings, FolderView, ModelAlias, ProviderStatus, QuotaView, ReviewerRole, StageSpan, WorkItem } from '../factory-types';
 
-export type FactoryStageDto =
-  | 'queued' | 'intake' | 'needs-info' | 'spec' | 'build' | 'gate' | 'review' | 'approve'
-  | 'merging' | 'pr-ready' | 'needs-human' | 'merged' | 'rejected' | 'stopped';
+export type FactoryStageDto = 'queued' | 'intake' | 'needs-info' | 'spec' | 'build' | 'gate' | 'review' | 'approve' | 'merging' | 'pr-ready' | 'needs-human' | 'merged' | 'rejected' | 'stopped';
 
 export type FactoryLevelDto = 'spec' | 'pr' | 'merge';
 
 /** How far the factory goes alone: manual (stops after the spec), assisted (to the pull request, you start), pr (starts by itself, to the pull request), merge (the full autopilot). */
 export type FactoryAutonomyDto = 'manual' | 'assisted' | 'pr' | 'merge';
 
-export type FactoryHumanReasonDto =
-  | 'spec-review' | 'blocked' | 'gate' | 'rounds' | 'escalation' | 'merge' | 'error' | 'dependency' | 'safety';
+export type FactoryHumanReasonDto = 'spec-review' | 'blocked' | 'gate' | 'rounds' | 'escalation' | 'merge' | 'error' | 'dependency' | 'safety';
 
 export type FactoryProviderDto = 'claude' | 'codex' | 'opencode';
 
@@ -202,13 +197,7 @@ export type FactoryRemoteAction =
   /** The user looked at the tab: the report starts again from now. */
   | { op: 'seen' };
 
-export type FactoryJobActionDto =
-  | { op: 'answer'; text: string }
-  | { op: 'feedback'; text: string }
-  | { op: 'approve-spec' }
-  | { op: 'retry' }
-  | { op: 'reject'; reason: string }
-  | { op: 'stop' };
+export type FactoryJobActionDto = { op: 'answer'; text: string } | { op: 'feedback'; text: string } | { op: 'approve-spec' } | { op: 'retry' } | { op: 'reject'; reason: string } | { op: 'stop' };
 
 export type FactoryActionAnswer = { ok: true; jobs?: string[]; autonomy?: { from: FactoryAutonomyDto; to: FactoryAutonomyDto } } | { error: string };
 
@@ -219,11 +208,9 @@ export type FactoryWorkItemDto = Omit<WorkItem, 'body'>;
  * The fields of the settings a phone may save: the ones of the Factory tab's form, never a consent, the level of autonomy or the
  * pause (those have their own ops). The engine fits every number to its limits and answers with the settings it kept.
  */
-export type FactorySettingsPatchDto = Partial<Pick<
-  FactorySettings,
-  'defaultFolder' | 'folders' | 'issueLabel' | 'trustedBots' | 'concurrency' | 'maxConcurrency' | 'resources' | 'gantt' | 'maxRounds' | 'dailyJobs'
-  | 'quotaPausePercent' | 'runWithoutQuota' | 'hours' | 'models' | 'providers' | 'providerModels' | 'budgets'
->>;
+export type FactorySettingsPatchDto = Partial<
+  Pick<FactorySettings, 'defaultFolder' | 'folders' | 'issueLabel' | 'trustedBots' | 'concurrency' | 'maxConcurrency' | 'resources' | 'gantt' | 'maxRounds' | 'dailyJobs' | 'quotaPausePercent' | 'runWithoutQuota' | 'hours' | 'models' | 'providers' | 'providerModels' | 'budgets'>
+>;
 
 export type FactorySaveAnswer = { ok: true; settings: FactorySettings } | { error: string };
 

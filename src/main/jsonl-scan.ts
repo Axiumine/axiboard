@@ -53,12 +53,10 @@ export function scanLines(filePath: string | number, startByte: number, onLine: 
       let from = 0;
       let nl: number;
       const data = buf.subarray(0, n);
-      while ((nl = data.indexOf(0x0A, from)) !== -1) {
+      while ((nl = data.indexOf(0x0a, from)) !== -1) {
         const piece = data.subarray(from, nl);
         // Concatenate once per line, avoiding quadratic copies of long lines.
-        const line = pendingBytes
-          ? Buffer.concat([...pending, piece], pendingBytes + piece.length).toString('utf8')
-          : piece.toString('utf8');
+        const line = pendingBytes ? Buffer.concat([...pending, piece], pendingBytes + piece.length).toString('utf8') : piece.toString('utf8');
         pending = [];
         pendingBytes = 0;
         consumed = pos + nl + 1;
@@ -92,7 +90,9 @@ export function readHead(filePath: string, maxBytes: number): string {
     return '';
   } finally {
     if (fd !== null) {
-      try { fs.closeSync(fd); } catch {}
+      try {
+        fs.closeSync(fd);
+      } catch {}
     }
   }
 }

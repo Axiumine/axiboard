@@ -10,8 +10,17 @@ declare const window: Record<string, unknown> | undefined;
 declare const module: { exports: unknown } | undefined;
 
 type SquadRole = 'lead' | 'dev' | 'reviewer';
-interface SquadMember { name: string; role: SquadRole; cli: string }
-interface SquadSession { name: string; role: SquadRole; runtime: string; initialPrompt: string }
+interface SquadMember {
+  name: string;
+  role: SquadRole;
+  cli: string;
+}
+interface SquadSession {
+  name: string;
+  role: SquadRole;
+  runtime: string;
+  initialPrompt: string;
+}
 
 // The design's texts. {goal}, {roster} and {name} are filled in once each.
 const SQUAD_ROLES: Record<SquadRole, string> = {
@@ -53,14 +62,14 @@ const SQUAD_ROLES: Record<SquadRole, string> = {
     if (typeof goal !== 'string' || !goal.trim()) throw new Error('Write the goal of the squad.');
     const chosen = clis && typeof clis === 'object' ? clis : {};
     const members = preset.map(({ name, role, cli }) => {
-      const runtime = Object.hasOwn(chosen, name) && chosen[name] != null ? chosen[name] as string : cli;
+      const runtime = Object.hasOwn(chosen, name) && chosen[name] != null ? (chosen[name] as string) : cli;
       if (!SQUAD_CLIS.includes(runtime)) throw new Error(`"${runtime}" is not a CLI a squad can use.`);
       return { name, role, runtime };
     });
     const roster = members.map(({ name, runtime }) => `${name} (${runtime})`).join(', ');
     // One pass, so that the goal is never read for placeholders.
     const fill = (text: string, values: Record<string, string>): string => text.replace(/\{(goal|roster|name)}/g, (_match, key: string) => values[key] as string);
-    return members.map(one => ({ ...one, initialPrompt: fill(SQUAD_ROLES[one.role], { goal: goal.trim(), roster, name: one.name }) }));
+    return members.map((one) => ({ ...one, initialPrompt: fill(SQUAD_ROLES[one.role], { goal: goal.trim(), roster, name: one.name }) }));
   }
 
   const api = { SQUAD_CLIS, SQUAD_ROLES, SQUAD_PRESETS, squadLaunchPlan };

@@ -23,10 +23,11 @@ const useOpened = create<{ ids: readonly string[] }>(() => ({ ids: [] }));
 export function useSessionInWindow(sessionId: string): void {
   useEffect(() => {
     useOpened.setState(({ ids }) => ({ ids: [...ids, sessionId] }));
-    return () => useOpened.setState(({ ids }) => {
-      const at = ids.indexOf(sessionId);
-      return { ids: ids.filter((_, index) => index !== at) };
-    });
+    return () =>
+      useOpened.setState(({ ids }) => {
+        const at = ids.indexOf(sessionId);
+        return { ids: ids.filter((_, index) => index !== at) };
+      });
   }, [sessionId]);
 }
 
@@ -36,8 +37,13 @@ export function openSessionWindow(sessionId: string): void {
 
 /** Each of these sessions in a window of its own. */
 export function openSessionWindows(ids: readonly string[]): void {
-  const open = () => { for (const id of ids) openSessionWindow(id); };
-  if (ids.length <= ASK_OVER) { open(); return; }
+  const open = () => {
+    for (const id of ids) openSessionWindow(id);
+  };
+  if (ids.length <= ASK_OVER) {
+    open();
+    return;
+  }
   Alert.alert(`Open ${ids.length} sessions, each in a window of its own?`, undefined, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Open', onPress: open },

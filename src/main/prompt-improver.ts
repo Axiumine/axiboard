@@ -40,10 +40,7 @@ interface PromptImproverModel {
   checkPrompt(prompt: unknown): { ok: true; error?: undefined } | { ok: false; error: string };
   normalizeSettings(raw: unknown): ImproverSettings;
   engineFor(settings: ImproverSettings, runtime: unknown): string;
-  buildImproverInput(input: {
-    template: string; prompt: unknown; cli: unknown; version: unknown; project: unknown;
-    mode: string; recent: Turn[]; entries: unknown;
-  }): string;
+  buildImproverInput(input: { template: string; prompt: unknown; cli: unknown; version: unknown; project: unknown; mode: string; recent: Turn[]; entries: unknown }): string;
   extractImproved(text: string | undefined): string;
 }
 const M = require('../../shared/src/prompt-improver-model') as PromptImproverModel;
@@ -84,9 +81,7 @@ interface PromptImproverDeps {
   log?: ImproverLog;
 }
 
-export type ImproveResult =
-  | { ok: true; text: string; engine: string; mode: string; ms: number }
-  | { ok: false; error: string; cancelled?: boolean };
+export type ImproveResult = { ok: true; text: string; engine: string; mode: string; ms: number } | { ok: false; error: string; cancelled?: boolean };
 
 const CLEANUP_TIMEOUT_MS = 20000;
 
@@ -144,10 +139,7 @@ type Control = { cancelled: boolean; kill: (() => void) | null };
 
 /** The deps with what is left out filled in. */
 function withDefaults(deps: PromptImproverDeps) {
-  const {
-    getSettings, getContext, run = runThroughShell, newOpencodeId, hideSession = () => {},
-    tmpDir = os.tmpdir(), fsImpl = fs, now = () => Date.now(), log = console,
-  } = deps;
+  const { getSettings, getContext, run = runThroughShell, newOpencodeId, hideSession = () => {}, tmpDir = os.tmpdir(), fsImpl = fs, now = () => Date.now(), log = console } = deps;
   return { getSettings, getContext, run, newOpencodeId, hideSession, tmpDir, fsImpl, now, log };
 }
 
@@ -182,7 +174,11 @@ function specFor(engine: string, { model, outFile, helperId }: { model: string; 
 function parse(fsImpl: Improver['fsImpl'], engine: string, result: ShellResult, outFile: string): Parsed {
   if (engine === 'codex') {
     let fileText: string;
-    try { fileText = fsImpl.readFileSync(outFile, 'utf8'); } catch { fileText = ''; }
+    try {
+      fileText = fsImpl.readFileSync(outFile, 'utf8');
+    } catch {
+      fileText = '';
+    }
     return R.parseCodex({ fileText, stderr: result.stderr, code: result.code });
   }
   if (engine === 'opencode') return R.parseOpencode(result);
@@ -191,7 +187,11 @@ function parse(fsImpl: Improver['fsImpl'], engine: string, result: ShellResult, 
 
 async function recentTurns(ctx: ImproverContext, mode: string, count: number): Promise<Turn[]> {
   if (mode === 'recent' && count > 0 && ctx.readEntries) {
-    try { return turnsFromEntries(await ctx.readEntries(count), count); } catch { return []; }
+    try {
+      return turnsFromEntries(await ctx.readEntries(count), count);
+    } catch {
+      return [];
+    }
   }
   return [];
 }
@@ -201,7 +201,11 @@ function prepare({ tmpDir, newOpencodeId, hideSession, log }: Improver, attempt:
   if (engine === 'codex') attempt.outFile = path.join(tmpDir, `axiboard-improver-${crypto.randomBytes(6).toString('hex')}.txt`);
   if (engine !== 'opencode') return;
   attempt.helperId = newOpencodeId();
-  try { hideSession(attempt.helperId); } catch (err) { log.warn?.('[prompt-improver] hide', messageOf(err)); }
+  try {
+    hideSession(attempt.helperId);
+  } catch (err) {
+    log.warn?.('[prompt-improver] hide', messageOf(err));
+  }
 }
 
 function runCli({ run }: Improver, attempt: Attempt, ctx: ImproverContext, { engine, input }: { engine: string; input: string }): Promise<ShellResult> {
@@ -235,14 +239,20 @@ function outcome(deps: Improver, attempt: Attempt, { engine, mode, result }: { e
 async function rewrite(deps: Improver, attempt: Attempt): Promise<ImproveResult> {
   const { sessionId, prompt, options, settings, control } = attempt;
   const ctx = await deps.getContext(sessionId, options.runtime || null);
-  if (!ctx || ctx.isPlainTerminal) return { ok: false, error: 'Only a CLI session\'s prompt can be improved.' };
+  if (!ctx || ctx.isPlainTerminal) return { ok: false, error: "Only a CLI session's prompt can be improved." };
   attempt.ctx = ctx;
   const mode = M.MODES.find((known) => known === options.mode) ?? settings.context;
   const engine = M.engineFor(settings, ctx.runtime);
   const recent = await recentTurns(ctx, mode, settings.recentTurns);
   const input = M.buildImproverInput({
-    template: settings.template, prompt, cli: ctx.runtime, version: ctx.version, project: ctx.project,
-    mode, recent, entries: ctx.entries,
+    template: settings.template,
+    prompt,
+    cli: ctx.runtime,
+    version: ctx.version,
+    project: ctx.project,
+    mode,
+    recent,
+    entries: ctx.entries,
   });
   prepare(deps, attempt, engine);
   if (control.cancelled) return cancelled();
@@ -254,17 +264,29 @@ async function rewrite(deps: Improver, attempt: Attempt): Promise<ImproveResult>
 /** Not awaited: the answer is ready, the helper session goes in the background. */
 function deleteHelper({ run, log }: Improver, id: string, ctx: ImproverContext | null): void {
   Promise.resolve()
-    .then(() => run({
-      ...R.opencodeCleanupSpec(id), stdin: '', cwd: (ctx && ctx.projectPath) || os.homedir(),
-      env: { ...((ctx && ctx.env) || {}), NO_COLOR: '1' }, launch: ctx && ctx.launch, timeoutMs: CLEANUP_TIMEOUT_MS,
-    }))
-    .then((r) => { if (r && r.code !== 0) log.warn?.(`[prompt-improver] opencode session delete ${id}: ${R.errorLine(r.stderr)}`); })
+    .then(() =>
+      run({
+        ...R.opencodeCleanupSpec(id),
+        stdin: '',
+        cwd: (ctx && ctx.projectPath) || os.homedir(),
+        env: { ...((ctx && ctx.env) || {}), NO_COLOR: '1' },
+        launch: ctx && ctx.launch,
+        timeoutMs: CLEANUP_TIMEOUT_MS,
+      }),
+    )
+    .then((r) => {
+      if (r && r.code !== 0) log.warn?.(`[prompt-improver] opencode session delete ${id}: ${R.errorLine(r.stderr)}`);
+    })
     .catch((err: Error) => log.warn?.('[prompt-improver] cleanup', err.message));
 }
 
 function cleanUp(deps: Improver, { outFile, helperId, ctx }: Attempt): void {
   if (outFile) {
-    try { deps.fsImpl.rmSync(outFile, { force: true }); } catch { /* already gone */ }
+    try {
+      deps.fsImpl.rmSync(outFile, { force: true });
+    } catch {
+      /* already gone */
+    }
   }
   if (helperId) deleteHelper(deps, helperId, ctx);
 }

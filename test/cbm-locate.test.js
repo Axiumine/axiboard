@@ -26,7 +26,8 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const [name, value] of Object.entries(saved)) {
-    if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
   }
   fs.rmSync(root, { recursive: true, force: true });
 });

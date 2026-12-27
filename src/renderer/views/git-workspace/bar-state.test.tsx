@@ -5,16 +5,17 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { RepoForges } from '../../../../shared/src/remote/dto-issues';
-import {
-  FORGES_STALE_MS, forgesOfRepo, gitBarModel, gitBarVersion, hasGitBar, openGitBar, publishRepoRow, readForges, refreshForges, resetGitBars, rowOfView, subscribeGitBar,
-} from './bar-state';
+import { FORGES_STALE_MS, forgesOfRepo, gitBarModel, gitBarVersion, hasGitBar, openGitBar, publishRepoRow, readForges, refreshForges, resetGitBars, rowOfView, subscribeGitBar } from './bar-state';
 import { WorkspaceRepoTabs } from './WorkspaceRepoTabs';
 
 const repo = (path: string, extra: Partial<RepoForges> = {}): RepoForges => ({ path, github: false, gitlab: false, otherHosts: [], ...extra });
 const REPOS = [{ path: '/w/a' }, { path: '/w/b' }];
 const row = (primary: string, extra = {}) => ({ repos: REPOS, selection: { primary, paths: [primary] }, ...extra });
 const nothing = () => ({ primary: null, paths: [] });
-const microtasks = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+const microtasks = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 let getProjectForges: ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<unknown>>>;
 beforeEach(() => {
@@ -44,9 +45,9 @@ describe('the row of repositories', () => {
     expect(rowOfView('p', 'issues')).not.toBeNull();
   });
 
-  test('Worktrees, which lists them by name, keeps the project\'s order, with a repository inside a folder last', async () => {
+  test("Worktrees, which lists them by name, keeps the project's order, with a repository inside a folder last", async () => {
     const byName = { ...row('/w/a'), repos: [{ path: '/w/a/nested' }, { path: '/w/b' }, { path: '/w/a' }] };
-    const order = () => gitBarModel('p', 'worktrees').row?.repos?.map(shown => shown.path);
+    const order = () => gitBarModel('p', 'worktrees').row?.repos?.map((shown) => shown.path);
     openGitBar('p', { view: 'worktrees', handed: nothing, onMove: vi.fn() });
     publishRepoRow('p', 'worktrees', byName);
     expect(order()).toEqual(['/w/a/nested', '/w/b', '/w/a']);
@@ -81,7 +82,7 @@ describe('the row of repositories', () => {
 });
 
 describe('the services of the repositories', () => {
-  test('a repository main did not list takes the first one\'s; a project with none has neither, and nothing to say', async () => {
+  test("a repository main did not list takes the first one's; a project with none has neither, and nothing to say", async () => {
     expect(forgesOfRepo('p', '/w/a')).toBeNull();
     await readForges('p');
     expect(forgesOfRepo('p', '/w/b')?.gitlab).toBe(true);
@@ -107,7 +108,10 @@ describe('the services of the repositories', () => {
   test('while glab has not said which hosts are GitLab servers, a repository on another host is not known yet; they are read again every two seconds until it has', async () => {
     vi.useFakeTimers();
     const asking = { ok: true, isAsking: true, repositories: [repo('/w/a', { otherHosts: ['git.example.test'] }), repo('/w/b', { github: true }), repo('/w/c')] };
-    getProjectForges.mockResolvedValueOnce(asking).mockResolvedValueOnce(asking).mockResolvedValue({ ok: true, repositories: [repo('/w/a', { gitlab: true })] });
+    getProjectForges
+      .mockResolvedValueOnce(asking)
+      .mockResolvedValueOnce(asking)
+      .mockResolvedValue({ ok: true, repositories: [repo('/w/a', { gitlab: true })] });
     await readForges('p');
     expect(forgesOfRepo('p', '/w/a')).toBeNull();
     expect(gitBarModel('p', 'history').unknownHosts).toBeNull();

@@ -12,7 +12,9 @@ vi.mock('../../app/mount', async (importOriginal) => {
   return { ...real, mountIsland: vi.fn(real.mountIsland), unmountIsland: vi.fn(real.unmountIsland) };
 });
 
-beforeEach(() => { setUpWorld(); });
+beforeEach(() => {
+  setUpWorld();
+});
 afterEach(() => {
   tearDownWorld();
   vi.clearAllMocks();
@@ -22,7 +24,9 @@ afterEach(() => {
 const newBody = (): HTMLElement => document.body.appendChild(document.createElement('div'));
 
 async function draw(project: string, body: HTMLElement): Promise<void> {
-  act(() => { renderProjectIssuesTab({ id: project }, body); });
+  act(() => {
+    renderProjectIssuesTab({ id: project }, body);
+  });
   await flush();
 }
 
@@ -57,7 +61,7 @@ describe('the trees left behind', () => {
     expect(isMounted(fresh)).toBe(true);
   });
 
-  test('another project\'s tree stays while its body is on the page', async () => {
+  test("another project's tree stays while its body is on the page", async () => {
     const other = newBody();
     const mine = newBody();
     await draw('mount-d', other);
@@ -67,7 +71,7 @@ describe('the trees left behind', () => {
     expect(isMounted(mine)).toBe(true);
   });
 
-  test('another project\'s tree is retired once its body has left the page', async () => {
+  test("another project's tree is retired once its body has left the page", async () => {
     const gone = newBody();
     const mine = newBody();
     await draw('mount-f', gone);

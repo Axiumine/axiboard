@@ -3,10 +3,7 @@
 // The page globals of views/files/install.ts (files-view.js's and note-panel.js's names), for the tests that drive a
 // page by them (testing/page-names/README.md). files-list.js's names were never published.
 import { withReveal } from '../../../../src/renderer/views/sidebar/reveal';
-import {
-  applyFilesViewFileAction, loadFiles, openDroppedFiles, openFileHere, openFileInWindow, renderFiles,
-  restoreFilesEditor,
-} from '../../../../src/renderer/views/files/files-view';
+import { applyFilesViewFileAction, loadFiles, openDroppedFiles, openFileHere, openFileInWindow, renderFiles, restoreFilesEditor } from '../../../../src/renderer/views/files/files-view';
 import { openProjectNote, renderNoteWindow } from '../../../../src/renderer/views/files/note-panel';
 import { pageWindow } from '../../publish';
 

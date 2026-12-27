@@ -73,8 +73,7 @@ export const wouldLose = (activity: Activity): boolean => activity.drafts || act
 export const atStart = (routes: readonly string[]): boolean => routes.length === 1 && (routes[0] === '(tabs)' || routes[0] === 'pair');
 
 /** Whether the app may restart by itself now. */
-export const mayRestart = (activity: Activity): boolean =>
-  activity.active && !activity.typing && !wouldLose(activity) && atStart(activity.routes);
+export const mayRestart = (activity: Activity): boolean => activity.active && !activity.typing && !wouldLose(activity) && atStart(activity.routes);
 
 type NavigationState = { routes?: readonly { name: string; state?: unknown }[] } | undefined;
 

@@ -3,10 +3,7 @@
 // detail.tsx, the parts that need no tree: the small pure pieces, the state a pull request keeps, and
 // how a tab's data is read (prdLoad, prdEnsure, prdAfterChange, prdShape).
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import {
-  PR_DETAIL_TAB_KEY, prBaseChoices, prDetailTab, prdAvatarHtml, prdAfterChange, prdCommentType, prdDeps, prdDuration, prdEnsure, prdLabelStyle,
-  prdLoad, prdShape, prdState, prdStopPoll, prFindPr, prTypingIn, setPrDetailTab,
-} from './detail';
+import { PR_DETAIL_TAB_KEY, prBaseChoices, prDetailTab, prdAvatarHtml, prdAfterChange, prdCommentType, prdDeps, prdDuration, prdEnsure, prdLabelStyle, prdLoad, prdShape, prdState, prdStopPoll, prFindPr, prTypingIn, setPrDetailTab } from './detail';
 import type { DetailState } from './detail';
 import { pageHas } from './page-deps';
 import { COMMITS_ENTRY, conversationEntry, installSeams, listPr, openDetail, PROJECT_BASE, settle } from '../../../../testing/pull-requests-detail-coverage-kit';
@@ -96,7 +93,9 @@ describe('typing in a field', () => {
     document.body.appendChild(host);
     return { host, control };
   };
-  afterEach(() => { document.body.innerHTML = ''; });
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
 
   test('is true while a textarea or a text input inside has the focus, false for anything else', () => {
     const textarea = field('textarea');
@@ -118,7 +117,11 @@ describe('typing in a field', () => {
     expect(prTypingIn(null)).toBe(false);
     expect(prTypingIn(undefined)).toBe(false);
     vi.stubGlobal('document', undefined);
-    try { expect(prTypingIn(partly<Element>({}))).toBe(false); } finally { vi.unstubAllGlobals(); }
+    try {
+      expect(prTypingIn(partly<Element>({}))).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   test('an input whose type is empty counts as a text field', () => {
@@ -131,7 +134,9 @@ describe('typing in a field', () => {
 });
 
 describe('what a pull request keeps', () => {
-  beforeEach(() => { localStorage.clear(); });
+  beforeEach(() => {
+    localStorage.clear();
+  });
 
   test('the tab shown is the saved one when it is one of the four, else Conversation', () => {
     expect(prDetailTab()).toBe('conversation');
@@ -143,8 +148,12 @@ describe('what a pull request keeps', () => {
   });
 
   test('a storage that refuses is not an error', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('no storage'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('no storage'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('no storage');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('no storage');
+    });
     expect(prDetailTab()).toBe('conversation');
     expect(() => setPrDetailTab('files')).not.toThrow();
   });
@@ -170,7 +179,9 @@ describe('what a pull request keeps', () => {
       expect(typeof deps.diffLinesHtml).toBe('function');
       pageHas.gitDiffLines = false;
       expect(prdDeps().diffLinesHtml).toBeUndefined();
-    } finally { seams.restore(); }
+    } finally {
+      seams.restore();
+    }
   });
 });
 
@@ -178,7 +189,11 @@ describe('prdShape', () => {
   test('conversation: the head, the timeline and its cursor, with empty defaults', () => {
     const head = { id: 'PR_7' };
     expect(prdShape('conversation', { ok: true, pr: head, timeline: { items: [{ kind: 'comment' }], hasNextPage: true, endCursor: 'c1' }, threads: [partly<PrThread>({ id: 't' })] })).toEqual({
-      pr: head, items: [{ kind: 'comment' }], threads: [{ id: 't' }], hasNextPage: true, endCursor: 'c1',
+      pr: head,
+      items: [{ kind: 'comment' }],
+      threads: [{ id: 't' }],
+      hasNextPage: true,
+      endCursor: 'c1',
     });
     expect(prdShape('conversation', { ok: true })).toEqual({ pr: undefined, items: [], threads: [], hasNextPage: false, endCursor: null });
     expect(prdShape('conversation', { ok: true, timeline: {} })).toMatchObject({ items: [], hasNextPage: false, endCursor: null });
@@ -188,7 +203,10 @@ describe('prdShape', () => {
     expect(prdShape('commits', { ok: true, commits: [partly<Commit>({ oid: 'x' })], totalCount: 3, truncated: true })).toEqual({ list: [{ oid: 'x' }], totalCount: 3, truncated: true });
     expect(prdShape('commits', { ok: true })).toEqual({ list: [], totalCount: 0, truncated: false });
     expect(prdShape('checks', { ok: true, checks: [partly<Check>({ id: 1 })], summary: { pass: 1 }, rollup: 'SUCCESS', headOid: 'abc' })).toEqual({
-      list: [{ id: 1 }], summary: { pass: 1 }, rollup: 'SUCCESS', headOid: 'abc',
+      list: [{ id: 1 }],
+      summary: { pass: 1 },
+      rollup: 'SUCCESS',
+      headOid: 'abc',
     });
     expect(prdShape('checks', { ok: true })).toEqual({ list: [], summary: {}, rollup: null, headOid: '' });
     expect(prdShape('viewed', { ok: true, viewed: { 'a.js': 'VIEWED' } })).toEqual({ map: { 'a.js': 'VIEWED' } });
@@ -210,7 +228,14 @@ describe('prdLoad', () => {
   });
 
   test('the remote the repository was asked with goes along', async () => {
-    open = openDetail({ render: false, commits: null, api: { getPullRequestChecks: { ok: true } }, state: (_s, data) => { data.remote = 'upstream'; } });
+    open = openDetail({
+      render: false,
+      commits: null,
+      api: { getPullRequestChecks: { ok: true } },
+      state: (_s, data) => {
+        data.remote = 'upstream';
+      },
+    });
     await prdLoad(open.ctx, 'checks');
     expect(open.api.getPullRequestChecks).toHaveBeenCalledWith(open.project.id, '/work/demo-repo', { remote: 'upstream', number: 7 });
   });
@@ -221,7 +246,7 @@ describe('prdLoad', () => {
     expect(open.api.getPullRequestCommits).toHaveBeenCalledTimes(1);
   });
 
-  test('a failure with nothing on screen is the tab\'s error, with the answer\'s words or the default', async () => {
+  test("a failure with nothing on screen is the tab's error, with the answer's words or the default", async () => {
     open = openDetail({ render: false, commits: null, checks: null, api: { getPullRequestCommits: { ok: false, error: 'HTTP 502' }, getPullRequestChecks: { ok: false } } });
     await prdLoad(open.ctx, 'commits');
     expect(open.d.commits).toMatchObject({ error: 'HTTP 502' });
@@ -253,7 +278,7 @@ describe('prdLoad', () => {
     open = openDetail({ render: false, commits: null, api: { getPullRequestCommits: commitsAnswer } });
     const first = prdLoad(open.ctx, 'commits');
     const replaced = { list: [], totalCount: 0 };
-    (fieldsOf(open.d)).commits = replaced;
+    fieldsOf(open.d).commits = replaced;
     await first;
     expect(open.d.commits).toBe(replaced);
     const second = prdLoad(open.ctx, 'commits');
@@ -273,7 +298,7 @@ describe('prdEnsure and prdAfterChange', () => {
     prdEnsure(open.ctx, 'commits');
     await settle();
     expect(open.api.getPullRequestCommits).toHaveBeenCalledTimes(1);
-    (unchecked<{ loadedAt: number }>(open.d.commits)).loadedAt = Date.now() - 61_000;
+    unchecked<{ loadedAt: number }>(open.d.commits).loadedAt = Date.now() - 61_000;
     prdEnsure(open.ctx, 'commits');
     expect(open.d.commits).toMatchObject({ loading: true, list: [] });
     prdEnsure(open.ctx, 'commits');

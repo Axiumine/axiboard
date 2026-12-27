@@ -7,7 +7,8 @@ import type { WorktreeRepo, WtNotice } from './worktrees-list';
 
 /** What main's listWorktreeBranches answers. */
 export interface WtBranches {
-  ok?: boolean; hg?: boolean;
+  ok?: boolean;
+  hg?: boolean;
   error?: string;
   mainBranch?: string | null;
   local: { name: string }[];
@@ -64,9 +65,7 @@ export interface CreateSpec {
   copyEnv: string[];
 }
 
-export type CreateSubmit =
-  | { error: string }
-  | { spec: CreateSpec; runPost: boolean; after: string };
+export type CreateSubmit = { error: string } | { spec: CreateSpec; runPost: boolean; after: string };
 
 /** What createWorktree answers when it worked. */
 export interface CreatedWorktree {

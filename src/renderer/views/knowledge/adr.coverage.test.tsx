@@ -67,10 +67,17 @@ describe('reading the record', () => {
 
   test('a read that ends after the view went away draws nothing', async () => {
     const answers: (() => void)[] = [];
-    h.answers.knowledgeAdr = () => new Promise((resolve) => { answers.push(() => { resolve({ content: 'text' }); }); });
+    h.answers.knowledgeAdr = () =>
+      new Promise((resolve) => {
+        answers.push(() => {
+          resolve({ content: 'text' });
+        });
+      });
     const view = renderKnowledgeView(KnowledgeAdr);
     view.unmount();
-    answers.forEach(done => { done(); });
+    answers.forEach((done) => {
+      done();
+    });
     await settle();
     expect(view.props.hostRef.current).toBeNull();
     expect(document.querySelector('.kn-adr')).toBeNull();
@@ -78,7 +85,7 @@ describe('reading the record', () => {
 });
 
 describe('the Markdown of a record', () => {
-  test('is the parser\'s, cleaned by the sanitizer; without either it is the text, escaped', () => {
+  test("is the parser's, cleaned by the sanitizer; without either it is the text, escaped", () => {
     expect(knMarkdownHtml('a <i>b</i>')).toBe('<pre>a &lt;i&gt;b&lt;/i&gt;</pre>');
     expect(knMarkdownHtml(null)).toBe('<pre></pre>');
     expect(knMarkdownHtml(undefined)).toBe('<pre></pre>');
@@ -100,7 +107,11 @@ describe('writing the record', () => {
     await settle();
     return view;
   }
-  const edit = (c: HTMLElement) => { act(() => { pick(c, '[data-kn-act="edit"]').click(); }); };
+  const edit = (c: HTMLElement) => {
+    act(() => {
+      pick(c, '[data-kn-act="edit"]').click();
+    });
+  };
 
   test('Edit opens a textarea with the record, the size is counted, over the limit Save is off, Cancel goes back', async () => {
     const view = await opened('# Hello');
@@ -113,25 +124,34 @@ describe('writing the record', () => {
     expect(view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]')?.disabled).toBe(true);
     fireEvent.change(area, { target: { value: 'short' } });
     expect(view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]')?.disabled).toBe(false);
-    act(() => { pick(view.container, '[data-kn-act="cancel"]').click(); });
+    act(() => {
+      pick(view.container, '[data-kn-act="cancel"]').click();
+    });
     expect(view.container.querySelector('.kn-adr-body')).not.toBeNull();
   });
 
   test('an empty record is started from the template', async () => {
     const view = await opened('  ');
-    act(() => { pick(view.container, '[data-kn-act="start"]').click(); });
+    act(() => {
+      pick(view.container, '[data-kn-act="start"]').click();
+    });
     expect(view.container.querySelector<HTMLTextAreaElement>('[data-kn-field="draft"]')?.value).toMatch(/^# Architecture decisions/);
   });
 
   test('Save sends the text; an error is told and Save stays off; a saved record is read again', async () => {
     const alerts: string[] = [];
-    vi.spyOn(Overlay, 'alertOnTarget').mockImplementation((text) => { alerts.push(String(text)); });
+    vi.spyOn(Overlay, 'alertOnTarget').mockImplementation((text) => {
+      alerts.push(String(text));
+    });
     const view = await opened('# Old');
     edit(view.container);
     fireEvent.change(pick(view.container, '[data-kn-field="draft"]'), { target: { value: '# New' } });
     h.answers.knowledgeAdr = (_p, _f, args) => (fieldsOf(args).mode === 'update' ? { error: 'too big' } : { content: '# New' });
     const save = pickOf(view.container, '[data-kn-act="save"]', HTMLButtonElement);
-    await act(async () => { save.click(); await Promise.resolve(); });
+    await act(async () => {
+      save.click();
+      await Promise.resolve();
+    });
     await settle();
     expect(alerts).toEqual(['too big']);
     expect(save.disabled).toBe(true);
@@ -139,16 +159,20 @@ describe('writing the record', () => {
     h.answers.knowledgeAdr = (_p, _f, args) => (fieldsOf(args).mode === 'update' ? { ok: true } : { content: '# New' });
     const again = pickOf(view.container, '[data-kn-act="save"]', HTMLButtonElement);
     again.disabled = false;
-    await act(async () => { again.click(); await Promise.resolve(); });
+    await act(async () => {
+      again.click();
+      await Promise.resolve();
+    });
     await settle();
-    expect(h.calls.filter(c => fieldsOf(c[1][2]).mode === 'update').map(c => c[1][2])).toEqual([
-      { mode: 'update', content: '# New' }, { mode: 'update', content: '# New' },
+    expect(h.calls.filter((c) => fieldsOf(c[1][2]).mode === 'update').map((c) => c[1][2])).toEqual([
+      { mode: 'update', content: '# New' },
+      { mode: 'update', content: '# New' },
     ]);
     expect(view.container.querySelector('[data-kn-field="draft"]')).toBeNull();
     expect(view.container.querySelector('.kn-adr-body')).not.toBeNull();
   });
 
-  describe('in the app\'s editor', () => {
+  describe("in the app's editor", () => {
     type Options = { doc: string; language: string; wrap: boolean; onChange: () => void };
     function fakeEditor() {
       const made: { host: HTMLElement; options: Options; focus: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }[] = [];
@@ -171,7 +195,9 @@ describe('writing the record', () => {
       expect(made[0]?.options).toMatchObject({ doc: '# Old', language: 'markdown', wrap: true });
       expect(made[0]?.focus).toHaveBeenCalledTimes(1);
       text = 'x'.repeat(8001);
-      act(() => { made[0]?.options.onChange(); });
+      act(() => {
+        made[0]?.options.onChange();
+      });
       expect(view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]')?.disabled).toBe(true);
       expect(view.container.querySelector('[data-kn-bytes]')?.textContent).toBe('8,001 / 8,000 bytes');
     });
@@ -192,23 +218,29 @@ describe('writing the record', () => {
       expect(clicked).not.toHaveBeenCalled();
     });
 
-    test('Cmd+S saves, unless Save is off; without the editor\'s text the draft is empty; a change after the view went does nothing', async () => {
+    test("Cmd+S saves, unless Save is off; without the editor's text the draft is empty; a change after the view went does nothing", async () => {
       const made = fakeEditor();
       const view = await opened('# Old');
       edit(view.container);
       const host = at(made, 0).host;
       const save = pickOf(view.container, '[data-kn-act="save"]', HTMLButtonElement);
-      const clicked = vi.fn((e: Event) => { e.stopPropagation(); });
+      const clicked = vi.fn((e: Event) => {
+        e.stopPropagation();
+      });
       save.addEventListener('click', clicked);
       host.dispatchEvent(new Event('cm-save'));
       expect(clicked).toHaveBeenCalledTimes(1);
       save.disabled = true;
       host.dispatchEvent(new Event('cm-save'));
       expect(clicked).toHaveBeenCalledTimes(1);
-      act(() => { made[0]?.options.onChange(); });
+      act(() => {
+        made[0]?.options.onChange();
+      });
       expect(view.container.querySelector('[data-kn-bytes]')?.textContent).toBe('0 / 8,000 bytes');
       view.unmount();
-      expect(() => { made[0]?.options.onChange(); }).not.toThrow();
+      expect(() => {
+        made[0]?.options.onChange();
+      }).not.toThrow();
     });
   });
 });

@@ -63,7 +63,7 @@ export function rowOf(host: string, value: unknown): IssueRow {
     weight: typeof issue.weight === 'number' ? issue.weight : null,
     type: str(issue.issue_type) || 'issue',
     labels: listOf(issue.labels).map(labelOf),
-    assignees: listOf(issue.assignees).map(user => personOf(host, user)),
+    assignees: listOf(issue.assignees).map((user) => personOf(host, user)),
     milestone: milestone && { id: milestone.id, number: milestone.number, title: milestone.title },
   };
 }
@@ -108,7 +108,7 @@ function pageOf(target: ProjectTarget, asked: { filter: GitlabIssueFilter; page:
     ok: true as const,
     filter: asked.filter,
     page: asked.page,
-    items: listOf(answer.json).map(issue => rowOf(target.host, issue)),
+    items: listOf(answer.json).map((issue) => rowOf(target.host, issue)),
     nextPage: answer.nextPage,
     totalCount: answer.total,
     openCount: counts?.open ?? null,

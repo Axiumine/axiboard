@@ -105,10 +105,12 @@ async function issue(run: RunGh, repo: string, n: number) {
   const r = fields(parse(viewed, 'the issue'));
   const association = str(fields(parse(rest, 'the issue')).author_association);
   // A comment the edits do not list (one more page than GitHub gave) counts as edited just now: it is not trusted.
-  const comments = list(r.comments).map(fields).map((c) => {
-    const edited = edits.commentEdits.get(str(c.id));
-    return { author: login(c.author), body: str(c.body), createdAt: str(c.createdAt), authorAssociation: str(c.authorAssociation), editedAt: edited === undefined ? UNKNOWN_EDIT : edited };
-  });
+  const comments = list(r.comments)
+    .map(fields)
+    .map((c) => {
+      const edited = edits.commentEdits.get(str(c.id));
+      return { author: login(c.author), body: str(c.body), createdAt: str(c.createdAt), authorAssociation: str(c.authorAssociation), editedAt: edited === undefined ? UNKNOWN_EDIT : edited };
+    });
   return { number: num(r.number), title: str(r.title), body: str(r.body), url: str(r.url), author: login(r.author), authorAssociation: association, state: str(r.state), bodyEditedAt: edits.bodyEditedAt, comments };
 }
 
@@ -116,7 +118,9 @@ async function issue(run: RunGh, repo: string, n: number) {
 async function issueComments(run: RunGh, repo: string, n: number) {
   const t = target(repo);
   const args = ['api', `${t.apiBase}/issues/${number(n)}/comments?per_page=100`, '--paginate', '--slurp', ...t.hostArgs];
-  const comments = list(parse(await ok(run, args), 'the issue comments')).flat().map(fields);
+  const comments = list(parse(await ok(run, args), 'the issue comments'))
+    .flat()
+    .map(fields);
   return comments.map((c) => ({ author: login(c.user), body: str(c.body), createdAt: str(c.created_at) }));
 }
 
@@ -124,7 +128,9 @@ async function issueComments(run: RunGh, repo: string, n: number) {
 async function labelActor(run: RunGh, repo: string, n: number, label: string) {
   const t = target(repo);
   const args = ['api', `${t.apiBase}/issues/${number(n)}/timeline`, '--paginate', '--slurp', ...t.hostArgs];
-  const events = list(parse(await ok(run, args), 'the issue timeline')).flat().map(fields);
+  const events = list(parse(await ok(run, args), 'the issue timeline'))
+    .flat()
+    .map(fields);
   const last = events.filter((e) => e.event === 'labeled' && fieldsOf(e.label).name === label).at(-1);
   if (!last) return null;
   const actor = fieldsOf(last.actor);

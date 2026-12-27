@@ -15,7 +15,12 @@ import type { DeviceSends } from './device-tools';
 import type { TextHit, TextQuery } from './session-text-index';
 
 /** What the main window has in front (src/renderer/app/nav/current-place.ts). */
-export interface PlaceInFront { view: string; sessionId?: string | null; projectId?: string | null; tab?: string | null }
+export interface PlaceInFront {
+  view: string;
+  sessionId?: string | null;
+  projectId?: string | null;
+  tab?: string | null;
+}
 
 /** A scheduled task as projects.ts lists it, and why it does not run now. */
 export interface ScheduleInfo {

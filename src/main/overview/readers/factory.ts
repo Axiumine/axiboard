@@ -33,10 +33,13 @@ const MOST_ENDED = 50;
 
 /** One that ended before the app kept when is told by its last change. */
 function endedJobs(jobs: readonly FactoryJobDto[]): EndedJob[] {
-  return jobs.flatMap(({ id, title, stage, prNumber, prUrl, folder, endedAt, updatedAt }): EndedJob[] => {
-    if (stage !== 'merged' && stage !== 'rejected' && stage !== 'stopped') return [];
-    return [{ id, title, stage, at: Date.parse(endedAt ?? updatedAt) || 0, ...(prNumber !== undefined && { prNumber }), ...(prUrl !== undefined && { prUrl }), ...(folder !== undefined && { folder }) }];
-  }).sort((a, b) => b.at - a.at).slice(0, MOST_ENDED);
+  return jobs
+    .flatMap(({ id, title, stage, prNumber, prUrl, folder, endedAt, updatedAt }): EndedJob[] => {
+      if (stage !== 'merged' && stage !== 'rejected' && stage !== 'stopped') return [];
+      return [{ id, title, stage, at: Date.parse(endedAt ?? updatedAt) || 0, ...(prNumber !== undefined && { prNumber }), ...(prUrl !== undefined && { prUrl }), ...(folder !== undefined && { folder }) }];
+    })
+    .sort((a, b) => b.at - a.at)
+    .slice(0, MOST_ENDED);
 }
 
 /** A reason is what an agent or a program wrote: a line of it is enough. */
@@ -45,21 +48,22 @@ const oneLine = (text: string): string => clipReason(firstLines(text));
 function plainReport({ stopped, decided, recovered, ...report }: FactoryReportDto): FactoryReportDto {
   return {
     ...report,
-    stopped: stopped.map(row => ({ ...row, why: oneLine(row.why) })),
-    decided: decided.map(row => ({ ...row, decision: oneLine(row.decision) })),
-    ...(recovered && { recovered: recovered.map(row => ({ ...row, why: oneLine(row.why) })) }),
+    stopped: stopped.map((row) => ({ ...row, why: oneLine(row.why) })),
+    decided: decided.map((row) => ({ ...row, decision: oneLine(row.decision) })),
+    ...(recovered && { recovered: recovered.map((row) => ({ ...row, why: oneLine(row.why) })) }),
   };
 }
 
 /** The stages run today by a provider that reports no cost. */
-const unmeasuredSince = (jobs: readonly FactoryJobDto[], from: number): number =>
-  jobs.flatMap(({ runs = [] }) => runs).filter(({ costNotMeasured, at }) => costNotMeasured === true && Date.parse(at) >= from).length;
+const unmeasuredSince = (jobs: readonly FactoryJobDto[], from: number): number => jobs.flatMap(({ runs = [] }) => runs).filter(({ costNotMeasured, at }) => costNotMeasured === true && Date.parse(at) >= from).length;
 
 function todayOf({ jobs, startedToday, dailyJobs, spentToday }: FactoryStateDto, settings: FactorySettings, now: number): FactorySource['today'] {
   const from = startOfDay(now);
   const cap = rulesOf(settings).dayBudgetUsd;
   return {
-    started: startedToday, most: dailyJobs, until: dayAfter(from),
+    started: startedToday,
+    most: dailyJobs,
+    until: dayAfter(from),
     spending: cap > 0 && spentToday !== undefined ? { usd: spentToday, cap, unmeasured: unmeasuredSince(jobs, from) } : null,
   };
 }
@@ -77,8 +81,14 @@ function factoryOf(state: FactoryState, now: number): FactorySource {
     jobs: jobs.filter(({ stage }) => !FINAL_STAGES.includes(stage)).map(openJob),
     ended: endedJobs(jobs),
     report: report ? plainReport(report) : null,
-    autonomy: autonomyOfSettings(settings), paused, quota, running, concurrency,
-    ...(pausedWhy && { pausedWhy: oneLine(pausedWhy) }), ...(waitingFor && { waitingFor }), ...(resources && { resources }),
+    autonomy: autonomyOfSettings(settings),
+    paused,
+    quota,
+    running,
+    concurrency,
+    ...(pausedWhy && { pausedWhy: oneLine(pausedWhy) }),
+    ...(waitingFor && { waitingFor }),
+    ...(resources && { resources }),
     today: todayOf(plain, settings, now),
   };
 }

@@ -24,10 +24,7 @@ vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenar
 
 import { app, ideLostSessions, openSessions, sessionBusyState, setSessionWindowInfo } from '../../app/shell/state';
 import { addSession, filePanel, fns, observers, resetWorld, resizeTo, runFrames } from './tile-view.scenarios';
-import {
-  createTilePane, disposeTilePane, fillTilePane, paintTilePane, paintTilePaneHeader, paintTilePaneState, popOutTilePane, resumeTilePane,
-  tilePaneButtons, tilePaneStatus, tileState,
-} from './tile-view';
+import { createTilePane, disposeTilePane, fillTilePane, paintTilePane, paintTilePaneHeader, paintTilePaneState, popOutTilePane, resumeTilePane, tilePaneButtons, tilePaneStatus, tileState } from './tile-view';
 import type { TilePaneActions, TilePaneElement } from './tile-view';
 import * as view from './tile-view';
 import { must } from '../../../../testing/must';
@@ -35,8 +32,14 @@ import { partly } from '../../../../testing/stand-in';
 
 function actionsOf(extra: Partial<TilePaneActions> = {}): TilePaneActions {
   return {
-    split: vi.fn(), maximize: vi.fn(), remove: vi.fn(), menu: vi.fn(() => [{ label: 'Pane menu' }]),
-    focus: vi.fn(), focused: vi.fn(() => true), files: true, ...extra,
+    split: vi.fn(),
+    maximize: vi.fn(),
+    remove: vi.fn(),
+    menu: vi.fn(() => [{ label: 'Pane menu' }]),
+    focus: vi.fn(),
+    focused: vi.fn(() => true),
+    files: true,
+    ...extra,
   };
 }
 const pane = (id: string, actions = actionsOf()): TilePaneElement => {
@@ -60,17 +63,20 @@ const press = (target: Element, init: MouseEventInit = {}): MouseEvent => {
   return event;
 };
 
-beforeEach(() => { resetWorld(view); });
-afterEach(() => { vi.unstubAllGlobals(); });
+beforeEach(() => {
+  resetWorld(view);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('createTilePane', () => {
   it('makes the pane of a session: a header over a body, with the buttons of the session', () => {
     const made = pane('S1');
     expect(made.className).toBe('tile-pane');
     expect(made.dataset.sessionId).toBe('S1');
-    expect([...made.children].map(child => child.className)).toEqual(['tile-pane-header', 'tile-pane-body']);
-    expect(['commands', 'improve', 'files', 'window', 'split', 'max', 'remove', 'stop', 'more'].map(name => btn(made, name).title))
-      .toEqual(['Commands', 'Improve prompt', 'Browse project files', 'Open in new window', 'Split', 'Maximize', 'Remove from split', 'Stop session', 'More']);
+    expect([...made.children].map((child) => child.className)).toEqual(['tile-pane-header', 'tile-pane-body']);
+    expect(['commands', 'improve', 'files', 'window', 'split', 'max', 'remove', 'stop', 'more'].map((name) => btn(made, name).title)).toEqual(['Commands', 'Improve prompt', 'Browse project files', 'Open in new window', 'Split', 'Maximize', 'Remove from split', 'Stop session', 'More']);
     expect(btn(made, 'files').hidden).toBe(false);
     expect(btn(made, 'split').innerHTML).toContain('<svg');
   });
@@ -101,7 +107,7 @@ describe('createTilePane', () => {
     expect(actions.focus).not.toHaveBeenCalled();
   });
 
-  it('typing in the pane\'s terminal gives it the focus when it has not got it', () => {
+  it("typing in the pane's terminal gives it the focus when it has not got it", () => {
     const focused = vi.fn(() => false);
     const actions = actionsOf({ focused });
     const made = pane('S1', actions);
@@ -144,7 +150,7 @@ describe('the buttons of a pane', () => {
     btn(made, 'commands').click();
     btn(made, 'improve').click();
     btn(made, 'files').click();
-    expect([fns.openCommandPalette, fns.openPromptImprover, fns.toggleProjectBrowser].map(fn => fn.mock.calls.length)).toEqual([0, 0, 0]);
+    expect([fns.openCommandPalette, fns.openPromptImprover, fns.toggleProjectBrowser].map((fn) => fn.mock.calls.length)).toEqual([0, 0, 0]);
   });
 
   it('Improve prompt opens the improver, and Browse files toggles the panel and paints the pane', () => {
@@ -244,7 +250,7 @@ describe('a pane that fits its terminal', () => {
     const body = part(made, '.tile-pane-body');
     resizeTo(body, 0, 300);
     resizeTo(body, 300, 0);
-    observers.find(observer => observer.target === body)?.callback([], partly<ResizeObserver>({}));
+    observers.find((observer) => observer.target === body)?.callback([], partly<ResizeObserver>({}));
     runFrames();
     const entry = addSession('S1');
     resizeTo(body, 400, 300);
@@ -255,7 +261,9 @@ describe('a pane that fits its terminal', () => {
     runFrames();
     expect(fns.safeFit).not.toHaveBeenCalled();
     body.append(entry.element);
-    fns.isAtBottom.mockImplementation(() => { throw new Error('closed'); });
+    fns.isAtBottom.mockImplementation(() => {
+      throw new Error('closed');
+    });
     resizeTo(body, 400, 300);
     expect(() => runFrames()).not.toThrow();
     expect(fns.safeFit).not.toHaveBeenCalled();
@@ -398,7 +406,7 @@ describe('fillTilePane and disposeTilePane', () => {
     expect(entry.element.classList.contains('tile-mode')).toBe(false);
     expect(fns.fitAndScroll).toHaveBeenCalledWith(entry);
     expect(made.isConnected).toBe(false);
-    expect(observers.some(observer => observer.disconnected)).toBe(true);
+    expect(observers.some((observer) => observer.disconnected)).toBe(true);
   });
 
   it('disposing a pane does not fit a terminal that is hidden, or one the session no longer owns', () => {

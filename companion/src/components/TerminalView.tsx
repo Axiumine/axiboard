@@ -33,9 +33,7 @@ const WebView = RNWebView as unknown as ComponentType<WebViewProps & { ref?: Ref
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 // The find's marks in the page: the desktop's colours, in the theme's terms when the terminal takes the theme's.
-const FIND_COLORS = terminalLook
-  ? { match: paint(fixed.terminalMatch, 'backgroundColor'), active: paint(fixed.terminalActiveMatch, 'backgroundColor') }
-  : { match: fixed.terminalMatch, active: fixed.terminalActiveMatch };
+const FIND_COLORS = terminalLook ? { match: paint(fixed.terminalMatch, 'backgroundColor'), active: paint(fixed.terminalActiveMatch, 'backgroundColor') } : { match: fixed.terminalMatch, active: fixed.terminalActiveMatch };
 
 /**
  * A live terminal for one session: xterm.js in a WebView, fed by the
@@ -61,10 +59,7 @@ const FIND_COLORS = terminalLook
  * `card` is a card of the Session Overview page: no toolbar, and the text as
  * large as lets the computer's columns fit the card's width.
  */
-export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen, onFindOpen, card = false }: {
-  sessionId: string; onInput?: (send: (data: string) => void) => void; visible?: boolean; cwd?: string;
-  findOpen?: boolean; onFindOpen?: (open: boolean) => void; card?: boolean;
-}) {
+export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen, onFindOpen, card = false }: { sessionId: string; onInput?: (send: (data: string) => void) => void; visible?: boolean; cwd?: string; findOpen?: boolean; onFindOpen?: (open: boolean) => void; card?: boolean }) {
   const webRef = useRef<WebViewHandle>(null);
   const ready = useRef(false);
   const pending = useRef<string[]>([]);
@@ -98,8 +93,13 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const frame = requestAnimationFrame(() => { timer = setTimeout(() => setPage(true), 0); });
-    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => setPage(true), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
   }, []);
 
   const run = useCallback((js: string) => {
@@ -107,29 +107,45 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
     else pending.current.push(js);
   }, []);
 
-  const send = useCallback((data: string) => { void typeIn(idRef.current, data); }, []);
+  const send = useCallback((data: string) => {
+    void typeIn(idRef.current, data);
+  }, []);
 
-  useEffect(() => { onInput?.(send); }, [onInput, send]);
+  useEffect(() => {
+    onInput?.(send);
+  }, [onInput, send]);
 
   // What the find bar searches: the page's xterm. A pattern that is not one is said here, not sent.
-  const findTarget = useMemo<{ current: FindTarget }>(() => ({
-    current: {
-      find(query: string, options: FindOptions) {
-        if (!query) { run('ax.clearFind()'); setFound(null); return; }
-        try {
-          buildSearchRegExp({ query, ...options });
-        } catch (err) {
+  const findTarget = useMemo<{ current: FindTarget }>(
+    () => ({
+      current: {
+        find(query: string, options: FindOptions) {
+          if (!query) {
+            run('ax.clearFind()');
+            setFound(null);
+            return;
+          }
+          try {
+            buildSearchRegExp({ query, ...options });
+          } catch (err) {
+            run('ax.clearFind()');
+            setFound({ count: 0, current: 0, limited: false, error: (err as Error).message });
+            return;
+          }
+          const flags = { isRegex: options.isRegex, matchCase: options.matchCase, wholeWord: options.wholeWord };
+          run(`ax.find(${JSON.stringify(query)}, ${JSON.stringify(flags)}, ${JSON.stringify(FIND_COLORS)})`);
+        },
+        findNext(direction: 1 | -1) {
+          run(`ax.findNext(${direction})`);
+        },
+        clearFind() {
           run('ax.clearFind()');
-          setFound({ count: 0, current: 0, limited: false, error: (err as Error).message });
-          return;
-        }
-        const flags = { isRegex: options.isRegex, matchCase: options.matchCase, wholeWord: options.wholeWord };
-        run(`ax.find(${JSON.stringify(query)}, ${JSON.stringify(flags)}, ${JSON.stringify(FIND_COLORS)})`);
+          setFound(null);
+        },
       },
-      findNext(direction: 1 | -1) { run(`ax.findNext(${direction})`); },
-      clearFind() { run('ax.clearFind()'); setFound(null); },
-    },
-  }), [run]);
+    }),
+    [run],
+  );
 
   // The theme goes to the page before anything is drawn in it; nothing is sent for the page's own colours.
   useEffect(() => {
@@ -140,36 +156,44 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
   }, []);
 
   // Paste, Copy and Select All from the key bar.
-  useEffect(() => onTerminalCommand((id, command) => {
-    if (id !== sessionId && id !== idRef.current) return;
-    if (command.type === 'paste') run(`ax.paste(${JSON.stringify(command.text)})`);
-    else if (command.type === 'copy') run('ax.copy()');
-    else run('ax.selectAll()');
-  }), [run, sessionId]);
+  useEffect(
+    () =>
+      onTerminalCommand((id, command) => {
+        if (id !== sessionId && id !== idRef.current) return;
+        if (command.type === 'paste') run(`ax.paste(${JSON.stringify(command.text)})`);
+        else if (command.type === 'copy') run('ax.copy()');
+        else run('ax.selectAll()');
+      }),
+    [run, sessionId],
+  );
 
   // Output for this session. The id can change once (a fork, a Codex
   // session getting its real id); follow it.
-  useEffect(() => onDesktopEvent((event, args) => {
-    if ((event === 'session-detected' || event === 'session-forked') && args[0] === idRef.current) {
-      idRef.current = args[1];
-      return;
-    }
-    if (args[0] !== idRef.current) return;
-    if (event === 'terminal-reset') {
-      const [, data, seq, meta] = args;
-      lastSeq.current = seq;
-      run(`ax.reset(${JSON.stringify(data)}, ${meta?.cols || 0}, ${meta?.rows || 0})`);
-    } else if (event === 'terminal-data') {
-      lastSeq.current = args[2];
-      run(`ax.write(${JSON.stringify(args[1])})`);
-    } else if (event === 'terminal-size') {
-      run(`ax.resize(${args[1]}, ${args[2]})`);
-    } else if (event === 'terminal-overflow') {
-      // Too far behind: start again from a fresh replay.
-      lastSeq.current = null;
-      request('attach-terminal', [idRef.current]).catch(() => {});
-    }
-  }), [run]);
+  useEffect(
+    () =>
+      onDesktopEvent((event, args) => {
+        if ((event === 'session-detected' || event === 'session-forked') && args[0] === idRef.current) {
+          idRef.current = args[1];
+          return;
+        }
+        if (args[0] !== idRef.current) return;
+        if (event === 'terminal-reset') {
+          const [, data, seq, meta] = args;
+          lastSeq.current = seq;
+          run(`ax.reset(${JSON.stringify(data)}, ${meta?.cols || 0}, ${meta?.rows || 0})`);
+        } else if (event === 'terminal-data') {
+          lastSeq.current = args[2];
+          run(`ax.write(${JSON.stringify(args[1])})`);
+        } else if (event === 'terminal-size') {
+          run(`ax.resize(${args[1]}, ${args[2]})`);
+        } else if (event === 'terminal-overflow') {
+          // Too far behind: start again from a fresh replay.
+          lastSeq.current = null;
+          request('attach-terminal', [idRef.current]).catch(() => {});
+        }
+      }),
+    [run],
+  );
 
   // Detached (background, offline): the computer has its own size back, so
   // the switch goes off too. The PTY's size changed while nothing was
@@ -194,53 +218,70 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
         setError('');
         if (fitRef.current) run('ax.measure()');
       })
-      .catch((err) => { if (!cancelled) setError(err.message); });
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      });
     return () => {
       cancelled = true;
       detachTerminal(idRef, fitRef.current);
     };
   }, [attached, run]);
 
-  const onMessage = useCallback((event: WebViewMessageEvent) => {
-    let message: any;
-    try { message = JSON.parse(event.nativeEvent.data); } catch { return; }
-    if (message.type === 'ready') {
-      ready.current = true;
-      if (themeScript.current) webRef.current?.injectJavaScript(themeScript.current);
-      for (const js of pending.current.splice(0)) webRef.current?.injectJavaScript(`${js};true;`);
-    } else if (message.type === 'find') {
-      setFound({ count: message.count || 0, current: message.current || 0, limited: !!message.limited });
-    } else if (message.type === 'loaded') {
-      setLoaded(true);
-    } else if (message.type === 'input') {
-      send(message.data);
-    } else if (message.type === 'copy') {
-      if (message.text) Clipboard.setStringAsync(message.text).catch(() => {});
-    } else if (message.type === 'size') {
-      setSize({ cols: message.cols || 0, rows: message.rows || 0, width: message.width || 0 });
-    } else if (message.type === 'measure' && fitRef.current && message.cols && message.rows) {
-      request('fit-terminal', [idRef.current, message.cols, message.rows]).catch(() => {});
-    } else if (message.type === 'file' && typeof message.reference === 'string') {
-      // The tap did not focus the terminal: it does now, unless a file opens.
-      const focus = () => webRef.current?.injectJavaScript('ax.focus();true;');
-      if (!openFile) focus();
-      else openFile(message.reference, undefined, { quiet: true }).then((opened) => { if (!opened) focus(); }, focus);
-    }
-  }, [send, openFile]);
+  const onMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      let message: any;
+      try {
+        message = JSON.parse(event.nativeEvent.data);
+      } catch {
+        return;
+      }
+      if (message.type === 'ready') {
+        ready.current = true;
+        if (themeScript.current) webRef.current?.injectJavaScript(themeScript.current);
+        for (const js of pending.current.splice(0)) webRef.current?.injectJavaScript(`${js};true;`);
+      } else if (message.type === 'find') {
+        setFound({ count: message.count || 0, current: message.current || 0, limited: !!message.limited });
+      } else if (message.type === 'loaded') {
+        setLoaded(true);
+      } else if (message.type === 'input') {
+        send(message.data);
+      } else if (message.type === 'copy') {
+        if (message.text) Clipboard.setStringAsync(message.text).catch(() => {});
+      } else if (message.type === 'size') {
+        setSize({ cols: message.cols || 0, rows: message.rows || 0, width: message.width || 0 });
+      } else if (message.type === 'measure' && fitRef.current && message.cols && message.rows) {
+        request('fit-terminal', [idRef.current, message.cols, message.rows]).catch(() => {});
+      } else if (message.type === 'file' && typeof message.reference === 'string') {
+        // The tap did not focus the terminal: it does now, unless a file opens.
+        const focus = () => webRef.current?.injectJavaScript('ax.focus();true;');
+        if (!openFile) focus();
+        else
+          openFile(message.reference, undefined, { quiet: true }).then((opened) => {
+            if (!opened) focus();
+          }, focus);
+      }
+    },
+    [send, openFile],
+  );
 
-  const setFit = useCallback((next: boolean) => {
-    if (next === fitRef.current) return;
-    fitRef.current = next;
-    setFitToPhone(next);
-    if (next) {
-      run('ax.measure()');
-    } else {
-      run('ax.unfit()');
-      request('unfit-terminal', [idRef.current])
-        .then((own) => { if (own) run(`ax.resize(${own.cols}, ${own.rows})`); })
-        .catch(() => {});
-    }
-  }, [run]);
+  const setFit = useCallback(
+    (next: boolean) => {
+      if (next === fitRef.current) return;
+      fitRef.current = next;
+      setFitToPhone(next);
+      if (next) {
+        run('ax.measure()');
+      } else {
+        run('ax.unfit()');
+        request('unfit-terminal', [idRef.current])
+          .then((own) => {
+            if (own) run(`ax.resize(${own.cols}, ${own.rows})`);
+          })
+          .catch(() => {});
+      }
+    },
+    [run],
+  );
 
   const changeFont = (delta: number) => {
     const next = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, fontSize + delta));
@@ -271,19 +312,14 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
       {compact || card ? null : (
         <View style={styles.toolbar}>
           {roomy ? (
-            <Text style={styles.caption} numberOfLines={1}>Shows the computer&apos;s terminal at its own size</Text>
+            <Text style={styles.caption} numberOfLines={1}>
+              Shows the computer&apos;s terminal at its own size
+            </Text>
           ) : (
             <Pressable onPress={() => setFit(!fitToPhone)} style={styles.fit} accessibilityRole="switch" accessibilityState={{ checked: fitToPhone }} accessibilityLabel="Fit to phone">
               {/* The row takes the tap (44pt high); the switch only shows the state. */}
               <View pointerEvents="none">
-                <Switch
-                  value={fitToPhone}
-                  trackColor={{ false: colors.raised, true: colors.accent }}
-                  thumbColor={Platform.OS === 'android' ? colors.text : undefined}
-                  ios_backgroundColor={colors.raised}
-                  style={styles.switch}
-                  importantForAccessibility="no"
-                />
+                <Switch value={fitToPhone} trackColor={{ false: colors.raised, true: colors.accent }} thumbColor={Platform.OS === 'android' ? colors.text : undefined} ios_backgroundColor={colors.raised} style={styles.switch} importantForAccessibility="no" />
               </View>
               <Text style={styles.fitText}>Fit to {SCREEN}</Text>
             </Pressable>
@@ -304,7 +340,9 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
       {fitToPhone && !compact ? (
         <View style={styles.note}>
           <Ionicons name="resize-outline" size={16} color={colors.attention} />
-          <Text style={styles.noteText} numberOfLines={2}>{fitNote(computer)}</Text>
+          <Text style={styles.noteText} numberOfLines={2}>
+            {fitNote(computer)}
+          </Text>
           <Pressable onPress={() => setFit(false)} hitSlop={8} style={styles.noteAction} accessibilityRole="button">
             <Text style={styles.noteActionText}>Turn off</Text>
           </Pressable>

@@ -81,13 +81,13 @@ function sectionsOf(blocks: readonly TextBlock[]): Entry[] {
 /** In a file without headings each paragraph, or line of a list, is an entry. */
 function entriesOf(blocks: readonly TextBlock[]): Entry[] {
   if (blocks.some(({ kind }) => kind === 'heading')) return sectionsOf(blocks);
-  return blocks.map(block => ({ title: block.text, day: dayIn(block.text), blocks: [], isOut: isSuperseded(block) }));
+  return blocks.map((block) => ({ title: block.text, day: dayIn(block.text), blocks: [], isOut: isSuperseded(block) }));
 }
 
 /** The entry with what to show of it, null for one that is superseded. The day of a heading without one is the latest under it, and that line is the one to show. */
 function readable({ title, day, blocks, isOut }: Entry): (MemoryEntry & { day: number }) | null {
-  const left = blocks.filter(block => !isSuperseded(block));
-  const isMarked = blocks.some(block => block.kind === 'text' && isSuperseded(block)) || (blocks.length > 0 && !left.length);
+  const left = blocks.filter((block) => !isSuperseded(block));
+  const isMarked = blocks.some((block) => block.kind === 'text' && isSuperseded(block)) || (blocks.length > 0 && !left.length);
   if (isOut || isMarked) return null;
   const latest = Math.max(0, ...left.map(({ text }) => dayIn(text)));
   const shown = day || !latest ? left[0] : left.find(({ text }) => dayIn(text) === latest);
@@ -107,7 +107,9 @@ function growsAtTop(entries: readonly { day: number }[]): boolean {
 
 /** The latest `most` entries, latest first; those without a day come after. With no day in it at all, a file grows at its end. */
 function memoryEntries(markdown: string, most: number): MemoryEntry[] {
-  const entries = entriesOf(blocksOf(markdown)).map(readable).filter(entry => entry !== null);
+  const entries = entriesOf(blocksOf(markdown))
+    .map(readable)
+    .filter((entry) => entry !== null);
   if (!growsAtTop(entries)) entries.reverse();
   // The sort keeps the order of those of one day.
   entries.sort((a, b) => b.day - a.day);

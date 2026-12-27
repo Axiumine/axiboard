@@ -50,7 +50,9 @@ test('answers: Claude result JSON, Codex -o file, OpenCode text events; errors f
     { type: 'text', sessionID: 's', part: { type: 'text', text: '<improved_prompt>a' } },
     { type: 'text', sessionID: 's', part: { type: 'text', text: 'b</improved_prompt>' } },
     { type: 'step_finish', sessionID: 's', part: {} },
-  ].map((e) => JSON.stringify(e)).join('\n');
+  ]
+    .map((e) => JSON.stringify(e))
+    .join('\n');
   assert.deepEqual(R.parseOpencode({ stdout: events, code: 0 }), { text: '<improved_prompt>a\nb</improved_prompt>' });
   assert.deepEqual(R.parseOpencode({ stdout: events, code: 0 }, { last: true }), { text: 'b</improved_prompt>' });
   assert.deepEqual(R.parseOpencode({ stdout: JSON.stringify({ type: 'error', error: { name: 'ProviderAuthError', data: { message: 'No key' } } }), code: 1 }), { error: 'No key' });
@@ -65,7 +67,17 @@ test('turns: user and assistant text only, a run of one role as one turn, the la
   const entries = [
     { type: 'user', message: { role: 'user', content: '<command-name>/clear</command-name>' } },
     { type: 'user', message: { role: 'user', content: 'Add a login page' } },
-    { type: 'assistant', message: { role: 'assistant', content: [{ type: 'thinking', thinking: 'hm' }, { type: 'text', text: 'Reading the router.' }, { type: 'tool_use', name: 'Read' }] } },
+    {
+      type: 'assistant',
+      message: {
+        role: 'assistant',
+        content: [
+          { type: 'thinking', thinking: 'hm' },
+          { type: 'text', text: 'Reading the router.' },
+          { type: 'tool_use', name: 'Read' },
+        ],
+      },
+    },
     { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'file text' }] } },
     { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'Done: /login.' }] } },
     { type: 'assistant', isSidechain: true, message: { role: 'assistant', content: 'subagent talk' } },
@@ -81,17 +93,27 @@ test('turns: user and assistant text only, a run of one role as one turn, the la
   assert.deepEqual(turnsFromEntries(entries, 0), []);
 });
 
-test('turns: the pieces of Claude\'s own requests are left out', () => {
+test("turns: the pieces of Claude's own requests are left out", () => {
   const blob = (role, text) => ({ type: 'api-request-blob', sessionId: 's', hash: 'ab12', message: { role, content: [{ type: 'text', text }] } });
-  assert.deepEqual(turnsFromEntries([
-    { type: 'user', origin: { kind: 'human' }, message: { role: 'user', content: 'Add a login page' } },
-    blob('user', 'Add a login page'), blob('system', 'Rules'), blob('assistant', 'An earlier answer'),
-    blob('user', 'The user sent a new message while you were working:\nUse tabs'),
-    { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'Done.' }] } },
-    { message: { role: 'user', content: 'A record without a type' } },
-  ], 10), [
-    { role: 'user', text: 'Add a login page' }, { role: 'assistant', text: 'Done.' }, { role: 'user', text: 'A record without a type' },
-  ]);
+  assert.deepEqual(
+    turnsFromEntries(
+      [
+        { type: 'user', origin: { kind: 'human' }, message: { role: 'user', content: 'Add a login page' } },
+        blob('user', 'Add a login page'),
+        blob('system', 'Rules'),
+        blob('assistant', 'An earlier answer'),
+        blob('user', 'The user sent a new message while you were working:\nUse tabs'),
+        { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'Done.' }] } },
+        { message: { role: 'user', content: 'A record without a type' } },
+      ],
+      10,
+    ),
+    [
+      { role: 'user', text: 'Add a login page' },
+      { role: 'assistant', text: 'Done.' },
+      { role: 'user', text: 'A record without a type' },
+    ],
+  );
 });
 
 function fakeDeps(over = {}) {
@@ -101,7 +123,11 @@ function fakeDeps(over = {}) {
   const deps = {
     getSettings: () => settings,
     getContext: async () => ({
-      runtime: 'claude', isPlainTerminal: false, projectPath: '/work/demo', project: 'demo', version: '2.1.332',
+      runtime: 'claude',
+      isPlainTerminal: false,
+      projectPath: '/work/demo',
+      project: 'demo',
+      version: '2.1.332',
       entries: [{ kind: 'skill', command: '/tdd', name: 'tdd', description: 'Test first.' }],
       readEntries: async () => [
         { type: 'user', message: { content: 'we use vitest' } },
@@ -124,7 +150,7 @@ function fakeDeps(over = {}) {
   return { deps, calls, hidden };
 }
 
-test('improve: Claude for a Claude session, the input on stdin through the session\'s shell and env files', async () => {
+test("improve: Claude for a Claude session, the input on stdin through the session's shell and env files", async () => {
   const { deps, calls } = fakeDeps();
   const improver = createPromptImprover(deps);
   const res = await improver.improve('s1', 'fix login');
@@ -146,12 +172,20 @@ test('improve: Claude for a Claude session, the input on stdin through the sessi
 
 test('improve: the reader of the conversation is told how many turns the setting wants', async () => {
   const asked = [];
-  const { deps } = fakeDeps({ settings: { recentTurns: 6 }, context: { readEntries: async (turns) => { asked.push(turns); return []; } } });
+  const { deps } = fakeDeps({
+    settings: { recentTurns: 6 },
+    context: {
+      readEntries: async (turns) => {
+        asked.push(turns);
+        return [];
+      },
+    },
+  });
   assert.equal((await createPromptImprover(deps).improve('s1', 'fix login')).ok, true);
   assert.deepEqual(asked, [6]);
 });
 
-test('improve: the none mode leaves the conversation out; a chosen engine wins over the session\'s CLI', async () => {
+test("improve: the none mode leaves the conversation out; a chosen engine wins over the session's CLI", async () => {
   const dir = tmp();
   const { deps, calls } = fakeDeps({
     settings: { engine: 'codex', models: { codex: 'gpt-5' } },
@@ -166,23 +200,27 @@ test('improve: the none mode leaves the conversation out; a chosen engine wins o
   assert.equal(res.text, 'From Codex');
   assert.equal(res.engine, 'codex');
   assert.equal(calls[0].stdin.includes('we use vitest'), false);
-  assert.match(calls[0].stdin, /<session cli="Claude Code"/, 'the capabilities are those of the session\'s CLI');
+  assert.match(calls[0].stdin, /<session cli="Claude Code"/, "the capabilities are those of the session's CLI");
   assert.ok(calls[0].args.includes('gpt-5'));
   assert.deepEqual(fs.readdirSync(dir), [], 'the -o file is removed');
 });
 
-test('improve: OpenCode\'s helper session is hidden before the run and deleted after', async () => {
+test("improve: OpenCode's helper session is hidden before the run and deleted after", async () => {
   const { deps, calls, hidden } = fakeDeps({
     settings: { engine: 'opencode' },
-    run: (spec) => (spec.args[0] === 'run'
-      ? { code: 0, stdout: JSON.stringify({ type: 'text', part: { text: '<improved_prompt>From OpenCode</improved_prompt>' } }), stderr: '' }
-      : { code: 0, stdout: '', stderr: '' }),
+    run: (spec) => (spec.args[0] === 'run' ? { code: 0, stdout: JSON.stringify({ type: 'text', part: { text: '<improved_prompt>From OpenCode</improved_prompt>' } }), stderr: '' } : { code: 0, stdout: '', stderr: '' }),
   });
   const res = await createPromptImprover(deps).improve('s1', 'fix login');
   assert.equal(res.text, 'From OpenCode');
   assert.deepEqual(hidden, ['ses_helper']);
   await new Promise((r) => setImmediate(r));
-  assert.deepEqual(calls.map((c) => c.args.slice(0, 3)), [['run', '--session', 'ses_helper'], ['session', 'delete', 'ses_helper']]);
+  assert.deepEqual(
+    calls.map((c) => c.args.slice(0, 3)),
+    [
+      ['run', '--session', 'ses_helper'],
+      ['session', 'delete', 'ses_helper'],
+    ],
+  );
 });
 
 test('improve: errors say what the CLI said; nothing for a plain terminal, an empty prompt, or with the improver off', async () => {
@@ -205,10 +243,14 @@ test('improve: one run per session, and cancel stops it', async () => {
   let killed = false;
   let release;
   const { deps } = fakeDeps({
-    run: (spec) => new Promise((resolve) => {
-      spec.onKill(() => { killed = true; resolve({ code: -1, stdout: '', stderr: '', cancelled: true }); });
-      release = () => resolve({ code: 0, stdout: '', stderr: '' });
-    }),
+    run: (spec) =>
+      new Promise((resolve) => {
+        spec.onKill(() => {
+          killed = true;
+          resolve({ code: -1, stdout: '', stderr: '', cancelled: true });
+        });
+        release = () => resolve({ code: 0, stdout: '', stderr: '' });
+      }),
   });
   const improver = createPromptImprover(deps);
   const first = improver.improve('s1', 'x');
@@ -235,8 +277,13 @@ test('runThroughShell: the binary gets its args and stdin through a login shell,
   fs.writeFileSync(envFile, `FROM_ENV_FILE=yes\nPATH="${bin}:$PATH"\n`);
   const env = { HOME: dir, PATH: `${bin}:/usr/bin:/bin`, ENV: '' };
   const res = await runThroughShell({
-    binary: 'fakecli', args: ['-p', '', "it's \"quoted\" $HOME"], stdin: 'line 1\nline 2', cwd: dir, env,
-    launch: { shell: '/bin/bash', extraArgs: [], envFiles: [envFile] }, timeoutMs: 10000,
+    binary: 'fakecli',
+    args: ['-p', '', 'it\'s "quoted" $HOME'],
+    stdin: 'line 1\nline 2',
+    cwd: dir,
+    env,
+    launch: { shell: '/bin/bash', extraArgs: [], envFiles: [envFile] },
+    timeoutMs: 10000,
   });
   assert.equal(res.code, 0, res.stderr);
   assert.match(res.stdout, /args:\[-p]\[]\[it's "quoted" \$HOME]\nenv:yes\nstdin:line 1\nline 2$/);
@@ -245,8 +292,13 @@ test('runThroughShell: the binary gets its args and stdin through a login shell,
 test('runThroughShell: a run past its time is stopped', { skip: process.platform === 'win32' }, async () => {
   const dir = tmp();
   const res = await runThroughShell({
-    binary: 'sleep', args: ['30'], stdin: '', cwd: dir, env: { HOME: dir, PATH: '/usr/bin:/bin' },
-    launch: { shell: '/bin/bash', extraArgs: [], envFiles: [] }, timeoutMs: 300,
+    binary: 'sleep',
+    args: ['30'],
+    stdin: '',
+    cwd: dir,
+    env: { HOME: dir, PATH: '/usr/bin:/bin' },
+    launch: { shell: '/bin/bash', extraArgs: [], envFiles: [] },
+    timeoutMs: 300,
   });
   assert.equal(res.timedOut, true);
 });

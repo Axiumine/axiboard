@@ -43,8 +43,7 @@ export function viewPrefsFrom(saved: unknown): ViewPrefs {
   const group = isObject(r.group) ? r.group : {};
   const search = isObject(r.search) ? r.search : {};
   const view = normalizeView(r);
-  const n = typeof search.n === 'number' && Number.isFinite(search.n)
-    ? Math.min(SEARCH_N_MAX, Math.max(SEARCH_N_MIN, Math.round(search.n))) : SEARCH_N_MIN;
+  const n = typeof search.n === 'number' && Number.isFinite(search.n) ? Math.min(SEARCH_N_MAX, Math.max(SEARCH_N_MIN, Math.round(search.n))) : SEARCH_N_MIN;
   return {
     ...view,
     group: { by: view.group.by, collapsed: Array.isArray(group.collapsed) ? group.collapsed.filter((k): k is string => typeof k === 'string') : [] },
@@ -64,8 +63,7 @@ const OLD_STATUS: Record<string, string> = { all: 'all', running: 'running', nee
 const OLD_PINNED: Record<string, string> = { all: 'all', pinned: 'pinned', notPinned: 'unpinned' };
 const OLD_ORDER: Record<string, string> = { recent: 'activity', runningPinned: 'priority' };
 
-const renamed = (names: Record<string, string>, value: unknown): string | undefined =>
-  typeof value === 'string' && Object.hasOwn(names, value) ? names[value] : undefined;
+const renamed = (names: Record<string, string>, value: unknown): string | undefined => (typeof value === 'string' && Object.hasOwn(names, value) ? names[value] : undefined);
 
 /** The phone's old `sessionList` ({ status, pinned, order, groupByFolders }) as view prefs. */
 export function migratedViewPrefs(old: unknown): ViewPrefs {
@@ -87,14 +85,17 @@ export function loadViewPrefs(prefs: Prefs, scope: ViewScope): ViewPrefs {
 
 /** `prefs` with a patch over them, one level deep, checked again. */
 export function patchViewPrefs(prefs: ViewPrefs, patch: ViewPatch, scope: ViewScope): ViewPrefs {
-  return scoped(viewPrefsFrom({
-    ...prefs,
-    ...patch,
-    filters: { ...prefs.filters, ...patch.filters },
-    sort: { ...prefs.sort, ...patch.sort },
-    group: { ...prefs.group, ...patch.group },
-    search: { ...prefs.search, ...patch.search },
-  }), scope);
+  return scoped(
+    viewPrefsFrom({
+      ...prefs,
+      ...patch,
+      filters: { ...prefs.filters, ...patch.filters },
+      sort: { ...prefs.sort, ...patch.sort },
+      group: { ...prefs.group, ...patch.group },
+      search: { ...prefs.search, ...patch.search },
+    }),
+    scope,
+  );
 }
 
 type Store = Record<ViewScope, ViewPrefs> & {

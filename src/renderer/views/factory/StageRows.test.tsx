@@ -26,7 +26,9 @@ function setup(settings: FactorySettings = consentedSettings(), providers: Provi
 }
 
 const provider = (stage: string): HTMLSelectElement => screen.getByLabelText<HTMLSelectElement>(`Provider for ${stage}`);
-const save = (): void => { fireEvent.click(screen.getByText('Save')); };
+const save = (): void => {
+  fireEvent.click(screen.getByText('Save'));
+};
 
 describe('the rows', () => {
   test('there is one for each stage, review included, each with its provider on Claude Code', () => {
@@ -35,13 +37,21 @@ describe('the rows', () => {
       expect(provider(stage).value).toBe('claude');
       expect(document.getElementById(`fx-help-${stage}`)?.textContent).toBe(STAGE_HELP[stage]);
     }
-    expect(within(provider('spec')).getAllByRole('option').map(option => option.textContent)).toEqual(['Claude Code', 'Codex', 'OpenCode']);
+    expect(
+      within(provider('spec'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Claude Code', 'Codex', 'OpenCode']);
   });
 
   test('OpenCode is not in the list of any stage while the project does not offer it', () => {
     setup(consentedSettings({ opencodeOffered: false }));
     for (const stage of ['intake', 'spec', 'build', 'review', 'approve']) {
-      expect(within(provider(stage)).getAllByRole('option').map(option => option.textContent)).toEqual(['Claude Code', 'Codex']);
+      expect(
+        within(provider(stage))
+          .getAllByRole('option')
+          .map((option) => option.textContent),
+      ).toEqual(['Claude Code', 'Codex']);
     }
   });
 
@@ -55,7 +65,7 @@ describe('the rows', () => {
   test('a provider that is not offered is disabled, with the reason as its title', () => {
     setup(settingsOf({ opencodeOffered: true }), statusOf({ codex: { available: true, version: '0.1.0', auth: null, supported: false, why: 'Needs a newer Codex' } }));
     const options = within(provider('spec')).getAllByRole<HTMLOptionElement>('option');
-    expect(options.map(option => option.disabled)).toEqual([false, true, true]);
+    expect(options.map((option) => option.disabled)).toEqual([false, true, true]);
     expect(options[1]?.title).toBe('Needs a newer Codex');
     expect(options[2]?.title).toMatch(/Allow OpenCode for this project first/);
   });
@@ -63,7 +73,7 @@ describe('the rows', () => {
   test('the build offers OpenCode, and says what to know once it is chosen', () => {
     setup();
     const options = within(provider('build')).getAllByRole<HTMLOptionElement>('option');
-    expect(options.map(option => option.disabled)).toEqual([false, false, false]);
+    expect(options.map((option) => option.disabled)).toEqual([false, false, false]);
     expect(screen.queryByText(/A free model does not reach the end of a job/)).toBeNull();
     fireEvent.change(provider('build'), { target: { value: 'opencode' } });
     expect(screen.getByText(/A free model does not reach the end of a job/)).toBeInTheDocument();
@@ -71,7 +81,11 @@ describe('the rows', () => {
 
   test('before the computer was read only Claude Code is offered', () => {
     setup(consentedSettings(), 'unknown');
-    expect(within(provider('spec')).getAllByRole<HTMLOptionElement>('option').map(option => option.disabled)).toEqual([false, true, true]);
+    expect(
+      within(provider('spec'))
+        .getAllByRole<HTMLOptionElement>('option')
+        .map((option) => option.disabled),
+    ).toEqual([false, true, true]);
   });
 
   test('a stage already on a provider that is no longer offered keeps showing it', () => {

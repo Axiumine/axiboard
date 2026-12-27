@@ -81,7 +81,9 @@ export function ActionArea({ action, from = {}, label, style, pressedStyle = sty
   const [isRunning, run] = useRunning();
   return (
     <Pressable
-      onPress={() => { if (!isSecondPress() && !held) run(() => onAction(action, from)); }}
+      onPress={() => {
+        if (!isSecondPress() && !held) run(() => onAction(action, from));
+      }}
       style={({ pressed }) => [style, pressed && !isRunning && pressedStyle, isRunning && styles.running]}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -112,9 +114,13 @@ export function ButtonFace({ text, icon, boxed = false, isRunning = false }: But
   const { button, font } = useCardScale();
   return (
     <View style={boxed ? [styles.box, { height: button }] : null}>
-      {icon
-        ? <Ionicons name={WIDGET_ICONS[icon]} size={font(18)} color={colors.text} />
-        : <CardText style={[styles.buttonText, boxed && styles.boxText]} numberOfLines={1}>{text}</CardText>}
+      {icon ? (
+        <Ionicons name={WIDGET_ICONS[icon]} size={font(18)} color={colors.text} />
+      ) : (
+        <CardText style={[styles.buttonText, boxed && styles.boxText]} numberOfLines={1}>
+          {text}
+        </CardText>
+      )}
       {isRunning ? <ActivityIndicator size="small" color={colors.accent} style={StyleSheet.absoluteFill} /> : null}
     </View>
   );
@@ -131,13 +137,7 @@ export function ActionButton({ text, icon, confirm, label = text, boxed = false,
 
 /** The figure of a row, in the colour of its tone: a dot for what is at work, as in the lists of sessions. */
 export function Mark({ icon, tone = 'neutral' }: { icon: IconName; tone?: Tone | undefined }) {
-  return (
-    <View style={styles.mark}>
-      {icon === 'dot' || (tone === 'busy' && icon === 'session')
-        ? <View style={[styles.dot, { backgroundColor: TONES[tone] }]} />
-        : <Ionicons name={WIDGET_ICONS[icon]} size={18} color={TONES[tone]} />}
-    </View>
-  );
+  return <View style={styles.mark}>{icon === 'dot' || (tone === 'busy' && icon === 'session') ? <View style={[styles.dot, { backgroundColor: TONES[tone] }]} /> : <Ionicons name={WIDGET_ICONS[icon]} size={18} color={TONES[tone]} />}</View>;
 }
 
 type MoreProps = {
@@ -155,8 +155,17 @@ type MoreProps = {
 export function More({ more, shown, isLeast, title, opens, onAction }: MoreProps) {
   if (more <= 0) return null;
   const text = moreText({ more, shown, isLeast });
-  if (!opens) return <View style={styles.more}><CardText style={styles.moreText}>{text}</CardText></View>;
-  return <ActionArea action={opens} label={`${text}: open ${title}`} style={styles.more} onAction={onAction}><CardText style={styles.moreText}>{text}</CardText></ActionArea>;
+  if (!opens)
+    return (
+      <View style={styles.more}>
+        <CardText style={styles.moreText}>{text}</CardText>
+      </View>
+    );
+  return (
+    <ActionArea action={opens} label={`${text}: open ${title}`} style={styles.more} onAction={onAction}>
+      <CardText style={styles.moreText}>{text}</CardText>
+    </ActionArea>
+  );
 }
 
 /** How high what is pressed is around a button, and what the button has on each side of its words. */

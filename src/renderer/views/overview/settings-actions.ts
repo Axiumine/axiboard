@@ -16,7 +16,7 @@ async function isWorking(id: string): Promise<boolean> {
 
 /** The question for one that works was asked at the press; here is for one that began to work since its row was drawn. */
 async function restart({ id, busy }: Extract<Action, { op: 'restart-session' }>, { project, sources }: Run): Promise<void> {
-  if (!busy && await isWorking(id) && !confirmOnTarget(RESTART_QUESTION)) return;
+  if (!busy && (await isWorking(id)) && !confirmOnTarget(RESTART_QUESTION)) return;
   const answer = await restartSession(id);
   if (!answer.ok) throw answer.isOver ? new Gone(answer.error) : new Error(answer.error);
   await readSourcesAgain(project.id, sources);
@@ -24,5 +24,7 @@ async function restart({ id, busy }: Extract<Action, { op: 'restart-session' }>,
 
 export const SETTINGS_ACTIONS = {
   'restart-session': restart,
-  'open-agent-setup': (_, { project }) => { openAgentSetup(project.id); },
+  'open-agent-setup': (_, { project }) => {
+    openAgentSetup(project.id);
+  },
 } satisfies Partial<Handlers>;

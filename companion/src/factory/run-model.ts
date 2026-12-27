@@ -35,11 +35,7 @@ export type FactoryView = 'jobs' | 'timeline' | 'settings';
  * and the settings.
  */
 export function factoryViews(settings: FactorySettings, offerTimeline: boolean): { key: FactoryView; label: string }[] {
-  return [
-    { key: 'jobs', label: 'Jobs' },
-    ...(offerTimeline && settings.gantt !== false ? [{ key: 'timeline' as const, label: 'Timeline' }] : []),
-    { key: 'settings', label: 'Settings' },
-  ];
+  return [{ key: 'jobs', label: 'Jobs' }, ...(offerTimeline && settings.gantt !== false ? [{ key: 'timeline' as const, label: 'Timeline' }] : []), { key: 'settings', label: 'Settings' }];
 }
 
 /**

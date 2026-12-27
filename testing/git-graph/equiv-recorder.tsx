@@ -7,10 +7,12 @@ export const holder: { compareBase: unknown } = { compareBase: null };
 
 const norm = (a: unknown): unknown => (a && typeof a === 'object' ? JSON.parse(JSON.stringify(a)) : a);
 
-export const stub = (name: string, skip: number) => (...args: unknown[]): unknown => {
-  log.push([name, ...args.slice(skip).map(norm)]);
-  return name === 'gitGraphCompareBase' ? holder.compareBase : undefined;
-};
+export const stub =
+  (name: string, skip: number) =>
+  (...args: unknown[]): unknown => {
+    log.push([name, ...args.slice(skip).map(norm)]);
+    return name === 'gitGraphCompareBase' ? holder.compareBase : undefined;
+  };
 
 // The painting is recorded; the placeholder of a first load is the real one (a leaf module: paint.tsx re-exports it).
 export const paintStandIns = async () => ({
@@ -31,10 +33,8 @@ export const tableStandIns = () => ({
 export const detailsStandIns = () => ({
   gitGraphOpenDetails: stub('gitGraphOpenDetails', 3),
   // The two openers take what to open as one object: recorded one by one, as the goldens hold the arguments.
-  gitGraphOpenFileDiff: (project: unknown, state: unknown, body: unknown, { repo, filePath, ...options }: Record<string, unknown>) =>
-    stub('gitGraphOpenFileDiff', 3)(project, state, body, repo, filePath, ...(Object.keys(options).length ? [options] : [])),
-  gitGraphViewFileAtRevision: (project: unknown, state: unknown, body: unknown, { repo, file }: Record<string, unknown>) =>
-    stub('gitGraphViewFileAtRevision', 3)(project, state, body, repo, file),
+  gitGraphOpenFileDiff: (project: unknown, state: unknown, body: unknown, { repo, filePath, ...options }: Record<string, unknown>) => stub('gitGraphOpenFileDiff', 3)(project, state, body, repo, filePath, ...(Object.keys(options).length ? [options] : [])),
+  gitGraphViewFileAtRevision: (project: unknown, state: unknown, body: unknown, { repo, file }: Record<string, unknown>) => stub('gitGraphViewFileAtRevision', 3)(project, state, body, repo, file),
   gitGraphOpenUncommittedWindow: stub('gitGraphOpenUncommittedWindow', 3),
   gitGraphIsUncommittedOpen: () => false,
 });

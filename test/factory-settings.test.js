@@ -7,9 +7,7 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 
 const { matchesGlob } = require(paths.file('src/common/factory/escalation'));
-const {
-  autonomyOfSettings, autopilotConsent, DEFAULT_MAX_CONCURRENCY, defaultFactorySettings, defaultFolderSettings, effectiveProtectedPaths, normalizeFactorySettings, raisesAutonomy, resourceLimits,
-} = require(paths.file('src/common/factory/settings'));
+const { autonomyOfSettings, autopilotConsent, DEFAULT_MAX_CONCURRENCY, defaultFactorySettings, defaultFolderSettings, effectiveProtectedPaths, normalizeFactorySettings, raisesAutonomy, resourceLimits } = require(paths.file('src/common/factory/settings'));
 const { maxConcurrencyOf } = require(paths.file('shared/src/factory-settings'));
 const { allRepositoryProtectedPaths, builtInProtectedPaths, repositoryProtectedDirs, repositoryProtectedPaths } = require(paths.file('src/common/factory/protected-paths'));
 
@@ -48,10 +46,7 @@ test('the defaults are the contract', () => {
 
 test('the built-in protected paths cover what judges a branch and what keeps the rules, in any repository', () => {
   const builtIn = builtInProtectedPaths();
-  for (const path of [
-    '.cbmignore', '**/tsconfig*.json', '**/eslint.config.*', '**/.eslintrc*', '**/vitest.config.*', '**/jest.config.*', '**/.c8rc.json',
-    '**/knip.json', '**/.dependency-cruiser.cjs', '.githooks/**', '.github/**', '.claude/**', '.codex/**', 'eslint-suppressions.json',
-  ]) {
+  for (const path of ['.cbmignore', '**/tsconfig*.json', '**/eslint.config.*', '**/.eslintrc*', '**/vitest.config.*', '**/jest.config.*', '**/.c8rc.json', '**/knip.json', '**/.dependency-cruiser.cjs', '.githooks/**', '.github/**', '.claude/**', '.codex/**', 'eslint-suppressions.json']) {
     assert.ok(builtIn.includes(path), path);
   }
   const hit = (file) => builtIn.some((glob) => matchesGlob(file, glob));
@@ -59,7 +54,7 @@ test('the built-in protected paths cover what judges a branch and what keeps the
   for (const file of ['package.json', 'src/a.ts', 'src/Makefile.md', 'docs/pytest.md']) assert.ok(!hit(file), file);
 });
 
-test('the built-in list names nothing that only Axiboard\'s own repository has', () => {
+test("the built-in list names nothing that only Axiboard's own repository has", () => {
   const builtIn = builtInProtectedPaths();
   for (const own of ['.*-baseline.json', 'scripts/hooks.ts', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts']) {
     assert.ok(!builtIn.includes(own), own);
@@ -81,12 +76,28 @@ test('the configuration of the tools that check the code is protected at any dep
   const protectedPaths = builtInProtectedPaths();
   const hit = (file) => protectedPaths.some((glob) => matchesGlob(file, glob));
   for (const file of [
-    'companion/tsconfig.json', 'companion/eslint.config.js', 'companion/.c8rc.json', 'packages/a/vitest.config.ts', 'packages/a/jest.config.js', 'apps/web/knip.json',
-    'Makefile', 'GNUmakefile', 'sub/Makefile', 'pytest.ini', 'tox.ini', 'setup.cfg', 'conftest.py', 'tests/conftest.py', 'svc/pytest.ini', '.cargo/config.toml', 'svc/.cargo/config.toml',
-  ]) assert.ok(hit(file), file);
+    'companion/tsconfig.json',
+    'companion/eslint.config.js',
+    'companion/.c8rc.json',
+    'packages/a/vitest.config.ts',
+    'packages/a/jest.config.js',
+    'apps/web/knip.json',
+    'Makefile',
+    'GNUmakefile',
+    'sub/Makefile',
+    'pytest.ini',
+    'tox.ini',
+    'setup.cfg',
+    'conftest.py',
+    'tests/conftest.py',
+    'svc/pytest.ini',
+    '.cargo/config.toml',
+    'svc/.cargo/config.toml',
+  ])
+    assert.ok(hit(file), file);
 });
 
-test('the built-in protected paths always apply: the folder\'s own list is added to them, once', () => {
+test("the built-in protected paths always apply: the folder's own list is added to them, once", () => {
   const builtIn = builtInProtectedPaths();
   assert.deepEqual(effectiveProtectedPaths({ protectedPaths: [] }), builtIn);
   const own = effectiveProtectedPaths({ protectedPaths: ['docs/**', '.github/**', 'deploy.sh'] });
@@ -171,9 +182,24 @@ test('unknown keys are dropped at every level', () => {
 
 test('values of the wrong type fall back to the defaults', () => {
   const settings = normalizeFactorySettings({
-    enabled: 'yes', autopilot: 1, runWithoutQuota: 'true', level: 'everything', issueLabel: '  ', trustedBots: 'bot',
-    concurrency: '2', maxRounds: null, dailyJobs: {}, quotaPausePercent: NaN, hours: 'night', models: 'opus', budgets: [], folders: [],
-    autonomy: 'everything', maxConcurrency: 'many', resources: 'all', gantt: 'no',
+    enabled: 'yes',
+    autopilot: 1,
+    runWithoutQuota: 'true',
+    level: 'everything',
+    issueLabel: '  ',
+    trustedBots: 'bot',
+    concurrency: '2',
+    maxRounds: null,
+    dailyJobs: {},
+    quotaPausePercent: NaN,
+    hours: 'night',
+    models: 'opus',
+    budgets: [],
+    folders: [],
+    autonomy: 'everything',
+    maxConcurrency: 'many',
+    resources: 'all',
+    gantt: 'no',
   });
   assert.deepEqual(settings, normalizedDefaults());
   assert.equal(normalizeFactorySettings({ gantt: 0 }).gantt, true, 'only a literal false switches the Gantt view off');
@@ -188,7 +214,7 @@ test('the numbers are rounded and clamped', () => {
   assert.deepEqual([fraction.concurrency, fraction.dailyJobs], [2, 5]);
 });
 
-test('the concurrency is between 1 and the user\'s own ceiling, which is between 1 and 32', () => {
+test("the concurrency is between 1 and the user's own ceiling, which is between 1 and 32", () => {
   assert.deepEqual(normalizeFactorySettings({}).concurrency, 3);
   assert.deepEqual(normalizeFactorySettings({ concurrency: 20 }).concurrency, 8, 'the default ceiling is 8');
   const raised = normalizeFactorySettings({ maxConcurrency: 20, concurrency: 20 });
@@ -213,7 +239,10 @@ test('the resource limits keep their decimals inside their range, and a limit th
 });
 
 test('the autonomy decides the level and the autopilot', () => {
-  const of = (raw) => { const { autonomy, level, autopilot } = normalizeFactorySettings(raw); return [autonomy, level, autopilot]; };
+  const of = (raw) => {
+    const { autonomy, level, autopilot } = normalizeFactorySettings(raw);
+    return [autonomy, level, autopilot];
+  };
   assert.deepEqual(of({ autonomy: 'manual' }), ['manual', 'spec', false]);
   assert.deepEqual(of({ autonomy: 'assisted' }), ['assisted', 'pr', false]);
   assert.deepEqual(of({ autonomy: 'pr' }), ['pr', 'pr', true]);
@@ -306,11 +335,8 @@ test('a folder keeps its valid parts and defaults the rest', () => {
   assert.deepEqual(folders['/c'].protectedPaths, []);
 });
 
-test('a list saved with the built-in paths copied into it keeps only the user\'s own: the copies are not shown as theirs, and the protection is the same', () => {
-  const old = [
-    '.githooks/**', '.github/**', '.claude/**', '.codex/**', 'local.sh', '.*-baseline.json', 'eslint-suppressions.json', 'scripts/third-party-extra.js',
-    'shared/src/remote-protocol.ts', 'scripts/hooks.ts', '.cbmignore', '**/tsconfig*.json', '**/Makefile',
-  ];
+test("a list saved with the built-in paths copied into it keeps only the user's own: the copies are not shown as theirs, and the protection is the same", () => {
+  const old = ['.githooks/**', '.github/**', '.claude/**', '.codex/**', 'local.sh', '.*-baseline.json', 'eslint-suppressions.json', 'scripts/third-party-extra.js', 'shared/src/remote-protocol.ts', 'scripts/hooks.ts', '.cbmignore', '**/tsconfig*.json', '**/Makefile'];
   const { folders } = normalizeFactorySettings({ folders: { '/a': { protectedPaths: [...old, 'docs/**'] }, '/b': { protectedPaths: old } } });
   assert.deepEqual(folders['/a'].protectedPaths, ['docs/**']);
   assert.deepEqual(folders['/b'].protectedPaths, []);
@@ -342,13 +368,19 @@ test('the trusted bots keep only non-empty text', () => {
 
 test('the consent timestamps and the default folder are kept only when valid', () => {
   const valid = normalizeFactorySettings({
-    enabledAt: '2026-01-01T00:00:00Z', mergeConsentAt: '2026-01-01T00:00:00.000Z', defaultFolder: '/x',
+    enabledAt: '2026-01-01T00:00:00Z',
+    mergeConsentAt: '2026-01-01T00:00:00.000Z',
+    defaultFolder: '/x',
   });
   assert.equal(valid.enabledAt, '2026-01-01T00:00:00Z');
   assert.equal(valid.mergeConsentAt, '2026-01-01T00:00:00.000Z');
   assert.equal(valid.defaultFolder, '/x');
   const invalid = normalizeFactorySettings({
-    enabledAt: 'yesterday', mergeConsentAt: 12, unprotectedConsentAt: '2026-13-45T00:00:00Z', autopilotConsentAt: '', defaultFolder: 'relative',
+    enabledAt: 'yesterday',
+    mergeConsentAt: 12,
+    unprotectedConsentAt: '2026-13-45T00:00:00Z',
+    autopilotConsentAt: '',
+    defaultFolder: 'relative',
   });
   assert.deepEqual(invalid, normalizedDefaults());
   assert.equal(normalizeFactorySettings({ defaultFolder: 4 }).defaultFolder, undefined);
@@ -364,7 +396,10 @@ test('a base branch that is empty stays empty (automatic), and one that is set i
   const { folders } = normalizeFactorySettings({
     folders: { '/a': { baseBranch: '' }, '/b': { baseBranch: '  ' }, '/c': { baseBranch: ' develop ' }, '/d': {}, '/e': { baseBranch: 5 } },
   });
-  assert.deepEqual(['/a', '/b', '/d', '/e'].map((folder) => folders[folder].baseBranch), ['', '', '', '']);
+  assert.deepEqual(
+    ['/a', '/b', '/d', '/e'].map((folder) => folders[folder].baseBranch),
+    ['', '', '', ''],
+  );
   assert.equal(folders['/c'].baseBranch, 'develop');
 });
 
@@ -385,7 +420,7 @@ test('the model of a stage that runs on Codex or OpenCode: a text of up to 200 c
   for (const providerModels of [{}, { build: long }, 'x', null, []]) assert.ok(!('providerModels' in normalizeFactorySettings({ providerModels })));
 });
 
-test('the project\'s consent to send its code to a provider: an ISO date for Codex or OpenCode, nothing else', () => {
+test("the project's consent to send its code to a provider: an ISO date for Codex or OpenCode, nothing else", () => {
   const at = '2026-12-18T10:00:00.000Z';
   assert.deepEqual(normalizeFactorySettings({ opencodeOffered: true, providerConsents: { codex: at, opencode: at, claude: at } }).providerConsents, { codex: at, opencode: at });
   assert.deepEqual(normalizeFactorySettings({ opencodeOffered: true, providerConsents: { codex: 'yesterday', opencode: at } }).providerConsents, { opencode: at });

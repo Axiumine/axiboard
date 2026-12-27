@@ -29,8 +29,21 @@ import { fieldsOf, isRecord, isList } from '../common/unknown-values';
 
 type Config = Record<string, unknown>;
 type Origin = (name: string) => string;
-interface CommandInfo { name: string; description: string; source: string; origin: string; agent?: string; file?: string }
-interface SkillInfo { id: string; description: string; source: string; origin: string; file: string }
+interface CommandInfo {
+  name: string;
+  description: string;
+  source: string;
+  origin: string;
+  agent?: string;
+  file?: string;
+}
+interface SkillInfo {
+  id: string;
+  description: string;
+  source: string;
+  origin: string;
+  file: string;
+}
 
 const MAX_ENTRIES = 400;
 const MAX_SKILL_DEPTH = 6;
@@ -62,7 +75,10 @@ function commandFiles(dir: string, { source, origin, fsImpl }: { source: string;
     for (const d of listDir(at, fsImpl)) {
       if (d.name.startsWith('.') || d.name === 'node_modules') continue;
       const full = path.join(at, d.name);
-      if (d.isDirectory()) { walk(full, [...parts, d.name]); continue; }
+      if (d.isDirectory()) {
+        walk(full, [...parts, d.name]);
+        continue;
+      }
       if (!/\.md$/i.test(d.name)) continue;
       const name = safeName([...parts, d.name.replace(/\.md$/i, '')].join('/'));
       if (!name) continue;
@@ -82,9 +98,7 @@ function jsonCommands(config: Config | null, { source, origin }: { source: strin
     const name = safeName(key);
     if (!name || !value || typeof value !== 'object') continue;
     const spec = fieldsOf(value);
-    const text = typeof spec.description === 'string' && spec.description.trim()
-      ? spec.description
-      : typeof spec.template === 'string' ? spec.template.split(/\r?\n/).find((l) => l.trim()) || '' : '';
+    const text = typeof spec.description === 'string' && spec.description.trim() ? spec.description : typeof spec.template === 'string' ? spec.template.split(/\r?\n/).find((l) => l.trim()) || '' : '';
     out.push({ name, description: describe({ description: text }, ''), source, origin });
   }
   return out;
@@ -140,7 +154,9 @@ interface ScanPlace {
 /** Commands, lower to higher precedence, with the project's configurations read on the way. */
 function ownCommands({ configDir, dirs, rel, fsImpl }: ScanPlace, globalConfig: Config[]): { commands: Map<string, CommandInfo>; projectConfigs: Config[] } {
   const commands = new Map<string, CommandInfo>();
-  const addCommands = (list: CommandInfo[]): void => { for (const c of list) commands.set(c.name, c); };
+  const addCommands = (list: CommandInfo[]): void => {
+    for (const c of list) commands.set(c.name, c);
+  };
   for (const config of globalConfig) addCommands(jsonCommands(config, { source: 'user', origin: '~/.config/opencode/opencode.json' }));
   for (const folder of ['command', 'commands']) {
     addCommands(commandFiles(path.join(configDir, folder), { source: 'user', origin: (f) => `~/.config/opencode/${folder}/${f}`, fsImpl }));
@@ -163,7 +179,9 @@ function ownCommands({ configDir, dirs, rel, fsImpl }: ScanPlace, globalConfig: 
 /** Skills, lower to higher precedence (skills.md, "Precedence"). */
 function ownSkills({ configDir, home, dirs, rel, fsImpl }: ScanPlace): Map<string, SkillInfo> {
   const skills = new Map<string, SkillInfo>();
-  const addSkills = (root: string, source: string, origin: Origin): void => { for (const s of skillsIn(root, { source, origin, fsImpl })) skills.set(s.id, s); };
+  const addSkills = (root: string, source: string, origin: Origin): void => {
+    for (const s of skillsIn(root, { source, origin, fsImpl })) skills.set(s.id, s);
+  };
   addSkills(path.join(home, '.claude', 'skills'), 'user', (p) => `~/.claude/skills/${p}`);
   for (const dir of dirs) addSkills(path.join(dir, '.claude', 'skills'), 'project', (p) => rel(path.join(dir, '.claude', 'skills', p)));
   addSkills(path.join(home, '.agents', 'skills'), 'user', (p) => `~/.agents/skills/${p}`);
@@ -184,7 +202,8 @@ function commandEntry(c: CommandInfo): LocalEntry {
     description: c.description,
     ...(c.agent ? { outputBehavior: `Runs with the ${c.agent} agent.` } : {}),
     source: c.source,
-    origin: c.origin, ...(c.file ? { file: c.file } : {}),
+    origin: c.origin,
+    ...(c.file ? { file: c.file } : {}),
   };
 }
 
@@ -221,14 +240,12 @@ export function scanOpencodeLocal({ cwd, home = os.homedir(), env = process.env,
   const projectDir = dirs[dirs.length - 1] ?? ''; // rel() is only called for what is inside one of dirs
   const place: ScanPlace = { configDir, home, dirs, rel: (p) => path.relative(projectDir, p), fsImpl };
 
-  const globalConfig = configFiles(configDir).map((f) => readJsonc(f, fsImpl)).filter((c): c is Config => Boolean(c));
+  const globalConfig = configFiles(configDir)
+    .map((f) => readJsonc(f, fsImpl))
+    .filter((c): c is Config => Boolean(c));
   const { commands, projectConfigs } = ownCommands(place, globalConfig);
   const skills = ownSkills(place);
   // MCP servers: the project's over the user's.
   const servers = configuredServers([...globalConfig, ...projectConfigs]);
-  return [
-    ...[...commands.values()].map(commandEntry),
-    ...[...skills.values()].map(skillListed),
-    ...[...servers].map(serverEntry),
-  ].slice(0, MAX_ENTRIES);
+  return [...[...commands.values()].map(commandEntry), ...[...skills.values()].map(skillListed), ...[...servers].map(serverEntry)].slice(0, MAX_ENTRIES);
 }

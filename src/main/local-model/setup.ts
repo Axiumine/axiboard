@@ -41,9 +41,9 @@ function seen(files: readonly string[]): StoredFile[] {
 
 /** Those that are offered first, then what else is on the computer. */
 function shown(installed: readonly Kept[]): ShownModel[] {
-  const has = (name: string): Kept | undefined => installed.find(model => isSameModel(model.name, name));
+  const has = (name: string): Kept | undefined => installed.find((model) => isSameModel(model.name, name));
   const offered = OFFERED.map(({ name, gigabytes, about }) => ({ name, about, bytes: has(name)?.bytes ?? gigabytes * 1e9, isInstalled: has(name) !== undefined, files: has(name)?.files ?? [] }));
-  const others = installed.filter(({ name }) => !OFFERED.some(model => isSameModel(name, model.name)));
+  const others = installed.filter(({ name }) => !OFFERED.some((model) => isSameModel(name, model.name)));
   return [...offered, ...others.map(({ name, bytes, files }) => ({ name, bytes, about: '', isInstalled: true, files }))];
 }
 
@@ -80,10 +80,13 @@ export class ModelSetup {
     this.#failed = null;
     await this.#tell();
     try {
-      await this.#deps.ollama.download(name, { signal: stop.signal, onProgress: ({ done, total }) => {
-        this.#download = { name, done, total, stop };
-        this.#tellProgress();
-      } });
+      await this.#deps.ollama.download(name, {
+        signal: stop.signal,
+        onProgress: ({ done, total }) => {
+          this.#download = { name, done, total, stop };
+          this.#tellProgress();
+        },
+      });
     } catch (err) {
       if (!stop.signal.aborted) this.#failed = this.#wordsFor(err);
     }

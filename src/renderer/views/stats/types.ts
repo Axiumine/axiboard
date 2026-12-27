@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Stats view reads from window.api (refresh-stats, get-usage, get-codex-usage).
 
-export type DailyActivity =
-  | { date: string; messageCount?: number; toolCallCount?: number }[]
-  | Record<string, number | { messageCount?: number; messages?: number; count?: number } | null>;
+export type DailyActivity = { date: string; messageCount?: number; toolCallCount?: number }[] | Record<string, number | { messageCount?: number; messages?: number; count?: number } | null>;
 
 export type Stats = {
   lastComputedDate?: string;

@@ -49,8 +49,7 @@ setInterval(() => port.postMessage({ type: 'alive' }), data.heartbeatMs ?? 15_00
 // The accounts are read from the database at each pass: one may be added while the app runs.
 const accounts = createClaudeAccounts({ getSetting: db.getSetting, setSetting: db.setSetting, defaultProjectsDir: data.projectsDir });
 
-cache.init({ PROJECTS_DIR: data.projectsDir, claudeRoots: () => accounts.projectsRoots().map(({ root }) => root), activeSessions: new Map(),
-  getMainWindow: () => null, log: console, db: keepingPullRequests(db, new SessionPullRequests(db.database)) });
+cache.init({ PROJECTS_DIR: data.projectsDir, claudeRoots: () => accounts.projectsRoots().map(({ root }) => root), activeSessions: new Map(), getMainWindow: () => null, log: console, db: keepingPullRequests(db, new SessionPullRequests(db.database)) });
 
 // The actions of the agents (activity/scan.ts), read a turn at a time between the passes over the sessions.
 const activity = new ActivityScan({ store: new ActivityStore(db.database), db, getHarness, log: console });
@@ -67,11 +66,14 @@ port.on('message', async (args: IndexRequest) => {
       result = { count: 0, changed: false, activity: await activity.work(ACTIVITY_TURN_MS) };
     } else {
       let lastProgress = 0;
-      result = await cache.indexFoldersInWorker({ ...args, progress: ({ text }) => {
-        if (Date.now() - lastProgress < 250) return;
-        lastProgress = Date.now();
-        port.postMessage({ type: 'progress', text });
-      } });
+      result = await cache.indexFoldersInWorker({
+        ...args,
+        progress: ({ text }) => {
+          if (Date.now() - lastProgress < 250) return;
+          lastProgress = Date.now();
+          port.postMessage({ type: 'progress', text });
+        },
+      });
       activity.note(args.folders);
     }
     port.postMessage({ type: 'done', ...result });

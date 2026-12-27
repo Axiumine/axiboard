@@ -132,10 +132,12 @@ function loaderNoise(root: string): ReadonlyMap<string, Misses> {
   if (!existsSync(path)) return new Map();
   const details = JSON.parse(readFileSync(path, 'utf8')) as Record<string, Detail>;
   const ran = Object.entries(details).filter(([, detail]) => Object.values(detail.s).some((count) => count > 0));
-  return new Map(ran.map(([file, detail]): [string, Misses] => {
-    const lines = sourceLines(file);
-    return [file, { lines: 0, branches: loaderBranches(detail, lines), functions: loaderFunctions(detail, lines) }];
-  }));
+  return new Map(
+    ran.map(([file, detail]): [string, Misses] => {
+      const lines = sourceLines(file);
+      return [file, { lines: 0, branches: loaderBranches(detail, lines), functions: loaderFunctions(detail, lines) }];
+    }),
+  );
 }
 
 const shrunk = (count: Count, noise: number): Count => ({ total: Math.max(count.total - noise, count.covered), covered: count.covered });

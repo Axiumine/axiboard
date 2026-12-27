@@ -26,11 +26,18 @@ const helpers: FilesListHelpers = {
 const move = vi.fn<(id: string, index: number | null) => void>();
 const moveProject = vi.fn<(id: string, index: number | null) => void>();
 const make = (): FilesListActions => ({
-  clickRow: vi.fn(), contextRow: vi.fn(), toggleFilePinned: vi.fn(), closeListed: vi.fn(), removeFromList: vi.fn(), toggleProjectPinned: vi.fn(),
-  contextProject: vi.fn(), toggleGroup: vi.fn(),
+  clickRow: vi.fn(),
+  contextRow: vi.fn(),
+  toggleFilePinned: vi.fn(),
+  closeListed: vi.fn(),
+  removeFromList: vi.fn(),
+  toggleProjectPinned: vi.fn(),
+  contextProject: vi.fn(),
+  toggleGroup: vi.fn(),
   fileDrag: (pins): PinnedDrag => ({ type: pins.type, ids: () => pins.paths, move }),
   projectDrag: (): PinnedDrag => ({ type: PROJECT_TYPE, ids: () => ['one', 'two', 'three'], move: moveProject }),
-  openSelected: vi.fn(), clearSelection: vi.fn(),
+  openSelected: vi.fn(),
+  clearSelection: vi.fn(),
 });
 
 const rowOf = (filePath: string, over: object = {}): RowModel => ({
@@ -38,7 +45,10 @@ const rowOf = (filePath: string, over: object = {}): RowModel => ({
   kind: { agent: false, opened: true, pinned: true, pins: PINS },
 });
 const GROUP: GroupModel = {
-  key: 'one', label: 'One', className: 'g', project: { key: 'one', pinned: true, shownPinned: PATHS },
+  key: 'one',
+  label: 'One',
+  className: 'g',
+  project: { key: 'one', pinned: true, shownPinned: PATHS },
   rows: PATHS.map((p) => rowOf(p)),
 };
 
@@ -104,7 +114,7 @@ describe('moving a pinned row', () => {
     expect(target).not.toHaveClass('drop-after');
   });
 
-  test('leaving the row takes the mark away, moving inside it does not; another row\'s mark is left alone', () => {
+  test("leaving the row takes the mark away, moving inside it does not; another row's mark is left alone", () => {
     const { rows } = show();
     const target = must(rows[1]);
     drag('dragOver', target, { types: [PIN_TYPE], y: 5 });
@@ -137,7 +147,13 @@ describe('moving a pinned row', () => {
   });
 
   test('a row that is not pinned, or has no group of pins, cannot be dragged', () => {
-    const loose = { ...GROUP, rows: [{ ...rowOf('/p/a.md'), kind: { agent: false, opened: true, pinned: false } }, { ...rowOf('/p/b.md'), kind: { agent: false, opened: true, pinned: true } }] };
+    const loose = {
+      ...GROUP,
+      rows: [
+        { ...rowOf('/p/a.md'), kind: { agent: false, opened: true, pinned: false } },
+        { ...rowOf('/p/b.md'), kind: { agent: false, opened: true, pinned: true } },
+      ],
+    };
     const { rows } = show(loose);
     expect(rows.map((row) => row.getAttribute('draggable'))).toEqual([null, null]);
     drag('drop', must(rows[0]), { types: [PIN_TYPE], data: path(1) });

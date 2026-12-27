@@ -27,10 +27,7 @@ const shopWorktrees: Wt[] = [
   wt({ path: `${SHOP}.worktrees/gone`, branch: 'old/gone', exists: false, prunableReason: 'gitdir file points to non-existent location' }),
   wt({ path: `${HOME}/.codex/worktrees/ab12/shop`, branch: null, head: 'abcdef1234567890', detached: true, kind: 'codex' }),
 ];
-const webWorktrees: Wt[] = [
-  wt({ path: WEB, branch: 'trunk', isMain: true, kind: 'main', attached: true }),
-  wt({ path: `${WEB}.worktrees/fix`, branch: 'fix/<login>', dirty: true }),
-];
+const webWorktrees: Wt[] = [wt({ path: WEB, branch: 'trunk', isMain: true, kind: 'main', attached: true }), wt({ path: `${WEB}.worktrees/fix`, branch: 'fix/<login>', dirty: true })];
 
 export const REPO_SHOP = { id: `${SHOP}/.git`, name: 'shop', mainPath: SHOP, nested: false, attachedFolders: [SHOP], worktrees: shopWorktrees };
 export const REPO_WEB = { id: `${WEB}/.git`, name: 'web', mainPath: WEB, nested: false, attachedFolders: [WEB], worktrees: webWorktrees };
@@ -73,7 +70,10 @@ export interface Scenario {
   run(d: Driver): Promise<void>;
 }
 
-const flush = async (d: Driver) => { await d.settle(); await d.settle(); };
+const flush = async (d: Driver) => {
+  await d.settle();
+  await d.settle();
+};
 
 export const SCENARIOS: Record<string, Scenario> = {
   'first-load-one-repository': {
@@ -166,7 +166,10 @@ export const SCENARIOS: Record<string, Scenario> = {
   'collapse-and-expand': {
     async run(d) {
       d.answers([ok([REPO_SHOP, REPO_WEB], { sortOrder: 'default', collapsedGroups: [REPO_WEB.id] })]);
-      d.state((s) => { s.selectedRepos = [`${HOME}/projects/shop`, `${HOME}/projects/web`]; s.selectedRepo = `${HOME}/projects/shop`; });
+      d.state((s) => {
+        s.selectedRepos = [`${HOME}/projects/shop`, `${HOME}/projects/web`];
+        s.selectedRepo = `${HOME}/projects/shop`;
+      });
       await d.render();
       await flush(d);
       d.snap('web-collapsed');
@@ -200,7 +203,10 @@ export const SCENARIOS: Record<string, Scenario> = {
   'selection-from-another-view': {
     async run(d) {
       d.answers([ok([REPO_SHOP, REPO_WEB])]);
-      d.state((s) => { s.selectedRepo = `${HOME}/projects/web`; s.selectedRepos = []; });
+      d.state((s) => {
+        s.selectedRepo = `${HOME}/projects/web`;
+        s.selectedRepos = [];
+      });
       await d.render();
       await flush(d);
       d.snap('web');
@@ -223,7 +229,9 @@ export const SCENARIOS: Record<string, Scenario> = {
   'top-buttons-several-repositories': {
     async run(d) {
       d.answers([ok([REPO_SHOP, REPO_WEB, REPO_BROKEN])]);
-      d.state((s) => { s.selectedRepos = [`${HOME}/projects/shop`, `${HOME}/projects/web`, `${HOME}/projects/lib/.git`]; });
+      d.state((s) => {
+        s.selectedRepos = [`${HOME}/projects/shop`, `${HOME}/projects/web`, `${HOME}/projects/lib/.git`];
+      });
       await d.render();
       await flush(d);
       await d.click('#wt-merged');
@@ -302,13 +310,20 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.render();
       await flush(d);
       await d.input('#wt-search', 'cart');
-      d.state((s) => { s.query = 'review'; });
+      d.state((s) => {
+        s.query = 'review';
+      });
       await d.sessionCounts();
       d.snap('repainted-list');
-      d.state((s) => { s.dialogOpen = true; s.query = ''; });
+      d.state((s) => {
+        s.dialogOpen = true;
+        s.query = '';
+      });
       await d.sessionCounts();
       d.snap('dialog-open');
-      d.state((s) => { s.dialogOpen = false; });
+      d.state((s) => {
+        s.dialogOpen = false;
+      });
       d.screen('git', 'changes');
       await d.sessionCounts();
       d.snap('other-view');
@@ -322,11 +337,15 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.focus();
       await flush(d);
       d.snap('refreshed');
-      d.state((s) => { s.dialogOpen = true; });
+      d.state((s) => {
+        s.dialogOpen = true;
+      });
       await d.focus();
       await flush(d);
       d.snap('dialog-open');
-      d.state((s) => { s.dialogOpen = false; });
+      d.state((s) => {
+        s.dialogOpen = false;
+      });
       d.screen('files', 'worktrees');
       await d.focus();
       await flush(d);

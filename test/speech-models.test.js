@@ -23,22 +23,42 @@ const fileOf = (name, bytes, commit) => ({ name, repository: 'someone/model', co
 /** Two engines and the voice detector, each on a server of its own. */
 async function setUp(t, { free = 10 ** 12, first = FIRST, otherApps = [] } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-models-'));
-  t.after(() => { fs.rmSync(folder, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
   const servers = { 'detector.gguf': await serveFile(t, DETECTOR), 'first.gguf': await serveFile(t, first), 'second.gguf': await serveFile(t, SECOND) };
   const detector = fileOf('detector.gguf', DETECTOR, 'd');
-  const engines = [{ id: 'first', file: fileOf('first.gguf', first, 'a') }, { id: 'second', file: fileOf('second.gguf', SECOND, 'b') }];
+  const engines = [
+    { id: 'first', file: fileOf('first.gguf', first, 'a') },
+    { id: 'second', file: fileOf('second.gguf', SECOND, 'b') },
+  ];
   let changes = 0;
-  const open = () => new SpeechModels({
-    dir: folder, fetchImpl: fetch, freeBytes: () => free, stallMs: 2000, onChange: () => { changes += 1; },
-    otherApps, catalog: { engines, detector, addressOf: (file) => servers[file.name].address },
-  });
+  const open = () =>
+    new SpeechModels({
+      dir: folder,
+      fetchImpl: fetch,
+      freeBytes: () => free,
+      stallMs: 2000,
+      onChange: () => {
+        changes += 1;
+      },
+      otherApps,
+      catalog: { engines, detector, addressOf: (file) => servers[file.name].address },
+    });
   const models = open();
-  t.after(() => { models.close(); });
+  t.after(() => {
+    models.close();
+  });
   return { models, open, servers, engines, folder, changes: () => changes, files: () => (fs.existsSync(folder) ? fs.readdirSync(folder).sort() : []) };
 }
 
 const stateOf = (models, id) => models.statusOf(id).state;
-const until = async (ready) => { while (!ready()) await new Promise((resolve) => { setTimeout(resolve, 5); }); };
+const until = async (ready) => {
+  while (!ready())
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+};
 
 test('nothing is there at first, and each engine says how much it takes', async (t) => {
   const { models } = await setUp(t);
@@ -124,7 +144,10 @@ test('what an earlier download left goes at once when the new one is cancelled w
   const first = models.download('first').catch((err) => err.code);
   models.cancel('first');
   assert.deepEqual(models.statusOf('first'), { id: 'first', state: 'missing', bytes: 0, totalBytes: 202_000, error: null, files: [] });
-  assert.deepEqual(files().filter((name) => name.includes('first')), []);
+  assert.deepEqual(
+    files().filter((name) => name.includes('first')),
+    [],
+  );
   models.cancel('second');
   assert.deepEqual([await first, await second], ['cancelled', 'cancelled']);
 });
@@ -248,20 +271,27 @@ test('an engine that is not in the catalog cannot be asked for', async (t) => {
   await assert.rejects(models.download('gone'), /no dictation engine called gone/);
 });
 
-test('without a catalog of its own it is the app\'s', (t) => {
+test("without a catalog of its own it is the app's", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-models-'));
-  t.after(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   const models = new SpeechModels({ dir, fetchImpl: fetch, freeBytes: () => 0, stallMs: 1000, onChange: () => {} });
-  assert.deepEqual(models.list().map((status) => status.id), ENGINES.map((engine) => engine.id));
+  assert.deepEqual(
+    models.list().map((status) => status.id),
+    ENGINES.map((engine) => engine.id),
+  );
 });
 
 /** Another app that has the first engine, or a Core ML one, beside this one's folder. */
 async function withOther(t, put) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-models-other-'));
-  t.after(() => { fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
   const other = otherAppIn(root);
   const at = put(other);
-  return { ...await setUp(t, { otherApps: [other.app] }), at, other };
+  return { ...(await setUp(t, { otherApps: [other.app] })), at, other };
 }
 const withFirst = (t) => withOther(t, ({ putFile }) => putFile('first.gguf', FIRST));
 const CORE_ML = 'fluidvoice-parakeet-v3';
@@ -282,20 +312,28 @@ test('a model that another app has is used where it is, and only the voice detec
 
 test('one that no catalog has is in the list while the other app keeps it', async (t) => {
   const { models, at, folder } = await withCoreMl(t);
-  assert.deepEqual(models.list().map(({ id }) => id), ['first', 'second', CORE_ML]);
+  assert.deepEqual(
+    models.list().map(({ id }) => id),
+    ['first', 'second', CORE_ML],
+  );
   await models.download(CORE_ML);
   assert.deepEqual(models.pathsOf(CORE_ML), { detector: path.join(folder, 'dddddddd-detector.gguf'), engine: at });
   assert.deepEqual(models.statusOf(CORE_ML).files, [{ path: at, bytes: 50 }]);
   models.cancel(CORE_ML);
   fs.rmSync(at, { recursive: true });
-  assert.deepEqual(models.list().map(({ id }) => id), ['first', 'second']);
+  assert.deepEqual(
+    models.list().map(({ id }) => id),
+    ['first', 'second'],
+  );
   assert.throws(() => models.statusOf(CORE_ML), /no dictation engine called/);
 });
 
 test('what another app keeps is never deleted', async (t) => {
   const { models, at, files } = await withFirst(t);
   await models.download('first');
-  assert.throws(() => { models.remove('first'); }, /Another app keeps this model: delete it there/);
+  assert.throws(() => {
+    models.remove('first');
+  }, /Another app keeps this model: delete it there/);
   await models.download('second');
   models.remove('second');
   assert.deepEqual([fs.existsSync(at), files()], [true, ['dddddddd-detector.gguf']], 'and the detector stays for it');
@@ -314,7 +352,10 @@ test('a download that was begun gives way to the file of the other app, and its 
   const { models, folder, at, files } = await withFirst(t);
   const part = path.join(folder, 'aaaaaaaa-first.gguf.part');
   fs.writeFileSync(part, FIRST.subarray(0, 100));
-  assert.deepEqual(models.statusOf('first').files, [{ path: at, bytes: 200_000 }, { path: part, bytes: 100 }]);
+  assert.deepEqual(models.statusOf('first').files, [
+    { path: at, bytes: 200_000 },
+    { path: part, bytes: 100 },
+  ]);
   await models.download('first');
   assert.deepEqual(files(), ['dddddddd-detector.gguf']);
 });

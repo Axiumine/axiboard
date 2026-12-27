@@ -47,7 +47,9 @@ export function createGraphStatus(ask: Ask): GraphStatus {
   function statusOf(projectId: string): Promise<KnStatus> {
     const answer = (async () => statusIn(await ask('get-knowledge-status', projectId)))();
     asked.set(projectId, answer);
-    const forget = (): void => { if (asked.get(projectId) === answer) asked.delete(projectId); };
+    const forget = (): void => {
+      if (asked.get(projectId) === answer) asked.delete(projectId);
+    };
     answer.then(forget, forget);
     return answer;
   }
@@ -56,7 +58,7 @@ export function createGraphStatus(ask: Ask): GraphStatus {
     async of(projectId) {
       const inProgress = asked.get(projectId);
       if (inProgress) return inProgress;
-      return await isUsed(projectId) ? asked.get(projectId) ?? (await statusOf(projectId)) : null;
+      return (await isUsed(projectId)) ? (asked.get(projectId) ?? (await statusOf(projectId))) : null;
     },
     hear(channel, args) {
       if (channel !== GRAPHS_CHANGED) return;

@@ -10,18 +10,52 @@ const { EventEmitter } = require('node:events');
 
 const { UnsavedClose } = require(paths.file('src/main/app/unsaved-close.ts'));
 
-const soon = () => new Promise(resolve => { setImmediate(resolve); });
+const soon = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 function setup() {
-  const app = Object.assign(new EventEmitter(), { quits: 0, quit() { app.quits += 1; } });
+  const app = Object.assign(new EventEmitter(), {
+    quits: 0,
+    quit() {
+      app.quits += 1;
+    },
+  });
   const world = { app, asked: [], answer: 0, failed: [], unsaved: false, settles: true, stays: 0, heard: [], mainWindow: null, ipcMain: new EventEmitter() };
   world.close = new UnsavedClose({
-    app, drafts: { failed: () => world.failed }, stay: () => { world.stays += 1; }, mainWindow: () => world.mainWindow,
-    windowOf: contents => contents.win ?? null, ipcMain: world.ipcMain,
-    dialog: { showMessageBoxSync: (...args) => { world.asked.push(args); return world.answer; } },
-    untitled: { anyUnsaved: () => world.unsaved, settle: async () => { world.unsaved = !world.settles; return world.settles; }, hear: contents => world.heard.push(contents) },
+    app,
+    drafts: { failed: () => world.failed },
+    stay: () => {
+      world.stays += 1;
+    },
+    mainWindow: () => world.mainWindow,
+    windowOf: (contents) => contents.win ?? null,
+    ipcMain: world.ipcMain,
+    dialog: {
+      showMessageBoxSync: (...args) => {
+        world.asked.push(args);
+        return world.answer;
+      },
+    },
+    untitled: {
+      anyUnsaved: () => world.unsaved,
+      settle: async () => {
+        world.unsaved = !world.settles;
+        return world.settles;
+      },
+      hear: (contents) => world.heard.push(contents),
+    },
   });
-  world.event = () => { const event = { defaultPrevented: false, preventDefault() { event.defaultPrevented = true; } }; return event; };
+  world.event = () => {
+    const event = {
+      defaultPrevented: false,
+      preventDefault() {
+        event.defaultPrevented = true;
+      },
+    };
+    return event;
+  };
   return world;
 }
 
@@ -96,7 +130,14 @@ test('an unsaved untitled file holds the quit; once settled, the app quits', asy
 
 test('the main window closes once the untitled files are settled', async () => {
   const world = setup();
-  const win = Object.assign(new EventEmitter(), { closes: 0, gone: false, isDestroyed: () => win.gone, close() { win.closes += 1; } });
+  const win = Object.assign(new EventEmitter(), {
+    closes: 0,
+    gone: false,
+    isDestroyed: () => win.gone,
+    close() {
+      win.closes += 1;
+    },
+  });
   world.close.hold(win);
   const free = world.event();
   win.emit('close', free);
@@ -111,7 +152,12 @@ test('the main window closes once the untitled files are settled', async () => {
 
   // Only hidden (remote access on): nothing closes, nothing is asked.
   world.unsaved = true;
-  const hidden = { defaultPrevented: true, preventDefault() { assert.fail('already held'); } };
+  const hidden = {
+    defaultPrevented: true,
+    preventDefault() {
+      assert.fail('already held');
+    },
+  };
   win.emit('close', hidden);
   await soon();
   assert.equal(win.closes, 1);
@@ -131,7 +177,9 @@ test('the main window closes once the untitled files are settled', async () => {
 test('an update waits for the untitled files', async () => {
   const world = setup();
   let installs = 0;
-  const install = () => { installs += 1; };
+  const install = () => {
+    installs += 1;
+  };
   await world.close.thenInstall(install);
   assert.equal(installs, 1);
   world.unsaved = true;

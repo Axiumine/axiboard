@@ -20,7 +20,7 @@ function setup(t) {
   return { dir, root, preview, request };
 }
 
-test('HTML gets a scoped asset URL; relative CSS, modules and data can load without file access', async t => {
+test('HTML gets a scoped asset URL; relative CSS, modules and data can load without file access', async (t) => {
   const { root, preview, request } = setup(t);
   fs.writeFileSync(path.join(root, 'style.css'), 'body { color: teal }');
   fs.writeFileSync(path.join(root, 'app.mjs'), 'export const value = 42;');
@@ -36,7 +36,7 @@ test('HTML gets a scoped asset URL; relative CSS, modules and data can load with
   assert.equal(createPreviewAssetUrl(path.join(root, 'pages/demo #1.html'), root), preview.previewUrl);
 });
 
-test('asset requests cannot write, read hidden/non-web files or leave the registered folder', async t => {
+test('asset requests cannot write, read hidden/non-web files or leave the registered folder', async (t) => {
   const { dir, root, request } = setup(t);
   fs.writeFileSync(path.join(dir, 'outside.js'), 'secret');
   fs.writeFileSync(path.join(root, 'ok.js'), 'public');
@@ -56,7 +56,7 @@ test('asset requests cannot write, read hidden/non-web files or leave the regist
   assert.equal((await request('file://' + path.join(dir, 'outside.js'))).status, 404);
 });
 
-test('asset loader bounds reads, supports HEAD and uses distinct scopes per folder', async t => {
+test('asset loader bounds reads, supports HEAD and uses distinct scopes per folder', async (t) => {
   const { dir, root, preview, request } = setup(t);
   const file = path.join(root, 'huge.png');
   fs.writeFileSync(file, '');

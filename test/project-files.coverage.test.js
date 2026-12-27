@@ -32,7 +32,10 @@ test('a file with a binary extension, a file with a zero byte, and a file too la
   assert.equal(viewable(write('zero.txt', Buffer.from([65, 0, 66]))), false);
   assert.equal(viewable(dir), false);
   assert.equal(files.previewType(path.join(dir, 'notes.txt')), 'text');
-  assert.deepEqual((await files.listProjectDirectory(dir)).map((entry) => [entry.name, entry.type, entry.viewable]).slice(0, 2), [['archive.zip', 'file', false], ['empty.txt', 'file', true]]);
+  assert.deepEqual((await files.listProjectDirectory(dir)).map((entry) => [entry.name, entry.type, entry.viewable]).slice(0, 2), [
+    ['archive.zip', 'file', false],
+    ['empty.txt', 'file', true],
+  ]);
   assert.throws(() => files.readProjectFile(dir, 'zero.txt'), /File type cannot be previewed/);
   assert.equal(files.readProjectFile(dir, 'notes.txt', { withVersion: true }).version.length, 40);
 });
@@ -63,7 +66,10 @@ test('a folder listing puts the folders first, calls a link neither file nor fol
   fs.symlinkSync(path.join(dir, 'a.txt'), path.join(dir, 'link'));
   fs.chmodSync(path.join(dir, 'locked.txt'), 0o000);
   const entries = await files.listProjectDirectory(dir);
-  assert.deepEqual(entries.map((entry) => entry.name), ['y-folder', 'z-folder', 'a.txt', 'b.txt', 'link', 'locked.txt']);
+  assert.deepEqual(
+    entries.map((entry) => entry.name),
+    ['y-folder', 'z-folder', 'a.txt', 'b.txt', 'link', 'locked.txt'],
+  );
   assert.equal(entries.find((entry) => entry.name === 'link').type, 'other');
   if (process.getuid?.() !== 0) assert.equal(entries.find((entry) => entry.name === 'locked.txt').viewable, false);
   await assert.rejects(files.listProjectDirectory(dir, 'a.txt'), /Path is not a directory/);
@@ -75,7 +81,12 @@ test('a file is opened by the system where the project allows it, and the refusa
   fs.writeFileSync(path.join(root, 'a.txt'), 'x');
   fs.mkdirSync(path.join(root, 'folder'));
   const opened = [];
-  const shell = { openPath: async (file) => { opened.push(file); return ''; } };
+  const shell = {
+    openPath: async (file) => {
+      opened.push(file);
+      return '';
+    },
+  };
   const real = fs.realpathSync(root);
   assert.deepEqual(await files.openFileExternally(path.join(root, 'a.txt'), root, shell), { filePath: path.join(real, 'a.txt') });
   assert.deepEqual(await files.openFileExternally(path.join(root, 'a.txt'), null, shell), { filePath: path.join(real, 'a.txt') });
@@ -96,8 +107,15 @@ test('a file the system is still opening when the wait ends is taken as opened, 
   assert.deepEqual(await files.openFileExternally(file, null, never, 10), { filePath: real, unconfirmed: true });
   const lateFailure = { openPath: () => new Promise((resolve, reject) => setTimeout(reject, 30, new Error('late'))) };
   assert.deepEqual(await files.openFileExternally(file, null, lateFailure, 5), { filePath: real, unconfirmed: true });
-  await new Promise(resolve => setTimeout(resolve, 50));
-  await assert.rejects(files.openFileExternally(file, null, { openPath: async () => { throw new Error('boom'); } }), /boom/);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await assert.rejects(
+    files.openFileExternally(file, null, {
+      openPath: async () => {
+        throw new Error('boom');
+      },
+    }),
+    /boom/,
+  );
   assert.deepEqual(await files.openFileExternally(file, null, { openPath: () => '' }), { filePath: real });
   assert.equal(files.OPEN_PATH_WAIT_MS, 10000);
 });
@@ -114,7 +132,10 @@ test('a picture is read with the version of its bytes when that is asked for, an
   const list = fs.promises.readdir;
   for (const order of [1, -1]) {
     const mocked = t.mock.method(fs.promises, 'readdir', async (target, options) => (await list.call(fs.promises, target, options)).sort((a, b) => order * a.name.localeCompare(b.name)));
-    assert.deepEqual((await files.listProjectDirectory(dir)).map((entry) => entry.name), ['a-folder', 'picture.png']);
+    assert.deepEqual(
+      (await files.listProjectDirectory(dir)).map((entry) => entry.name),
+      ['a-folder', 'picture.png'],
+    );
     mocked.mock.restore();
   }
 });

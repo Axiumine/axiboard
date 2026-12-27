@@ -32,8 +32,14 @@ beforeEach(() => {
   world.api.getGitlabIssueCandidates.mockImplementation((_id: unknown, _path: unknown, opts: unknown) => {
     const { kind } = unchecked<{ kind: string }>(opts);
     const items = {
-      users: [{ id: '10', login: 'ann' }, { id: '20', login: 'bob' }],
-      milestones: [{ id: '5', number: 1, title: 'v1' }, { id: '6', number: 2, title: 'v 2' }],
+      users: [
+        { id: '10', login: 'ann' },
+        { id: '20', login: 'bob' },
+      ],
+      milestones: [
+        { id: '5', number: 1, title: 'v1' },
+        { id: '6', number: 2, title: 'v 2' },
+      ],
       labels: [{ id: 'bug', name: 'bug' }],
     }[kind];
     return Promise.resolve({ ok: true, items });
@@ -42,11 +48,23 @@ beforeEach(() => {
 });
 afterEach(tearDownWorld);
 
-interface Row { label?: string; head?: string; icon?: string; onClick?: () => void }
+interface Row {
+  label?: string;
+  head?: string;
+  icon?: string;
+  onClick?: () => void;
+}
 const rows = (): Row[] => unchecked<Row[]>(menuMock.mock.lastCall?.[0]);
-const labelsOf = (): (string | undefined)[] => rows().map(row => row.head ?? row.label);
-const ticked = (): (string | undefined)[] => rows().filter(row => row.icon === TICK).map(row => row.label);
-const choose = (label: string): void => { rows().find(row => row.label === label)?.onClick?.(); };
+const labelsOf = (): (string | undefined)[] => rows().map((row) => row.head ?? row.label);
+const ticked = (): (string | undefined)[] =>
+  rows()
+    .filter((row) => row.icon === TICK)
+    .map((row) => row.label);
+const choose = (label: string): void => {
+  rows()
+    .find((row) => row.label === label)
+    ?.onClick?.();
+};
 const filter = (): ReturnType<typeof defaultFilter> => ctl.data.filter;
 
 async function open(key: FilterKey): Promise<void> {
@@ -58,8 +76,7 @@ test('a filter is on when it narrows by what its menu picks, or orders', () => {
   const base = defaultFilter();
   const on = (change: Partial<typeof base>, key: FilterKey): boolean => filterOn({ ...base, ...change }, key);
   expect([on({}, 'author'), on({}, 'assignee'), on({}, 'milestone'), on({}, 'label'), on({}, 'confidential'), on({}, 'sort')]).toEqual([false, false, false, false, false, false]);
-  expect([on({ author: 'ann' }, 'author'), on({ assignee: 'None' }, 'assignee'), on({ milestone: 'v1' }, 'milestone'), on({ labels: ['a'] }, 'label'), on({ confidential: 'only' }, 'confidential'), on({ sort: 'title-asc' }, 'sort')])
-    .toEqual([true, true, true, true, true, true]);
+  expect([on({ author: 'ann' }, 'author'), on({ assignee: 'None' }, 'assignee'), on({ milestone: 'v1' }, 'milestone'), on({ labels: ['a'] }, 'label'), on({ confidential: 'only' }, 'confidential'), on({ sort: 'title-asc' }, 'sort')]).toEqual([true, true, true, true, true, true]);
 });
 
 describe('the people menus', () => {

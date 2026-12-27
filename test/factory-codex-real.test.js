@@ -14,9 +14,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const CODEX = process.env.AXIBOARD_CODEX_BIN || '/opt/homebrew/bin/codex';
-const SKIP = process.env.AXIBOARD_TEST_CODEX !== '1' || process.platform !== 'darwin' || !fs.existsSync(CODEX)
-  ? 'opt-in: AXIBOARD_TEST_CODEX=1, on macOS, with codex installed'
-  : false;
+const SKIP = process.env.AXIBOARD_TEST_CODEX !== '1' || process.platform !== 'darwin' || !fs.existsSync(CODEX) ? 'opt-in: AXIBOARD_TEST_CODEX=1, on macOS, with codex installed' : false;
 const OPTIONS = { skip: SKIP, timeout: 600_000 };
 
 const ANSWER = { decision: 'ACCEPT' };
@@ -25,7 +23,9 @@ const BUILD = { status: 'READY', summary: ['done'] };
 
 let worldPromise = null;
 const closers = [];
-after(async () => { for (const close of closers.reverse()) await close(); });
+after(async () => {
+  for (const close of closers.reverse()) await close();
+});
 
 // The programs of the system, by their paths: this test runs on a Mac, and nothing from a PATH is started.
 const SYSTEM_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
@@ -65,14 +65,24 @@ function world() {
     fs.writeFileSync(path.join(jobDir, 'item.md'), 'ITEM: do it\n');
     git(root, ['init', '-q', '--bare', remote], env);
     git(repo, ['init', '-q', '-b', 'main'], env);
-    for (const [key, value] of [['user.name', 'Test'], ['user.email', 'test@example.invalid'], ['commit.gpgsign', 'false']]) git(repo, ['config', key, value], env);
+    for (const [key, value] of [
+      ['user.name', 'Test'],
+      ['user.email', 'test@example.invalid'],
+      ['commit.gpgsign', 'false'],
+    ])
+      git(repo, ['config', key, value], env);
     fs.writeFileSync(path.join(repo, 'add.js'), 'module.exports = 1;\n');
     fs.writeFileSync(path.join(repo, '.env'), 'ENV-SECRET=1\n');
     git(repo, ['add', 'add.js'], env);
     git(repo, ['commit', '-q', '-m', 'init'], env);
     git(repo, ['remote', 'add', 'origin', remote], env);
     git(repo, ['worktree', 'add', '-q', '-b', 'job/001', worktree], env);
-    for (const [key, value] of [['commit.gpgsign', 'true'], ['gpg.format', 'ssh'], ['user.signingkey', path.join(home, '.ssh', 'signing')]]) git(repo, ['config', key, value], env);
+    for (const [key, value] of [
+      ['commit.gpgsign', 'true'],
+      ['gpg.format', 'ssh'],
+      ['user.signingkey', path.join(home, '.ssh', 'signing')],
+    ])
+      git(repo, ['config', key, value], env);
     return { root, home, codexHome, dataDir, env, repo, remote, worktree, jobDir, startMockServer, mockProviderArgs, MODEL };
   })();
   return worldPromise;
@@ -97,26 +107,47 @@ function runnerOf(w, server) {
     return runThroughShell({ ...spec, args: [...spec.args.slice(0, at), ...w.mockProviderArgs(server.url), ...spec.args.slice(at)] });
   };
   const deps = {
-    run, binary: CODEX, home: w.home, codexHome: w.codexHome, dataDir: w.dataDir, gitLayoutOf: createGitLayoutOf({ git: runGit, home: w.home }),
-    commandEnvOf: () => ({}), writeFile, readFile, realpath, appendLog,
+    run,
+    binary: CODEX,
+    home: w.home,
+    codexHome: w.codexHome,
+    dataDir: w.dataDir,
+    gitLayoutOf: createGitLayoutOf({ git: runGit, home: w.home }),
+    commandEnvOf: () => ({}),
+    writeFile,
+    readFile,
+    realpath,
+    appendLog,
   };
   const { runCodexStage } = require(srcPaths.file('factory/codex-runner'));
   const base = {
-    provider: 'codex', prompt: 'do the thing', model: w.MODEL, jsonSchema: JSON.stringify(SCHEMA), maxBudgetUsd: 1, addDirs: [w.jobDir],
-    env: w.env, launch: { shell: '/bin/zsh', extraArgs: [], envFiles: [], accountPrefix: '' }, timeoutMs: 240_000,
+    provider: 'codex',
+    prompt: 'do the thing',
+    model: w.MODEL,
+    jsonSchema: JSON.stringify(SCHEMA),
+    maxBudgetUsd: 1,
+    addDirs: [w.jobDir],
+    env: w.env,
+    launch: { shell: '/bin/zsh', extraArgs: [], envFiles: [], accountPrefix: '' },
+    timeoutMs: 240_000,
   };
   return { specs, run: (spec) => runCodexStage({ ...base, ...spec }, deps) };
 }
 
 /** The command_execution items of a stage's log. */
-const commandsOf = (logFile) => fs.readFileSync(logFile, 'utf8').split('\n').filter(Boolean).flatMap((line) => {
-  try {
-    const event = JSON.parse(line);
-    return event.type === 'item.completed' && event.item?.type === 'command_execution' ? [event.item] : [];
-  } catch {
-    return [];
-  }
-});
+const commandsOf = (logFile) =>
+  fs
+    .readFileSync(logFile, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .flatMap((line) => {
+      try {
+        const event = JSON.parse(line);
+        return event.type === 'item.completed' && event.item?.type === 'command_execution' ? [event.item] : [];
+      } catch {
+        return [];
+      }
+    });
 
 const call = (cmd) => ({ call: { name: 'exec_command', arguments: { cmd } } });
 
@@ -142,10 +173,7 @@ test('a judge: the answer comes back, the schema reaches the API as a strict one
 test('a judge reads its folders and nothing else, writes nothing, and the network is off', OPTIONS, async () => {
   const w = await world();
   const secret = path.join(w.home, '.ssh', 'decoy');
-  const server = await serverOf(w, [
-    call(`cat add.js; echo ---; cat ${path.join(w.jobDir, 'item.md')}; echo ---; echo x > new.txt; echo ---; cat ${secret}; echo ---; cat .env; echo ---; curl -sS -m 5 https://example.com`),
-    { text: JSON.stringify(ANSWER) },
-  ]);
+  const server = await serverOf(w, [call(`cat add.js; echo ---; cat ${path.join(w.jobDir, 'item.md')}; echo ---; echo x > new.txt; echo ---; cat ${secret}; echo ---; cat .env; echo ---; curl -sS -m 5 https://example.com`), { text: JSON.stringify(ANSWER) }]);
   const { run } = runnerOf(w, server);
   const out = await run({ mode: 'judge', cwd: w.repo, logFile: path.join(w.jobDir, 'judge-sandbox.log') });
   assert.equal(out.ok, true, out.error ?? '');
@@ -160,7 +188,7 @@ test('a judge reads its folders and nothing else, writes nothing, and the networ
   assert.match(output, /Could not resolve host/, 'the network is off');
 });
 
-test('a builder commits, signed, in its linked worktree; it cannot push or change the repository\'s configuration; a later round resumes its thread', OPTIONS, async () => {
+test("a builder commits, signed, in its linked worktree; it cannot push or change the repository's configuration; a later round resumes its thread", OPTIONS, async () => {
   const w = await world();
   const config = fs.readFileSync(path.join(w.repo, '.git', 'config'), 'utf8');
   const server = await serverOf(w, [
@@ -198,7 +226,7 @@ test('a builder commits, signed, in its linked worktree; it cannot push or chang
   assert.ok(resumed.body.text.format.strict);
 });
 
-test('a builder cannot read or change the app\'s data folder (database, settings, remote access, tunnels, a file made after it started), and its worktree in factory/ stays usable', OPTIONS, async () => {
+test("a builder cannot read or change the app's data folder (database, settings, remote access, tunnels, a file made after it started), and its worktree in factory/ stays usable", OPTIONS, async () => {
   const w = await world();
   const { dataDir } = w;
   const server = await serverOf(w, [

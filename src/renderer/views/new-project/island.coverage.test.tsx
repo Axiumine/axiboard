@@ -4,8 +4,10 @@
 import { expect, test } from 'vitest';
 import { installNewProjectDialog } from './island';
 
-test('installing the dialog\'s entry starts nothing', () => {
+test("installing the dialog's entry starts nothing", () => {
   const before = document.body.innerHTML;
-  expect(() => { installNewProjectDialog(); }).not.toThrow();
+  expect(() => {
+    installNewProjectDialog();
+  }).not.toThrow();
   expect(document.body.innerHTML).toBe(before);
 });

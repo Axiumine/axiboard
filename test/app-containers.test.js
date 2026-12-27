@@ -25,7 +25,7 @@ const golden = fs.readFileSync(path.join(__dirname, '../testing/golden/r22a/inde
 function tree(node) {
   if (node.nodeType === 3) return { text: node.data };
   assert.equal(node.nodeType, 1, `unexpected node type ${node.nodeType}`);
-  const attributes = [...node.attributes].map(a => [a.name, a.name === 'style' ? node.style.cssText : a.value]).sort(([a], [b]) => (a < b ? -1 : 1));
+  const attributes = [...node.attributes].map((a) => [a.name, a.name === 'style' ? node.style.cssText : a.value]).sort(([a], [b]) => (a < b ? -1 : 1));
   return { tag: node.localName, namespace: node.namespaceURI, attributes, children: [...node.childNodes].map(tree) };
 }
 
@@ -61,7 +61,7 @@ test('AppContainers renders the markup index.html held in <body>, node by node',
   assert.deepEqual(got, want);
 
   // The ids the page's scripts look up are all there, once each.
-  const ids = [...container.querySelectorAll('[id]')].map(e => e.id);
+  const ids = [...container.querySelectorAll('[id]')].map((e) => e.id);
   assert.equal(new Set(ids).size, ids.length, 'no id twice');
   assert.ok(ids.length > 100, `${ids.length} ids`);
   root.unmount();

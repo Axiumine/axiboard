@@ -57,7 +57,10 @@ const inWords = (value: unknown): string => (value === true ? 'yes' : visible(St
 
 type Choices = readonly { value: string | null; label: string; desc?: string }[];
 function choiceInWords(choices: Choices, value: unknown): string {
-  const { label, desc } = present(choices.find(choice => (choice.value ?? '') === (value ?? '')), 'choice of a permission');
+  const { label, desc } = present(
+    choices.find((choice) => (choice.value ?? '') === (value ?? '')),
+    'choice of a permission',
+  );
   return `${label}: ${desc}`;
 }
 
@@ -66,7 +69,7 @@ function permissionsOf({ cli, options }: AskedStart): string {
   const { dangerouslySkipPermissions, permissionMode, codexSandbox, codexApproval } = options;
   if (dangerouslySkipPermissions === true || permissionMode === 'bypassPermissions') return 'ALL SKIPPED: it runs every command and changes every file without asking';
   if (cli === 'claude') return choiceInWords(PERMISSION_MODES, permissionMode);
-  if (cli === 'opencode') return 'Default: OpenCode\'s own rules';
+  if (cli === 'opencode') return "Default: OpenCode's own rules";
   return `Sandbox ${choiceInWords(CODEX_SANDBOX_MODES, codexSandbox)}. Approval ${choiceInWords(CODEX_APPROVAL_POLICIES, codexApproval)}`;
 }
 

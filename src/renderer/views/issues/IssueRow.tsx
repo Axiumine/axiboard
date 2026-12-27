@@ -32,7 +32,7 @@ function Meta({ issue }: Readonly<{ issue: Issue }>): ReactElement {
       <span>{`${issue.author} · ${whenText(issue)}`}</span>
       {issue.milestone ? <span>{`milestone ${issue.milestone.title}`}</span> : null}
       {issue.comments ? <span>{`${issue.comments} comment${issue.comments === 1 ? '' : 's'}`}</span> : null}
-      {issue.assignees.length ? <span>{`assigned to ${issue.assignees.map(person => person.login).join(', ')}`}</span> : null}
+      {issue.assignees.length ? <span>{`assigned to ${issue.assignees.map((person) => person.login).join(', ')}`}</span> : null}
     </div>
   );
 }
@@ -43,10 +43,16 @@ export function IssueTools({ source, issue }: Readonly<{ source: IssueSource; is
   // The factory's key, when it could build this issue: the Start menu then has "Build with the factory" (start-menu.ts).
   const factoryKey = useIssueFactoryKey(source.project.id, source.repoPath, issue.number);
   const live = {
-    copyUrl: () => { void window.api.writeClipboard(issue.url); },
+    copyUrl: () => {
+      void window.api.writeClipboard(issue.url);
+    },
     openHere: () => pageDeps.openHere(issue.url, title),
-    openWindow: () => { void window.api.openWebWindow(issue.url, title); },
-    openBrowser: () => { void window.api.openExternal(issue.url); },
+    openWindow: () => {
+      void window.api.openWebWindow(issue.url, title);
+    },
+    openBrowser: () => {
+      void window.api.openExternal(issue.url);
+    },
   };
   const start = (event: { stopPropagation(): void; currentTarget: Element }): void => {
     event.stopPropagation();
@@ -76,13 +82,17 @@ export function IssueRow({ source, issue, links, onOpen }: Readonly<{ source: Is
         <Svg className={`pr-state pr-state--${mark.tone}`} html={mark.icon} />
         <div className="pr-main">
           <div className="pr-line">
-            <span className="pr-title" title={issue.title}>{issue.title}</span>
-            {issue.labels.map(label => <Label key={label.id || label.name} label={label} />)}
+            <span className="pr-title" title={issue.title}>
+              {issue.title}
+            </span>
+            {issue.labels.map((label) => (
+              <Label key={label.id || label.name} label={label} />
+            ))}
           </div>
           <Meta issue={issue} />
         </div>
         {/* A click on a tool or on the badge does not open the issue. */}
-        <div className="pr-actions" onClick={event => event.stopPropagation()}>
+        <div className="pr-actions" onClick={(event) => event.stopPropagation()}>
           <pageDeps.Badge links={links} itemText={issueKey(source.nameWithOwner, issue.number)} />
           <IssueTools source={source} issue={issue} />
         </div>

@@ -21,7 +21,7 @@ type CategoriesOf = (app: string) => readonly string[];
 
 function x11WithCategories(koffi: NativeCalls, categoriesOf: CategoriesOf): WindowReader {
   const read = x11Windows(koffi);
-  return () => read().map(window => ({ ...window, categories: categoriesOf(window.app) }));
+  return () => read().map((window) => ({ ...window, categories: categoriesOf(window.app) }));
 }
 
 /** The reader of a system. The system's library is opened at the first question, so that what is wrong with it is an answer. */
@@ -36,6 +36,10 @@ export function readerFor(platform: string, open: () => NativeCalls, categoriesO
 export function serveWindows(port: WindowPort, read: WindowReader): void {
   port.onMessage((message) => {
     const id = Number(fieldOf(message, 'id'));
-    try { port.postMessage({ id, windows: read() }); } catch (err) { port.postMessage({ id, error: messageOf(err) }); }
+    try {
+      port.postMessage({ id, windows: read() });
+    } catch (err) {
+      port.postMessage({ id, error: messageOf(err) });
+    }
   });
 }

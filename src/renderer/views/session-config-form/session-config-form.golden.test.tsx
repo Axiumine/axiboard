@@ -39,12 +39,22 @@ describe('session config form, React twin against the legacy goldens', () => {
             recorder.mounted(() => mountSessionConfigForm(host, { ...args, onChange }));
           });
         },
-        click: async sel => { await env.click(sel); },
-        input: async (sel, value) => { await env.input(sel, value); },
-        change: async (sel, value) => { await env.change(sel, value); },
+        click: async (sel) => {
+          await env.click(sel);
+        },
+        input: async (sel, value) => {
+          await env.input(sel, value);
+        },
+        change: async (sel, value) => {
+          await env.change(sel, value);
+        },
         settle: () => golden.settle(),
         snap(label) {
-          recorder.snap(label, hosts.map(sel => env.html(sel)), env.fake.take());
+          recorder.snap(
+            label,
+            hosts.map((sel) => env.html(sel)),
+            env.fake.take(),
+          );
         },
       };
       await scenario.run(driver);

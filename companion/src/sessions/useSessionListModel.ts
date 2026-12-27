@@ -34,10 +34,7 @@ export function useSessionListModel(projectId?: string) {
   const [query] = useShared(shared, 'query');
   const data = useListData(prefs.showArchived || !!query.trim());
   const { projects } = data.facts;
-  const sessions = useMemo(
-    () => (projectId ? data.sessions.filter((s) => projectOf(s, projects)?.id === projectId) : data.sessions),
-    [data.sessions, projects, projectId],
-  );
+  const sessions = useMemo(() => (projectId ? data.sessions.filter((s) => projectOf(s, projects)?.id === projectId) : data.sessions), [data.sessions, projects, projectId]);
   const search = useOverviewSearch({ scope: shared, sessions, projects, search: prefs.search });
   const changeQuery = search.setQuery;
   const applied = useMemo(() => appliedView(prefs, sessions, projects, inProject), [prefs, sessions, projects, inProject]);
@@ -49,11 +46,17 @@ export function useSessionListModel(projectId?: string) {
   const key = resortKey(prefs, `${search.search}|${search.settled}|${data.withArchived}`, turn);
   const [kept, setKept] = useState<{ key: string; places: Places } | null>(null);
   const list = useMemo(
-    () => buildSessionList(sessions, prefs, data.facts, {
-      inProject, searchIds: search.matchIds, leftOut: search.excluded, expanded,
-      visibleCount: data.visibleCount, maxAgeDays: data.maxAgeDays, now,
-      places: kept?.key === key ? kept.places : null,
-    }),
+    () =>
+      buildSessionList(sessions, prefs, data.facts, {
+        inProject,
+        searchIds: search.matchIds,
+        leftOut: search.excluded,
+        expanded,
+        visibleCount: data.visibleCount,
+        maxAgeDays: data.maxAgeDays,
+        now,
+        places: kept?.key === key ? kept.places : null,
+      }),
     [sessions, prefs, data.facts, inProject, search.matchIds, search.excluded, expanded, data.visibleCount, data.maxAgeDays, now, kept, key],
   );
   // Set while rendering, so the first frame already has the places kept.
@@ -62,35 +65,55 @@ export function useSessionListModel(projectId?: string) {
   const navigation = useNavigation();
   const openInPage = useOpenSession();
   /** Opens a session: on its project's page inside a project, else as the tabs do. */
-  const open = useCallback((session: Session, view?: 'terminal') => {
-    if (projectId) openInPage(session.sessionId, view);
-    else openSessionFromTabs(navigation, session, projectOf(session, projects)?.id ?? session.projectId, { inProject: true, view });
-  }, [projectId, openInPage, navigation, projects]);
+  const open = useCallback(
+    (session: Session, view?: 'terminal') => {
+      if (projectId) openInPage(session.sessionId, view);
+      else openSessionFromTabs(navigation, session, projectOf(session, projects)?.id ?? session.projectId, { inProject: true, view });
+    },
+    [projectId, openInPage, navigation, projects],
+  );
 
   // The sessions being resumed, so a second tap does not start another.
   const [resuming] = useState(() => new Set<string>());
   /** Starts a closed session again and opens it on its terminal; `inPlace` leaves the page as it is (a card shows the terminal itself). */
-  const resume = useCallback(async (session: Session, inPlace = false) => {
-    if (resuming.has(session.sessionId)) return;
-    resuming.add(session.sessionId);
-    try {
-      const result = await request<{ sessionId?: string; error?: string }>('launch-session', [{ mode: 'resume', sessionId: session.sessionId }]);
-      if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
-      await useConnection.getState().refreshLive();
-      refreshSessionLists();
-      if (!inPlace) open({ ...session, sessionId: result.sessionId }, 'terminal');
-    } catch (err: any) {
-      Alert.alert('Could not resume', err.message);
-    } finally {
-      resuming.delete(session.sessionId);
-    }
-  }, [open, resuming]);
+  const resume = useCallback(
+    async (session: Session, inPlace = false) => {
+      if (resuming.has(session.sessionId)) return;
+      resuming.add(session.sessionId);
+      try {
+        const result = await request<{ sessionId?: string; error?: string }>('launch-session', [{ mode: 'resume', sessionId: session.sessionId }]);
+        if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
+        await useConnection.getState().refreshLive();
+        refreshSessionLists();
+        if (!inPlace) open({ ...session, sessionId: result.sessionId }, 'terminal');
+      } catch (err: any) {
+        Alert.alert('Could not resume', err.message);
+      } finally {
+        resuming.delete(session.sessionId);
+      }
+    },
+    [open, resuming],
+  );
 
   const resort = useCallback(() => setTurn((t) => t + 1), [setTurn]);
 
   return {
-    projectId, inProject, prefs, update, online, data, sessions, search, changeQuery, applied,
-    list, expanded, setExpanded, open, resume, resort,
+    projectId,
+    inProject,
+    prefs,
+    update,
+    online,
+    data,
+    sessions,
+    search,
+    changeQuery,
+    applied,
+    list,
+    expanded,
+    setExpanded,
+    open,
+    resume,
+    resort,
   };
 }
 

@@ -47,7 +47,10 @@ export type MacCommand =
   | { do: 'raise'; window: string }
   | { do: 'act'; act: HandAct; on: On };
 
-export interface MacAnswer { fields: Record<string, unknown>; body: Buffer }
+export interface MacAnswer {
+  fields: Record<string, unknown>;
+  body: Buffer;
+}
 
 /** What this uses of the process. */
 export interface ProgramChild {
@@ -74,11 +77,19 @@ const PASSED = ['HOME', 'USER', 'LOGNAME', 'TMPDIR', 'LANG'];
 
 /** Starts it with a channel, and with nothing of the app's environment, which may hold keys. */
 export function startProgram(file: string, env: NodeJS.ProcessEnv = process.env): ChildProcessByStdio<Writable, Readable, null> {
-  return spawn(file, [], { stdio: ['pipe', 'pipe', 'ignore'], env: Object.fromEntries(PASSED.map(name => [name, env[name]])) });
+  return spawn(file, [], { stdio: ['pipe', 'pipe', 'ignore'], env: Object.fromEntries(PASSED.map((name) => [name, env[name]])) });
 }
 
-interface Host { execPath: string; release: string; exists: (file: string) => boolean }
-export interface MacProgramFound { name: string; start: () => ProgramChild; isDebugged: () => boolean }
+interface Host {
+  execPath: string;
+  release: string;
+  exists: (file: string) => boolean;
+}
+export interface MacProgramFound {
+  name: string;
+  start: () => ProgramChild;
+  isDebugged: () => boolean;
+}
 
 /** The program in the packed app that runs: its name in the settings of macOS, and how it starts; null where there is none. */
 export function foundProgram({ execPath, release, exists }: Host = { execPath: process.execPath, release: os.release(), exists: fs.existsSync }): MacProgramFound | null {
@@ -87,7 +98,12 @@ export function foundProgram({ execPath, release, exists }: Host = { execPath: p
   return Number.parseInt(release, 10) >= OLDEST_KERNEL && exists(file) ? { name, start: () => startProgram(file), isDebugged } : null;
 }
 
-interface Question { answer: (answer: MacAnswer) => void; fail: (err: NotDone) => void; timer: NodeJS.Timeout; does: string }
+interface Question {
+  answer: (answer: MacAnswer) => void;
+  fail: (err: NotDone) => void;
+  timer: NodeJS.Timeout;
+  does: string;
+}
 interface Running {
   child: ProgramChild;
   /** Its exit code; null when it was ended by force, or cannot be spoken to. */
@@ -156,7 +172,7 @@ export class MacProgram {
 
   /** Whether nothing that these programs pressed is down any more, as far as they can tell. After a no it is tried once more. */
   async isAllUp(): Promise<boolean> {
-    if (!await this.rescue) this.rescue = this.letGo();
+    if (!(await this.rescue)) this.rescue = this.letGo();
     return this.rescue;
   }
 
@@ -167,41 +183,65 @@ export class MacProgram {
 
   /** At once, before all that waits its turn, and only to one that runs. */
   tell(command: { do: 'stop' | 'end' }): void {
-    if (this.running) this.send(this.running, command, ANSWER_MS).catch(() => { /* It has ended, and so has what it allowed. */ });
+    if (this.running)
+      this.send(this.running, command, ANSWER_MS).catch(() => {
+        /* It has ended, and so has what it allowed. */
+      });
   }
 
   /** Ends it, and what was unlocked with it. */
   leave(): void {
     const { running } = this;
     if (!running) return;
-    running.ending = setTimeout(() => { running.child.kill('SIGKILL'); }, END_MS);
+    running.ending = setTimeout(() => {
+      running.child.kill('SIGKILL');
+    }, END_MS);
     running.child.kill();
     this.forget(running);
   }
 
   private unlock(running: Running, command: MacCommand, within: number): Promise<MacAnswer> {
     const unlocked = running.unlocking.then(() => this.send(running, command, within));
-    running.unlocking = unlocked.catch(() => { /* Whoever asked for it is told. */ });
+    running.unlocking = unlocked.catch(() => {
+      /* Whoever asked for it is told. */
+    });
     return unlocked;
   }
 
   private start(): Running {
     const child = this.deps.start();
     const running: Running = {
-      child, asked: new Map(), last: 0, greeted: Promise.resolve(), unlocking: Promise.resolve(),
+      child,
+      asked: new Map(),
+      last: 0,
+      greeted: Promise.resolve(),
+      unlocking: Promise.resolve(),
       ended: new Promise((resolve) => {
         child.on('exit', resolve);
-        child.on('error', () => { resolve(null); });
+        child.on('error', () => {
+          resolve(null);
+        });
       }),
-      isUnlocked: false, isUnlockedToAct: false, hasActed: false, mayHold: false,
+      isUnlocked: false,
+      isUnlockedToAct: false,
+      hasActed: false,
+      mayHold: false,
     };
     this.running = running;
     const reader = new FrameReader();
-    child.stdout.on('data', (piece) => { if (this.running === running) this.read(running, reader, piece); });
+    child.stdout.on('data', (piece) => {
+      if (this.running === running) this.read(running, reader, piece);
+    });
     // It has ended, as "exit" says.
-    child.stdin.on('error', () => { /* Nothing to add. */ });
-    child.on('error', () => { this.forget(running); });
-    child.on('exit', (code) => { this.gone(running, code); });
+    child.stdin.on('error', () => {
+      /* Nothing to add. */
+    });
+    child.on('error', () => {
+      this.forget(running);
+    });
+    child.on('exit', (code) => {
+      this.gone(running, code);
+    });
     running.greeted = this.send(running, { do: 'hello', version: VERSION }, HELLO_MS).catch((err: unknown) => {
       this.leave();
       throw err;
@@ -269,14 +309,22 @@ export class MacProgram {
   /** Of what one that is gone left down, by another that is started for this alone: it does it only as the first thing it is asked. */
   private letGo(): Promise<boolean> {
     const other = new MacProgram(this.deps);
-    return other.ask({ do: 'let-go' }).then(() => true, () => false).finally(() => { other.leave(); });
+    return other
+      .ask({ do: 'let-go' })
+      .then(
+        () => true,
+        () => false,
+      )
+      .finally(() => {
+        other.leave();
+      });
   }
 
   private forget(running: Running): void {
     if (this.running === running) this.running = null;
     if ([...running.asked.values()].some(({ does }) => does === 'act')) {
       running.mayHold = true;
-      this.rescue = running.ended.then(code => code === 0 || this.letGo());
+      this.rescue = running.ended.then((code) => code === 0 || this.letGo());
     }
     for (const { fail, timer } of running.asked.values()) {
       clearTimeout(timer);

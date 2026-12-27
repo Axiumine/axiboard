@@ -35,15 +35,19 @@ describe('worktrees dialogs, React twin against the legacy goldens', () => {
       let live = new Map<string, LiveSession[]>();
       const host: WtDialogHost = {
         tabState: () => tab,
-        setNotice: (_project, notice) => { effects.push({ notice }); },
-        reload: async () => { effects.push({ reload: true }); },
+        setNotice: (_project, notice) => {
+          effects.push({ notice });
+        },
+        reload: async () => {
+          effects.push({ reload: true });
+        },
         sessionsByWorktree: () => live,
       };
       let pending: Promise<unknown> | null = null;
       const repo: WorktreeRepo = REPO;
       const driver: Driver = {
         setup(s: Setup) {
-          live = new Map(Object.entries(s.live || {}).map(([p, list]) => [p, list.map(session => ({ ...session }))]));
+          live = new Map(Object.entries(s.live || {}).map(([p, list]) => [p, list.map((session) => ({ ...session }))]));
           tab.repositories = [repo];
           tab.settings = s.settings || null;
         },
@@ -57,14 +61,21 @@ describe('worktrees dialogs, React twin against the legacy goldens', () => {
             else pending = wtForceDeleteBranchDialog(PROJECT, repo, { branch: args.branch, why: args.why }, host);
           });
         },
-        click: async (sel) => { await env.click(sel); },
-        input: async (sel, value) => { await env.input(sel, value); },
-        keydown: async (sel, key) => { await env.keydown(sel, key); },
-        check: (sel, on) => env.run((w: Window & typeof globalThis) => {
-          const el = must(w.document.querySelector<HTMLInputElement>(sel), sel);
-          el.checked = on;
-          el.dispatchEvent(new w.Event('change', { bubbles: true }));
-        }),
+        click: async (sel) => {
+          await env.click(sel);
+        },
+        input: async (sel, value) => {
+          await env.input(sel, value);
+        },
+        keydown: async (sel, key) => {
+          await env.keydown(sel, key);
+        },
+        check: (sel, on) =>
+          env.run((w: Window & typeof globalThis) => {
+            const el = must(w.document.querySelector<HTMLInputElement>(sel), sel);
+            el.checked = on;
+            el.dispatchEvent(new w.Event('change', { bubbles: true }));
+          }),
         settle: () => golden.settle(),
         snap(label) {
           const overlay = env.document.querySelector('.add-project-overlay');
@@ -75,11 +86,14 @@ describe('worktrees dialogs, React twin against the legacy goldens', () => {
             calls: env.fake.take(),
             effects: effects.splice(0),
             dialogOpen: tab.dialogOpen,
-            focus: active && active !== env.document.body ? (active.id || active.className) : null,
+            focus: active && active !== env.document.body ? active.id || active.className : null,
             overlays: env.document.querySelectorAll('.add-project-overlay').length,
           });
         },
-        async result() { await golden.settle(); return pending; },
+        async result() {
+          await golden.settle();
+          return pending;
+        },
       };
       driver.setup({});
       await scenario.run(driver);

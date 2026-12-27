@@ -88,32 +88,26 @@ const KEYBINDS = [
   '| `session.list`         | `<leader>l`               | List sessions               |',
 ].join('\n');
 
-const CLI_COMMANDS = [
-  '# CLI commands',
-  '## run',
-  '',
-  'Sends a message and prints the reply without opening the interactive interface.',
-  '',
-  '```bash',
-  '$ opencode run "Explain this repository"',
-  '```',
-  '',
-  '### CI',
-  'In CI, pass a key.',
-  '## session',
-  '',
-  'Manages sessions.',
-].join('\n');
+const CLI_COMMANDS = ['# CLI commands', '## run', '', 'Sends a message and prints the reply without opening the interactive interface.', '', '```bash', '$ opencode run "Explain this repository"', '```', '', '### CI', 'In CI, pass a key.', '## session', '', 'Manages sessions.'].join('\n');
 
-test('declarations: the slash name, aliases and arguments, with the command\'s own title, id and category', () => {
+test("declarations: the slash name, aliases and arguments, with the command's own title, id and category", () => {
   const d = opencode.parseDeclarations(APP);
-  assert.deepEqual(d.map((x) => [x.name, x.aliases, x.id, x.title, x.category]), [
-    ['sessions', ['resume', 'continue'], 'session.list', 'Switch session', 'Session'],
-    ['new', [], 'session.new', 'New session', 'Session'],
-    ['exit', ['quit', 'q'], 'app.exit', 'Exit the app', 'System'],
-  ]);
+  assert.deepEqual(
+    d.map((x) => [x.name, x.aliases, x.id, x.title, x.category]),
+    [
+      ['sessions', ['resume', 'continue'], 'session.list', 'Switch session', 'Session'],
+      ['new', [], 'session.new', 'New session', 'Session'],
+      ['exit', ['quit', 'q'], 'app.exit', 'Exit the app', 'System'],
+    ],
+  );
   const s = opencode.parseDeclarations(SESSION);
-  assert.deepEqual(s.map((x) => [x.name, x.args, x.title, x.aliases]), [['rename', true, 'Rename session', []], ['compact', false, 'Compact session', ['summarize']]]);
+  assert.deepEqual(
+    s.map((x) => [x.name, x.args, x.title, x.aliases]),
+    [
+      ['rename', true, 'Rename session', []],
+      ['compact', false, 'Compact session', ['summarize']],
+    ],
+  );
   assert.equal(opencode.parseDeclarations(BTW)[0].description, "One-shot answer from the session's context");
 });
 
@@ -125,12 +119,15 @@ test('keybinds by command id, shown as people read them', () => {
   assert.equal(opencode.showKeys('shift+g,end'), 'Shift+G, End');
 });
 
-test('CLI subcommands from the docs\' sections, with a first example', () => {
+test("CLI subcommands from the docs' sections, with a first example", () => {
   const cli = opencode.parseCliCommands(CLI_COMMANDS);
-  assert.deepEqual(cli.map((x) => [x.command, x.description, x.example]), [
-    ['opencode run', 'Sends a message and prints the reply without opening the interactive interface.', 'opencode run "Explain this repository"'],
-    ['opencode session', 'Manages sessions.', undefined],
-  ]);
+  assert.deepEqual(
+    cli.map((x) => [x.command, x.description, x.example]),
+    [
+      ['opencode run', 'Sends a message and prints the reply without opening the interactive interface.', 'opencode run "Explain this repository"'],
+      ['opencode session', 'Manages sessions.', undefined],
+    ],
+  );
 });
 
 test('all together: keys on slash commands, shortcuts but the leader and unbound keys', () => {
@@ -143,10 +140,13 @@ test('all together: keys on slash commands, shortcuts but the leader and unbound
   assert.ok(e['opencode:slash:exit'].flags.includes('endsSession'));
   assert.equal(e['opencode:slash:rename'].inputArgs, '[args]');
   assert.equal(e['opencode:slash:btw'].description, "Ask a side question: One-shot answer from the session's context.");
-  assert.deepEqual(entries.filter((x) => x.kind === 'shortcut').map((x) => x.name), ['app.exit', 'session.list']);
+  assert.deepEqual(
+    entries.filter((x) => x.kind === 'shortcut').map((x) => x.name),
+    ['app.exit', 'session.list'],
+  );
 });
 
-test('the TUI files are read at the release\'s tag', () => {
+test("the TUI files are read at the release's tag", () => {
   const app = opencode.SOURCES.find((s) => s.id === 'tui-app');
   assert.equal(catalog.sourceUrl('opencode', app, '2.4.1'), 'https://raw.githubusercontent.com/anomalyco/opencode/v2.4.1/packages/tui/src/app.tsx');
   assert.ok(opencode.sanity(opencode.parseDocs({ 'tui-app': APP, keybinds: KEYBINDS })).includes('slash: compact is missing'));

@@ -14,17 +14,55 @@ const { runGit } = require('../src/main/factory/git-run');
 ownGitConfig();
 
 const entry = (id, state, more = {}) => ({
-  id, name: id, title: `feat: ${id}`, branch: id, commit: null, state, reason: null, summary: null, submittedAt: 10, finishedAt: null,
-  landedCommit: null, verifySeconds: null, submittedBy: null, session: null, after: [], owner: null, ownerExpiresAt: null, ...more,
+  id,
+  name: id,
+  title: `feat: ${id}`,
+  branch: id,
+  commit: null,
+  state,
+  reason: null,
+  summary: null,
+  submittedAt: 10,
+  finishedAt: null,
+  landedCommit: null,
+  verifySeconds: null,
+  submittedBy: null,
+  session: null,
+  after: [],
+  owner: null,
+  ownerExpiresAt: null,
+  ...more,
 });
 
 const card = (more = {}) => ({
-  entryId: 'x', name: 'x', reason: 'check-failed', gate: 'check', exitCode: 1, summary: 'the check failed', log: '', failedTest: 'adds',
-  commit: null, baseCommit: null, branch: null, logPath: null, session: null, owner: null, ownerExpiresAt: null, at: 1, ...more,
+  entryId: 'x',
+  name: 'x',
+  reason: 'check-failed',
+  gate: 'check',
+  exitCode: 1,
+  summary: 'the check failed',
+  log: '',
+  failedTest: 'adds',
+  commit: null,
+  baseCommit: null,
+  branch: null,
+  logPath: null,
+  session: null,
+  owner: null,
+  ownerExpiresAt: null,
+  at: 1,
+  ...more,
 });
 
 const status = (more = {}) => ({
-  targetBranch: 'main', targetCommit: null, behindTarget: 0, paused: false, entries: [], batch: null, blocked: [], ...more,
+  targetBranch: 'main',
+  targetCommit: null,
+  behindTarget: 0,
+  paused: false,
+  entries: [],
+  batch: null,
+  blocked: [],
+  ...more,
 });
 
 function world(view, cards = {}) {
@@ -52,34 +90,42 @@ function world(view, cards = {}) {
 test('a queue that is off says so, and nothing else is asked', async () => {
   const { deps, asked } = world({ enabled: false, repository: null });
   assert.deepEqual(await queueState(deps, 'p'), {
-    enabled: false, unsupported: null, repository: null, landing: 'direct', target: null, paused: false, drain: 'idle',
-    problem: null, mainFolder: null, check: null, items: [], autoFixer: false, sharedWith: [],
+    enabled: false,
+    unsupported: null,
+    repository: null,
+    landing: 'direct',
+    target: null,
+    paused: false,
+    drain: 'idle',
+    problem: null,
+    mainFolder: null,
+    check: null,
+    items: [],
+    autoFixer: false,
+    sharedWith: [],
   });
   assert.deepEqual(asked, []);
 });
 
 test('a queue on the engine of the app says so', async () => {
   assert.equal((await queueState(world({ engine: 'native' }).deps, 'p')).ownEngine, true);
-  assert.equal('ownEngine' in await queueState(world({}).deps, 'p'), false);
+  assert.equal('ownEngine' in (await queueState(world({}).deps, 'p')), false);
 });
 
 test('each entry says who sent it and since when, and a session is found by its squad or its link', async () => {
-  const entries = [
-    entry('a', 'queued', { submittedBy: 'api@squad1' }),
-    entry('b', 'verifying', { submittedBy: 'gone@squad1', session: 'axiboard://session/s9' }),
-    entry('c', 'landed', { submittedBy: 'someone', finishedAt: 30 }),
-    entry('d', 'unknown'),
-    entry('e', 'queued', { title: null }),
-  ];
+  const entries = [entry('a', 'queued', { submittedBy: 'api@squad1' }), entry('b', 'verifying', { submittedBy: 'gone@squad1', session: 'axiboard://session/s9' }), entry('c', 'landed', { submittedBy: 'someone', finishedAt: 30 }), entry('d', 'unknown'), entry('e', 'queued', { title: null })];
   const { deps, host } = world({ status: status({ entries, blocked: [{ id: 'e', blockedBy: 'a' }], paused: true }), drain: 'running', problem: 'slow', mainFolder: { state: 'dirty', message: 'not updated' } });
   host.rows.set('s1', { sessionId: 's1', squadId: 'squad1', squadName: 'api' });
   const state = await queueState(deps, 'p');
-  assert.deepEqual(state.items.map(item => [item.id, item.state, item.sender, item.sessionId, item.since, item.blockedBy, item.title]), [
-    ['a', 'queued', 'api', 's1', 10, null, 'feat: a'],
-    ['b', 'verifying', 'gone', 's9', 10, null, 'feat: b'],
-    ['c', 'landed', 'someone', null, 30, null, 'feat: c'],
-    ['e', 'queued', null, null, 10, 'a', 'e'],
-  ]);
+  assert.deepEqual(
+    state.items.map((item) => [item.id, item.state, item.sender, item.sessionId, item.since, item.blockedBy, item.title]),
+    [
+      ['a', 'queued', 'api', 's1', 10, null, 'feat: a'],
+      ['b', 'verifying', 'gone', 's9', 10, null, 'feat: b'],
+      ['c', 'landed', 'someone', null, 30, null, 'feat: c'],
+      ['e', 'queued', null, null, 10, 'a', 'e'],
+    ],
+  );
   assert.deepEqual([state.paused, state.drain, state.problem, state.mainFolder, state.target], [true, 'running', 'slow', 'not updated', 'main']);
 });
 
@@ -88,26 +134,29 @@ test('a main folder that is up to date is not mentioned, and only the last entri
   const { deps } = world({ status: status({ entries }), mainFolder: { state: 'synced', message: null } });
   const state = await queueState(deps, 'p');
   assert.equal(state.mainFolder, null);
-  assert.deepEqual(state.items.map(item => item.id), entries.slice(4).map(one => one.id));
+  assert.deepEqual(
+    state.items.map((item) => item.id),
+    entries.slice(4).map((one) => one.id),
+  );
 });
 
 test('a rejected entry carries why, with the files in conflict; a withdrawn one is not listed', async () => {
-  const entries = [
-    entry('a', 'rejected', { reason: 'conflict', finishedAt: 20 }),
-    entry('b', 'rejected', { reason: 'check-failed', summary: 'kept by the queue' }),
-    entry('c', 'rejected', { reason: 'cancelled' }),
-    entry('d', 'rejected', { reason: null }),
-    entry('e', 'rejected', { reason: 'timeout' }),
-  ];
-  const { deps, asked } = world({ status: status({ entries }) }, {
-    a: card({ reason: 'conflict', summary: 'rebase conflict in a.txt, src/b.js', failedTest: null }),
-    b: card({ logPath: '/logs/b.log' }),
-    e: new Error('the program failed'),
-  });
+  const entries = [entry('a', 'rejected', { reason: 'conflict', finishedAt: 20 }), entry('b', 'rejected', { reason: 'check-failed', summary: 'kept by the queue' }), entry('c', 'rejected', { reason: 'cancelled' }), entry('d', 'rejected', { reason: null }), entry('e', 'rejected', { reason: 'timeout' })];
+  const { deps, asked } = world(
+    { status: status({ entries }) },
+    {
+      a: card({ reason: 'conflict', summary: 'rebase conflict in a.txt, src/b.js', failedTest: null }),
+      b: card({ logPath: '/logs/b.log' }),
+      e: new Error('the program failed'),
+    },
+  );
   const state = await queueState(deps, 'p');
   assert.deepEqual(state.items[0].failure, { reason: 'conflict', summary: 'rebase conflict in a.txt, src/b.js', gate: 'check', failedTest: null, files: ['a.txt', 'src/b.js'], hasLog: false, retry: true });
   assert.deepEqual(state.items[1].failure, { reason: 'check-failed', summary: 'the check failed', gate: 'check', failedTest: 'adds', files: [], hasLog: true, retry: true });
-  assert.deepEqual(state.items.map(item => item.id), ['a', 'b', 'd', 'e']);
+  assert.deepEqual(
+    state.items.map((item) => item.id),
+    ['a', 'b', 'd', 'e'],
+  );
   assert.deepEqual(state.items[2].failure, { reason: 'unknown', summary: '', gate: null, failedTest: null, files: [], hasLog: false, retry: true });
   assert.deepEqual(state.items[3].failure, { reason: 'timeout', summary: '', gate: null, failedTest: null, files: [], hasLog: false, retry: true });
   assert.deepEqual(asked, ['a', 'b', 'd', 'e']);
@@ -120,10 +169,9 @@ test('the batch being verified, and where the search for the failing commit is',
   const whole = world({ status: status({ batch }) });
   assert.deepEqual((await queueState(whole.deps, 'p')).check, { step: 'check', startedAt: 5, entries: ['a', 'b', 'c', 'd'], search: null });
   const bisection = {
-    entries: batch.entries, outcome: 'split', children: [
-      { entries: ['a', 'b'], outcome: 'split', children: [leaf(['a'], 'landed'), leaf(['b'], 'rejected')] },
-      leaf(['c'], 'testing'), leaf(['d'], 'other'),
-    ],
+    entries: batch.entries,
+    outcome: 'split',
+    children: [{ entries: ['a', 'b'], outcome: 'split', children: [leaf(['a'], 'landed'), leaf(['b'], 'rejected')] }, leaf(['c'], 'testing'), leaf(['d'], 'other')],
   };
   const split = world({ status: status({ batch: { ...batch, bisection } }) });
   assert.deepEqual((await queueState(split.deps, 'p')).check.search, { testing: ['c'], passed: ['a'], failed: ['b'], waiting: ['d'] });
@@ -154,7 +202,10 @@ test('before it is turned on: the program, and what each repository would meet',
   git(other.root, 'remote', 'set-head', 'origin', '--delete');
   git(other.root, 'remote', 'set-url', 'origin', path.join(other.base, 'nowhere'));
   const deps = {
-    git: runGit, store: memoryStore(), program: () => '/usr/bin/git-mq', platform: 'darwin',
+    git: runGit,
+    store: memoryStore(),
+    program: () => '/usr/bin/git-mq',
+    platform: 'darwin',
     service: { repositories: async () => [repo.root, other.root, path.join(repo.base, 'gone')], sharing: () => [] },
     checkCommand: (projectId, root) => (root === other.root ? 'sh check.sh' : ''),
   };
@@ -162,10 +213,13 @@ test('before it is turned on: the program, and what each repository would meet',
   assert.equal(setup.installed, true);
   assert.match(setup.installCommand, /^cargo install --git .* --rev [0-9a-f]{40} --locked$/);
   assert.equal(setup.integrationBranch, 'merge-queue');
-  assert.deepEqual(setup.repositories.map(({ root, branch, check, ownConfig }) => ({ root, branch, check, ownConfig })), [
-    { root: repo.root, branch: 'main', check: 'npm test', ownConfig: null },
-    { root: other.root, branch: null, check: 'sh check.sh', ownConfig: '' },
-  ]);
+  assert.deepEqual(
+    setup.repositories.map(({ root, branch, check, ownConfig }) => ({ root, branch, check, ownConfig })),
+    [
+      { root: repo.root, branch: 'main', check: 'npm test', ownConfig: null },
+      { root: other.root, branch: null, check: 'sh check.sh', ownConfig: '' },
+    ],
+  );
   assert.equal(setup.repositories[0].noHooks, null);
   assert.match(setup.repositories[1].noHooks, /core\.hooksPath/);
   const without = await queueSetup({ ...deps, program: () => null, service: { repositories: async () => [], sharing: () => [] } }, 'p');
@@ -179,12 +233,15 @@ test('a rejected entry carries what is known of its fixer, and the choice of the
   const { deps } = world({ status: status({ entries }) }, { fixes: { a: { sessionId: null, offered: true } }, auto: true });
   const state = await queueState(deps, 'p');
   assert.equal(state.autoFixer, true);
-  assert.deepEqual(state.items.map(item => item.fix), [{ sessionId: null, offered: true }, undefined]);
+  assert.deepEqual(
+    state.items.map((item) => item.fix),
+    [{ sessionId: null, offered: true }, undefined],
+  );
 });
 
 test('what landed today is counted, and is at least that many when the engine of the app remembers no more', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 24, 12).getTime() });
-  const landed = count => Array.from({ length: count }, (_, i) => entry(`e${i}`, 'landed', { finishedAt: Date.now() - i }));
+  const landed = (count) => Array.from({ length: count }, (_, i) => entry(`e${i}`, 'landed', { finishedAt: Date.now() - i }));
   const countOf = async (engine, count) => {
     const { landedToday } = await queueState(world({ engine, status: status({ entries: landed(count) }) }).deps, 'p');
     return [landedToday.count, landedToday.isLeast === true];

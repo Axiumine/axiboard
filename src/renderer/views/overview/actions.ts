@@ -70,21 +70,25 @@ async function changeQueue({ do: what, entryId }: Extract<Action, { op: 'queue' 
 const CHANGES = {
   'set-plan-item': tick,
   'add-todo': ({ text }, { project }) => changePlanHere(project, { op: 'add_todo', text }),
-  'task': runTask,
+  task: runTask,
   'answer-confirmation': async ({ id, yes }, { sources, project }) => {
     const { ok } = await window.api.answerConfirmation(id, yes);
     if (!ok) throw new Gone('This question is no longer open.');
     await readSourcesAgain(project.id, sources);
   },
-  'queue': changeQueue,
-  'factory': async ({ do: what, jobId }, { project, sources }) => {
+  queue: changeQueue,
+  factory: async ({ do: what, jobId }, { project, sources }) => {
     if (what !== 'approve-spec') done(await window.api.factoryAction(project.id, { op: 'pause', on: what === 'pause' }));
     else if (jobId) done(await window.api.factoryAction(project.id, { op: 'job', jobId, action: { op: 'approve-spec' } }));
     else throw new Error('This job is no longer there.');
     await readSourcesAgain(project.id, sources);
   },
-  'bring-back': async ({ id }) => { done(await window.api.setSessionLater(id, null)); },
-  'undo-change': async ({ sessionId, changeId }) => { done(await window.api.undoSessionChange(sessionId, changeId)); },
+  'bring-back': async ({ id }) => {
+    done(await window.api.setSessionLater(id, null));
+  },
+  'undo-change': async ({ sessionId, changeId }) => {
+    done(await window.api.undoSessionChange(sessionId, changeId));
+  },
   'read-again': ({ sources }, { project }) => readSourcesAgain(project.id, sources),
 } satisfies Partial<Handlers>;
 
@@ -123,7 +127,7 @@ export async function runForOverview(action: TabWindowAction, sources: readonly 
 /** Does in the main window what the Overview in its own window asked of the sessions, on their project (project-window.ts, PROJECT_WINDOW_RUN). */
 export async function runSessionsAction(projectId: string, action: Action, sources: readonly SourceName[]): Promise<void> {
   // An Overview that is composed here may be saved first.
-  if (!await leaveOverview()) return;
+  if (!(await leaveOverview())) return;
   const project = call.findTreeProject(projectId);
   if (project && call.selectedProject()?.id !== projectId) selectProject(projectId, { tab: 'overview' });
   await runFor(project, action, sources);

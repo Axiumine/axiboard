@@ -18,10 +18,15 @@ export function valuesFromGlobals(actual: Rec, names: readonly string[]): Rec {
 
 /** Functions that call the page's global of the same name; absent, they do nothing (the call was guarded away). */
 export function callsToGlobals(names: readonly string[]): Rec {
-  return Object.fromEntries(names.map(name => [name, (...args: unknown[]): unknown => {
-    const fn = g(name);
-    return typeof fn === 'function' ? invoke(fn, ...args) : undefined;
-  }]));
+  return Object.fromEntries(
+    names.map((name) => [
+      name,
+      (...args: unknown[]): unknown => {
+        const fn = g(name);
+        return typeof fn === 'function' ? invoke(fn, ...args) : undefined;
+      },
+    ]),
+  );
 }
 
 /** app/shell/state.ts over the page's lexical globals: the maps and sessionMap(). */

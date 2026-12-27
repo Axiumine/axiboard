@@ -22,7 +22,7 @@ function labelOf(text: string, images: number): string {
 function promptOf(item: ChatItem): Prompt[] {
   if (item.kind !== 'user' && item.kind !== 'command') return [];
   if (INTERRUPTED.test(item.text)) return [];
-  const images = item.kind === 'user' ? item.images?.length ?? 0 : 0;
+  const images = item.kind === 'user' ? (item.images?.length ?? 0) : 0;
   const time = Date.parse(item.time ?? '');
   return [{ id: item.id, label: labelOf(item.text, images), time: Number.isNaN(time) ? undefined : time }];
 }

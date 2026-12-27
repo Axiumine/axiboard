@@ -20,7 +20,7 @@ const plural = (count: number, noun: string): string => `${count} ${noun}${count
 
 function approvalRows(approvals: Approvals | null): Row[] {
   const rows: Row[] = [];
-  if (approvals?.approvedBy.length) rows.push({ kind: 'ok', text: `Approved by ${approvals.approvedBy.map(person => person.username).join(', ')}` });
+  if (approvals?.approvedBy.length) rows.push({ kind: 'ok', text: `Approved by ${approvals.approvedBy.map((person) => person.username).join(', ')}` });
   if (approvals && !approvals.approved && approvals.left > 0) rows.push({ kind: 'wait', text: `${plural(approvals.left, 'approval')} left of ${approvals.required}` });
   return rows;
 }
@@ -67,8 +67,23 @@ function Run({ children, ...props }: Readonly<{ children: string; onRun: () => P
   };
   return (
     <span className="pr-merge-wrap">
-      <button type="button" id={props.id} className={`ws-btn ws-btn--sm${props.primary ? ' ws-btn--primary pr-merge-btn' : ''}`} disabled={busy || props.disabled} title={props.title || undefined} onClick={() => { void go(); }}>{children}</button>
-      {error ? <span className="pr-editor-error-inline" role="alert">{error}</span> : null}
+      <button
+        type="button"
+        id={props.id}
+        className={`ws-btn ws-btn--sm${props.primary ? ' ws-btn--primary pr-merge-btn' : ''}`}
+        disabled={busy || props.disabled}
+        title={props.title || undefined}
+        onClick={() => {
+          void go();
+        }}
+      >
+        {children}
+      </button>
+      {error ? (
+        <span className="pr-editor-error-inline" role="alert">
+          {error}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -83,8 +98,14 @@ function MergeControls({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   const reason = blocked ? head.mergeability.text : refusal;
   return (
     <div className="pr-status-update">
-      <label><input type="checkbox" checked={squash} onChange={event => setSquash(event.target.checked)} />{' Squash commits'}</label>
-      <label><input type="checkbox" checked={remove} onChange={event => setRemove(event.target.checked)} />{' Delete the source branch'}</label>
+      <label>
+        <input type="checkbox" checked={squash} onChange={(event) => setSquash(event.target.checked)} />
+        {' Squash commits'}
+      </label>
+      <label>
+        <input type="checkbox" checked={remove} onChange={(event) => setRemove(event.target.checked)} />
+        {' Delete the source branch'}
+      </label>
       <Run id="mr-merge" primary disabled={blocked || head.draft || !head.canMerge} title={reason} onRun={() => merge(ctx, { squash, removeSourceBranch: remove, whenPipelineSucceeds: waiting })}>
         {waiting ? 'Merge when the pipeline succeeds' : 'Merge'}
       </Run>
@@ -97,11 +118,27 @@ function OpenButtons({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   const approvals = detail.approvals;
   return (
     <div className="pr-status-update">
-      {canApprove(head, approvals) ? <Run id="mr-approve" onRun={() => approve(ctx)}>Approve</Run> : null}
-      {approvals?.userHasApproved ? <Run id="mr-unapprove" onRun={() => unapprove(ctx)}>Revoke approval</Run> : null}
-      <Run id="mr-draft" onRun={() => toggleDraft(ctx)}>{head.draft ? 'Mark as ready' : 'Mark as draft'}</Run>
-      {head.divergedCommits > 0 || head.mergeability.code === 'need_rebase' ? <Run id="mr-rebase" disabled={head.rebaseInProgress} onRun={() => rebase(ctx)}>Rebase</Run> : null}
-      <Run id="mr-close" onRun={() => close(ctx)}>Close merge request</Run>
+      {canApprove(head, approvals) ? (
+        <Run id="mr-approve" onRun={() => approve(ctx)}>
+          Approve
+        </Run>
+      ) : null}
+      {approvals?.userHasApproved ? (
+        <Run id="mr-unapprove" onRun={() => unapprove(ctx)}>
+          Revoke approval
+        </Run>
+      ) : null}
+      <Run id="mr-draft" onRun={() => toggleDraft(ctx)}>
+        {head.draft ? 'Mark as ready' : 'Mark as draft'}
+      </Run>
+      {head.divergedCommits > 0 || head.mergeability.code === 'need_rebase' ? (
+        <Run id="mr-rebase" disabled={head.rebaseInProgress} onRun={() => rebase(ctx)}>
+          Rebase
+        </Run>
+      ) : null}
+      <Run id="mr-close" onRun={() => close(ctx)}>
+        Close merge request
+      </Run>
     </div>
   );
 }
@@ -111,10 +148,31 @@ export function MergeBox({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   const open = head.state === 'opened';
   return (
     <div className="pr-status" data-state={head.state}>
-      {open ? null : <div className="pr-status-row"><span className={`pr-dot pr-dot--${head.state === 'merged' ? 'ok' : 'muted'}`} /><span>{endLine(head)}</span></div>}
-      {statusRows(ctx).map(row => <div key={row.text} className={`pr-status-row pr-status-row--${row.kind}`}><span className={`pr-dot pr-dot--${row.kind}`} /><span>{row.text}</span></div>)}
-      {open ? <><OpenButtons ctx={ctx} /><MergeControls ctx={ctx} /></> : null}
-      {head.state === 'closed' ? <div className="pr-status-update"><Run id="mr-reopen" onRun={() => reopen(ctx)}>Reopen merge request</Run></div> : null}
+      {open ? null : (
+        <div className="pr-status-row">
+          <span className={`pr-dot pr-dot--${head.state === 'merged' ? 'ok' : 'muted'}`} />
+          <span>{endLine(head)}</span>
+        </div>
+      )}
+      {statusRows(ctx).map((row) => (
+        <div key={row.text} className={`pr-status-row pr-status-row--${row.kind}`}>
+          <span className={`pr-dot pr-dot--${row.kind}`} />
+          <span>{row.text}</span>
+        </div>
+      ))}
+      {open ? (
+        <>
+          <OpenButtons ctx={ctx} />
+          <MergeControls ctx={ctx} />
+        </>
+      ) : null}
+      {head.state === 'closed' ? (
+        <div className="pr-status-update">
+          <Run id="mr-reopen" onRun={() => reopen(ctx)}>
+            Reopen merge request
+          </Run>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -12,11 +12,21 @@ const CHANNELS = ['improve-prompt', 'cancel-prompt-improvement', 'get-prompt-imp
 
 function setup() {
   const calls = [];
-  const registry = new Map(CHANNELS.map((channel) => [channel, { fn: (_e, ...args) => { calls.push([channel, ...args]); return { ok: true }; } }]));
+  const registry = new Map(
+    CHANNELS.map((channel) => [
+      channel,
+      {
+        fn: (_e, ...args) => {
+          calls.push([channel, ...args]);
+          return { ok: true };
+        },
+      },
+    ]),
+  );
   return { api: createRemoteApi({ getHandler: (channel) => registry.get(channel) || null }), calls };
 }
 
-test('a phone improves a session\'s prompt and can stop it', async () => {
+test("a phone improves a session's prompt and can stop it", async () => {
   const { api, calls } = setup();
   assert.deepEqual(await api.call('improve-prompt', ['s1', 'fix the login bug']), { result: { ok: true } });
   assert.deepEqual(await api.call('improve-prompt', ['s1', 'fix it', { mode: 'none', runtime: 'codex' }]), { result: { ok: true } });

@@ -44,10 +44,11 @@ try {
   process.exit(1);
 }
 
-const ELECTRON_BIN = {
-  darwin: 'node_modules/electron/dist/Electron.app/Contents/MacOS/Electron',
-  win32: 'node_modules/electron/dist/electron.exe',
-}[process.platform] || 'node_modules/electron/dist/electron';
+const ELECTRON_BIN =
+  {
+    darwin: 'node_modules/electron/dist/Electron.app/Contents/MacOS/Electron',
+    win32: 'node_modules/electron/dist/electron.exe',
+  }[process.platform] || 'node_modules/electron/dist/electron';
 
 let app = null;
 let page = null;
@@ -56,8 +57,8 @@ let dialogPolicy = 'dismiss';
 const log = (line) => fs.appendFileSync(LOG, `${line}\n`);
 
 function watch(win, label) {
-  win.on('console', m => log(`[${label} ${m.type()}] ${m.text()}`));
-  win.on('pageerror', e => log(`[${label} pageerror] ${e.message}`));
+  win.on('console', (m) => log(`[${label} ${m.type()}] ${m.text()}`));
+  win.on('pageerror', (e) => log(`[${label} pageerror] ${e.message}`));
   // Playwright dismisses dialogs nobody listens to: confirm() would answer
   // false without a word. Log each one and follow the policy instead.
   win.on('dialog', async (d) => {
@@ -86,11 +87,14 @@ const commands = {
     }
     const args = process.platform === 'linux' ? ['--no-sandbox', APP_DIR] : [APP_DIR];
     app = await electron.launch({
-      executablePath: bin, args, cwd: APP_DIR, timeout: 60_000,
+      executablePath: bin,
+      args,
+      cwd: APP_DIR,
+      timeout: 60_000,
       env: { ...process.env, AXIBOARD_DATA_DIR: DATA_DIR },
     });
-    app.process().stdout?.on('data', d => fs.appendFileSync(LOG, d));
-    app.process().stderr?.on('data', d => fs.appendFileSync(LOG, d));
+    app.process().stdout?.on('data', (d) => fs.appendFileSync(LOG, d));
+    app.process().stderr?.on('data', (d) => fs.appendFileSync(LOG, d));
     app.on('window', (win) => watch(win, `w${app.windows().indexOf(win)}`));
     page = await app.firstWindow();
     watch(page, 'w0');
@@ -100,7 +104,7 @@ const commands = {
   async dismiss() {
     need();
     const closed = await page.evaluate(() => {
-      const btn = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Dismiss');
+      const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Dismiss');
       btn?.click();
       return !!btn;
     });
@@ -154,7 +158,7 @@ const commands = {
     console.log('dialogs', policy);
   },
   async wait(ms) {
-    await new Promise(r => setTimeout(r, Number(ms) || 1000));
+    await new Promise((r) => setTimeout(r, Number(ms) || 1000));
     console.log('waited', ms);
   },
   async quit() {

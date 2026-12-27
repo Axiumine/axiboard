@@ -17,17 +17,19 @@ function memoryDatabase() {
   const memory = {
     exec: (/** @type {string} */ sql) => db.exec(sql),
     prepare: (/** @type {string} */ sql) => db.prepare(sql),
-    transaction: (/** @type {(...args: unknown[]) => unknown} */ fn) => (/** @type {unknown[]} */ ...args) => {
-      db.exec('BEGIN');
-      try {
-        const result = fn(...args);
-        db.exec('COMMIT');
-        return result;
-      } catch (err) {
-        db.exec('ROLLBACK');
-        throw err;
-      }
-    },
+    transaction:
+      (/** @type {(...args: unknown[]) => unknown} */ fn) =>
+      (/** @type {unknown[]} */ ...args) => {
+        db.exec('BEGIN');
+        try {
+          const result = fn(...args);
+          db.exec('COMMIT');
+          return result;
+        } catch (err) {
+          db.exec('ROLLBACK');
+          throw err;
+        }
+      },
   };
   if (!standsIn(memory)) throw new TypeError('the stand-in lacks a part of the database');
   return memory;

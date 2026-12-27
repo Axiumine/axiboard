@@ -226,4 +226,3 @@ describe('the controller: the pages', () => {
     expect(data.pageNo).toBe(1);
   });
 });
-

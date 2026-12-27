@@ -20,7 +20,9 @@ import { answerWith } from '../../../../testing/git-graph/kit';
 import { fieldsIn } from '../../../common/unknown-values';
 
 const original = { ...pageDeps };
-const flush = async () => { for (let i = 0; i < 80; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 80; i++) await Promise.resolve();
+};
 let n = 0;
 let calls: unknown[][];
 const SHOP = { path: '/work/shop', git: true };
@@ -29,19 +31,23 @@ const commit = (hash: string, extra: Record<string, unknown> = {}) => ({ hash, p
 
 function setApi(answers: Record<string, unknown> = {}): void {
   calls = [];
-  const method = (name: string, otherwise: unknown) => (...args: unknown[]) => {
-    calls.push([name, ...args]);
-    const answer = name in answers ? answers[name] : otherwise;
-    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answerWith(answer, args));
-  };
-  Object.assign(window, { api: {
-    getProjectGitInfo: method('getProjectGitInfo', { ok: true, repositories: [SHOP, API] }),
-    getProjectGitGraph: method('getProjectGitGraph', { ok: true, commits: [commit('a1', { isHead: true })], hasMore: false }),
-    getGitGraphRemotes: method('getGitGraphRemotes', { ok: true, remotes: [{ name: 'origin' }] }),
-    getGitGraphRepoConfig: method('getGitGraphRepoConfig', { ok: true, config: {} }),
-    getGitGraphGlobalPreferences: method('getGitGraphGlobalPreferences', { ok: true, preferences: {} }),
-    initProjectFolderGit: method('initProjectFolderGit', { ok: true, path: '/work/new' }),
-  } });
+  const method =
+    (name: string, otherwise: unknown) =>
+    (...args: unknown[]) => {
+      calls.push([name, ...args]);
+      const answer = name in answers ? answers[name] : otherwise;
+      return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answerWith(answer, args));
+    };
+  Object.assign(window, {
+    api: {
+      getProjectGitInfo: method('getProjectGitInfo', { ok: true, repositories: [SHOP, API] }),
+      getProjectGitGraph: method('getProjectGitGraph', { ok: true, commits: [commit('a1', { isHead: true })], hasMore: false }),
+      getGitGraphRemotes: method('getGitGraphRemotes', { ok: true, remotes: [{ name: 'origin' }] }),
+      getGitGraphRepoConfig: method('getGitGraphRepoConfig', { ok: true, config: {} }),
+      getGitGraphGlobalPreferences: method('getGitGraphGlobalPreferences', { ok: true, preferences: {} }),
+      initProjectFolderGit: method('initProjectFolderGit', { ok: true, path: '/work/new' }),
+    },
+  });
 }
 
 function multiTab(extra: Record<string, unknown> = {}) {
@@ -59,10 +65,16 @@ beforeEach(() => {
   setApi();
   Object.assign(pageDeps, {
     gitRepoSelectionOf: (state: { selectedRepos?: string[]; selectedRepo?: string }) => ({ primary: state.selectedRepo, paths: state.selectedRepos ?? [state.selectedRepo] }),
-    selectedProject: () => ({ id: 'shown' }), projectTab: () => 'git', projectGitView: () => 'history',
-    gitGraphApplyRepoConfigToState: vi.fn(), gitGraphApplyRepoConfigToSlice: vi.fn(), gitGraphApplyOnLoadSelection: vi.fn(),
-    gitGraphMaybePromptTrust: vi.fn(() => Promise.resolve()), gitGraphApplyGlobalPrefsToState: vi.fn(),
-    gitGraphLoadInitialPreferences: vi.fn(() => Promise.resolve()), gitGraphSortRepositories: (repos: unknown[]) => repos,
+    selectedProject: () => ({ id: 'shown' }),
+    projectTab: () => 'git',
+    projectGitView: () => 'history',
+    gitGraphApplyRepoConfigToState: vi.fn(),
+    gitGraphApplyRepoConfigToSlice: vi.fn(),
+    gitGraphApplyOnLoadSelection: vi.fn(),
+    gitGraphMaybePromptTrust: vi.fn(() => Promise.resolve()),
+    gitGraphApplyGlobalPrefsToState: vi.fn(),
+    gitGraphLoadInitialPreferences: vi.fn(() => Promise.resolve()),
+    gitGraphSortRepositories: (repos: unknown[]) => repos,
   });
 });
 afterEach(() => {
@@ -71,8 +83,9 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const showing = (project: GgProject): void => { Object.assign(pageDeps, { selectedProject: () => project }); };
-
+const showing = (project: GgProject): void => {
+  Object.assign(pageDeps, { selectedProject: () => project });
+};
 
 test('the project folder put under Git: the repositories are read again and its own is shown alone', async () => {
   const { project, state, body } = multiTab({ projectFolder: { path: '/work', git: false }, rawCommits: [commit('x')], refs: { heads: [] } });
@@ -85,7 +98,7 @@ test('the project folder put under Git: the repositories are read again and its 
   expect(state.headHash).toBeNull();
   // The tab is drawn again from scratch: its repositories are read.
   expect(mocks.bindKeyboard).toHaveBeenCalled();
-  expect(calls.some(call => call[0] === 'getProjectGitInfo')).toBe(true);
+  expect(calls.some((call) => call[0] === 'getProjectGitInfo')).toBe(true);
   expect(rendered).not.toHaveBeenCalled();
 });
 
@@ -94,8 +107,11 @@ test('putting the project folder under Git while it is being done does nothing; 
   await gitGraphInitProjectFolder(busy.project, busy.state, busy.body);
   expect(calls).toEqual([]);
   for (const [answer, message] of [
-    [{ ok: false, error: 'denied' }, 'denied'], [{ ok: false }, 'Could not initialize Git in the project folder.'], [null, 'Could not initialize Git in the project folder.'],
-    [new Error('ipc'), 'ipc'], [() => Promise.reject(new Error('')), 'Could not initialize Git in the project folder.'],
+    [{ ok: false, error: 'denied' }, 'denied'],
+    [{ ok: false }, 'Could not initialize Git in the project folder.'],
+    [null, 'Could not initialize Git in the project folder.'],
+    [new Error('ipc'), 'ipc'],
+    [() => Promise.reject(new Error('')), 'Could not initialize Git in the project folder.'],
   ] as const) {
     const { project, state, body } = multiTab();
     showing(project);
@@ -112,7 +128,7 @@ test('putting the project folder under Git while it is being done does nothing; 
   expect(mocks.paint.mock.calls).toHaveLength(painted + 1);
 });
 
-test('the folder\'s path is the one the answer gives, else the one the project knew, else none', async () => {
+test("the folder's path is the one the answer gives, else the one the project knew, else none", async () => {
   const known = multiTab({ projectFolder: { path: '/work/known', git: false } });
   setApi({ initProjectFolderGit: { ok: true } });
   await gitGraphInitProjectFolder(known.project, known.state, known.body);
@@ -127,7 +143,7 @@ test('the folder\'s path is the one the answer gives, else the one the project k
   expect(tabAway.state.repositories).toBeNull();
 });
 
-test('the tab\'s entry reads the repositories, then the preferences, then the graph, the first time', async () => {
+test("the tab's entry reads the repositories, then the preferences, then the graph, the first time", async () => {
   const { project, state, body } = multiTab({ repositories: null, selectedRepo: null, selectedRepos: [] });
   showing(project);
   renderProjectGitGraphTab(project, body);
@@ -136,15 +152,25 @@ test('the tab\'s entry reads the repositories, then the preferences, then the gr
   expect(mocks.bindKeyboard).toHaveBeenCalledWith(project, state, body);
   expect(mocks.bindWatcher).toHaveBeenCalled();
   expect(pageDeps.gitGraphLoadInitialPreferences).toHaveBeenCalled();
-  expect(calls.some(call => call[0] === 'getProjectGitGraph')).toBe(true);
+  expect(calls.some((call) => call[0] === 'getProjectGitGraph')).toBe(true);
 });
 
 test('the entry takes the saved choices of the project, and a first load with no repository paints the empty state', async () => {
   const project: GgProject = { id: `data-b-${++n}`, root: '', folders: [] };
-  localStorage.setItem(`gitGraph.ui.${project.id}`, JSON.stringify({
-    selectedRepo: '/saved', selectedRepos: ['/saved'], columns: { date: false }, columnWidths: { graph: 99 }, branchSelection: ['b'], tagSelection: ['t'],
-    refSort: 'desc', showRemoteBranches: true, order: 'topo',
-  }));
+  localStorage.setItem(
+    `gitGraph.ui.${project.id}`,
+    JSON.stringify({
+      selectedRepo: '/saved',
+      selectedRepos: ['/saved'],
+      columns: { date: false },
+      columnWidths: { graph: 99 },
+      branchSelection: ['b'],
+      tagSelection: ['t'],
+      refSort: 'desc',
+      showRemoteBranches: true,
+      order: 'topo',
+    }),
+  );
   const body = document.body.appendChild(document.createElement('div'));
   setApi({ getProjectGitInfo: { ok: true, repositories: [] } });
   showing(project);
@@ -181,7 +207,7 @@ test('the entry with the repositories already read paints at once, reads again w
   showing(stale.project);
   renderProjectGitGraphTab(stale.project, stale.body);
   await flush();
-  expect(calls.some(call => call[0] === 'getProjectGitGraph')).toBe(true);
+  expect(calls.some((call) => call[0] === 'getProjectGitGraph')).toBe(true);
   const pending = multiTab({ repositories: [SHOP, API], stale: false, pendingUncommittedRepo: SHOP.path, rows: [{ hash: '#uncommitted' }], selectedRepos: [SHOP.path] });
   pending.project.root = SHOP.path;
   renderProjectGitGraphTab(pending.project, pending.body);
@@ -195,7 +221,7 @@ test('a selection that was loaded for other repositories is cleared and read aga
   renderProjectGitGraphTab(project, body);
   await flush();
   expect(state.rows.length).toBeGreaterThanOrEqual(0);
-  expect(calls.some(call => call[0] === 'getProjectGitGraph')).toBe(true);
+  expect(calls.some((call) => call[0] === 'getProjectGitGraph')).toBe(true);
 });
 
 test('repositories that changed while the tab was away are read again: the list is sorted, and a History of several is loaded again', async () => {
@@ -216,7 +242,7 @@ test('repositories that changed while the tab was away are read again: the list 
   setApi({ getProjectGitInfo: { ok: true, repositories: [SHOP, API] } });
   renderProjectGitGraphTab(multi, document.body.appendChild(document.createElement('div')));
   await flush();
-  expect(calls.some(call => call[0] === 'getProjectGitGraph')).toBe(true);
+  expect(calls.some((call) => call[0] === 'getProjectGitGraph')).toBe(true);
   const key: GgProject = { ...project, id: `data-b-${++n}` };
   const keyState = gitGraphState(key.id);
   Object.assign(keyState, { repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], loadedKey: 'a\nb' });
@@ -253,10 +279,13 @@ test.each<[string, Record<string, unknown>, { opened: boolean; missed: boolean; 
 test('the tab of the entry that left the page while the preferences were read is left as it is', async () => {
   const { project, state, body } = multiTab({ repositories: null, selectedRepo: null, selectedRepos: [] });
   showing(project);
-  vi.mocked(pageDeps.gitGraphLoadInitialPreferences).mockImplementation(() => { body.remove(); return Promise.resolve(); });
+  vi.mocked(pageDeps.gitGraphLoadInitialPreferences).mockImplementation(() => {
+    body.remove();
+    return Promise.resolve();
+  });
   renderProjectGitGraphTab(project, body);
   await flush();
-  expect(calls.some(call => call[0] === 'getProjectGitGraph')).toBe(false);
+  expect(calls.some((call) => call[0] === 'getProjectGitGraph')).toBe(false);
   expect(state.repositories).not.toBeNull();
 });
 
@@ -276,7 +305,14 @@ test('the remotes that arrive after the tab left the page are kept without a pai
   const { project, state, body } = multiTab();
   showing(project);
   const gates: (() => void)[] = [];
-  setApi({ getGitGraphRemotes: () => new Promise((resolve) => { gates.push(() => { resolve({ ok: true, remotes: [{ name: 'late' }] }); }); }) });
+  setApi({
+    getGitGraphRemotes: () =>
+      new Promise((resolve) => {
+        gates.push(() => {
+          resolve({ ok: true, remotes: [{ name: 'late' }] });
+        });
+      }),
+  });
   await gitGraphLoadMultiGraph(project, state, body);
   body.remove();
   const painted = mocks.paint.mock.calls.length;
@@ -289,7 +325,10 @@ test('the remotes that arrive after the tab left the page are kept without a pai
 test('a load of several repositories that fails after a newer one was asked for says nothing', async () => {
   const { project, state, body } = multiTab();
   mocks.paint.mockImplementationOnce(() => undefined);
-  mocks.paint.mockImplementationOnce(() => { state.request += 1; throw new Error('late failure'); });
+  mocks.paint.mockImplementationOnce(() => {
+    state.request += 1;
+    throw new Error('late failure');
+  });
   await gitGraphLoadMultiGraph(project, state, body);
   expect(state.error).toBe('');
 });
@@ -303,17 +342,24 @@ test('Load More asks the repositories the merge needs, from the commits each hol
   await flush();
   calls.length = 0;
   await gitGraphLoadMultiGraph(project, state, body, { reset: false });
-  const asked = calls.filter(call => call[0] === 'getProjectGitGraph');
+  const asked = calls.filter((call) => call[0] === 'getProjectGitGraph');
   expect(asked.length).toBeGreaterThan(0);
-  expect(asked.every(call => fieldsIn(call[3]).skip === 5 && fieldsIn(call[3]).refsUnchanged)).toBe(true);
+  expect(asked.every((call) => fieldsIn(call[3]).skip === 5 && fieldsIn(call[3]).refsUnchanged)).toBe(true);
   expect(state.loadingMore).toBe(false);
   const gates: (() => void)[] = [];
-  setApi({ getProjectGitGraph: () => new Promise((resolve) => { gates.push(() => { resolve({ ok: true, commits: [commit('z')], hasMore: true }); }); }) });
+  setApi({
+    getProjectGitGraph: () =>
+      new Promise((resolve) => {
+        gates.push(() => {
+          resolve({ ok: true, commits: [commit('z')], hasMore: true });
+        });
+      }),
+  });
   const slow = gitGraphLoadMultiGraph(project, state, body, { reset: false });
   state.request += 1;
   for (const release of gates) release();
   await slow;
-  expect(state.slices.get(SHOP.path)?.rawCommits.map(c => c.hash)).not.toContain('z');
+  expect(state.slices.get(SHOP.path)?.rawCommits.map((c) => c.hash)).not.toContain('z');
 });
 
 test('the load of a slice with no commits to append, a quiet History with no rows and no plan of its own are read as empty', async () => {

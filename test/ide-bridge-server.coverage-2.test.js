@@ -36,7 +36,15 @@ function place() {
 
 async function startBridge(where, extra = {}) {
   const state = { exits: 0, infos: [] };
-  const bridge = createIdeBridge({ ...where, version: '1.0.0', log: { info: (m) => state.infos.push(m), error() {} }, exit: () => { state.exits += 1; }, ...extra });
+  const bridge = createIdeBridge({
+    ...where,
+    version: '1.0.0',
+    log: { info: (m) => state.infos.push(m), error() {} },
+    exit: () => {
+      state.exits += 1;
+    },
+    ...extra,
+  });
   bridges.add(bridge);
   await bridge.start();
   return Object.assign(bridge, { state });
@@ -48,7 +56,13 @@ async function rawApp(where) {
   const socket = net.connect(controlAddress(where.dataDir));
   sockets.add({ terminate: () => socket.destroy() });
   const messages = [];
-  socket.on('data', lineReader((message) => messages.push(message), () => socket.destroy()));
+  socket.on(
+    'data',
+    lineReader(
+      (message) => messages.push(message),
+      () => socket.destroy(),
+    ),
+  );
   await new Promise((resolve) => socket.once('connect', resolve));
   socket.write(line({ t: 'hello', secret: info.secret, protocol: BRIDGE_PROTOCOL, version: '1.0.0' }));
   await waitUntil(() => messages.some((m) => m.t === 'welcome'), { timeout: 5000, interval: 5 });
@@ -66,11 +80,21 @@ async function cli(port, token) {
   const socket = new WebSocket(`ws://127.0.0.1:${port}`, 'mcp', { headers: { 'x-claude-code-ide-authorization': token } });
   sockets.add(socket);
   const replies = new Map();
-  socket.on('message', (data) => { const m = JSON.parse(data.toString()); replies.get(m.id)?.(m); });
-  await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
+  socket.on('message', (data) => {
+    const m = JSON.parse(data.toString());
+    replies.get(m.id)?.(m);
+  });
+  await new Promise((resolve, reject) => {
+    socket.once('open', resolve);
+    socket.once('error', reject);
+  });
   return {
     socket,
-    list: () => new Promise((resolve) => { replies.set(1, resolve); socket.send(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })); }),
+    list: () =>
+      new Promise((resolve) => {
+        replies.set(1, resolve);
+        socket.send(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }));
+      }),
   };
 }
 
@@ -107,16 +131,21 @@ test('an info file that cannot be written leaves its temporary file when that ca
   const where = place();
   const realRename = fs.renameSync;
   const realRm = fs.rmSync;
-  const refusing = (real, what) => (target, ...rest) => {
-    if (String(target).endsWith('.tmp')) throw new Error(what);
-    return real(target, ...rest);
-  };
+  const refusing =
+    (real, what) =>
+    (target, ...rest) => {
+      if (String(target).endsWith('.tmp')) throw new Error(what);
+      return real(target, ...rest);
+    };
   t.mock.method(fs, 'renameSync', refusing(realRename, 'rename refused'));
   t.mock.method(fs, 'rmSync', refusing(realRm, 'remove refused'));
   const bridge = createIdeBridge({ ...where, version: '1.0.0', log: silent, exit() {} });
   bridges.add(bridge);
   await assert.rejects(bridge.start(), /rename refused/);
-  assert.equal(fs.readdirSync(where.dataDir).some((name) => name.endsWith('.tmp')), true);
+  assert.equal(
+    fs.readdirSync(where.dataDir).some((name) => name.endsWith('.tmp')),
+    true,
+  );
 });
 
 test('a second CLI takes the server when the first cannot be closed', async (t) => {
@@ -155,7 +184,10 @@ test('a server whose lock file cannot be written is closed, and an error of that
   });
   const closing = breakServerClose(t);
   const { app } = await openServer(where);
-  assert.deepEqual(app.messages.find((m) => m.t === 'failed'), { t: 'failed', rid: 1, error: 'lock refused' });
+  assert.deepEqual(
+    app.messages.find((m) => m.t === 'failed'),
+    { t: 'failed', rid: 1, error: 'lock refused' },
+  );
   assert.equal(closing.length, 1);
 });
 

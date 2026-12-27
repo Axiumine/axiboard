@@ -42,7 +42,11 @@ export interface FinderDeps {
 }
 
 /** What is looked for; `projectId`: the project the user is in, whose files, phases and todos alone are meant. */
-export interface Look { names: readonly string[]; kinds: readonly Kind[]; projectId: string | null }
+export interface Look {
+  names: readonly string[];
+  kinds: readonly Kind[];
+  projectId: string | null;
+}
 
 /** A thing with the other names it goes by. */
 type Named = Thing & { also?: readonly string[] };
@@ -63,11 +67,11 @@ export class Finder {
 
   async find({ names, kinds, projectId }: Look): Promise<Found> {
     const found: Found = { same: [], part: [], near: [] };
-    const all = await Promise.all(kinds.map(async kind => this.#things[kind](projectId)));
+    const all = await Promise.all(kinds.map(async (kind) => this.#things[kind](projectId)));
     for (const { also = [], ...thing } of all.flat()) {
       const asked = thing.kind === 'file' ? names.map(withoutDots) : names;
-      const likes = asked.flatMap(said => [thing.name, ...also].map(name => likeness(said, name)));
-      const best = ORDER.find(like => likes.includes(like));
+      const likes = asked.flatMap((said) => [thing.name, ...also].map((name) => likeness(said, name)));
+      const best = ORDER.find((like) => likes.includes(like));
       if (best) found[best].push(shown(thing));
     }
     return found;
@@ -80,28 +84,31 @@ export class Finder {
 
   #projects(): Thing[] {
     const rows = this.#deps.projects.listProjects();
-    return [...rows.filter(({ status }) => status !== 'done'), ...rows.filter(({ status }) => status === 'done')]
-      .map(({ id, name, status }) => ({ kind: 'project', id, name, where: status === 'done' ? 'Project, done' : 'Project', opens: { kind: 'project', projectId: id } }));
+    return [...rows.filter(({ status }) => status !== 'done'), ...rows.filter(({ status }) => status === 'done')].map(({ id, name, status }) => ({ kind: 'project', id, name, where: status === 'done' ? 'Project, done' : 'Project', opens: { kind: 'project', projectId: id } }));
   }
 
   readonly #things: Readonly<Record<Kind, (projectId: string | null) => Named[] | Promise<Named[]>>> = {
     project: () => this.#projects(),
     session: () => this.#sessions(),
-    file: projectId => this.#files(projectId),
-    phase: projectId => this.#entries('phase', projectId),
-    todo: projectId => this.#entries('todo', projectId),
+    file: (projectId) => this.#files(projectId),
+    phase: (projectId) => this.#entries('phase', projectId),
+    todo: (projectId) => this.#entries('todo', projectId),
   };
 
   /** Those not put away, of every project: the ones that run first, then the last used. A session in a folder of two projects is there once. */
   #sessions(): Thing[] {
     const { isRunning, projects } = this.#deps;
-    const rows = projects.listProjects().flatMap(project => projects.listProjectSessions(project.id).map(row => ({ row, project })));
+    const rows = projects.listProjects().flatMap((project) => projects.listProjectSessions(project.id).map((row) => ({ row, project })));
     const own = rows.filter(({ row, project }) => row.projectId === project.id);
-    const once = new Map([...rows, ...own].filter(({ row }) => row.type !== 'terminal' && !row.archived && titleOf(row)).map(each => [each.row.sessionId, each]));
+    const once = new Map([...rows, ...own].filter(({ row }) => row.type !== 'terminal' && !row.archived && titleOf(row)).map((each) => [each.row.sessionId, each]));
     return [...once.values()]
       .sort((a, b) => Number(isRunning(b.row.sessionId)) - Number(isRunning(a.row.sessionId)) || modifiedAt(b.row) - modifiedAt(a.row))
       .map(({ row, project }) => ({
-        kind: 'session', id: row.sessionId, name: titleOf(row), where: `Session of ${project.name}${isRunning(row.sessionId) ? ', running' : ''}`, ...(row.modified && { at: modifiedAt(row) }),
+        kind: 'session',
+        id: row.sessionId,
+        name: titleOf(row),
+        where: `Session of ${project.name}${isRunning(row.sessionId) ? ', running' : ''}`,
+        ...(row.modified && { at: modifiedAt(row) }),
         opens: { kind: 'session', sessionId: row.sessionId },
       }));
   }
@@ -111,27 +118,41 @@ export class Finder {
     const { fileNames, projects } = this.#deps;
     const project = projects.listProjects().find(({ id }) => id === projectId);
     if (!project) return [];
-    const lists = await fileNames([...new Set([project.root, ...projects.listProjectFolders(project.id).map(folder => folder.path)])]);
-    return lists.flatMap(({ folder, files }) => files.map((rel): Named => {
-      const { name, base } = path.posix.parse(rel);
-      return {
-        kind: 'file', id: path.join(folder, rel), name: base, also: [name, rel], where: path.posix.join(path.basename(folder), path.posix.dirname(rel)),
-        opens: { kind: 'file', projectId: project.id, folder, path: rel },
-      };
-    }));
+    const lists = await fileNames([...new Set([project.root, ...projects.listProjectFolders(project.id).map((folder) => folder.path)])]);
+    return lists.flatMap(({ folder, files }) =>
+      files.map((rel): Named => {
+        const { name, base } = path.posix.parse(rel);
+        return {
+          kind: 'file',
+          id: path.join(folder, rel),
+          name: base,
+          also: [name, rel],
+          where: path.posix.join(path.basename(folder), path.posix.dirname(rel)),
+          opens: { kind: 'file', projectId: project.id, folder, path: rel },
+        };
+      }),
+    );
   }
 
   /** The open phases or todos, of the project the user is in, or of every one when they are in none. */
   #entries(kind: 'phase' | 'todo', projectId: string | null): Thing[] {
     const { plans, projects } = this.#deps;
-    return projects.listProjects().filter(({ id }) => !projectId || id === projectId).flatMap(({ id, name }) => {
-      const plan = plans?.read(id);
-      if (!plan || 'error' in plan) return [];
-      const entries = kind === 'phase' ? plan.phases : plan.todos;
-      return entries.filter(({ done, archivedAt }) => !done && !archivedAt).map((entry): Thing => ({
-        kind, id: entry.id, name: entry.title ?? entry.text ?? '', where: `${kind === 'phase' ? 'Phase' : 'Todo'} of ${name}`,
-        opens: { kind: 'project', projectId: id, tab: kind === 'phase' ? 'plan' : 'todos' },
-      }));
-    });
+    return projects
+      .listProjects()
+      .filter(({ id }) => !projectId || id === projectId)
+      .flatMap(({ id, name }) => {
+        const plan = plans?.read(id);
+        if (!plan || 'error' in plan) return [];
+        const entries = kind === 'phase' ? plan.phases : plan.todos;
+        return entries
+          .filter(({ done, archivedAt }) => !done && !archivedAt)
+          .map((entry): Thing => ({
+            kind,
+            id: entry.id,
+            name: entry.title ?? entry.text ?? '',
+            where: `${kind === 'phase' ? 'Phase' : 'Todo'} of ${name}`,
+            opens: { kind: 'project', projectId: id, tab: kind === 'phase' ? 'plan' : 'todos' },
+          }));
+      });
   }
 }

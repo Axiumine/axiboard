@@ -19,7 +19,9 @@ import { first, must } from '../../../../testing/must';
 import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const ROOT = '/home/u/Axiboard/shop';
-const tick = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 4; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -27,20 +29,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test('the project folder\'s repository stays the first tab whatever the order', () => {
-  const repos: GgRepo[] = [
-    { path: ROOT, project: true, label: 'project' },
-    { path: '/work/zeta' },
-    { path: '/work/alpha' },
-  ];
-  expect(gitGraphSortRepositories(repos, 'attachmentOrder').map(r => r.path)).toEqual([ROOT, '/work/zeta', '/work/alpha']);
-  expect(gitGraphSortRepositories(repos, 'name').map(r => r.path)).toEqual([ROOT, '/work/alpha', '/work/zeta']);
-  expect(gitGraphSortRepositories(repos, 'fullPath').map(r => r.path)).toEqual([ROOT, '/work/alpha', '/work/zeta']);
+test("the project folder's repository stays the first tab whatever the order", () => {
+  const repos: GgRepo[] = [{ path: ROOT, project: true, label: 'project' }, { path: '/work/zeta' }, { path: '/work/alpha' }];
+  expect(gitGraphSortRepositories(repos, 'attachmentOrder').map((r) => r.path)).toEqual([ROOT, '/work/zeta', '/work/alpha']);
+  expect(gitGraphSortRepositories(repos, 'name').map((r) => r.path)).toEqual([ROOT, '/work/alpha', '/work/zeta']);
+  expect(gitGraphSortRepositories(repos, 'fullPath').map((r) => r.path)).toEqual([ROOT, '/work/alpha', '/work/zeta']);
   // Without one, the orders are as they were.
-  expect(gitGraphSortRepositories(repos.slice(1), 'name').map(r => r.path)).toEqual(['/work/alpha', '/work/zeta']);
+  expect(gitGraphSortRepositories(repos.slice(1), 'name').map((r) => r.path)).toEqual(['/work/alpha', '/work/zeta']);
 });
 
-test('a repository is called by its label, else by its folder\'s name', () => {
+test("a repository is called by its label, else by its folder's name", () => {
   expect(gitRepoName({ path: ROOT, label: 'project' })).toBe('project');
   expect(gitRepoName({ path: '/work/alpha' })).toBe('alpha');
   const state = stateWith({ repositories: [{ path: ROOT, label: 'project' }, { path: '/work/alpha' }] });
@@ -55,7 +53,7 @@ test('Find matches a row by the name the History gives its repository', () => {
     { hash: 'r1:b2', subject: 'Code', repoPath: '/work/alpha' },
   ];
   const names: Record<string, string> = { [ROOT]: 'project', '/work/alpha': 'alpha' };
-  expect(gitGraphFindMatches(rows, 'project', false, path => names[path] ?? '')).toEqual([0]);
+  expect(gitGraphFindMatches(rows, 'project', false, (path) => names[path] ?? '')).toEqual([0]);
   // Without names: the folder's.
   expect(gitGraphFindMatches(rows, 'shop', false)).toEqual([0]);
 });
@@ -64,7 +62,10 @@ test('Find matches a row by the name the History gives its repository', () => {
 function drawEmpty(state: GgState, answer: unknown) {
   const calls: unknown[][] = [];
   Reflect.set(window, 'api', {
-    initProjectFolderGit: (...args: unknown[]) => { calls.push(args); return Promise.resolve(answer); },
+    initProjectFolderGit: (...args: unknown[]) => {
+      calls.push(args);
+      return Promise.resolve(answer);
+    },
   });
   vi.spyOn(pageDeps, 'selectedProject').mockReturnValue(null);
   const body = document.createElement('div');

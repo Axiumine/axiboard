@@ -5,9 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '@/theme';
 
 /** What can be done with the ticked worktrees, while the Worktrees tab is picking them. */
-export function SelectionBar({ count, onAll, onClear, onRemove, onCancel }: {
-  count: number; onAll: () => void; onClear: () => void; onRemove: () => void; onCancel: () => void;
-}) {
+export function SelectionBar({ count, onAll, onClear, onRemove, onCancel }: { count: number; onAll: () => void; onClear: () => void; onRemove: () => void; onCancel: () => void }) {
   return (
     <View style={styles.bar}>
       <Text style={styles.count}>{count} selected</Text>

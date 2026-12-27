@@ -26,7 +26,15 @@ const HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
  * A button for a screen header. `chip` is an icon on a quiet square (secondary
  * actions); `primary` is the accent pill with icon and label (the screen's main action).
  */
-export function HeaderButton({ icon, text, label, onPress, accessibilityLabel, disabled, variant = 'chip' }: {
+export function HeaderButton({
+  icon,
+  text,
+  label,
+  onPress,
+  accessibilityLabel,
+  disabled,
+  variant = 'chip',
+}: {
   icon?: keyof typeof Ionicons.glyphMap;
   /** Letters on a chip instead of an icon (A− and A+). */
   text?: string;
@@ -38,15 +46,7 @@ export function HeaderButton({ icon, text, label, onPress, accessibilityLabel, d
 }) {
   const primary = variant === 'primary';
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={HIT_SLOP}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [primary ? styles.primary : styles.chip, pressed && styles.pressed, disabled && styles.disabled]}
-    >
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={HIT_SLOP} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !!disabled }} style={({ pressed }) => [primary ? styles.primary : styles.chip, pressed && styles.pressed, disabled && styles.disabled]}>
       {text ? <Text style={styles.text}>{text}</Text> : icon ? <Ionicons name={icon} size={primary ? 16 : 20} color={primary ? colors.accent : colors.text} /> : null}
       {primary && label ? <Text style={styles.label}>{label}</Text> : null}
     </Pressable>
@@ -56,7 +56,13 @@ export function HeaderButton({ icon, text, label, onPress, accessibilityLabel, d
 const styles = StyleSheet.create({
   chip: { width: VISIBLE, height: VISIBLE, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   primary: {
-    height: VISIBLE, borderRadius: 18, paddingStart: 11, paddingEnd: 14, flexDirection: 'row', alignItems: 'center', gap: 5,
+    height: VISIBLE,
+    borderRadius: 18,
+    paddingStart: 11,
+    paddingEnd: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: 'rgba(128,136,255,0.14)',
   },
   text: { color: colors.text, fontSize: 15, fontWeight: '600' },

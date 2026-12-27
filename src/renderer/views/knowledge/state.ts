@@ -31,17 +31,33 @@ export type { KnLensData, KnProject, KnTabState, KnViewData } from './tab-data';
 
 // --- Data ---
 
-export const KN_VIEW_IDS: string[] = KnowledgeModel.VIEWS.map(v => v.id);
+export const KN_VIEW_IDS: string[] = KnowledgeModel.VIEWS.map((v) => v.id);
 
 /** window.api as this tab sees it: a page (a test's world) may not have every call. */
 export const knApi = (): Partial<WindowApi> => window.api;
 
 /** The calls of the tab whose answer it reads (common/ipc/knowledge-api.d.ts says what each gives). */
 type KnCallName =
-  | 'getKnowledgeStatus' | 'setKnowledgeSettings' | 'setKnowledgeConfig' | 'setKnowledgeGlobal'
-  | 'knowledgeQuery' | 'knowledgeCompare' | 'knowledgePrompt' | 'knowledgeAdr' | 'knowledgeLens' | 'knowledgeModules'
-  | 'knowledgeIndex' | 'knowledgeIndexAll' | 'knowledgeDeleteIndex' | 'knowledgeDeleteInnerGraph' | 'knowledgeLinkCrossRepo'
-  | 'knowledgeImportTracesFile' | 'knowledgeInstallAgents' | 'knowledgeDownloadBinary' | 'knowledgePickBinary' | 'knowledgeRestart';
+  | 'getKnowledgeStatus'
+  | 'setKnowledgeSettings'
+  | 'setKnowledgeConfig'
+  | 'setKnowledgeGlobal'
+  | 'knowledgeQuery'
+  | 'knowledgeCompare'
+  | 'knowledgePrompt'
+  | 'knowledgeAdr'
+  | 'knowledgeLens'
+  | 'knowledgeModules'
+  | 'knowledgeIndex'
+  | 'knowledgeIndexAll'
+  | 'knowledgeDeleteIndex'
+  | 'knowledgeDeleteInnerGraph'
+  | 'knowledgeLinkCrossRepo'
+  | 'knowledgeImportTracesFile'
+  | 'knowledgeInstallAgents'
+  | 'knowledgeDownloadBinary'
+  | 'knowledgePickBinary'
+  | 'knowledgeRestart';
 type KnAnswers = { [N in KnCallName]: Awaited<ReturnType<WindowApi[N]>> };
 type KnCalls = { [N in keyof KnAnswers]: (...args: unknown[]) => Promise<KnAnswers[N]> };
 
@@ -57,22 +73,24 @@ export function knCall<N extends KnCallName>(name: N, ...args: unknown[]): Promi
  * project folder and the attached ones.
  */
 export function knFolders(project: KnProject): KnFolderRow[] {
-  const rows = (project.folders || []).filter(f => f && f.path);
+  const rows = (project.folders || []).filter((f) => f && f.path);
   const listed = knowledgeTabs.get(project.id)?.status?.folders;
   if (Array.isArray(listed) && listed.length) {
     // The status's own fields first; a worktree's from the project's row when the status lacks them.
-    return listed.filter(f => f && f.path).map(f => {
-      const row = rows.find(r => r.path === f.path);
-      return row && f.mode !== 'project' ? { ...row, ...f, mode: f.mode || row.mode } : f;
-    });
+    return listed
+      .filter((f) => f && f.path)
+      .map((f) => {
+        const row = rows.find((r) => r.path === f.path);
+        return row && f.mode !== 'project' ? { ...row, ...f, mode: f.mode || row.mode } : f;
+      });
   }
-  const attached = rows.filter(f => f.path !== project.root);
+  const attached = rows.filter((f) => f.path !== project.root);
   return project.root ? [{ path: project.root, mode: 'project' }, ...attached] : attached;
 }
 
 /** The attached folders among them (not the project folder): those "Link now" links. */
 export function knAttachedFolders(project: KnProject): KnFolderRow[] {
-  return knFolders(project).filter(f => f.mode !== 'project');
+  return knFolders(project).filter((f) => f.mode !== 'project');
 }
 
 /** A folder's name in the tab: the project folder says what it is. */
@@ -99,16 +117,16 @@ export function knProjectTitle(f: KnFolderRow): string {
  */
 export function knFolder(project: KnProject, s: KnTabState = knState(project)): string | null {
   const folders = knFolders(project);
-  if (s.folder && folders.some(f => f.path === s.folder)) return s.folder;
+  if (s.folder && folders.some((f) => f.path === s.folder)) return s.folder;
   const status = s.status?.folders || [];
-  const indexed = (f: KnFolderRow): boolean => status.some(x => x.path === f.path && x.indexed);
-  const attached = folders.filter(f => f.mode !== 'project');
+  const indexed = (f: KnFolderRow): boolean => status.some((x) => x.path === f.path && x.indexed);
+  const attached = folders.filter((f) => f.mode !== 'project');
   const pick = attached.find(indexed) || folders.find(indexed) || attached[0] || folders[0];
   return pick ? pick.path : null;
 }
 
 export function knFolderStatus(s: KnTabState, folderPath: string | null): KnFolderStatus | null {
-  return (s.status?.folders || []).find(f => f.path === folderPath) || null;
+  return (s.status?.folders || []).find((f) => f.path === folderPath) || null;
 }
 
 /**
@@ -176,11 +194,7 @@ export function knNumber(n: unknown): string {
 
 export function knStatusSignature(status: KnStatus | null | undefined): string {
   if (!status) return '';
-  return JSON.stringify([
-    status.binary?.found, status.binary?.latest, status.binary?.download, status.client?.running, status.client?.error, status.settings,
-    (status.folders || []).map(f => [f.path, f.name, f.indexed, f.index?.indexed_at, f.index?.nodes, f.index?.cross_repo?.status, f.job, f.error]),
-    status.error,
-  ]);
+  return JSON.stringify([status.binary?.found, status.binary?.latest, status.binary?.download, status.client?.running, status.client?.error, status.settings, (status.folders || []).map((f) => [f.path, f.name, f.indexed, f.index?.indexed_at, f.index?.nodes, f.index?.cross_repo?.status, f.job, f.error]), status.error]);
 }
 
 /**
@@ -193,10 +207,7 @@ export function knGateSignature(project: KnProject, s: KnTabState): string {
   const folder = knFolder(project, s);
   const f = knFolderStatus(s, folder);
   const st = s.status;
-  return JSON.stringify([
-    s.error, !!st, st?.binary?.found?.ok, st?.binary?.download, st?.client?.halted, knFolders(project).length, folder,
-    !!f?.indexed, !!(f?.job && KnowledgeModel.jobActive(f.job) && !f.indexed), !f?.indexed && f?.job?.state === 'failed',
-  ]);
+  return JSON.stringify([s.error, !!st, st?.binary?.found?.ok, st?.binary?.download, st?.client?.halted, knFolders(project).length, folder, !!f?.indexed, !!(f?.job && KnowledgeModel.jobActive(f.job) && !f.indexed), !f?.indexed && f?.job?.state === 'failed']);
 }
 
 export async function knLoadStatus(project: KnProject): Promise<boolean> {
@@ -303,7 +314,9 @@ export async function knOpenInFiles(project: KnProject, folderPath: string, file
       return;
     }
     if (i === 8) pageDeps.openFileInProjectEditor(project, rel, { root: folderPath });
-    await new Promise<void>(r => { setTimeout(r, 50); });
+    await new Promise<void>((r) => {
+      setTimeout(r, 50);
+    });
   }
 }
 
@@ -335,10 +348,15 @@ export function knShowSymbol(project: KnProject, folder: string, qn: string): vo
 
 /** .cbmignore in the Files tab's editor, made empty first when the folder has none. */
 export async function knEditIgnore(project: KnProject, folder: string): Promise<void> {
-  const exists = await knApi().readProjectFile?.(folder, '.cbmignore')?.catch(() => null);
+  const exists = await knApi()
+    .readProjectFile?.(folder, '.cbmignore')
+    ?.catch(() => null);
   if (!exists || fieldsIn(exists).error) {
     const { error } = fieldsIn(await window.api.createProjectEntry(folder, '', '.cbmignore', 'file'));
-    if (error && !/exist/i.test(String(error))) { alertOnTarget(error); return; }
+    if (error && !/exist/i.test(String(error))) {
+      alertOnTarget(error);
+      return;
+    }
   }
   void knOpenInFiles(project, folder, '.cbmignore');
 }

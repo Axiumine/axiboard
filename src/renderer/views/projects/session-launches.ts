@@ -50,8 +50,7 @@ export function launchTitle(session: PSession): string {
   return cutTitle(title);
 }
 
-const cutTitle = (title: string): string =>
-  (title.length > LAUNCH_TITLE_MAX ? title.slice(0, LAUNCH_TITLE_MAX - 1) + '…' : title);
+const cutTitle = (title: string): string => (title.length > LAUNCH_TITLE_MAX ? title.slice(0, LAUNCH_TITLE_MAX - 1) + '…' : title);
 
 /** The chip of a session with its starter's name in it, and its own name in the squad. */
 const startedChip = (starter: string, session: PSession): string => `↳ ${starter}` + (session.squadName ? ` · ${session.squadName}` : '');
@@ -120,7 +119,9 @@ export function createSessionLaunches(env: LaunchesEnv): SessionLaunches {
   function currentLaunchIndex(): LaunchIndex {
     if (!launchIndexNow) {
       launchIndexNow = buildLaunchIndex(env.sessionMap.values());
-      Promise.resolve().then(() => { launchIndexNow = null; });
+      Promise.resolve().then(() => {
+        launchIndexNow = null;
+      });
     }
     return launchIndexNow;
   }
@@ -134,7 +135,10 @@ export function createSessionLaunches(env: LaunchesEnv): SessionLaunches {
 
   /** The session this one continues, the latest link that is still listed. */
   const previousOf = (id: string): PSession | undefined =>
-    (linkOf(id)?.from ?? []).map((from) => env.sessionMap.get(from)).filter((found) => !!found).at(-1);
+    (linkOf(id)?.from ?? [])
+      .map((from) => env.sessionMap.get(from))
+      .filter((found) => !!found)
+      .at(-1);
 
   /** A session menu's items: open the one it continues, the session that launched it, those it launched, and its squad's messages. */
   function launchMenuItems(session: PSession, index: LaunchIndex, openSession: (session: PSession) => unknown): LaunchMenuItem[] {

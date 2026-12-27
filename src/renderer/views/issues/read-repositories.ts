@@ -9,16 +9,18 @@ interface RepositorySource<Project, Repository> {
   loadRepositories: (project: Project, holder: { repositories: Repository[] | null }) => Promise<void>;
 }
 
-const sameSet = (a: string[], b: string[]): boolean => a.length === b.length && a.every(path => b.includes(path));
+const sameSet = (a: string[], b: string[]): boolean => a.length === b.length && a.every((path) => b.includes(path));
 
 /** Read the project's repositories into `state`, unless the ones already there are those of its folders. */
-export async function readRepositories<Project, Repository extends { path: string }>(
-  source: RepositorySource<Project, Repository>,
-  project: Project,
-  state: { repositories: Repository[] | null },
-): Promise<void> {
+export async function readRepositories<Project, Repository extends { path: string }>(source: RepositorySource<Project, Repository>, project: Project, state: { repositories: Repository[] | null }): Promise<void> {
   const known = state.repositories;
-  if (!known || !sameSet(known.map(repo => repo.path), source.repoPaths(project))) {
+  if (
+    !known ||
+    !sameSet(
+      known.map((repo) => repo.path),
+      source.repoPaths(project),
+    )
+  ) {
     await source.loadRepositories(project, state);
   }
 }

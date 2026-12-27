@@ -50,7 +50,7 @@ export function withoutExamples(args: Readonly<Record<string, unknown>>, message
   const heard = new Set(messages.filter(({ role }) => role === 'user' || role === 'tool').flatMap(({ content }) => plain(content).split(' ')));
   const isCopied = (given: unknown): boolean => {
     const name = typeof given === 'string' ? plain(given) : '';
-    return EXAMPLES.has(name) && ![...heard].some(word => isNearly(word, name));
+    return EXAMPLES.has(name) && ![...heard].some((word) => isNearly(word, name));
   };
   return Object.fromEntries(Object.entries(args).filter(([key, given]) => !((key === 'project' || key === 'session') && isCopied(given))));
 }

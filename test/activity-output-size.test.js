@@ -21,7 +21,7 @@ const { ActivityService } = require(paths.file('src/main/activity/service'));
 const text = require(paths.file('shared/src/activity-text'));
 
 const APP = '/Users/demo/app';
-const T = n => `2026-12-01T10:00:${String(n).padStart(2, '0')}.000Z`;
+const T = (n) => `2026-12-01T10:00:${String(n).padStart(2, '0')}.000Z`;
 const sized = (id, time, chars) => ({ ...result(id, time), outputChars: chars });
 
 test('a size is the characters of the text, and nothing of what is no text', () => {
@@ -34,15 +34,22 @@ test('a size is the characters of the text, and nothing of what is no text', () 
 
 test('of a project that keeps no sizes the events have none', () => {
   const events = [call('a', T(1), 'Bash'), sized('a', T(2), 7), { kind: 'output', id: 'a', at: T(3), outputChars: 9 }];
-  assert.deepEqual(withoutSizes(events).map(event => event.outputChars), [undefined, null, null]);
+  assert.deepEqual(
+    withoutSizes(events).map((event) => event.outputChars),
+    [undefined, null, null],
+  );
 });
 
 test('Claude Code: the text of the result, not what the CLI keeps beside it', () => {
   const found = [];
-  const reader = claudeReader(event => found.push(event), { agent: null });
-  const line = (id, content, extra = {}) => JSON.stringify({
-    type: 'user', timestamp: T(1), message: { content: [{ type: 'tool_result', tool_use_id: id, content }] }, ...extra,
-  });
+  const reader = claudeReader((event) => found.push(event), { agent: null });
+  const line = (id, content, extra = {}) =>
+    JSON.stringify({
+      type: 'user',
+      timestamp: T(1),
+      message: { content: [{ type: 'tool_result', tool_use_id: id, content }] },
+      ...extra,
+    });
   reader.line(line('saved', '<persisted-output>preview</persisted-output>', { toolUseResult: { stdout: 'x'.repeat(50_000) } }));
   reader.line(line('none'));
   assert.equal(found[0].outputChars, 44);
@@ -52,7 +59,7 @@ test('Claude Code: the text of the result, not what the CLI keeps beside it', ()
 /** What a Codex rollout tells of some lines. */
 function codex(lines, saved) {
   const found = [];
-  const reader = codexReader(event => found.push(event), { agent: null }, saved);
+  const reader = codexReader((event) => found.push(event), { agent: null }, saved);
   for (const [time, type, payload] of lines) reader.line(JSON.stringify({ timestamp: T(time), type, payload }));
   return { found, state: JSON.parse(JSON.stringify(reader.state())) };
 }
@@ -61,8 +68,8 @@ const asked = (n, id, name = 'shell') => [n, 'response_item', { type: 'function_
 const answered = (n, id, output) => [n, 'response_item', { type: 'function_call_output', call_id: id, output }];
 const done = (n, item) => [n, 'event_msg', { type: 'item_completed', item }];
 
-test('Codex: an item has the size of the answer it kept, a command\'s output or an MCP result', () => {
-  const sizeOfItem = item => codex([done(1, { id: 'i', ...item })]).found[1].outputChars;
+test("Codex: an item has the size of the answer it kept, a command's output or an MCP result", () => {
+  const sizeOfItem = (item) => codex([done(1, { id: 'i', ...item })]).found[1].outputChars;
   assert.equal(sizeOfItem({ type: 'CommandExecution', command: 'ls', aggregated_output: 'abcd' }), 4);
   assert.equal(sizeOfItem({ type: 'McpToolCall', result: { content: [{ type: 'text', text: 'abc' }] } }), 3);
   assert.equal(sizeOfItem({ type: 'McpToolCall', result: { Ok: { content: [{ type: 'text', text: 'ab' }] } } }), 2);
@@ -77,9 +84,12 @@ test('Codex: the answer of a call told by its item says what the model got, also
   assert.deepEqual(later.found, [{ kind: 'output', id: 'c1', at: T(3), outputChars: 3 }]);
 });
 
-test('Codex: the answer of a script is no item\'s, and only a few calls are remembered', () => {
+test("Codex: the answer of a script is no item's, and only a few calls are remembered", () => {
   const script = codex([asked(1, 'x', 'exec'), done(2, { type: 'CommandExecution', id: 'nested', command: 'ls' }), answered(3, 'x', 'all of it')]);
-  assert.deepEqual(script.found.map(event => event.id), ['nested', 'nested']);
+  assert.deepEqual(
+    script.found.map((event) => event.id),
+    ['nested', 'nested'],
+  );
   const many = Array.from({ length: 20 }, (_, i) => [asked(1, `c${i}`), done(2, { type: 'CommandExecution', id: `c${i}`, command: 'ls' })]).flat();
   assert.equal(codex(many).state.told.length, 16);
 });
@@ -87,25 +97,41 @@ test('Codex: the answer of a script is no item\'s, and only a few calls are reme
 test('OpenCode: the content of a tool that ran, the error of one that failed', () => {
   const found = [];
   const part = (id, state) => ({ type: 'tool', id, name: 'bash', state: { input: {}, ...state } });
-  readOpencodeMessages([{ id: 'm', type: 'assistant', seq: 1, time_created: Date.parse(T(1)), data: { content: [
-    part('ok', { status: 'completed', content: [{ type: 'text', text: 'four' }] }),
-    part('bad', { status: 'error', error: { message: 'no such file' }, content: [] }),
-    part('empty', { status: 'completed' }),
-  ] } }], event => found.push(event), { agent: null });
-  assert.deepEqual(found.filter(event => event.kind === 'result').map(event => event.outputChars), [4, 12, undefined]);
+  readOpencodeMessages(
+    [{ id: 'm', type: 'assistant', seq: 1, time_created: Date.parse(T(1)), data: { content: [part('ok', { status: 'completed', content: [{ type: 'text', text: 'four' }] }), part('bad', { status: 'error', error: { message: 'no such file' }, content: [] }), part('empty', { status: 'completed' })] } }],
+    (event) => found.push(event),
+    { agent: null },
+  );
+  assert.deepEqual(
+    found.filter((event) => event.kind === 'result').map((event) => event.outputChars),
+    [4, 12, undefined],
+  );
 });
 
-const sizes = database => plain(database.prepare('SELECT callId, outputChars FROM activity_actions ORDER BY id').all());
+const sizes = (database) => plain(database.prepare('SELECT callId, outputChars FROM activity_actions ORDER BY id').all());
 
 test('one answer is counted on one action, whenever its size comes', () => {
   const { database, store, queries } = activityDb();
   commit(store, {}, [call('patch', at(1), 'Edit', ['a.ts', 'b.ts']), sized('patch', at(1, 10, 1), 100), call('late', at(1, 11), 'Bash', 'ls'), result('late', at(1, 11, 1))]);
-  commit(store, {}, [{ kind: 'output', id: 'late', at: at(1, 11, 2), outputChars: 8 }, { kind: 'output', id: 'late', at: at(1, 11, 3), outputChars: null }]);
-  assert.deepEqual(sizes(database), [{ callId: 'patch', outputChars: 100 }, { callId: 'patch', outputChars: null }, { callId: 'late', outputChars: 8 }]);
+  commit(store, {}, [
+    { kind: 'output', id: 'late', at: at(1, 11, 2), outputChars: 8 },
+    { kind: 'output', id: 'late', at: at(1, 11, 3), outputChars: null },
+  ]);
+  assert.deepEqual(sizes(database), [
+    { callId: 'patch', outputChars: 100 },
+    { callId: 'patch', outputChars: null },
+    { callId: 'late', outputChars: 8 },
+  ]);
   const tools = queries.tools({ sessionIds: ['s1'] });
-  assert.deepEqual(tools.map(({ tool, outputChars }) => [tool, outputChars]), [['Edit', 100], ['Bash', 8]]);
+  assert.deepEqual(
+    tools.map(({ tool, outputChars }) => [tool, outputChars]),
+    [
+      ['Edit', 100],
+      ['Bash', 8],
+    ],
+  );
   store.dropSizes(['s1']);
-  assert.ok(queries.tools({ sessionIds: ['s1'] }).every(one => !('outputChars' in one)));
+  assert.ok(queries.tools({ sessionIds: ['s1'] }).every((one) => !('outputChars' in one)));
   assert.equal(sizes(database).length, 3);
 });
 
@@ -128,10 +154,13 @@ test('the reading of a transcript keeps the size of an answer, unless the projec
   const line = (type, block) => JSON.stringify({ type, timestamp: T(1), message: { content: [block] } });
   fs.writeFileSync(file, `${line('assistant', { type: 'tool_use', id: 'a', name: 'Bash', input: {} })}\n${line('user', { type: 'tool_result', tool_use_id: 'a', content: 'x' })}\n`);
   const row = { sessionId: 's1', folder: 'f', projectPath: app, runtime: 'claude', sessionFile: file, aiTitle: null, summary: null };
-  for (const [isOff, expected] of [[false, 1], [true, null]]) {
+  for (const [isOff, expected] of [
+    [false, 1],
+    [true, null],
+  ]) {
     const { database, store } = activityDb();
     if (isOff) store.saveSetting('p', 'output', 'off');
-    const claude = { id: 'claude', available: () => false, transcriptPath: of => of.sessionFile };
+    const claude = { id: 'claude', available: () => false, transcriptPath: (of) => of.sessionFile };
     const db = { listProjects: () => [{ id: 'p', root: app }], getAllMeta: () => new Map(), getAllCached: () => [row] };
     await new ActivityScan({ store, db, getHarness: () => claude, log: console, rest: async () => {} }).work(1000);
     assert.deepEqual(sizes(database), [{ callId: 'a', outputChars: expected }]);
@@ -143,28 +172,47 @@ test('the reading of a transcript keeps the size of an answer, unless the projec
 function project() {
   const database = memoryDatabase();
   const service = new ActivityService({
-    database, progress: () => null, todosOf: () => [],
+    database,
+    progress: () => null,
+    todosOf: () => [],
     db: { listProjects: () => [{ id: 'p', root: APP }], getAllMeta: () => new Map(), getMeta: () => null, getCachedSessionInfo: () => null },
   });
-  const long = [1, 2, 3].flatMap(n => [call(`l${n}`, at(1, 10, n), 'Bash', 'npm test'), sized(`l${n}`, at(1, 10, n, 5), 20_000 + n)]);
-  commit(service.store, { sessionId: 's', projectPath: APP, title: 'Long ones' }, [
-    ...long, by('helper', call('short', at(1, 11), 'Read', `${APP}/a.ts`)), sized('short', at(1, 11, 1), 10), call('unknown', at(1, 12), 'Grep', 'x'),
-  ]);
+  const long = [1, 2, 3].flatMap((n) => [call(`l${n}`, at(1, 10, n), 'Bash', 'npm test'), sized(`l${n}`, at(1, 10, n, 5), 20_000 + n)]);
+  commit(service.store, { sessionId: 's', projectPath: APP, title: 'Long ones' }, [...long, by('helper', call('short', at(1, 11), 'Read', `${APP}/a.ts`)), sized('short', at(1, 11, 1), 10), call('unknown', at(1, 12), 'Grep', 'x')]);
   return service;
 }
 
 test('the overview lists the largest outputs, and their signal apart from the others', async () => {
   const overview = await project().overview('p');
-  assert.deepEqual(overview.largest.map(({ callId, outputChars, title }) => [callId, outputChars, title]),
-    [['l3', 20_003, 'Long ones'], ['l2', 20_002, 'Long ones'], ['l1', 20_001, 'Long ones'], ['short', 10, 'Long ones']]);
-  assert.deepEqual(overview.outputSignals.map(({ kind, subject, count }) => [kind, subject, count]), [['large-output', 'npm test', 3]]);
-  assert.ok(overview.signals.every(({ kind }) => kind !== 'large-output'), 'an app of before cannot word it');
-  assert.deepEqual(text.allSignals(overview).map(({ kind }) => kind), ['large-output']);
+  assert.deepEqual(
+    overview.largest.map(({ callId, outputChars, title }) => [callId, outputChars, title]),
+    [
+      ['l3', 20_003, 'Long ones'],
+      ['l2', 20_002, 'Long ones'],
+      ['l1', 20_001, 'Long ones'],
+      ['short', 10, 'Long ones'],
+    ],
+  );
+  assert.deepEqual(
+    overview.outputSignals.map(({ kind, subject, count }) => [kind, subject, count]),
+    [['large-output', 'npm test', 3]],
+  );
+  assert.ok(
+    overview.signals.every(({ kind }) => kind !== 'large-output'),
+    'an app of before cannot word it',
+  );
+  assert.deepEqual(
+    text.allSignals(overview).map(({ kind }) => kind),
+    ['large-output'],
+  );
 });
 
 test('a search finds the actions of the signal, each with its size', () => {
   const { actions } = project().search('p', { signal: { kind: 'large-output', subject: 'npm test' } });
-  assert.deepEqual(actions.map(({ outputChars }) => outputChars), [20_003, 20_002, 20_001]);
+  assert.deepEqual(
+    actions.map(({ outputChars }) => outputChars),
+    [20_003, 20_002, 20_001],
+  );
 });
 
 test('without the review there is no signal; with the sizes off, nothing of them, and they are deleted', async () => {
@@ -174,7 +222,7 @@ test('without the review there is no signal; with the sizes off, nothing of them
   assert.equal(service.saveSetting('p', 'output', 'off').output, false);
   const overview = await service.overview('p');
   assert.ok(!('largest' in overview) && !('outputSignals' in overview));
-  assert.ok(overview.tools.every(one => !('outputChars' in one)));
+  assert.ok(overview.tools.every((one) => !('outputChars' in one)));
   service.saveSetting('p', 'output', 'on');
   assert.deepEqual((await service.overview('p')).largest, [], 'what was deleted does not come back by itself');
 });
@@ -192,11 +240,13 @@ test('the largest outputs and their signal are each asked in a turn of their own
   for (const review of ['on', 'off']) {
     service.saveSetting('p', 'review', review);
     const order = [];
-    const spied = (name, ask) => (...args) => {
-      order.push(name);
-      setImmediate(() => order.push(`after ${name}`));
-      return ask(...args);
-    };
+    const spied =
+      (name, ask) =>
+      (...args) => {
+        order.push(name);
+        setImmediate(() => order.push(`after ${name}`));
+        return ask(...args);
+      };
     const { queries, signals } = service;
     const { weeks, largest } = queries;
     queries.weeks = spied('weeks', weeks.bind(queries));

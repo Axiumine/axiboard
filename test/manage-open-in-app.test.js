@@ -9,7 +9,9 @@ const path = require('node:path');
 const { addSession, createManageApp, createWorld } = require('../testing/manage-app');
 
 const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-open-')));
-process.on('exit', () => { fs.rmSync(dir, { recursive: true, force: true }); });
+process.on('exit', () => {
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 const root = path.join(dir, 'app');
 const attached = path.join(dir, 'api');
@@ -31,15 +33,19 @@ function appWith(settings) {
   world.live.get('lead').projectPath = root;
   world.looking = 'lead';
   const app = createManageApp(world);
-  const open = args => app.use('open_in_axiboard', args);
-  const no = args => app.refused('open_in_axiboard', args);
+  const open = (args) => app.use('open_in_axiboard', args);
+  const no = (args) => app.refused('open_in_axiboard', args);
   return { ...app, open, no };
 }
 
 test('nothing opens unless the user looks at the session that asks', async () => {
   const { world, open } = appWith();
   world.looking = 'child';
-  for (const args of [{ op: 'file', path: 'src/main.js' }, { op: 'project_tab', tab: 'plan' }, { op: 'session', sessionId: 'child' }]) {
+  for (const args of [
+    { op: 'file', path: 'src/main.js' },
+    { op: 'project_tab', tab: 'plan' },
+    { op: 'session', sessionId: 'child' },
+  ]) {
     assert.deepEqual(await open(args), { opened: false, why: NOT_LOOKING });
   }
   assert.deepEqual(world.shown, []);
@@ -81,7 +87,10 @@ test('a tab of its project, or of the one it names, opens', async () => {
   const { world, open, no } = appWith();
   assert.deepEqual(await open({ op: 'project_tab', tab: 'plan' }), { opened: true });
   assert.deepEqual(await open({ op: 'project_tab', tab: 'todos', project: 'shop' }), { opened: true });
-  assert.deepEqual(world.shown, [['open-in-app', { kind: 'project_tab', projectId: 'app', tab: 'plan' }], ['open-in-app', { kind: 'project_tab', projectId: 'shop', tab: 'todos' }]]);
+  assert.deepEqual(world.shown, [
+    ['open-in-app', { kind: 'project_tab', projectId: 'app', tab: 'plan' }],
+    ['open-in-app', { kind: 'project_tab', projectId: 'shop', tab: 'todos' }],
+  ]);
   assert.equal(await no({ op: 'project_tab' }), '"project_tab" needs "tab".');
   assert.equal(await no({ op: 'project_tab', tab: 'plan', project: 'nowhere' }), 'No project named "nowhere".');
   world.rows.get('lead').projectId = null;

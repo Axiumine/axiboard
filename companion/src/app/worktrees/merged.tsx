@@ -41,10 +41,7 @@ export default function RemoveMergedScreen() {
     enabled: online && !!repoPath && !!baseValue,
     refetchOnMount: 'always',
   });
-  const choices = useMemo(
-    () => (merged.data ? mergedChoices(merged.data, { mainPath: repoPath }, homeDir, running) : []),
-    [merged.data, repoPath, homeDir, running],
-  );
+  const choices = useMemo(() => (merged.data ? mergedChoices(merged.data, { mainPath: repoPath }, homeDir, running) : []), [merged.data, repoPath, homeDir, running]);
   // What was ticked or unticked here; the rest keep their default.
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const ticked = (choice: MergedChoice) => choice.eligible && (picked[choice.path] ?? choice.ticked);
@@ -54,22 +51,26 @@ export default function RemoveMergedScreen() {
   const [error, setError] = useState('');
 
   const submit = async () => {
-    if (!chosen.length) { setError('Tick at least one worktree.'); return; }
+    if (!chosen.length) {
+      setError('Tick at least one worktree.');
+      return;
+    }
     setError('');
     const failures: string[] = [];
     let removed = 0;
     for (const item of chosen) {
       setProgress(`Removing ${item.branch}…`);
       const done = await ask<RemoveResult>('worktree-remove', [projectId, item.path, { deleteBranch: deleteBranches }], preRemove ? HOOK_TIMEOUT_MS : SLOW_TIMEOUT_MS);
-      if (!done.ok) { failures.push(`${item.branch}: ${done.error || 'failed'}`); continue; }
+      if (!done.ok) {
+        failures.push(`${item.branch}: ${done.error || 'failed'}`);
+        continue;
+      }
       removed += 1;
       if (done.branchError) failures.push(`${item.branch}: removed, but the branch stays: ${done.branchError.split('\n')[0]}`);
     }
     setProgress(null);
     const text = `Removed ${plural(removed, 'merged worktree')}`;
-    setNotice(projectId, failures.length
-      ? { kind: 'error', text: `${text}; ${plural(failures.length, 'problem')}`, output: failures.join('\n') }
-      : { kind: 'ok', text });
+    setNotice(projectId, failures.length ? { kind: 'error', text: `${text}; ${plural(failures.length, 'problem')}`, output: failures.join('\n') } : { kind: 'ok', text });
     router.back();
     reloadWorktrees(projectId);
   };
@@ -87,7 +88,11 @@ export default function RemoveMergedScreen() {
         title="Merged into"
         choices={baseChoices(branches.data || null, baseValue).map((name) => ({ key: name, label: name }))}
         selected={baseValue}
-        onSelect={(key) => { setBase(key); setPicked({}); setError(''); }}
+        onSelect={(key) => {
+          setBase(key);
+          setPicked({});
+          setError('');
+        }}
         placeholder={branches.isLoading ? 'Reading branches…' : 'Pick a base branch'}
         loading={branches.isLoading}
       />
@@ -95,38 +100,20 @@ export default function RemoveMergedScreen() {
       <ErrorText>{(branches.error as Error | null)?.message || (merged.error as Error | null)?.message || ''}</ErrorText>
 
       {merged.isLoading && baseValue ? (
-        <View style={{ paddingVertical: 16 }}><ActivityIndicator color={colors.accent} /></View>
+        <View style={{ paddingVertical: 16 }}>
+          <ActivityIndicator color={colors.accent} />
+        </View>
       ) : merged.data && !choices.length ? (
-        <Hint>No worktree has a branch merged into <Code>{merged.data.base}</Code>.</Hint>
+        <Hint>
+          No worktree has a branch merged into <Code>{merged.data.base}</Code>.
+        </Hint>
       ) : (
-        choices.map((choice) => (
-          <SwitchRow
-            key={choice.path}
-            label={<Code>{choice.branch}</Code>}
-            help={choice.notes}
-            value={ticked(choice)}
-            disabled={!choice.eligible || !!progress}
-            onChange={(on) => setPicked({ ...picked, [choice.path]: on })}
-          />
-        ))
+        choices.map((choice) => <SwitchRow key={choice.path} label={<Code>{choice.branch}</Code>} help={choice.notes} value={ticked(choice)} disabled={!choice.eligible || !!progress} onChange={(on) => setPicked({ ...picked, [choice.path]: on })} />)
       )}
 
-      <SwitchRow
-        label="Also delete their branches"
-        help="Git deletes only a branch it sees as merged; any other stays and is listed."
-        value={deleteBranches}
-        onChange={setDeleteBranches}
-        disabled={!!progress}
-      />
+      <SwitchRow label="Also delete their branches" help="Git deletes only a branch it sees as merged; any other stays and is listed." value={deleteBranches} onChange={setDeleteBranches} disabled={!!progress} />
       <ErrorText>{error}</ErrorText>
-      <PrimaryButton
-        label={chosen.length ? `Remove ${plural(chosen.length, 'worktree')}` : 'Remove selected'}
-        busyLabel={progress || 'Removing…'}
-        busy={!!progress}
-        disabled={!chosen.length || !online}
-        danger
-        onPress={submit}
-      />
+      <PrimaryButton label={chosen.length ? `Remove ${plural(chosen.length, 'worktree')}` : 'Remove selected'} busyLabel={progress || 'Removing…'} busy={!!progress} disabled={!chosen.length || !online} danger onPress={submit} />
     </ScrollView>
   );
 }

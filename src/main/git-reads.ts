@@ -57,7 +57,7 @@ const REVSPEC_FLAG_PREFIXES = ['--glob=', '--branches=', '--tags=', '--remotes='
 function assertSafeRevspecEntry(entry: unknown): string {
   if (typeof entry !== 'string' || !entry || entry.includes('\0')) throw new Error('Invalid revision specifier');
   if (!entry.startsWith('-')) return entry;
-  if (REVSPEC_FLAGS.has(entry) || REVSPEC_FLAG_PREFIXES.some(prefix => entry.startsWith(prefix))) return entry;
+  if (REVSPEC_FLAGS.has(entry) || REVSPEC_FLAG_PREFIXES.some((prefix) => entry.startsWith(prefix))) return entry;
   throw new Error(`Revision specifier '${entry}' is not on the allowed flag list`);
 }
 
@@ -70,16 +70,21 @@ function logPrettyFormat(useMailmap: boolean): string {
 }
 
 interface LogWithParents {
-  hash: string; shortHash: string; parents: string[];
-  authorName: string; authorEmail: string; authorDate: string;
-  committerName: string; committerEmail: string; commitDate: string;
+  hash: string;
+  shortHash: string;
+  parents: string[];
+  authorName: string;
+  authorEmail: string;
+  authorDate: string;
+  committerName: string;
+  committerEmail: string;
+  commitDate: string;
   subject: string;
 }
 
 /** The fields of a commit's record: git writes every one the format names. */
 function logFields(record: string) {
-  const [hash = '', shortHash = '', parentField, authorName = '', authorEmail = '', authorDate = '',
-    committerName = '', committerEmail = '', commitDate = '', subject] = record.split(GG_FIELD_SEP);
+  const [hash = '', shortHash = '', parentField, authorName = '', authorEmail = '', authorDate = '', committerName = '', committerEmail = '', commitDate = '', subject] = record.split(GG_FIELD_SEP);
   return { hash, shortHash, parentField, authorName, authorEmail, authorDate, committerName, committerEmail, commitDate, subject };
 }
 
@@ -90,13 +95,17 @@ function parseLogWithParents(output: unknown): LogWithParents[] {
     .map(trimNewlines)
     .filter(Boolean)
     .map((record) => {
-      const { hash, shortHash, parentField, authorName, authorEmail, authorDate,
-        committerName, committerEmail, commitDate, subject } = logFields(record);
+      const { hash, shortHash, parentField, authorName, authorEmail, authorDate, committerName, committerEmail, commitDate, subject } = logFields(record);
       return {
-        hash, shortHash,
+        hash,
+        shortHash,
         parents: parentField ? parentField.split(' ').filter(Boolean) : [],
-        authorName, authorEmail, authorDate,
-        committerName, committerEmail, commitDate,
+        authorName,
+        authorEmail,
+        authorDate,
+        committerName,
+        committerEmail,
+        commitDate,
         subject: subject || '',
       };
     });
@@ -111,7 +120,13 @@ function parseLogWithParents(output: unknown): LogWithParents[] {
  * never consult .mailmap regardless, so this is a format-string choice, not
  * a flag. Degrades to `[]` on an unborn HEAD rather than throwing.
  */
-interface LogOptions { revspec?: string | string[]; order?: string; skip?: number; limit?: number; useMailmap?: boolean }
+interface LogOptions {
+  revspec?: string | string[];
+  order?: string;
+  skip?: number;
+  limit?: number;
+  useMailmap?: boolean;
+}
 
 /** `flag=count` when the count is a number above zero. */
 function addCount(args: string[], flag: string, count: unknown): void {
@@ -137,11 +152,28 @@ const FOR_EACH_REF_FORMAT = ['%(HEAD)', '%(refname)', '%(objectname)', '%(*objec
  * beyond the plan's minimal {name,hash,upstream} so that fact isn't lost).
  * Degrades to empty arrays on a repo with no refs at all rather than throwing.
  */
-interface RefHead { name: string; hash: string; isHead: boolean; upstream: string | null }
-interface RefRemote { remote: string; name: string; hash: string }
-interface RefTag { name: string; hash: string; annotated: boolean }
+interface RefHead {
+  name: string;
+  hash: string;
+  isHead: boolean;
+  upstream: string | null;
+}
+interface RefRemote {
+  remote: string;
+  name: string;
+  hash: string;
+}
+interface RefTag {
+  name: string;
+  hash: string;
+  annotated: boolean;
+}
 
-interface Refs { heads: RefHead[]; remotes: RefRemote[]; tags: RefTag[] }
+interface Refs {
+  heads: RefHead[];
+  remotes: RefRemote[];
+  tags: RefTag[];
+}
 /** HEAD's mark, the ref's name, what it points at, what an annotated tag points at, its type and its upstream. */
 type RefFields = [string, string, string, string, string, string];
 
@@ -170,7 +202,7 @@ function remoteOf([, refname, objectName]: RefFields): RefRemote | null {
 
 function tagOf([, refname, objectName, peeledObjectName, objectType]: RefFields): RefTag {
   const annotated = objectType === 'tag';
-  return { name: refname.slice('refs/tags/'.length), hash: annotated ? (peeledObjectName || objectName) : objectName, annotated };
+  return { name: refname.slice('refs/tags/'.length), hash: annotated ? peeledObjectName || objectName : objectName, annotated };
 }
 
 function addRef(refs: Refs, fields: RefFields): void {
@@ -184,8 +216,7 @@ function addRef(refs: Refs, fields: RefFields): void {
 
 /** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function forEachRef(dir: string): Promise<Refs> {
-  const output = await runOr(['--no-optional-locks', 'for-each-ref', '--no-color', `--format=${FOR_EACH_REF_FORMAT}`,
-    'refs/heads', 'refs/remotes', 'refs/tags'], dir, '');
+  const output = await runOr(['--no-optional-locks', 'for-each-ref', '--no-color', `--format=${FOR_EACH_REF_FORMAT}`, 'refs/heads', 'refs/remotes', 'refs/tags'], dir, '');
   const refs: Refs = { heads: [], remotes: [], tags: [] };
   for (const line of output.split('\n')) if (line) addRef(refs, refFields(line));
   return refs;
@@ -199,25 +230,38 @@ const STASH_MESSAGE_BRANCH_RE = /^(?:WIP on|On) (.+):/;
  * resolved as `<stashHash>^1` (its own first parent) so a stash can be laid
  * into the graph as a pseudo-commit attached to that commit.
  */
-interface StashEntry { hash: string; index: number | null; branch: string | null; message: string; date: string }
+interface StashEntry {
+  hash: string;
+  index: number | null;
+  branch: string | null;
+  message: string;
+  date: string;
+}
 
 /** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function stashList(dir: string): Promise<(StashEntry & { baseCommitHash: string | null })[]> {
   const output = await runOr(['--no-optional-locks', 'stash', 'list', '--no-color', `--format=${STASH_FORMAT}`], dir, '');
-  const entries = output.split('\n').filter(Boolean).map((line): StashEntry => {
-    const [hash = '', gd, message, date = ''] = line.split(GG_FIELD_SEP);
-    const indexMatch = /stash@\{(\d+)}/.exec(gd || '');
-    const branchMatch = STASH_MESSAGE_BRANCH_RE.exec(message || '');
-    return { hash, index: indexMatch ? Number(indexMatch[1]) : null, branch: branchMatch?.[1] ?? null, message: message || '', date };
-  });
-  const bases = await Promise.all(entries.map(entry => runOr(['--no-optional-locks', 'rev-parse', `${entry.hash}^1`], dir, '')));
+  const entries = output
+    .split('\n')
+    .filter(Boolean)
+    .map((line): StashEntry => {
+      const [hash = '', gd, message, date = ''] = line.split(GG_FIELD_SEP);
+      const indexMatch = /stash@\{(\d+)}/.exec(gd || '');
+      const branchMatch = STASH_MESSAGE_BRANCH_RE.exec(message || '');
+      return { hash, index: indexMatch ? Number(indexMatch[1]) : null, branch: branchMatch?.[1] ?? null, message: message || '', date };
+    });
+  const bases = await Promise.all(entries.map((entry) => runOr(['--no-optional-locks', 'rev-parse', `${entry.hash}^1`], dir, '')));
   return entries.map((entry, i) => ({ ...entry, baseCommitHash: bases[i]?.trim() || null }));
 }
 
 const REMOTE_V_LINE_RE = /^(\S+)\t(.+) \((fetch|push)\)$/;
 
 /** Configured remotes, with distinct fetch/push URLs when they differ. */
-interface Remote { name: string; url: string | null; pushUrl: string | null }
+interface Remote {
+  name: string;
+  url: string | null;
+  pushUrl: string | null;
+}
 
 export async function remoteList(dir: string): Promise<Remote[]> {
   const output = await runOr(['--no-optional-locks', 'remote', '-v'], dir, '');
@@ -227,10 +271,11 @@ export async function remoteList(dir: string): Promise<Remote[]> {
     if (!match) continue;
     const [, name = '', url = '', kind] = match;
     const entry: Remote = byName.get(name) || { name, url: null, pushUrl: null };
-    if (kind === 'fetch') entry.url = url; else entry.pushUrl = url;
+    if (kind === 'fetch') entry.url = url;
+    else entry.pushUrl = url;
     byName.set(name, entry);
   }
-  return [...byName.values()].map(entry => ({ ...entry, pushUrl: entry.pushUrl || entry.url }));
+  return [...byName.values()].map((entry) => ({ ...entry, pushUrl: entry.pushUrl || entry.url }));
 }
 
 /**
@@ -239,10 +284,13 @@ export async function remoteList(dir: string): Promise<Remote[]> {
  */
 export async function configListIncludes(dir: string): Promise<{ key: string; value: string }[]> {
   const output = await runOr(['--no-optional-locks', 'config', '--list', '--includes', '-z'], dir, '');
-  return output.split('\0').filter(Boolean).map((entry) => {
-    const nl = entry.indexOf('\n');
-    return nl === -1 ? { key: entry, value: '' } : { key: entry.slice(0, nl), value: entry.slice(nl + 1) };
-  });
+  return output
+    .split('\0')
+    .filter(Boolean)
+    .map((entry) => {
+      const nl = entry.indexOf('\n');
+      return nl === -1 ? { key: entry, value: '' } : { key: entry.slice(0, nl), value: entry.slice(nl + 1) };
+    });
 }
 
 /**
@@ -272,7 +320,9 @@ export async function isShallowRepo(dir: string): Promise<boolean> {
 /** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function rootCommitHashes(dir: string): Promise<string[]> {
   // An unborn HEAD is the one failure with exit code 1 and no words (--quiet).
-  try { await run(['--no-optional-locks', 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], dir); } catch (err) {
+  try {
+    await run(['--no-optional-locks', 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], dir);
+  } catch (err) {
     if (fieldsOf(err).code === 1) return [];
     throw err;
   }
@@ -297,10 +347,7 @@ export async function userDetails(dir: string): Promise<{ local: { name: string 
     const trimmed = value.trim();
     return trimmed || null;
   };
-  const [localName, localEmail, globalName, globalEmail] = await Promise.all([
-    readOne('local', 'user.name'), readOne('local', 'user.email'),
-    readOne('global', 'user.name'), readOne('global', 'user.email'),
-  ]);
+  const [localName, localEmail, globalName, globalEmail] = await Promise.all([readOne('local', 'user.name'), readOne('local', 'user.email'), readOne('global', 'user.name'), readOne('global', 'user.email')]);
   return {
     local: { name: localName, email: localEmail },
     global: { name: globalName, email: globalEmail },

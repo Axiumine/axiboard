@@ -123,7 +123,7 @@ function normalizeView(raw: unknown): SessionView {
     filters: {
       status: choice(STATUS_FILTERS, f.status, DEFAULTS.filters.status),
       pinned: choice(PIN_FILTERS, f.pinned, DEFAULTS.filters.pinned),
-      clis: CLIS.filter(cli => isList(f.clis) && f.clis.includes(cli)),
+      clis: CLIS.filter((cli) => isList(f.clis) && f.clis.includes(cli)),
       period: choice(PERIODS, f.period, DEFAULTS.filters.period),
       place: normalizePlace(f.place),
     },
@@ -188,7 +188,7 @@ function isListed(session: ViewSession, view: SessionView, { isOpen = false, sea
 
 function cliOf(session: ViewSession): Cli {
   if (session.type === 'terminal') return 'terminal';
-  return CLIS.find(cli => cli === session.runtime) ?? 'claude';
+  return CLIS.find((cli) => cli === session.runtime) ?? 'claude';
 }
 
 function titleOf(session: ViewSession): string {
@@ -226,11 +226,17 @@ function periodOf(time: number, now: number): string {
 /** The period filter: today and yesterday are their band alone, 3d, 7d and 30d reach back from M-2, M-6 and M-29. */
 function passesPeriod(time: number, period: Period, now: number): boolean {
   switch (period) {
-    case 'today': case 'yesterday': return periodOf(time, now) === period;
-    case '3d': return time >= midnight(now, 2);
-    case '7d': return time >= midnight(now, 6);
-    case '30d': return time >= midnight(now, 29);
-    default: return true;
+    case 'today':
+    case 'yesterday':
+      return periodOf(time, now) === period;
+    case '3d':
+      return time >= midnight(now, 2);
+    case '7d':
+      return time >= midnight(now, 6);
+    case '30d':
+      return time >= midnight(now, 29);
+    default:
+      return true;
   }
 }
 
@@ -342,9 +348,7 @@ function groupOf<S extends ViewSession>(by: GroupBy, card: SessionCard<S>, ctx: 
       return { key: cli, label: CLI_LABELS[cli], kind: 'other' };
     }
     case 'kind':
-      return cliOf(session) === 'terminal'
-        ? { key: 'terminal', label: 'Terminal', kind: 'other' }
-        : { key: 'agent', label: 'Agent', kind: 'other' };
+      return cliOf(session) === 'terminal' ? { key: 'terminal', label: 'Terminal', kind: 'other' } : { key: 'agent', label: 'Agent', kind: 'other' };
     case 'pinned':
       return bucket(PINNED_BUCKETS, card.pinned ? 'pinned' : 'others');
     case 'status':
@@ -391,7 +395,7 @@ function groupCards<S extends ViewSession, C extends SessionCard<S>>(cards: read
 /** "No project" and a group marked `last` go to the end, the others keep their order. */
 function lastGroupsLast<G extends { key: string; last?: boolean }>(groups: readonly G[]): G[] {
   const isLast = (group: G): boolean => group.key === NO_PROJECT_KEY || !!group.last;
-  return [...groups.filter(group => !isLast(group)), ...groups.filter(isLast)];
+  return [...groups.filter((group) => !isLast(group)), ...groups.filter(isLast)];
 }
 
 /**
@@ -401,23 +405,15 @@ function lastGroupsLast<G extends { key: string; last?: boolean }>(groups: reado
  * (pass that project's sessions only) and `searchIds` (a Set) during a
  * search. Gives { groups, total, running }.
  */
-function buildSessionGroups<S extends ViewSession>(
-  sessions: readonly S[],
-  view: SessionView,
-  ctx: ListContext<S>,
-): { groups: SessionGroup<SessionCard<S>>[]; total: number; running: number } {
+function buildSessionGroups<S extends ViewSession>(sessions: readonly S[], view: SessionView, ctx: ListContext<S>): { groups: SessionGroup<SessionCard<S>>[]; total: number; running: number } {
   const inProject = !!ctx.inProject;
-  const folderKeys = inProject ? new Set(sessions.map(session => ctx.folderOf(session).key)) : null;
+  const folderKeys = inProject ? new Set(sessions.map((session) => ctx.folderOf(session).key)) : null;
   const applied = scopeView(view, { inProject, folderKeys });
-  const cards = sessions
-    .filter(session => (!ctx.searchIds || ctx.searchIds.has(session.sessionId))
-      && isListed(session, applied, { isOpen: ctx.isOpen(session.sessionId), searching: !!ctx.searchIds })
-      && passesFilters(session, applied.filters, ctx))
-    .map(session => sessionCard(session, ctx));
+  const cards = sessions.filter((session) => (!ctx.searchIds || ctx.searchIds.has(session.sessionId)) && isListed(session, applied, { isOpen: ctx.isOpen(session.sessionId), searching: !!ctx.searchIds }) && passesFilters(session, applied.filters, ctx)).map((session) => sessionCard(session, ctx));
   return {
     groups: groupCards(sortCards(cards, applied.sort), applied.group.by, ctx),
     total: cards.length,
-    running: cards.filter(card => card.running).length,
+    running: cards.filter((card) => card.running).length,
   };
 }
 

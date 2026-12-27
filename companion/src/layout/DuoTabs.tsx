@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { TabRouter, withLayoutContext } from 'expo-router';
-import {
-  CommonActions, createNavigatorFactory, getHeaderTitle, Header, TabActions, useNavigationBuilder,
-  type DefaultNavigatorOptions, type ParamListBase, type TabNavigationState, type TabRouterOptions,
-} from 'expo-router/react-navigation';
+import { CommonActions, createNavigatorFactory, getHeaderTitle, Header, TabActions, useNavigationBuilder, type DefaultNavigatorOptions, type ParamListBase, type TabNavigationState, type TabRouterOptions } from 'expo-router/react-navigation';
 import { useNavigationState } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -52,7 +49,11 @@ type Props = DefaultNavigatorOptions<ParamListBase, string | undefined, TabNavig
 
 function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backBehavior }: Props) {
   const { state, navigation, descriptors, NavigationContent } = useNavigationBuilder(TabRouter, {
-    id, initialRouteName, children, screenOptions, backBehavior,
+    id,
+    initialRouteName,
+    children,
+    screenOptions,
+    backBehavior,
   });
   const hinge = useHinge();
   const width = useAreaWidth();
@@ -60,7 +61,9 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
   const focused = state.routes[state.index];
   // A jump, not a navigate: a navigate brings the tabs to the front of the
   // stack, which closes whatever is open on the right.
-  const focus = (name: string) => { if (focused.name !== name) navigation.dispatch(TabActions.jumpTo(name)); };
+  const focus = (name: string) => {
+    if (focused.name !== name) navigation.dispatch(TabActions.jumpTo(name));
+  };
   // Across both panes: the area goes past the band between them.
   const both = !!hinge && width > hinge.x + hinge.width;
   const sidebar = hasSidebar();
@@ -116,11 +119,7 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
 
   // One tree for both ways, so spanning or folding the Duo does not remount
   // the tabs: the ones on screen show, the others stay mounted, hidden, as tabs do.
-  const bar = asOnComputer ? (
-    <SideStrip side={both ? 'projects' : focused.name} main={both ? rightTab : null} onTab={focus} bottomInset={insets.bottom} />
-  ) : (
-    <AppTabBar selected={both ? ['projects', rightTab] : [focused.name]} onTab={focus} bottomInset={insets.bottom} />
-  );
+  const bar = asOnComputer ? <SideStrip side={both ? 'projects' : focused.name} main={both ? rightTab : null} onTab={focus} bottomInset={insets.bottom} /> : <AppTabBar selected={both ? ['projects', rightTab] : [focused.name]} onTab={focus} bottomInset={insets.bottom} />;
   return (
     <NavigationContent>
       <View style={styles.fill}>
@@ -129,14 +128,10 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
             const route = state.routes.find((r) => r.name === name);
             const left = both && name === 'projects';
             const visible = shownNames.includes(name);
-            const pane = !visible
-              ? styles.hidden
-              : both && hinge ? { width: left ? hinge.x : width - hinge.x - hinge.width } : styles.fill;
+            const pane = !visible ? styles.hidden : both && hinge ? { width: left ? hinge.x : width - hinge.x - hinge.width } : styles.fill;
             return (
               <View key={name} style={pane} {...(both ? onTouch(() => focus(name)) : {})}>
-                <TabShown.Provider value={visible && rootShown}>
-                  {route ? scene(route.key) : null}
-                </TabShown.Provider>
+                <TabShown.Provider value={visible && rootShown}>{route ? scene(route.key) : null}</TabShown.Provider>
                 {/* Side by side, the bar sits under Projects, as the desktop's strip tops its sidebar. */}
                 {left ? bar : null}
               </View>

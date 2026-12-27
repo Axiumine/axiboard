@@ -147,16 +147,10 @@
     "abc",
     "1 of 3",
     "",
-    [
-      "matchCase",
-      "wholeWord",
-      "isRegex"
-    ],
+    ["matchCase", "wholeWord", "isRegex"],
     false,
     [
-      [
-        "SearchAddon.clearDecorations"
-      ],
+      ["SearchAddon.clearDecorations"],
       [
         "SearchAddon.findNext",
         "abc",
@@ -174,9 +168,7 @@
           "wholeWord": false
         }
       ],
-      [
-        "SearchAddon.clearDecorations"
-      ],
+      ["SearchAddon.clearDecorations"],
       [
         "SearchAddon.findNext",
         "abc",
@@ -194,9 +186,7 @@
           "wholeWord": true
         }
       ],
-      [
-        "SearchAddon.clearDecorations"
-      ],
+      ["SearchAddon.clearDecorations"],
       [
         "SearchAddon.findNext",
         "abc",
@@ -216,34 +206,14 @@
       ]
     ]
   ],
-  [
-    "invalid regular expression",
-    "flex",
-    "a(",
-    "Invalid",
-    "Invalid regular expression: /a(/g: Unterminated group",
-    [
-      "matchCase",
-      "wholeWord",
-      "isRegex"
-    ],
-    true,
-    [
-      [
-        "SearchAddon.clearDecorations"
-      ]
-    ]
-  ],
+  ["invalid regular expression", "flex", "a(", "Invalid", "Invalid regular expression: /a(/g: Unterminated group", ["matchCase", "wholeWord", "isRegex"], true, [["SearchAddon.clearDecorations"]]],
   [
     "alt r: not a regex",
     "flex",
     "a(",
     "1 of 3",
     "",
-    [
-      "matchCase",
-      "wholeWord"
-    ],
+    ["matchCase", "wholeWord"],
     false,
     [
       [
@@ -271,10 +241,7 @@
     "none",
     "No results",
     "",
-    [
-      "matchCase",
-      "wholeWord"
-    ],
+    ["matchCase", "wholeWord"],
     false,
     [
       [
@@ -296,50 +263,15 @@
       ]
     ]
   ],
-  [
-    "cleared",
-    "flex",
-    "",
-    "",
-    "",
-    [
-      "matchCase",
-      "wholeWord"
-    ],
-    false,
-    [
-      [
-        "SearchAddon.clearDecorations"
-      ]
-    ]
-  ],
-  [
-    "escape",
-    "none",
-    "",
-    "",
-    "",
-    [
-      "matchCase",
-      "wholeWord"
-    ],
-    false,
-    [
-      [
-        "term#1.focus"
-      ]
-    ]
-  ],
+  ["cleared", "flex", "", "", "", ["matchCase", "wholeWord"], false, [["SearchAddon.clearDecorations"]]],
+  ["escape", "none", "", "", "", ["matchCase", "wholeWord"], false, [["term#1.focus"]]],
   [
     "opened again",
     "flex",
     "needle",
     "1 of 3",
     "",
-    [
-      "matchCase",
-      "wholeWord"
-    ],
+    ["matchCase", "wholeWord"],
     false,
     [
       [
@@ -361,24 +293,5 @@
       ]
     ]
   ],
-  [
-    "close button",
-    "none",
-    "needle",
-    "",
-    "",
-    [
-      "matchCase",
-      "wholeWord"
-    ],
-    false,
-    [
-      [
-        "SearchAddon.clearDecorations"
-      ],
-      [
-        "term#1.focus"
-      ]
-    ]
-  ]
+  ["close button", "none", "needle", "", "", ["matchCase", "wholeWord"], false, [["SearchAddon.clearDecorations"], ["term#1.focus"]]]
 ]

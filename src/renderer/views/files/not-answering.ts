@@ -20,8 +20,7 @@ export function unsavedFile({ filePath, updatedAt, exists, unreachable }: Draft)
 }
 
 /** The same for the same drafts in the same state: the list is drawn again when this changes. */
-export const draftsSignature = (drafts: readonly Draft[]): string =>
-  drafts.map(draft => `${draft.filePath}\t${draft.exists}\t${draft.unreachable === true}`).join('\n');
+export const draftsSignature = (drafts: readonly Draft[]): string => drafts.map((draft) => `${draft.filePath}\t${draft.exists}\t${draft.unreachable === true}`).join('\n');
 
 interface Lists {
   /** Reads the lists again and draws them. */
@@ -37,8 +36,10 @@ interface Lists {
  */
 export async function lookAgain(filePath: string, { reload, groups }: Lists, groupKey?: string): Promise<RowModel | null> {
   await reload();
-  const row = groups().filter(group => groupKey === undefined || group.key === groupKey)
-    .flatMap(group => group.rows).find(each => each.file.filePath === filePath);
+  const row = groups()
+    .filter((group) => groupKey === undefined || group.key === groupKey)
+    .flatMap((group) => group.rows)
+    .find((each) => each.file.filePath === filePath);
   if (!row?.file.unreachable) return row ?? null;
   alertOnTarget(`${fileBaseName(filePath)} cannot be reached now at\n${filePath}\n\nTry again in a moment.`);
   return null;

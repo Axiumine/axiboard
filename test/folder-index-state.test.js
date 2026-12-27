@@ -18,7 +18,7 @@ test('folder index timestamp advances when an existing session file is appended'
 
     const before = getFolderIndexMtimeMs(tmpDir);
 
-    await new Promise(resolve => setTimeout(resolve, 1100));
+    await new Promise((resolve) => setTimeout(resolve, 1100));
 
     fs.appendFileSync(sessionPath, '{"type":"assistant","message":"second"}\n', 'utf8');
 

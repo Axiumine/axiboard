@@ -20,8 +20,22 @@ export function UnusableRepository({ repo, header, reading, onRetry }: UnusableP
       <div className="git-empty-title">Could not read this repository</div>
       <div>{repo.path}</div>
       <div className="git-alert">{repo.error}</div>
-      <button type="button" className="ws-btn" disabled={reading} onClick={onRetry}>{reading ? 'Reading…' : 'Try again'}</button>
+      <button type="button" className="ws-btn" disabled={reading} onClick={onRetry}>
+        {reading ? 'Reading…' : 'Try again'}
+      </button>
     </div>
-  ) : <div className="git-empty-state"><div className="git-empty-title">Not a Git repository</div><div>{repo.path}</div></div>;
-  return header ? <div className="git-tab-shell">{header}{state}</div> : state;
+  ) : (
+    <div className="git-empty-state">
+      <div className="git-empty-title">Not a Git repository</div>
+      <div>{repo.path}</div>
+    </div>
+  );
+  return header ? (
+    <div className="git-tab-shell">
+      {header}
+      {state}
+    </div>
+  ) : (
+    state
+  );
 }

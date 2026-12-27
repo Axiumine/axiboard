@@ -62,19 +62,16 @@ function commandOf(args: readonly string[]): { name: string; rest: string[] } {
 
 // The commands that only read, whatever follows them. A name that is not
 // here has no time limit: the unknown is never killed.
-const READ_COMMANDS = new Set([
-  '--version', 'rev-parse', 'rev-list', 'log', 'show', 'diff', 'status', 'blame', 'for-each-ref', 'ls-files',
-  'cat-file', 'check-ignore', 'check-ref-format',
-]);
+const READ_COMMANDS = new Set(['--version', 'rev-parse', 'rev-list', 'log', 'show', 'diff', 'status', 'blame', 'for-each-ref', 'ls-files', 'cat-file', 'check-ignore', 'check-ref-format']);
 // Of those, the reads that go through a history or a tree and can take minutes on a large one.
 const LONG_READ_COMMANDS = new Set(['log', 'status', 'ls-files', 'diff', 'show', 'blame', 'cat-file']);
 // The commands that read or write by what follows them.
 const READ_BY_ARGUMENTS = new Map<string, (rest: string[]) => boolean>([
-  ['worktree', rest => rest[0] === 'list'],
-  ['stash', rest => rest[0] === 'list'],
-  ['remote', rest => rest.every(arg => arg === '-v')],
-  ['config', rest => rest.some(arg => arg === '--get' || arg === '--get-regexp' || arg === '--list')],
-  ['symbolic-ref', rest => rest.includes('--short')],
+  ['worktree', (rest) => rest[0] === 'list'],
+  ['stash', (rest) => rest[0] === 'list'],
+  ['remote', (rest) => rest.every((arg) => arg === '-v')],
+  ['config', (rest) => rest.some((arg) => arg === '--get' || arg === '--get-regexp' || arg === '--list')],
+  ['symbolic-ref', (rest) => rest.includes('--short')],
 ]);
 
 /** Whether this command only reads the repository on this computer, and so may be given a time limit. */
@@ -154,13 +151,18 @@ function gitError(args: string[], err: cp.ExecFileException, stderr: string): Gi
 
 function run(args: string[], cwd?: string, options?: ExecOptions): Promise<string> {
   return new Promise((resolve, reject) => {
-    execGit(args, cwd, (err, stdout, stderr) => {
-      if (err) {
-        reject(gitError(args, err, stderr));
-        return;
-      }
-      resolve(stdout.trim());
-    }, options);
+    execGit(
+      args,
+      cwd,
+      (err, stdout, stderr) => {
+        if (err) {
+          reject(gitError(args, err, stderr));
+          return;
+        }
+        resolve(stdout.trim());
+      },
+      options,
+    );
   });
 }
 
@@ -171,15 +173,20 @@ interface RawOptions extends Pick<ExecOptions, 'maxBuffer' | 'readTimeoutMs'> {
 /** Run git without trimming its output. Some machine-readable formats use NULs. */
 function runRaw(args: string[], cwd: string | undefined, { allowExitCodes = [], ...options }: RawOptions = {}): Promise<string> {
   return new Promise((resolve, reject) => {
-    execGit(args, cwd, (err, stdout, stderr) => {
-      if (!err || allowExitCodes.some((code) => code === err.code)) {
-        resolve(stdout);
-        return;
-      }
-      const error = gitError(args, err, stderr);
-      error.stdout = stdout || '';
-      reject(error);
-    }, options);
+    execGit(
+      args,
+      cwd,
+      (err, stdout, stderr) => {
+        if (!err || allowExitCodes.some((code) => code === err.code)) {
+          resolve(stdout);
+          return;
+        }
+        const error = gitError(args, err, stderr);
+        error.stdout = stdout || '';
+        reject(error);
+      },
+      options,
+    );
   });
 }
 
@@ -205,11 +212,18 @@ function runWithInput(args: string[], cwd: string, input: string): Promise<strin
     let stderr = '';
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => { stdout += chunk; });
-    child.stderr.on('data', (chunk: string) => { stderr += chunk; });
+    child.stdout.on('data', (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr.on('data', (chunk: string) => {
+      stderr += chunk;
+    });
     child.on('error', reject);
     child.on('close', (code) => {
-      if (code === 0) { resolve(stdout); return; }
+      if (code === 0) {
+        resolve(stdout);
+        return;
+      }
       const error: GitError = new Error(stderr.trim() || `git ${args[0]} failed`);
       error.code = code;
       error.stderr = stderr;
@@ -237,7 +251,8 @@ function runEachRecord(args: string[], cwd: string, each: (record: string) => vo
       if (heard) return;
       heard = true;
       clearTimeout(timer);
-      if (error) reject(error); else resolve();
+      if (error) reject(error);
+      else resolve();
     };
     const timer = setTimeout(() => {
       // A read holds no lock: it can be ended with what it cannot ignore.
@@ -253,9 +268,13 @@ function runEachRecord(args: string[], cwd: string, each: (record: string) => vo
       rest = String(records.pop());
       records.forEach(each);
     });
-    child.stderr.on('data', (chunk: string) => { stderr += chunk; });
+    child.stderr.on('data', (chunk: string) => {
+      stderr += chunk;
+    });
     child.on('error', hear);
-    child.on('close', (code) => { hear(code === 0 ? null : new Error(stderr.trim() || `git ${commandOf(args).name} failed`)); });
+    child.on('close', (code) => {
+      hear(code === 0 ? null : new Error(stderr.trim() || `git ${commandOf(args).name} failed`));
+    });
   });
 }
 
@@ -263,7 +282,10 @@ function runEachRecord(args: string[], cwd: string, each: (record: string) => vo
 type StatusReader = (args: string[], cwd: string, options: { maxBuffer: number }) => Promise<string>;
 
 /** What `readStatusList` read: the status, and whether it names every untracked file (else each untracked folder is one entry). */
-interface StatusList { text: string; whole: boolean }
+interface StatusList {
+  text: string;
+  whole: boolean;
+}
 
 /**
  * `git status` with the untracked files one by one. A checkout with a huge
@@ -278,7 +300,14 @@ async function readStatusList(read: StatusReader, args: string[], cwd: string): 
     return { text: await read(args, cwd, options), whole: true };
   } catch (err) {
     if (codeOf(err) !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw err;
-    return { text: await read(args.map(arg => (arg === '--untracked-files=all' ? '--untracked-files=normal' : arg)), cwd, options), whole: false };
+    return {
+      text: await read(
+        args.map((arg) => (arg === '--untracked-files=all' ? '--untracked-files=normal' : arg)),
+        cwd,
+        options,
+      ),
+      whole: false,
+    };
   }
 }
 

@@ -21,9 +21,9 @@ function setup() {
   const view = createChangeView({
     log: () => world.changes,
     names: {
-      session: id => world.rows.get(id)?.name ?? world.cached.get(id)?.aiTitle ?? id,
-      project: id => world.projects.find(row => row.id === id)?.name,
-      track: (projectId, id) => world.tracks[projectId]?.find(row => row.id === id)?.name,
+      session: (id) => world.rows.get(id)?.name ?? world.cached.get(id)?.aiTitle ?? id,
+      project: (id) => world.projects.find((row) => row.id === id)?.name,
+      track: (projectId, id) => world.tracks[projectId]?.find((row) => row.id === id)?.name,
     },
     undo: (sessionId, id) => world.userUndo(sessionId, id),
   });
@@ -32,7 +32,7 @@ function setup() {
   return { ...app, view, change, project };
 }
 
-const said = rows => rows.map(({ what, before, after }) => [what, before, after]);
+const said = (rows) => rows.map(({ what, before, after }) => [what, before, after]);
 
 test('each change says what it was, newest first, with the values before and after', async () => {
   const { world, view, change, project } = setup();
@@ -55,7 +55,10 @@ test('each change says what it was, newest first, with the values before and aft
     ['Pinned the session “Title of neighbour”', ['Pinned: no'], ['Pinned: yes']],
     ['Renamed the session “Title of neighbour”', ['Name: its own title'], ['Name: Tidy up']],
   ]);
-  assert.deepEqual(view.list('lead').map(row => [row.canUndo, row.undoneAt]), Array(8).fill([true, null]));
+  assert.deepEqual(
+    view.list('lead').map((row) => [row.canUndo, row.undoneAt]),
+    Array(8).fill([true, null]),
+  );
   assert.deepEqual(view.sessions(), ['lead']);
   assert.deepEqual(view.list('nobody'), []);
 });
@@ -63,16 +66,38 @@ test('each change says what it was, newest first, with the values before and aft
 test('what is gone or has no name is still told, and what the user confirmed has no undo', () => {
   const { world, view } = setup();
   world.changes.record({
-    sessionId: 'lead', projectId: 'app', tool: 'update_sessions', op: 'move', targetType: 'session', targetId: 'neighbour', targetProjectId: 'gone',
-    before: { projectId: null, trackId: null }, after: { projectId: 'gone', trackId: 'lost' }, confirmed: true,
+    sessionId: 'lead',
+    projectId: 'app',
+    tool: 'update_sessions',
+    op: 'move',
+    targetType: 'session',
+    targetId: 'neighbour',
+    targetProjectId: 'gone',
+    before: { projectId: null, trackId: null },
+    after: { projectId: 'gone', trackId: 'lost' },
+    confirmed: true,
   });
   world.changes.record({
-    sessionId: 'lead', projectId: 'app', tool: 'update_project', op: 'set', targetType: 'project', targetId: 'gone', targetProjectId: 'gone',
-    before: { snoozedUntil: '2099-01-02T03:04:00.000Z' }, after: { status: 'done' },
+    sessionId: 'lead',
+    projectId: 'app',
+    tool: 'update_project',
+    op: 'set',
+    targetType: 'project',
+    targetId: 'gone',
+    targetProjectId: 'gone',
+    before: { snoozedUntil: '2099-01-02T03:04:00.000Z' },
+    after: { status: 'done' },
   });
   world.changes.record({
-    sessionId: 'lead', projectId: 'app', tool: 'update_project', op: 'set_track', targetType: 'track', targetId: 'lost', targetProjectId: 'gone',
-    before: { status: 'active' }, after: { status: 'done' },
+    sessionId: 'lead',
+    projectId: 'app',
+    tool: 'update_project',
+    op: 'set_track',
+    targetType: 'track',
+    targetId: 'lost',
+    targetProjectId: 'gone',
+    before: { status: 'active' },
+    after: { status: 'done' },
   });
   const [track, project, move] = view.list('lead');
   assert.equal(track.what, 'Changed a deleted track of a deleted project');
@@ -104,12 +129,12 @@ test('the user may reopen what has scheduled tasks, which no session may by undo
   const { changeId } = await project('set', { status: 'done' });
   assert.match(await refused('undo_change', {}), /the user must say yes to it: use update_project/);
   assert.deepEqual(await view.undo('lead', changeId), { ok: true });
-  assert.equal(world.projects.find(row => row.id === 'shop').status, 'active');
+  assert.equal(world.projects.find((row) => row.id === 'shop').status, 'active');
 });
 
 test('the user is told to stop what runs, not to ask the user', async () => {
   const { world, view, project } = setup();
-  world.projects.find(row => row.id === 'shop').status = 'done';
+  world.projects.find((row) => row.id === 'shop').status = 'done';
   const { changeId } = await project('set', { status: 'active' });
   addSession(world, 'worker', { project: 'shop' });
   assert.deepEqual(await view.undo('lead', changeId), { ok: false, error: '1 session of Shop is running, so it stays open. Stop it first.' });
@@ -118,9 +143,21 @@ test('the user is told to stop what runs, not to ask the user', async () => {
 test('the three channels of the window', async () => {
   const handlers = {};
   const calls = [];
-  registerSessionChanges({ handle: (channel, run) => { handlers[channel] = run; } }, {
-    sessions: () => ['lead'], list: id => [id], undo: async (...args) => { calls.push(args); return { ok: true }; },
-  });
+  registerSessionChanges(
+    {
+      handle: (channel, run) => {
+        handlers[channel] = run;
+      },
+    },
+    {
+      sessions: () => ['lead'],
+      list: (id) => [id],
+      undo: async (...args) => {
+        calls.push(args);
+        return { ok: true };
+      },
+    },
+  );
   assert.deepEqual(Object.keys(handlers), ['get-changed-sessions', 'get-session-changes', 'undo-session-change']);
   assert.deepEqual(handlers['get-changed-sessions']({}), ['lead']);
   assert.deepEqual(handlers['get-session-changes']({}, 'lead'), ['lead']);
@@ -139,21 +176,30 @@ test('what was done to a task, a schedule or folders is told in words, and what 
   const { world, view } = setup();
   world.changes ??= require('../testing/manage-app').lazyChanges()();
   const base = { sessionId: 'lead', projectId: null, targetType: 'schedule', targetId: 's', targetProjectId: 'shop', before: {}, after: { name: 'Digest' } };
-  const add = more => world.changes.record({ ...base, tool: 't', ...more });
+  const add = (more) => world.changes.record({ ...base, tool: 't', ...more });
   add({ op: 'disable_schedule', before: { enabled: true }, after: { name: 'Digest', enabled: false } });
   add({ op: 'start_task', targetType: 'task', targetId: 'dev', after: { name: 'dev' }, confirmed: false });
   add({ op: 'create_project', targetType: 'project', targetId: 'shop', after: { folders: ['/a', '/b'] }, confirmed: true });
   add({ op: 'attach_folder', targetType: 'project', targetId: 'shop', after: { folders: ['/c'] }, confirmed: true });
   const rows = view.list('lead');
-  assert.deepEqual(rows.map(row => [row.what, row.canUndo]), [
-    ['Attached folders to Shop', false], ['Created the project Shop', false], ['Started the task “dev”', false], ['Turned off the scheduled task “Digest”', true],
-  ]);
+  assert.deepEqual(
+    rows.map((row) => [row.what, row.canUndo]),
+    [
+      ['Attached folders to Shop', false],
+      ['Created the project Shop', false],
+      ['Started the task “dev”', false],
+      ['Turned off the scheduled task “Digest”', true],
+    ],
+  );
   assert.deepEqual([rows[0].after, rows[3].before], [['Folders: /c'], ['On: yes']]);
 });
 
 test('a task turned off is turned on again by the user only', async () => {
   const { world, view, refused, use } = setup();
-  world.handlers['update-schedule'] = (id, patch) => { Object.assign(world.schedules[0], patch); return { ok: true }; };
+  world.handlers['update-schedule'] = (id, patch) => {
+    Object.assign(world.schedules[0], patch);
+    return { ok: true };
+  };
   world.schedules = [{ id: 's', name: 'Digest', prompt: 'x', projectId: 'app', trackId: null, every: 'hour', enabled: true, sessionConfig: {} }];
   const { changeId } = await use('update_schedules', { op: 'disable', id: 's' });
   assert.equal(await refused('undo_change', {}), 'Turning a scheduled task on needs the user: use update_schedules with "enable".');

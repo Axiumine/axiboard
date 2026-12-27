@@ -13,7 +13,9 @@ export type Step = (d: Driver) => Promise<void>;
 export const commitRow = (id: string, tag?: string) => `.gg-tbody .gg-row[data-gg-hash="${tag ? tag + ':' : ''}${hashOf(id)}"]`;
 
 export const STEPS: Record<string, Step> = {
-  load: async (d) => { await d.snap('loaded'); },
+  load: async (d) => {
+    await d.snap('loaded');
+  },
 
   stashes: async (d) => {
     await d.snap('loaded');
@@ -297,13 +299,13 @@ export const STEPS: Record<string, Step> = {
 
   stale: async (d) => {
     await d.snap('loaded');
-    await d.run(win => invoke(win, 'gitGraphMarkStale', 'p1'));
-    await d.run(win => invoke(win, 'renderProjectGitWorkspace', d.project, win.document.querySelector(ROOT)));
+    await d.run((win) => invoke(win, 'gitGraphMarkStale', 'p1'));
+    await d.run((win) => invoke(win, 'renderProjectGitWorkspace', d.project, win.document.querySelector(ROOT)));
     await d.snap('drawn again, read again');
-    await d.run(win => invoke(win, 'gitGraphRefreshAfterCommit', 'p1'));
+    await d.run((win) => invoke(win, 'gitGraphRefreshAfterCommit', 'p1'));
     await d.snap('refreshed after a commit');
-    await d.run(win => invoke(win, 'gitGraphMarkStale', 'p9'));
-    await d.run(win => invoke(win, 'gitGraphRefreshAfterCommit', 'p9'));
+    await d.run((win) => invoke(win, 'gitGraphMarkStale', 'p9'));
+    await d.run((win) => invoke(win, 'gitGraphRefreshAfterCommit', 'p9'));
     await d.snap('another project ignored');
   },
 
@@ -429,7 +431,13 @@ export const STEPS: Record<string, Step> = {
   fetchProgress: async (d) => {
     await d.snap('loaded');
     let release!: (value: unknown) => void;
-    d.setResult('runGitGraphAction', () => new Promise((resolve) => { release = resolve; }));
+    d.setResult(
+      'runGitGraphAction',
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
     await d.click('#gg-fetch-btn');
     await d.snap('running');
     await d.emit('onGitGraphActionProgress', { folderPath: SHOP, actionId: 'fetchAllRemotes', text: 'Receiving objects: 40%' });
@@ -469,8 +477,8 @@ export const STEPS: Record<string, Step> = {
   columnResize: async (d) => {
     await d.snap('loaded');
     await d.dispatch('.gg-col-resizer[data-col="author"]', 'pointerdown', { clientX: 0 }, 'MouseEvent');
-    await d.run(win => win.document.dispatchEvent(new win.MouseEvent('pointermove', { clientX: 120, bubbles: true })));
-    await d.run(win => win.document.dispatchEvent(new win.MouseEvent('pointerup', { bubbles: true })));
+    await d.run((win) => win.document.dispatchEvent(new win.MouseEvent('pointermove', { clientX: 120, bubbles: true })));
+    await d.run((win) => win.document.dispatchEvent(new win.MouseEvent('pointerup', { bubbles: true })));
     await d.snap('author column widened');
   },
 };

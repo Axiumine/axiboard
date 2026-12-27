@@ -21,7 +21,12 @@ function standInWatch(t, { refuse = () => null } = {}) {
     if (refused) throw refused;
     const listener = /** @type {Listener} */ (rest.at(-1));
     const watcher = Object.assign(new EventEmitter(), {
-      close: () => { watches.splice(watches.findIndex(one => one.watcher === watcher), 1); },
+      close: () => {
+        watches.splice(
+          watches.findIndex((one) => one.watcher === watcher),
+          1,
+        );
+      },
     });
     watches.push({ target, listener, watcher });
     return watcher;
@@ -31,7 +36,7 @@ function standInWatch(t, { refuse = () => null } = {}) {
     watches,
     /** What the system says of `filename` in the folder `target`, to every watch of it. */
     fire: (/** @type {string} */ target, /** @type {string} */ filename) => {
-      const heard = watches.filter(one => one.target === target);
+      const heard = watches.filter((one) => one.target === target);
       if (!heard.length) throw new Error(`nothing watches ${target}`);
       for (const { listener } of heard) listener('change', filename);
     },

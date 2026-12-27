@@ -45,8 +45,11 @@ test('project page: what a redraw keeps', { skip }, async () => {
     // ---- the Overview ----
     await page.open('p1');
     const before = {
-      tabs: q(page, '.ws-tabs'), body: q(page, '#ws-body'), general: q(page, '.tcard[data-track-key="general"]'),
-      row: q(page, '.tcard [data-session-id="s1"]'), newSession: q(page, '.tcard[data-track-key="general"] .tcard-new'),
+      tabs: q(page, '.ws-tabs'),
+      body: q(page, '#ws-body'),
+      general: q(page, '.tcard[data-track-key="general"]'),
+      row: q(page, '.tcard [data-session-id="s1"]'),
+      newSession: q(page, '.tcard[data-track-key="general"] .tcard-new'),
     };
     before.newSession.focus();
     await redraw();
@@ -93,7 +96,10 @@ test('project page: what a redraw keeps', { skip }, async () => {
     await page.env.settle();
     kept['todos: an open inline edit stays open, the same field'] = !!edit && edit === q(page, '.ws-todo-edit');
 
-    assert.deepEqual(page.env.errors.map((/** @type {any} */ e) => String(e && e.message || e)), []);
+    assert.deepEqual(
+      page.env.errors.map((/** @type {any} */ e) => String((e && e.message) || e)),
+      [],
+    );
   } finally {
     page.env.close();
   }

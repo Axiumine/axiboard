@@ -31,7 +31,13 @@ import { useAttachments } from './useAttachments';
  * session a command being typed shows the ones that complete it, and the
  * button after it improves the field's prompt (ImproveButton).
  */
-export function TerminalComposer({ sessionId, send, session, state = 'idle', placeholder = 'Type a command or reply…' }: {
+export function TerminalComposer({
+  sessionId,
+  send,
+  session,
+  state = 'idle',
+  placeholder = 'Type a command or reply…',
+}: {
   sessionId: string;
   send: (data: string) => void;
   /** The session, for its CLI's command catalog. */
@@ -42,7 +48,9 @@ export function TerminalComposer({ sessionId, send, session, state = 'idle', pla
   const [text, setText] = useState('');
   // The field now, for an improvement that comes back after it changed.
   const textNow = useRef(text);
-  useEffect(() => { textNow.current = text; }, [text]);
+  useEffect(() => {
+    textNow.current = text;
+  }, [text]);
   const [held, setHeld] = useState<Modifiers>({});
   // A computer's keyboard has them all.
   const touchKeys = useTouchKeys();

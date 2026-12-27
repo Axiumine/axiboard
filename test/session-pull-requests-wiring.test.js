@@ -11,11 +11,17 @@ const { wireSessionPullRequests, FIRST_LOOK_MS } = require(paths.file('src/main/
 const { SessionPullRequests } = require(paths.file('src/main/session-pull-requests'));
 
 const MINUTE = 60_000;
-const url = number => `https://github.com/o/shop/pull/${number}`;
-const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+const url = (number) => `https://github.com/o/shop/pull/${number}`;
+const settle = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 
-beforeEach(() => { mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 1_000_000_000_000 }); });
-afterEach(() => { mock.timers.reset(); });
+beforeEach(() => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 1_000_000_000_000 });
+});
+afterEach(() => {
+  mock.timers.reset();
+});
 
 function rig({ settings = {}, maintained = { done: true } } = {}) {
   const database = memoryDatabase();
@@ -27,24 +33,51 @@ function rig({ settings = {}, maintained = { done: true } } = {}) {
   h.links.note('s', [url(1)]);
   database.prepare('INSERT INTO session_cache (sessionId, modified) VALUES (?, ?)').run('s', new Date().toISOString());
   wireSessionPullRequests(ipc.ipcMain, {
-    db: { database, getSetting: key => h.settings[key] ?? null, setSetting: (key, value) => { h.settings[key] = value; } },
-    indexer: { maintain: async (job) => { h.jobs.push(job.kind); h.found(); return maintained; } },
-    wrappers, emit: (...args) => { h.emitted.push(args); }, addSink: (sink) => { sinks.push(sink); },
+    db: {
+      database,
+      getSetting: (key) => h.settings[key] ?? null,
+      setSetting: (key, value) => {
+        h.settings[key] = value;
+      },
+    },
+    indexer: {
+      maintain: async (job) => {
+        h.jobs.push(job.kind);
+        h.found();
+        return maintained;
+      },
+    },
+    wrappers,
+    emit: (...args) => {
+      h.emitted.push(args);
+    },
+    addSink: (sink) => {
+      sinks.push(sink);
+    },
     graphql: async (target, query, variables) => {
       h.asked += 1;
-      const asked = Object.keys(variables).filter(name => /^n\d/.test(name));
-      return { ok: true, data: { repository: Object.fromEntries(asked.map(name => [name.replace('n', 'p'), { number: variables[name], url: url(variables[name]), state: h.state, title: 'T' }])) } };
+      const asked = Object.keys(variables).filter((name) => /^n\d/.test(name));
+      return { ok: true, data: { repository: Object.fromEntries(asked.map((name) => [name.replace('n', 'p'), { number: variables[name], url: url(variables[name]), state: h.state, title: 'T' }])) } };
     },
   });
-  h.say = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
-  h.minutes = async (count) => { for (let i = 0; i < count; i++) { mock.timers.tick(MINUTE); await settle(); } };
+  h.say = (channel, ...args) => {
+    for (const sink of sinks) sink(channel, args);
+  };
+  h.minutes = async (count) => {
+    for (let i = 0; i < count; i++) {
+      mock.timers.tick(MINUTE);
+      await settle();
+    }
+  };
   const given = async () => (await ipc.invoke('get-session-pull-requests')).bySession;
   return { invoke: ipc.invoke, given, h };
 }
 
 test('the transcripts of before are read once, after the start, then GitHub is asked; the windows hear when something changed', async () => {
   const { h, given } = rig();
-  h.found = () => { h.links.note('old', [url(2)]); };
+  h.found = () => {
+    h.links.note('old', [url(2)]);
+  };
   await settle();
   assert.deepEqual([h.jobs, h.asked], [[], 0], 'the start of the app comes first');
   mock.timers.tick(FIRST_LOOK_MS);
@@ -80,7 +113,7 @@ test('GitHub is asked less while the window is hidden, and at once when it is ba
   assert.equal(h.asked, 2);
 });
 
-test('a link the worker found, or a new session\'s real id, reaches the windows', async () => {
+test("a link the worker found, or a new session's real id, reaches the windows", async () => {
   const { h, given } = rig();
   h.say('projects-changed');
   h.say('something-else');
@@ -113,5 +146,10 @@ test('the user links one and takes one away', async () => {
   assert.equal((await given()).u[0].number, 4);
   assert.deepEqual(await invoke('unlink-pull-request', 'u', url(4)), { ok: true });
   assert.deepEqual([Object.keys(await given()), h.emitted.length], [['s'], 2]);
-  for (const args of [['', url(4)], ['u', ''], [7, url(4)]]) assert.deepEqual(await invoke('link-pull-request', ...args), { error: 'Nothing to link.' });
+  for (const args of [
+    ['', url(4)],
+    ['u', ''],
+    [7, url(4)],
+  ])
+    assert.deepEqual(await invoke('link-pull-request', ...args), { error: 'Nothing to link.' });
 });

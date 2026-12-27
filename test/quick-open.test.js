@@ -32,6 +32,9 @@ test('a Git checkout gives the files Git knows, the new ones and the ignored one
 test('a folder outside Git is walked, each folder has its list, and what is not a folder is left out', async (t) => {
   const plain = folder(t, ['notes.md', 'node_modules/x.js']);
   const other = folder(t, ['b.txt']);
-  assert.deepEqual(await listFileNames([plain, 'relative', 7, other]), [{ folder: plain, files: ['notes.md'] }, { folder: other, files: ['b.txt'] }]);
+  assert.deepEqual(await listFileNames([plain, 'relative', 7, other]), [
+    { folder: plain, files: ['notes.md'] },
+    { folder: other, files: ['b.txt'] },
+  ]);
   assert.deepEqual(await listFileNames(null), []);
 });

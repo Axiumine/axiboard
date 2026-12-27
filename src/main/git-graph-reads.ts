@@ -31,12 +31,16 @@ function safeRelative(dir: string, relPath: unknown, label = 'path'): { absolute
 
 /** Current HEAD commit hash, or null on an unborn HEAD. Works whether HEAD is attached or detached. */
 async function currentHeadHash(dir: string): Promise<string | null> {
-  try { return await graph.git.run(['--no-optional-locks', 'rev-parse', 'HEAD'], dir); } catch { return null; }
+  try {
+    return await graph.git.run(['--no-optional-locks', 'rev-parse', 'HEAD'], dir);
+  } catch {
+    return null;
+  }
 }
 
 /** A repository's refs, and the ones the graph's options select. Load More keeps the refs the window has: they are read only for a selection by name. */
 async function readRefs(dir: string, opts: GraphOptions): Promise<{ known: GraphRefs | null; selected: GraphRefs }> {
-  const named = namedRefs(opts).map(name => assertRev(name, 'branch or tag'));
+  const named = namedRefs(opts).map((name) => assertRev(name, 'branch or tag'));
   const known = !opts.refsUnchanged || named.length ? await graph.git.forEachRef(dir) : null;
   return { known, selected: selectedRefs(known, opts) };
 }
@@ -66,7 +70,9 @@ function labelCommits(commits: GraphCommit[], opts: GraphOptions, read: Awaited<
 
 async function readStashes(dir: string, opts: GraphOptions): Promise<GraphStash[]> {
   if (opts.showStashes === false) return [];
-  try { return await graph.git.stashList(dir); } catch (err) {
+  try {
+    return await graph.git.stashList(dir);
+  } catch (err) {
     graph.log.info?.('[git-graph] stashList failed', messageOf(err));
     return [];
   }
@@ -74,7 +80,9 @@ async function readStashes(dir: string, opts: GraphOptions): Promise<GraphStash[
 
 async function readUncommitted(dir: string, opts: GraphOptions): Promise<GraphUncommitted | null> {
   if (opts.showUncommittedChanges === false) return null;
-  try { return await buildUncommitted(graph.git, dir); } catch (err) {
+  try {
+    return await buildUncommitted(graph.git, dir);
+  } catch (err) {
     graph.log.info?.('[git-graph] uncommitted diff failed', messageOf(err));
     return null;
   }
@@ -88,10 +96,7 @@ export async function getProjectGitGraph(dir: string, opts: GraphOptions = {}) {
   const { limit, skip, order } = pageOf(opts);
   const read = await readRefs(dir, opts);
   const revspec = buildRevspec(opts, read.selected);
-  const [raw, headHash] = await Promise.all([
-    revspec ? graph.git.logWithParents(dir, { revspec, order, skip, limit: limit + 1 }) : [],
-    currentHeadHash(dir),
-  ]);
+  const [raw, headHash] = await Promise.all([revspec ? graph.git.logWithParents(dir, { revspec, order, skip, limit: limit + 1 }) : [], currentHeadHash(dir)]);
   const hasMore = raw.length > limit;
   const commits = raw.slice(0, limit);
   const refs = labelCommits(commits, opts, read, headHash);
@@ -106,7 +111,7 @@ export async function getProjectGitGraph(dir: string, opts: GraphOptions = {}) {
 
 function markHead(commits: GraphCommit[], headHash: string | null): void {
   if (!headHash) return;
-  const c = commits.find(item => item.hash === headHash);
+  const c = commits.find((item) => item.hash === headHash);
   if (c) c.isHead = true;
 }
 
@@ -122,7 +127,7 @@ function refsOf(commit: GraphCommit): NonNullable<GraphCommit['refs']> {
 // the separately rev-parsed headHash, never from refs.heads[].isHead.
 function applyRefsToCommits(commits: GraphCommit[], refs: GraphRefs | null, headHash: string | null): void {
   if (!refs) return;
-  const byHash = new Map(commits.map(c => [c.hash, c]));
+  const byHash = new Map(commits.map((c) => [c.hash, c]));
   for (const head of refs.heads) {
     const c = byHash.get(head.hash);
     if (c) refsOf(c).heads.push(head.name);
@@ -159,7 +164,10 @@ function changedFiles(nameStatusRaw: string): Map<string, GraphChangedFile> {
     if (!/^[AMDRCU]/.test(code)) continue;
     let filePath = field(fields, ++i);
     let oldPath: string | null = null;
-    if (/^[RC]/.test(code)) { oldPath = filePath; filePath = field(fields, ++i); }
+    if (/^[RC]/.test(code)) {
+      oldPath = filePath;
+      filePath = field(fields, ++i);
+    }
     statusByPath.set(filePath, { path: filePath, oldPath, status: KINDS[code.charAt(0)] ?? 'modified', insertions: 0, deletions: 0 });
   }
   return statusByPath;
@@ -174,9 +182,14 @@ function addCounts(byName: ReadonlyMap<string | undefined, GraphChangedFile>, nu
     const parts: Partial<Record<number, string>> = field(fields, i).split('\t');
     const { 0: ins, 1: del, 2: named } = parts;
     let filePath: string | undefined = named;
-    if (filePath === undefined) { filePath = fields[++i]; }
+    if (filePath === undefined) {
+      filePath = fields[++i];
+    }
     let oldPath: string | undefined;
-    if (filePath === '' || filePath === undefined) { oldPath = fields[++i]; filePath = fields[++i]; }
+    if (filePath === '' || filePath === undefined) {
+      oldPath = fields[++i];
+      filePath = fields[++i];
+    }
     const entry = byName.get(filePath) || byName.get(oldPath);
     if (entry) {
       entry.insertions = countOf(ins);
@@ -187,7 +200,7 @@ function addCounts(byName: ReadonlyMap<string | undefined, GraphChangedFile>, nu
 
 /** Adds the untracked files, each with its lines. */
 async function addUntracked(dir: string, statusByPath: Map<string, GraphChangedFile>, untrackedRaw: string): Promise<void> {
-  const untracked = untrackedRaw.split('\0').filter(filePath => filePath && !statusByPath.has(filePath));
+  const untracked = untrackedRaw.split('\0').filter((filePath) => filePath && !statusByPath.has(filePath));
   const lines = await untrackedLineCounts(dir, untracked);
   for (const filePath of untracked) {
     statusByPath.set(filePath, { path: filePath, oldPath: null, status: 'untracked', insertions: lines.get(filePath) ?? 0, deletions: 0 });
@@ -207,9 +220,7 @@ async function diffNameStatusAndStat(dir: string, fromRev: unknown, toRevOrNull:
   const [nameStatusRaw, numstatRaw, untrackedRaw] = await Promise.all([
     graph.git.run([...DIFF, '--name-status', '-z', fromRevision, ...toArgs], dir),
     graph.git.run([...DIFF, '--numstat', '-z', fromRevision, ...toArgs], dir),
-    uncommitted
-      ? graph.git.run(['-c', 'core.quotepath=false', '--no-optional-locks', 'ls-files', '--others', '--exclude-standard', '-z'], dir)
-      : Promise.resolve(''),
+    uncommitted ? graph.git.run(['-c', 'core.quotepath=false', '--no-optional-locks', 'ls-files', '--others', '--exclude-standard', '-z'], dir) : Promise.resolve(''),
   ]);
 
   const statusByPath = changedFiles(nameStatusRaw);
@@ -232,10 +243,17 @@ export async function getGitGraphCommitDetail(dir: string, hash: unknown) {
   return {
     ok: true,
     commit: {
-      hash: rawHash, shortHash, parents,
-      authorName, authorEmail, authorDate,
-      committerName, committerEmail, commitDate,
-      subject, body,
+      hash: rawHash,
+      shortHash,
+      parents,
+      authorName,
+      authorEmail,
+      authorDate,
+      committerName,
+      committerEmail,
+      commitDate,
+      subject,
+      body,
       isHead: false,
       refs: { heads: [], remotes: [], tags: [] },
     },
@@ -264,7 +282,11 @@ export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, 
   const fromRevision = assertRev(fromRev, 'fromRev');
   const { relative, absolute } = safeRelative(dir, relPath, 'path');
   let oldContent: string;
-  try { oldContent = await graph.git.blobAtRevision(dir, fromRevision, relative); } catch { oldContent = ''; }
+  try {
+    oldContent = await graph.git.blobAtRevision(dir, fromRevision, relative);
+  } catch {
+    oldContent = '';
+  }
 
   let newContent: string;
   if (toRevOrNull === null || toRevOrNull === undefined) {
@@ -273,7 +295,11 @@ export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, 
     newContent = working.content;
   } else {
     const toRevision = assertRev(toRevOrNull, 'toRev');
-    try { newContent = await graph.git.blobAtRevision(dir, toRevision, relative); } catch { newContent = ''; }
+    try {
+      newContent = await graph.git.blobAtRevision(dir, toRevision, relative);
+    } catch {
+      newContent = '';
+    }
   }
   return { ok: true, oldContent, newContent };
 }

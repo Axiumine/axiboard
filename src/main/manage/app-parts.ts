@@ -59,7 +59,13 @@ export class AppParts {
     // The app's own say only that a session waits or finished, as list_sessions does; the others are what an agent wrote.
     const shown = all.filter(({ kind, sessionId }) => (kind === 'attention' || kind === 'finished' ? scope.mayName(callerId, sessionId) : scope.mayRead(callerId, sessionId)));
     const items = shown.slice(0, MAX_NOTIFICATIONS).map(({ title, body, kind, sessionId, session, project, lastAt }) => ({
-      title, body: cut(body, 500), kind, sessionId, session, project, at: new Date(lastAt).toISOString(),
+      title,
+      body: cut(body, 500),
+      kind,
+      sessionId,
+      session,
+      project,
+      at: new Date(lastAt).toISOString(),
     }));
     return { items, notShown: all.length - items.length };
   }
@@ -88,7 +94,7 @@ export class AppParts {
     const { accounts, current } = narrowed(await app.ask('get-claude-accounts', id), isAccounts, 'the Claude accounts');
     // Always with the account's id: without one, the API is asked at every call.
     const [claude, codex] = await Promise.all([this.usage('get-usage', current), this.codexUsage()]);
-    const label = accounts.length > 1 ? accounts.find(account => account.id === current)?.label : undefined;
+    const label = accounts.length > 1 ? accounts.find((account) => account.id === current)?.label : undefined;
     return { claude: { ...(label ? { account: label } : {}), ...usedOf(claude) }, codex: usedOf(codex) };
   }
 
@@ -116,16 +122,19 @@ export class AppParts {
     const { app, reads, scope } = this.deps;
     const all = app.schedules();
     // One of a folder has no project of its own: it is in the one that holds the folder.
-    const projectOf = ({ projectId, cwd }: ScheduleInfo): string | null => projectId ?? (cwd ? reads.projectHolding(cwd)?.id ?? null : null);
-    const own = all.filter(schedule => scope.mayLookInto(caller.id, projectOf(schedule)));
-    return { items: own.map(schedule => this.schedule(schedule)), inOtherProjects: all.length - own.length };
+    const projectOf = ({ projectId, cwd }: ScheduleInfo): string | null => projectId ?? (cwd ? (reads.projectHolding(cwd)?.id ?? null) : null);
+    const own = all.filter((schedule) => scope.mayLookInto(caller.id, projectOf(schedule)));
+    return { items: own.map((schedule) => this.schedule(schedule)), inOtherProjects: all.length - own.length };
   }
 
   private schedule(schedule: ScheduleInfo) {
     const { id, name, cwd, paused, lastRunAt, cli, prompt, sessionConfig, sourceFile } = schedule;
     const next = paused ? null : scheduleTime.nextDueAt(schedule, this.deps.app.now());
     return {
-      id, name, ...this.placeOf(schedule), ...(cwd ? { folder: cwd } : {}),
+      id,
+      name,
+      ...this.placeOf(schedule),
+      ...(cwd ? { folder: cwd } : {}),
       runs: scheduleTime.describeTiming(schedule),
       ...(paused ? { paused } : {}),
       ...(next ? { next: new Date(next).toISOString() } : {}),
@@ -140,9 +149,9 @@ export class AppParts {
 
   private placeOf({ projectId, trackId }: ScheduleInfo): { project?: string; track?: string } {
     const { projects } = this.deps;
-    const project = projects.listProjects().find(row => row.id === projectId);
+    const project = projects.listProjects().find((row) => row.id === projectId);
     if (!project) return {};
-    const track = projects.listTracks(project.id).find(row => row.id === trackId);
+    const track = projects.listTracks(project.id).find((row) => row.id === trackId);
     return { project: project.name, ...(track ? { track: track.name } : {}) };
   }
 }

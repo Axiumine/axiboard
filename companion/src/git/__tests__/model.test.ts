@@ -7,30 +7,17 @@ import { diffLines, isFolderEntry, statusLetter, treeRows, type Change, type Tre
 const change = (path: string, status: Change['status'], extra: Partial<Change> = {}): Change => ({ path, status, staged: false, ...extra });
 
 test('a unified diff becomes typed lines, headers apart from content', () => {
-  const diff = [
-    'diff --git a/src/app.ts b/src/app.ts',
-    'index 1b2c3d4..5e6f7a8 100644',
-    '--- a/src/app.ts',
-    '+++ b/src/app.ts',
-    '@@ -1,3 +1,3 @@ export function main() {',
-    ' const a = 1;',
-    '-const b = 2;',
-    '+const b = 3;',
-    '\\ No newline at end of file',
-  ].join('\n');
+  const diff = ['diff --git a/src/app.ts b/src/app.ts', 'index 1b2c3d4..5e6f7a8 100644', '--- a/src/app.ts', '+++ b/src/app.ts', '@@ -1,3 +1,3 @@ export function main() {', ' const a = 1;', '-const b = 2;', '+const b = 3;', '\\ No newline at end of file'].join('\n');
   expect(diffLines(diff).map((l) => l.kind)).toEqual(['meta', 'meta', 'meta', 'meta', 'hunk', 'context', 'del', 'add', 'meta']);
   expect(diffLines(diff)[6].text).toBe('-const b = 2;');
   expect(diffLines('')).toEqual([]);
 });
 
-const outline = (rows: TreeRow<{ path: string }>[]) =>
-  rows.map((r) => `${'  '.repeat(r.depth)}${r.name}${r.kind === 'folder' ? `/ (${r.count})` : ''}`);
+const outline = (rows: TreeRow<{ path: string }>[]) => rows.map((r) => `${'  '.repeat(r.depth)}${r.name}${r.kind === 'folder' ? `/ (${r.count})` : ''}`);
 
 test('changes read as a tree: folders first, each file under its folder', () => {
   const rows = treeRows([change('src/app.ts', 'modified'), change('README.md', 'added'), change('src/lib/util.ts', 'untracked'), change('src/b.ts', 'deleted')]);
-  expect(outline(rows)).toEqual([
-    'src/ (3)', '  lib/ (1)', '    util.ts', '  app.ts', '  b.ts', 'README.md',
-  ]);
+  expect(outline(rows)).toEqual(['src/ (3)', '  lib/ (1)', '    util.ts', '  app.ts', '  b.ts', 'README.md']);
   const util = rows[2];
   expect(util.kind === 'file' && util.item.path).toBe('src/lib/util.ts');
 });
@@ -42,9 +29,7 @@ test('a folder listed as one entry keeps its slash, under the folder that holds 
 
 test('a folder whose only child is a folder shares its row when compact', () => {
   const files = [{ path: 'backend/src/analysis/a.py' }, { path: 'backend/src/analysis/deep/b.py' }, { path: 'backend/src/analysis/deep/c.py' }, { path: 'web/x.ts' }];
-  expect(outline(treeRows(files, { compact: true }))).toEqual([
-    'backend / src / analysis/ (3)', '  deep/ (2)', '    b.py', '    c.py', '  a.py', 'web/ (1)', '  x.ts',
-  ]);
+  expect(outline(treeRows(files, { compact: true }))).toEqual(['backend / src / analysis/ (3)', '  deep/ (2)', '    b.py', '    c.py', '  a.py', 'web/ (1)', '  x.ts']);
   // Not compact: one row per folder, as before.
   expect(outline(treeRows(files)).slice(0, 3)).toEqual(['backend/ (3)', '  src/ (3)', '    analysis/ (3)']);
   // The key is the folder's whole path, so collapsing it works either way.

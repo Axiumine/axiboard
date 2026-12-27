@@ -30,7 +30,10 @@ const win: { api?: object } = window;
 const hasBefore = { ...pageHas };
 
 const INFO = {
-  ok: true, branch: 'fix', head: 'abc1234', changesTotal: 7,
+  ok: true,
+  branch: 'fix',
+  head: 'abc1234',
+  changesTotal: 7,
   changes: [
     { path: 'src/a.ts', status: 'modified', worktreeStatus: 'M', indexStatus: ' ' },
     { path: 'README.md', status: 'untracked' },
@@ -45,9 +48,18 @@ beforeEach(() => {
   exits = [];
   env = {
     tabState: () => wtTabState(project.id),
-    removeDialog: () => { exits.push('remove'); return 'removed'; },
-    openInGitTab: () => { exits.push('git-tab'); return 'opened'; },
-    reload: () => { exits.push('reload'); return 'reloaded'; },
+    removeDialog: () => {
+      exits.push('remove');
+      return 'removed';
+    },
+    openInGitTab: () => {
+      exits.push('git-tab');
+      return 'opened';
+    },
+    reload: () => {
+      exits.push('reload');
+      return 'reloaded';
+    },
     homeDir: () => '/w',
   };
   win.api = { getWorktreeChanges: () => Promise.resolve(INFO), getWorktreeFileDiff: () => Promise.resolve({ ok: true, diff: '+added' }) };
@@ -63,7 +75,10 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const settle = (): Promise<void> => act(async () => { await Promise.resolve(); });
+const settle = (): Promise<void> =>
+  act(async () => {
+    await Promise.resolve();
+  });
 const button = (act_: string): HTMLButtonElement => pickOf(HTMLButtonElement, `[data-act="${act_}"]`);
 
 /** Opens the panel and lets its first read land; `done` is what the panel resolves with once it closes. */
@@ -75,7 +90,7 @@ async function open(over: Partial<WtChangesDialogEnv> = {}, worktree: Worktree =
 }
 
 describe('the default environment', () => {
-  test('it reads the tab\'s state and home folder, and goes on through the tab\'s actions and the remove dialog', async () => {
+  test("it reads the tab's state and home folder, and goes on through the tab's actions and the remove dialog", async () => {
     expect(defaultChangesEnv.tabState(project.id)).toBe(wtTabState(project.id));
     expect(defaultChangesEnv.homeDir()).toBe(wtHomeDir());
     const gitTab = vi.spyOn(wtActions(), 'openInGitTab').mockReturnValue(undefined);
@@ -90,7 +105,7 @@ describe('the default environment', () => {
     expect(await removal).toBeNull();
   });
 
-  test('the panel closed with Close catches up through the tab\'s reload', async () => {
+  test("the panel closed with Close catches up through the tab's reload", async () => {
     const reload = vi.spyOn(wtActions(), 'reload').mockResolvedValue(undefined);
     const done = wtChangesDialog(project, repo, wt, { tabState: env.tabState, homeDir: env.homeDir });
     await settle();
@@ -137,8 +152,12 @@ describe('the ways out', () => {
     const { done } = await open();
     const closeButton = button('close');
     const press = reactHandler(closeButton, 'onClick');
-    act(() => { press(); });
-    act(() => { press(); });
+    act(() => {
+      press();
+    });
+    act(() => {
+      press();
+    });
     expect(await done).toBe('reloaded');
     expect(exits).toEqual(['reload']);
   });
@@ -147,7 +166,7 @@ describe('the ways out', () => {
 describe('what the panel shows', () => {
   test('a cut list of files and a cut list of commits say how many are shown of how many', async () => {
     const { done } = await open();
-    const hints = [...document.querySelectorAll('.wt-hint')].map(el => el.textContent);
+    const hints = [...document.querySelectorAll('.wt-hint')].map((el) => el.textContent);
     expect(hints).toEqual(['The first 2 of 7 are listed.', 'The latest 1 of 40 are listed.']);
     fireEvent.click(button('close'));
     await done;
@@ -208,7 +227,12 @@ describe('what the panel shows', () => {
 describe('reading again', () => {
   test('an answer that arrives after a newer read is dropped', async () => {
     const releases: ((value: unknown) => void)[] = [];
-    win.api = { getWorktreeChanges: () => new Promise((resolve) => { releases.push(resolve); }) };
+    win.api = {
+      getWorktreeChanges: () =>
+        new Promise((resolve) => {
+          releases.push(resolve);
+        }),
+    };
     const done = wtChangesDialog(project, repo, wt, env);
     await settle();
     fireEvent.click(button('reload'));
@@ -224,12 +248,19 @@ describe('reading again', () => {
 
   test('an answer that arrives after the panel closed is dropped', async () => {
     let release: (value: unknown) => void = () => {};
-    win.api = { getWorktreeChanges: () => new Promise((resolve) => { release = resolve; }) };
+    win.api = {
+      getWorktreeChanges: () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    };
     const done = wtChangesDialog(project, repo, wt, env);
     await settle();
     fireEvent.click(button('close'));
     await done;
-    expect(() => { release(INFO); }).not.toThrow();
+    expect(() => {
+      release(INFO);
+    }).not.toThrow();
     await settle();
     expect(document.querySelector('.wt-ch-where')).toBeNull();
   });

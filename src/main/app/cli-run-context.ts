@@ -31,24 +31,33 @@ function accountPrefix(deps: CliRunDeps, shell: string, sessionId: string, proje
 async function projectEnvironment({ projects, log }: CliRunDeps, projectId: string | null, folder: string): Promise<{ files: string[]; variables: Record<string, string | undefined> }> {
   const found = { files: [] as string[], variables: {} as Record<string, string | undefined> };
   if (!projectId) return found;
-  try { found.files = await projects.envFilesFor(projectId, folder); } catch (err) { log.warn('[cli-run] env files', reason(err)); }
+  try {
+    found.files = await projects.envFilesFor(projectId, folder);
+  } catch (err) {
+    log.warn('[cli-run] env files', reason(err));
+  }
   try {
     const launch = projects.launchContext(projectId, folder);
     if (launch?.addDirs.length) found.variables = launch.env ?? {};
-  } catch (err) { log.warn('[cli-run] launch context', reason(err)); }
+  } catch (err) {
+    log.warn('[cli-run] launch context', reason(err));
+  }
   return found;
 }
 
 /** The session's commands; a plain terminal has none. */
 function catalogOf({ commandCatalog, log }: CliRunDeps, context: ReturnType<CliRunDeps['commandCatalogContext']>): Catalog {
   if (context.isPlainTerminal) return null;
-  try { return commandCatalog.forSession(context); } catch (err) { log.warn('[cli-run] catalog', reason(err)); }
+  try {
+    return commandCatalog.forSession(context);
+  } catch (err) {
+    log.warn('[cli-run] catalog', reason(err));
+  }
   return null;
 }
 
 /** The variables that have a value: a process is started without the others. */
-const defined = (env: Record<string, string | undefined>): Record<string, string> =>
-  Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined));
+const defined = (env: Record<string, string | undefined>): Record<string, string> => Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined));
 
 /** The session's commands and the version of its CLI. */
 function commandsOf(deps: CliRunDeps, context: ReturnType<CliRunDeps['commandCatalogContext']>): Pick<CliRunContext, 'version' | 'entries'> {

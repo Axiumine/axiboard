@@ -35,7 +35,9 @@ function runRow(run: RunItem, part: RepoPart<RunItem>, { told, now }: { told: To
   const { service, id, branch, title, verdict, word, startedAt, took } = run;
   const when = agoText(startedAt, now);
   return {
-    key: `${service}:${part.key}:${id}`, icon: iconOf(service, told, ICONS[verdict]), tone: TONES[verdict],
+    key: `${service}:${part.key}:${id}`,
+    icon: iconOf(service, told, ICONS[verdict]),
+    tone: TONES[verdict],
     // The title is in sight with the name: many runs in a row are of the same workflow.
     text: joined([runName(run), title]),
     detail: joined([told.repository && part.name, partTime(part, now), branch, took !== null && `took ${roughly(took)}`]),
@@ -45,7 +47,7 @@ function runRow(run: RunItem, part: RepoPart<RunItem>, { told, now }: { told: To
   };
 }
 
-const howMany = (runs: readonly RunItem[], verdict: RunVerdict): number => runs.filter(run => run.verdict === verdict).length;
+const howMany = (runs: readonly RunItem[], verdict: RunVerdict): number => runs.filter((run) => run.verdict === verdict).length;
 
 /** Of the runs listed: “1 failed”, else “2 running”. Nothing when all is well: how many ever ran says little. */
 function runsCount(all: readonly RunItem[]): { count?: string } {
@@ -63,7 +65,11 @@ function runsTotal(listed: number, { total = listed, isLeast }: Pick<ReadyView, 
 
 function runsView({ parts }: RunsSource, now: number): WidgetView {
   const view = rowsView({
-    parts, source: 'runs', noun: 'runs', none: 'No runs yet', order: newestFirst,
+    parts,
+    source: 'runs',
+    noun: 'runs',
+    none: 'No runs yet',
+    order: newestFirst,
     row: (run, part, told) => runRow(run, part, { told, now }),
   });
   if (view.state !== 'ready') return view;
@@ -77,7 +83,7 @@ const runs: WidgetDef = {
   sources: ['runs'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'actions' },
-  view: input => fromSources(input, ['runs'], ({ runs: source }) => runsView(source, input.now)),
+  view: (input) => fromSources(input, ['runs'], ({ runs: source }) => runsView(source, input.now)),
 };
 
 function medianOf(values: readonly number[]): number | null {
@@ -106,7 +112,9 @@ function cellsOf({ runs: all }: BranchHealth, now: number): Cell[] {
     const { id, workflow, number, verdict, word, startedAt, title } = run;
     const name = workflow && number !== null ? `${workflow} #${number}` : runName(run);
     return {
-      key: String(id), level: LEVELS[verdict], tone: TONES[verdict],
+      key: String(id),
+      level: LEVELS[verdict],
+      tone: TONES[verdict],
       title: joined([`${name}: ${word}`, startedAt && agoLong(timeIn(startedAt), now), title]),
       open: openRun(run),
     };
@@ -128,7 +136,9 @@ function judgedIn(part: RepoPart<BranchHealth>): Judged[] {
 function healthRow({ part, health, last }: Judged, now: number): Row {
   const { passed, time } = healthText(health);
   return {
-    key: part.key, icon: ICONS[last.verdict], tone: TONES[last.verdict],
+    key: part.key,
+    icon: ICONS[last.verdict],
+    tone: TONES[last.verdict],
     text: part.name,
     detail: joined([partTime(part, now), lastText(health), last.verdict === 'failed' && 'the last one failed']),
     state: passed,
@@ -149,7 +159,7 @@ function healthView({ parts }: HealthSource, now: number): WidgetView {
   const first = judged.at(0);
   if (!first) return noneOr(noRunsText(parts), trouble);
   const more = { ...(asOf !== undefined && { asOf }), ...(trouble && { trouble }) };
-  if (judged.length > 1) return { state: 'ready', body: { kind: 'rows', rows: judged.map(one => underneath(healthRow(one, now))) }, total: judged.length, ...more };
+  if (judged.length > 1) return { state: 'ready', body: { kind: 'rows', rows: judged.map((one) => underneath(healthRow(one, now))) }, total: judged.length, ...more };
   const { passed, time } = healthText(first.health);
   return {
     state: 'ready',
@@ -164,7 +174,7 @@ const cihealth: WidgetDef = {
   sources: ['health'],
   shape: 'strip',
   opens: { op: 'open-tab', tab: 'git', view: 'actions' },
-  view: input => fromSources(input, ['health'], ({ health }) => healthView(health, input.now)),
+  view: (input) => fromSources(input, ['health'], ({ health }) => healthView(health, input.now)),
 };
 
 const DEPLOYS: Readonly<Record<DeployItem['state'], { word: string; tone: Tone }>> = {
@@ -179,7 +189,9 @@ function deployRow({ repoPath, id, environment, version, state, createdAt, runId
   const { word, tone } = DEPLOYS[state];
   const meta = agoText(createdAt, now);
   return {
-    key: `${part.key}:${id}`, icon: 'server', tone,
+    key: `${part.key}:${id}`,
+    icon: 'server',
+    tone,
     text: `${environment} ${version}`.trim(),
     detail: joined([told.repository && part.name, partTime(part, now)]),
     ...(word && { state: word }),
@@ -191,7 +203,10 @@ function deployRow({ repoPath, id, environment, version, state, createdAt, runId
 
 function deploysView({ parts }: DeploymentsSource, now: number): WidgetView {
   const view = rowsView({
-    parts, source: 'deployments', noun: 'deployments', none: 'No deployments',
+    parts,
+    source: 'deployments',
+    noun: 'deployments',
+    none: 'No deployments',
     order: (a, b) => DEPLOY_ORDER.indexOf(a.state) - DEPLOY_ORDER.indexOf(b.state) || timeIn(b.createdAt) - timeIn(a.createdAt),
     row: (deploy, part, told) => deployRow(deploy, part, { told, now }),
   });
@@ -208,7 +223,7 @@ const deploys: WidgetDef = {
   sources: ['deployments'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'actions' },
-  view: input => fromSources(input, ['deployments'], ({ deployments }) => deploysView(deployments, input.now)),
+  view: (input) => fromSources(input, ['deployments'], ({ deployments }) => deploysView(deployments, input.now)),
 };
 
 export { cihealth, deploys, openRun, runName, runs };

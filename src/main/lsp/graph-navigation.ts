@@ -20,18 +20,46 @@ export interface GraphNavigationDeps extends GraphDefinitionDeps {
   readText: (filePath: string) => Promise<string | null>;
 }
 /** The name asked about, and the 1-based line it is on. */
-export interface SymbolAt { word: string; line: number }
-export interface SymbolPlace { file: string; line: number; column: number; name: string; label: string; text: string }
-export interface SymbolCount { name: string; line: number; users: number; implementers: number }
+export interface SymbolAt {
+  word: string;
+  line: number;
+}
+export interface SymbolPlace {
+  file: string;
+  line: number;
+  column: number;
+  name: string;
+  label: string;
+  text: string;
+}
+export interface SymbolCount {
+  name: string;
+  line: number;
+  users: number;
+  implementers: number;
+}
 type Refusal = { error: string; message: string };
 export type PlacesResult = { locations: SymbolPlace[]; more: boolean } | Refusal;
 export type CountsResult = { symbols: SymbolCount[] } | Refusal;
 export type Relation = 'implementations' | 'supers';
 
 /** A symbol at one end of an edge, as the queries here return it. */
-interface GraphEnd { name: string; label: string; file: string; start: number; end: number }
-interface GraphEdge { from: GraphEnd; to: GraphEnd; line: number }
-interface Place { projectId: string; folder: string }
+interface GraphEnd {
+  name: string;
+  label: string;
+  file: string;
+  start: number;
+  end: number;
+}
+interface GraphEdge {
+  from: GraphEnd;
+  to: GraphEnd;
+  line: number;
+}
+interface Place {
+  projectId: string;
+  folder: string;
+}
 
 const USES = 'CALLS|USAGE|CALL_REFERENCE';
 const EXTENDS = 'INHERITS|IMPLEMENTS|OVERRIDE';
@@ -55,8 +83,8 @@ function readEnd(cells: unknown[], at: number): GraphEnd {
 async function edgesOf(deps: GraphDefinitionDeps, place: Place, types: string, where: string): Promise<{ edges: GraphEdge[]; more: boolean }> {
   const query = `MATCH (a)-[r:${types}]->(b) WHERE ${where} RETURN ${EDGE_COLUMNS}, r.line`;
   const table = queryTable(await deps.query(place.projectId, place.folder, 'query_graph', { query, max_rows: MAX_EDGES }));
-  const edges = table.rows.map(cells => ({ from: readEnd(cells, 0), to: readEnd(cells, 5), line: toNumber(cells[10]) }));
-  return { edges: edges.filter(e => e.from.file && e.to.file), more: table.hasMore };
+  const edges = table.rows.map((cells) => ({ from: readEnd(cells, 0), to: readEnd(cells, 5), line: toNumber(cells[10]) }));
+  return { edges: edges.filter((e) => e.from.file && e.to.file), more: table.hasMore };
 }
 
 /**
@@ -68,13 +96,9 @@ function meantEdges(edges: GraphEdge[], near: 'from' | 'to', rel: string, line: 
   const keyOf = (e: GraphEdge): string => `${e[near].file}:${e[near].start}`;
   const sameAs = (found: GraphEdge[]): GraphEdge[] => {
     const keys = new Set(found.map(keyOf));
-    return edges.filter(e => keys.has(keyOf(e)));
+    return edges.filter((e) => keys.has(keyOf(e)));
   };
-  const tests: ((e: GraphEdge) => boolean)[] = [
-    e => e[near].file === rel && e[near].start === line,
-    e => e.from.file === rel && !WHOLE_FILE_KINDS.has(e.from.label) && e.from.start <= line && line <= e.from.end,
-    e => e.from.file === rel || e[near].file === rel,
-  ];
+  const tests: ((e: GraphEdge) => boolean)[] = [(e) => e[near].file === rel && e[near].start === line, (e) => e.from.file === rel && !WHOLE_FILE_KINDS.has(e.from.label) && e.from.start <= line && line <= e.from.end, (e) => e.from.file === rel || e[near].file === rel];
   for (const matches of tests) {
     const found = edges.filter(matches);
     if (found.length) return sameAs(found);
@@ -140,13 +164,15 @@ export function findUsagesInGraph(deps: GraphNavigationDeps, filePath: string, a
   return forSymbol(deps, filePath, at, async (place, rel) => {
     const { edges, more } = await edgesOf(deps, place, USES, `b.name = '${at.word}'`);
     const meant = meantEdges(edges, 'to', rel, at.line);
-    const declared = new Set(meant.map(e => `${e.to.file}:${e.to.start}`));
+    const declared = new Set(meant.map((e) => `${e.to.file}:${e.to.start}`));
     const files = byFile(meant, rel);
-    const found = await Promise.all(files.slice(0, MAX_FILES).map(async ([file, own]) => {
-      const full = inFolder(place.folder, file);
-      if (!full) return [];
-      return placesInFile(await deps.readText(full), full, own, at.word).filter(p => !declared.has(`${file}:${p.line}`));
-    }));
+    const found = await Promise.all(
+      files.slice(0, MAX_FILES).map(async ([file, own]) => {
+        const full = inFolder(place.folder, file);
+        if (!full) return [];
+        return placesInFile(await deps.readText(full), full, own, at.word).filter((p) => !declared.has(`${file}:${p.line}`));
+      }),
+    );
     const locations = found.flat();
     if (!locations.length) return { error: 'not-found', message: `No usages of ${at.word} in the code graph` };
     return { locations, more: more || files.length > MAX_FILES };
@@ -157,7 +183,7 @@ export function findUsagesInGraph(deps: GraphNavigationDeps, filePath: string, a
 export function findRelativesInGraph(deps: GraphDefinitionDeps, filePath: string, at: SymbolAt, relation: Relation): Promise<PlacesResult> {
   const none = relation === 'supers' ? `${at.word} implements nothing in the code graph` : `No implementation of ${at.word} in the code graph`;
   return forSymbol(deps, filePath, at, async (place, rel) => {
-    const [near, far, own] = relation === 'supers' ? ['from', 'to', 'a'] as const : ['to', 'from', 'b'] as const;
+    const [near, far, own] = relation === 'supers' ? (['from', 'to', 'a'] as const) : (['to', 'from', 'b'] as const);
     const { edges, more } = await edgesOf(deps, place, EXTENDS, `${own}.name = '${at.word}'`);
     const places = new Map<string, SymbolPlace>();
     for (const edge of meantEdges(edges, near, rel, at.line)) {

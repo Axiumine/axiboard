@@ -17,14 +17,23 @@ const url = 'http://localhost:8081/';
 
 const run = (command, args, options) => spawn(command, args, { stdio: 'inherit', ...options });
 const metro = run(process.execPath, [join(root, 'node_modules/expo/bin/cli'), 'start', '--web', '--port', '8081', '--localhost'], { cwd: root, env: { ...process.env, BROWSER: 'none' } });
-const stop = () => { metro.kill(); };
+const stop = () => {
+  metro.kill();
+};
 process.on('SIGINT', stop);
 
 process.argv.push('--shell');
 await import('./build.mjs');
 for (let tries = 0; ; tries++) {
-  try { if ((await fetch(url)).ok) break; } catch { /* Metro is still starting */ }
-  if (tries > 120) { stop(); throw new Error('Metro did not start'); }
+  try {
+    if ((await fetch(url)).ok) break;
+  } catch {
+    /* Metro is still starting */
+  }
+  if (tries > 120) {
+    stop();
+    throw new Error('Metro did not start');
+  }
   await new Promise((resolve) => setTimeout(resolve, 500));
 }
 const electron = createRequire(join(desktop, 'package.json'))('electron');

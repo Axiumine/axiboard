@@ -21,7 +21,13 @@ const svgOf = (markup: string): string => new DOMParser().parseFromString(markup
 const ICONS = new Map(Object.entries({ ...WIDGET_ICONS, trouble: TROUBLE_ICON }).map(([name, markup]) => [svgOf(markup), name]));
 
 const defOf = (shape: Body['kind']): CardDef => ({
-  id: 'pulls', tab: 'git', title: 'Pull requests', about: 'What waits for a review', size: { w: 6, h: 5 }, min: { w: 3, h: 2 }, shape,
+  id: 'pulls',
+  tab: 'git',
+  title: 'Pull requests',
+  about: 'What waits for a review',
+  size: { w: 6, h: 5 },
+  min: { w: 3, h: 2 },
+  shape,
 });
 
 /** A card as its golden has it: an icon is its name, and the number of an id does not count. */
@@ -38,10 +44,11 @@ function htmlOf({ view, h, shape = 'rows', width = 0, grows = false }: CardScena
   return html;
 }
 
-const drawn = (cards: Record<string, CardScenario>): Record<string, { html: string }> =>
-  Object.fromEntries(Object.entries(cards).map(([name, card]) => [name, { html: htmlOf(card) }]));
+const drawn = (cards: Record<string, CardScenario>): Record<string, { html: string }> => Object.fromEntries(Object.entries(cards).map(([name, card]) => [name, { html: htmlOf(card) }]));
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function check(name: string, cards: Record<string, { html: string }>): void {
   expect(JSON.stringify(cards)).not.toContain('unknown');
@@ -59,11 +66,17 @@ test.each(Object.entries(BODIES))('%s', (name, body) => {
 
 test('while it is read, a card has the shape of what comes', () => {
   const shapes: Body['kind'][] = ['rows', 'figures', 'bars', 'strip', 'text', 'own'];
-  check('cards-reading', drawn(Object.fromEntries(shapes.map(shape => [shape, { view: { state: 'loading' }, h: 5, shape }]))));
+  check('cards-reading', drawn(Object.fromEntries(shapes.map((shape) => [shape, { view: { state: 'loading' }, h: 5, shape }]))));
 });
 
-test('cards with too much for them', () => { check('cards-tight', drawn(TIGHT_CARDS)); });
+test('cards with too much for them', () => {
+  check('cards-tight', drawn(TIGHT_CARDS));
+});
 
-test('cards two rows high', () => { check('cards-low', drawn(LOW_CARDS)); });
+test('cards two rows high', () => {
+  check('cards-low', drawn(LOW_CARDS));
+});
 
-test('cards in one column', () => { check('cards-column', drawn(COLUMN_CARDS)); });
+test('cards in one column', () => {
+  check('cards-column', drawn(COLUMN_CARDS));
+});

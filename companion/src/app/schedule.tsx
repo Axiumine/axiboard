@@ -17,8 +17,12 @@ import { TEMPLATES, withoutCondition, type TemplateFill } from '@axiboard/shared
 
 type Every = Exclude<Schedule['every'], 'cron'>;
 const EVERY: { key: Every; label: string }[] = [
-  { key: '15m', label: '15 min' }, { key: '30m', label: '30 min' }, { key: 'hour', label: 'Hourly' },
-  { key: 'day', label: 'Daily' }, { key: 'weekdays', label: 'Weekdays' }, { key: 'week', label: 'Weekly' },
+  { key: '15m', label: '15 min' },
+  { key: '30m', label: '30 min' },
+  { key: 'hour', label: 'Hourly' },
+  { key: 'day', label: 'Daily' },
+  { key: 'weekdays', label: 'Weekdays' },
+  { key: 'week', label: 'Weekly' },
   { key: 'once', label: 'Once' },
 ];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -60,7 +64,12 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
   const [timingChanged, setTimingChanged] = useState(false);
   const [saving, setSaving] = useState(false);
-  const timing = <T,>(set: (value: T) => void) => (value: T) => { setTimingChanged(true); set(value); };
+  const timing =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setTimingChanged(true);
+      set(value);
+    };
   // A cron set on the computer stays until another timing is picked.
   const keepsCron = existing?.every === 'cron' && !timingChanged;
   const place = projectId ? { projectId, trackId } : { cwd };
@@ -86,7 +95,10 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
     const whole = { ...fields, ...waits?.patch, sessionConfig: configs, ...(projectId ? {} : { trackId: undefined }) };
     const command = waits?.patch?.condition?.command;
     // The command runs on the computer by itself: it is read in full before it is saved.
-    if (command && command !== existing?.condition?.command) condition.confirm(command, 'Save', () => { send(whole); });
+    if (command && command !== existing?.condition?.command)
+      condition.confirm(command, 'Save', () => {
+        send(whole);
+      });
     else send(whole);
   };
 
@@ -109,11 +121,19 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
       <Stack.Screen
         options={{
           title: existing ? 'Edit schedule' : 'New schedule',
-          headerRight: () => <Pressable onPress={save} disabled={saving} hitSlop={10}><Text style={styles.headerButton}>{saving ? 'Saving…' : 'Save'}</Text></Pressable>,
+          headerRight: () => (
+            <Pressable onPress={save} disabled={saving} hitSlop={10}>
+              <Text style={styles.headerButton}>{saving ? 'Saving…' : 'Save'}</Text>
+            </Pressable>
+          ),
         }}
       />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {!existing ? <Pressable onPress={() => setTemplates(true)} accessibilityRole="button"><Text style={styles.link}>Start from a template…</Text></Pressable> : null}
+        {!existing ? (
+          <Pressable onPress={() => setTemplates(true)} accessibilityRole="button">
+            <Text style={styles.link}>Start from a template…</Text>
+          </Pressable>
+        ) : null}
         {!projectId ? <Text style={styles.hint}>In {cwd}</Text> : null}
         <Label>Name</Label>
         <TextInput value={name} onChangeText={setName} placeholder="Nightly check" placeholderTextColor={colors.textFaint} style={styles.input} />
@@ -121,11 +141,15 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
         <TextInput value={prompt} onChangeText={setPrompt} placeholder="What the session should do" placeholderTextColor={colors.textFaint} style={[styles.input, styles.prompt]} multiline textAlignVertical="top" />
         <Label>Runs</Label>
         {keepsCron ? <Text style={styles.hint}>{scheduleSummary(existing)}, set on the computer. Pick another timing to replace it.</Text> : null}
-        <Chips items={EVERY} selected={keepsCron ? null : every} onSelect={timing((next: Every) => {
-          setEvery(next);
-          // A task that is due once should not be lost with the computer's app closed.
-          if (next === 'once' && !existing) setCatchUp(true);
-        })} />
+        <Chips
+          items={EVERY}
+          selected={keepsCron ? null : every}
+          onSelect={timing((next: Every) => {
+            setEvery(next);
+            // A task that is due once should not be lost with the computer's app closed.
+            if (next === 'once' && !existing) setCatchUp(true);
+          })}
+        />
         {keepsCron ? null : every === 'once' ? (
           <TextInput value={date} onChangeText={timing(setDate)} keyboardType="numbers-and-punctuation" placeholder="2026-12-24 09:30" placeholderTextColor={colors.textFaint} style={styles.input} />
         ) : every === 'hour' ? (
@@ -142,11 +166,7 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
           </>
         ) : null}
         <Label>CLI</Label>
-        <Chips
-          items={[{ key: null as string | null, label: 'Default' }, ...(harnesses.data || []).filter((h) => h.enabled).map((h) => ({ key: h.id as string | null, label: h.label }))]}
-          selected={cli}
-          onSelect={setCli}
-        />
+        <Chips items={[{ key: null as string | null, label: 'Default' }, ...(harnesses.data || []).filter((h) => h.enabled).map((h) => ({ key: h.id as string | null, label: h.label }))]} selected={cli} onSelect={setCli} />
         <SessionSettings place={{ ...place, cli }} configs={configs} onChange={setConfigs} />
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>Catch up on missed runs</Text>

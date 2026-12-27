@@ -46,15 +46,26 @@ class ProjectWatches implements ProjectWatch {
   start(): void {
     const { projectPath, inheritedDir, changed } = this.#options;
     try {
-      this.#watch(projectPath, (filename) => {
-        if (!filename || String(filename) === '.vscode') {
-          this.#watchVscode();
-          changed();
-        }
-      }, () => this.#lose());
+      this.#watch(
+        projectPath,
+        (filename) => {
+          if (!filename || String(filename) === '.vscode') {
+            this.#watchVscode();
+            changed();
+          }
+        },
+        () => this.#lose(),
+      );
       this.#watchVscode();
       const inherited = inheritedDir();
-      if (inherited) this.#watch(inherited, (filename) => { if (isTasksFile(filename)) changed(); }, () => this.#lose());
+      if (inherited)
+        this.#watch(
+          inherited,
+          (filename) => {
+            if (isTasksFile(filename)) changed();
+          },
+          () => this.#lose(),
+        );
     } catch (error) {
       this.#options.log(`[task] could not watch ${projectPath}: ${messageOf(error)}`);
     }
@@ -67,7 +78,11 @@ class ProjectWatches implements ProjectWatch {
 
   #drop(watcher: FSWatcher): void {
     this.#open.delete(watcher);
-    try { watcher.close(); } catch { /* already closed */ }
+    try {
+      watcher.close();
+    } catch {
+      /* already closed */
+    }
   }
 
   /** The watch of the project, or of the folder it inherits from, stopped: the rest is closed too, and the manager hears of it. */
@@ -97,7 +112,15 @@ class ProjectWatches implements ProjectWatch {
     }
     if (this.#vscode) return;
     try {
-      this.#vscode = this.#watch(this.#vscodeDir, (filename) => { if (isTasksFile(filename)) this.#options.changed(); }, () => { this.#vscode = null; });
+      this.#vscode = this.#watch(
+        this.#vscodeDir,
+        (filename) => {
+          if (isTasksFile(filename)) this.#options.changed();
+        },
+        () => {
+          this.#vscode = null;
+        },
+      );
     } catch (error) {
       this.#options.log(`[task] could not watch ${this.#vscodeDir}: ${messageOf(error)}`);
     }

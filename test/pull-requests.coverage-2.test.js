@@ -18,14 +18,15 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pull-requests-cov2-'));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const saved = process.env.AXIBOARD_GH;
 after(() => {
-  if (saved === undefined) delete process.env.AXIBOARD_GH; else process.env.AXIBOARD_GH = saved;
+  if (saved === undefined) delete process.env.AXIBOARD_GH;
+  else process.env.AXIBOARD_GH = saved;
   pr.init({});
 });
 
 const DIR = '/code/widgets';
 const remote = { name: 'origin', url: 'git@github.com:acme/widgets.git' };
 const git = { remoteList: async () => [remote], configListIncludes: async () => [] };
-const answer = data => ({ code: 0, stderr: '', stdout: JSON.stringify({ data }) });
+const answer = (data) => ({ code: 0, stderr: '', stdout: JSON.stringify({ data }) });
 
 function stubGh() {
   const file = path.join(dir, 'gh');
@@ -36,7 +37,10 @@ function stubGh() {
 
 function fakeChild(kill = () => {}) {
   return Object.assign(new EventEmitter(), {
-    stdout: new EventEmitter(), stderr: new EventEmitter(), stdin: Object.assign(new EventEmitter(), { end() {} }), kill,
+    stdout: new EventEmitter(),
+    stderr: new EventEmitter(),
+    stdin: Object.assign(new EventEmitter(), { end() {} }),
+    kill,
   });
 }
 
@@ -46,11 +50,17 @@ test('the environment of gh has a PATH even when the computer gave none', () => 
 
 test('a gh that cannot be started says which way, one that cannot be stopped is let go, and one that fails with an error of its own gives it', async (t) => {
   stubGh();
-  const spawn = t.mock.method(cp, 'spawn', () => { throw Object.assign(new Error('gone'), { code: 'ENOENT' }); });
+  const spawn = t.mock.method(cp, 'spawn', () => {
+    throw Object.assign(new Error('gone'), { code: 'ENOENT' });
+  });
   await assert.rejects(pr.run(['x']), { code: 'gh-missing' });
-  spawn.mock.mockImplementation(() => { throw new Error('odd'); });
+  spawn.mock.mockImplementation(() => {
+    throw new Error('odd');
+  });
   await assert.rejects(pr.run(['x']), { message: 'odd' });
-  const loud = fakeChild(() => { throw new Error('already gone'); });
+  const loud = fakeChild(() => {
+    throw new Error('already gone');
+  });
   spawn.mock.mockImplementation(() => loud);
   const running = pr.run(['x']);
   loud.stdout.emit('data', { length: 65 * 1024 * 1024 });
@@ -74,7 +84,10 @@ test('the words of a failure come from what gh printed, from nothing, or from a 
 
 test('a remote whose name for the repository is not one is no repository, and the remote chosen without a hint is the first when none is origin or upstream', async () => {
   assert.equal(pr.parseGitHubRemote('https://github.com/acme/bad%20repo'), null);
-  const remotes = [{ name: 'fork', url: 'git@github.com:a/one.git' }, { name: 'mirror', url: 'git@github.com:b/two.git' }];
+  const remotes = [
+    { name: 'fork', url: 'git@github.com:a/one.git' },
+    { name: 'mirror', url: 'git@github.com:b/two.git' },
+  ];
   const config = [{ value: 'base' }, { key: 'remote.ghost.gh-resolved', value: 'base' }, { key: 'remote.mirror.gh-resolved' }];
   pr.init({ git: { remoteList: async () => remotes, configListIncludes: async () => config }, runGh: async () => ({}) });
   assert.equal((await pr.resolveRepo(DIR)).remote, 'fork');
@@ -119,10 +132,16 @@ test('a page of closed pull requests and the files of one say why GitHub did not
 test('the files of a pull request are read line by line: lines that are not files are left out, the patches stop at 4 MB, the files at 3000', () => {
   assert.deepEqual(pr.parseFileLines(undefined), { files: [], truncated: false });
   const big = 'x'.repeat(3 * 1024 * 1024);
-  const lines = ['not json', 'null', JSON.stringify({ status: 'added' }), JSON.stringify({ filename: 'odd.txt', status: 'weird' }),
-    JSON.stringify({ filename: 'a.txt', patch: big }), JSON.stringify({ filename: 'b.txt', patch: big })];
+  const lines = ['not json', 'null', JSON.stringify({ status: 'added' }), JSON.stringify({ filename: 'odd.txt', status: 'weird' }), JSON.stringify({ filename: 'a.txt', patch: big }), JSON.stringify({ filename: 'b.txt', patch: big })];
   const parsed = pr.parseFileLines(lines.join('\n'));
-  assert.deepEqual(parsed.files.map(f => [f.path, f.status, f.patch === null, f.tooLarge]), [['odd.txt', 'modified', true, false], ['a.txt', 'modified', false, false], ['b.txt', 'modified', true, true]]);
+  assert.deepEqual(
+    parsed.files.map((f) => [f.path, f.status, f.patch === null, f.tooLarge]),
+    [
+      ['odd.txt', 'modified', true, false],
+      ['a.txt', 'modified', false, false],
+      ['b.txt', 'modified', true, true],
+    ],
+  );
   const many = Array.from({ length: 3001 }, (_, i) => JSON.stringify({ filename: `f${i}` })).join('\n');
   const cut = pr.parseFileLines(many);
   assert.deepEqual([cut.files.length, cut.truncated], [3000, true]);

@@ -21,7 +21,15 @@ test('the "/" button shows for a session whose CLI has a catalog, and for a plai
 test('Run writes the command, waits, then Enter on its own', async () => {
   const writes: string[] = [];
   const waits: number[] = [];
-  await runCommand((data) => { writes.push(data); }, '/compact ', async (ms) => { waits.push(ms); });
+  await runCommand(
+    (data) => {
+      writes.push(data);
+    },
+    '/compact ',
+    async (ms) => {
+      waits.push(ms);
+    },
+  );
   expect(writes).toEqual(['/compact', '\r']);
   expect(waits).toEqual([80]);
 });

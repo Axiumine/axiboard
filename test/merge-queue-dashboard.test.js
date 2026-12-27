@@ -14,12 +14,28 @@ function fakePty() {
     made,
     spawn(file, args, options) {
       const child = {
-        file, args, options, written: [], sizes: [], killed: 0,
-        onData(listener) { child.data = listener; },
-        onExit(listener) { child.exit = listener; },
-        write: data => { child.written.push(data); },
-        resize: (cols, rows) => { child.sizes.push([cols, rows]); },
-        kill: () => { child.killed += 1; if (child.gone) throw new Error('gone'); },
+        file,
+        args,
+        options,
+        written: [],
+        sizes: [],
+        killed: 0,
+        onData(listener) {
+          child.data = listener;
+        },
+        onExit(listener) {
+          child.exit = listener;
+        },
+        write: (data) => {
+          child.written.push(data);
+        },
+        resize: (cols, rows) => {
+          child.sizes.push([cols, rows]);
+        },
+        kill: () => {
+          child.killed += 1;
+          if (child.gone) throw new Error('gone');
+        },
       };
       made.push(child);
       return child;
@@ -31,8 +47,11 @@ function world(more = {}) {
   const pty = fakePty();
   const emitted = [];
   const dashboards = createDashboards({
-    pty, emit: (...args) => emitted.push(args), program: () => '/bin/git-mq',
-    env: { PATH: '/usr/bin', HOME: '/home/x', NO_COLOR: '1', GIT_DIR: '/elsewhere', GIT_MQ_UI_READ_ONLY: '0' }, ...more,
+    pty,
+    emit: (...args) => emitted.push(args),
+    program: () => '/bin/git-mq',
+    env: { PATH: '/usr/bin', HOME: '/home/x', NO_COLOR: '1', GIT_DIR: '/elsewhere', GIT_MQ_UI_READ_ONLY: '0' },
+    ...more,
   });
   return { pty, emitted, dashboards };
 }
@@ -54,7 +73,11 @@ test('it runs the dashboard of the repository, read only, with colours, and carr
   dashboards.resize('other', { cols: 80, rows: 24 });
   dashboards.close('other');
   assert.deepEqual(child.written, ['q']);
-  assert.deepEqual(child.sizes, [[80, 24], [20, 200], [80, 24]]);
+  assert.deepEqual(child.sizes, [
+    [80, 24],
+    [20, 200],
+    [80, 24],
+  ]);
   assert.deepEqual(emitted, [['merge-queue-dashboard-data', id, 'hello']]);
   child.exit({ exitCode: 0 });
   assert.deepEqual(emitted.at(-1), ['merge-queue-dashboard-exit', id]);
@@ -81,7 +104,13 @@ test('there is a limit to how many run, and why none starts is said', () => {
   for (let i = 0; i < 8; i++) assert.ok(dashboards.open('/repo', {}).id);
   assert.match(dashboards.open('/repo', {}).error, /Too many/);
   assert.match(world({ program: () => null }).dashboards.open('/repo', {}).error, /not installed/);
-  const broken = world({ pty: { spawn: () => { throw new Error('no pty'); } } });
+  const broken = world({
+    pty: {
+      spawn: () => {
+        throw new Error('no pty');
+      },
+    },
+  });
   assert.deepEqual(broken.dashboards.open('/repo', {}), { error: 'The dashboard could not start: no pty' });
 });
 
@@ -91,7 +120,9 @@ test('with the terminals of the app, a real program runs and ends', { skip: proc
   fs.writeFileSync(program, '#!/bin/sh\necho "ro=$GIT_MQ_UI_READ_ONLY $1"\n', { mode: 0o700 });
   let text = '';
   let ended;
-  const done = new Promise((resolve) => { ended = resolve; });
+  const done = new Promise((resolve) => {
+    ended = resolve;
+  });
   const dashboards = createDashboards({
     program: () => program,
     emit: (channel, _id, data) => {

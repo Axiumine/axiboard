@@ -11,7 +11,12 @@
 // as the program asked for (a mouse report, or the arrow keys without one).
 
 /** What of the page the function uses: how far down it is, and can go. */
-interface ScrollPage { top(): number; maxTop(): number; setTop(px: number): void; rowHeight(): number }
+interface ScrollPage {
+  top(): number;
+  maxTop(): number;
+  setTop(px: number): void;
+  rowHeight(): number;
+}
 /** Turns the wheel by one row, up (-1) or down (1). */
 type Notch = (direction: 1 | -1) => void;
 
@@ -23,7 +28,9 @@ type Notch = (direction: 1 | -1) => void;
 function programScroll(page: ScrollPage, notch: Notch): { start(): void; by(px: number): void } {
   let owed = 0;
   return {
-    start: function () { owed = 0; },
+    start: function () {
+      owed = 0;
+    },
     by: function (px: number) {
       const top = page.top();
       const moved = px < 0 ? Math.max(px, -top) : Math.min(px, Math.max(0, page.maxTop() - top));

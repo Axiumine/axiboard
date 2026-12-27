@@ -12,7 +12,7 @@ let P = '';
 const onGone = vi.fn();
 const show = vi.fn<(number: number) => void>();
 const say = vi.fn<(text: string) => void>();
-const rows = (numbers: number[] | null, truncated = false) => ({ open: numbers && { items: numbers.map(number => ({ number })), truncated }, show, say });
+const rows = (numbers: number[] | null, truncated = false) => ({ open: numbers && { items: numbers.map((number) => ({ number })), truncated }, show, say });
 
 beforeEach(() => {
   vi.clearAllMocks();

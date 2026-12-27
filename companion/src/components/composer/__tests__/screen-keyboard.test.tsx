@@ -56,9 +56,13 @@ const SCREENS: [string, () => ReactElement][] = [
 async function spacers(os: typeof Platform.OS, screen: () => ReactElement) {
   Platform.OS = os;
   const renderer = createRoot();
-  await act(async () => { renderer.render(screen()); });
+  await act(async () => {
+    renderer.render(screen());
+  });
   const found = renderer.container.queryAll((node) => node.props.testID === 'keyboard-spacer').length;
-  await act(async () => { renderer.unmount(); });
+  await act(async () => {
+    renderer.unmount();
+  });
   return found;
 }
 

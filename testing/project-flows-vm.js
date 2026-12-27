@@ -21,11 +21,33 @@ const srcPaths = require('./paths');
 const VIEW = 'src/renderer/views/project-flows';
 /** What flows.ts reads from the page (FlowsEnv), looked up in the context when used. */
 const ENV_NAMES = [
-  'loadProjects', 'showPromptDialog', 'gitGraphOpenDialog', 'saveProjectsUi', 'leaveProjectViews', 'renderProjectList',
-  'pollActiveSessions', 'projectSessionsAll', 'isSessionRunning', 'taskPseudoProject', 'sessionTitle', 'pathBasename',
-  'shortPathLabel', 'lastAttachedFolder', 'projectBranchName', 'forgetTerminalHistory', 'forgetPersistedTerminalSession',
-  'persistTerminalSession', 'groupState', 'currentProjectTree', 'schedulesForProject', 'projectsUi', 'placeholder',
-  'sessionMap', 'activePtyIds', 'sessionBusyState', 'PICONS',
+  'loadProjects',
+  'showPromptDialog',
+  'gitGraphOpenDialog',
+  'saveProjectsUi',
+  'leaveProjectViews',
+  'renderProjectList',
+  'pollActiveSessions',
+  'projectSessionsAll',
+  'isSessionRunning',
+  'taskPseudoProject',
+  'sessionTitle',
+  'pathBasename',
+  'shortPathLabel',
+  'lastAttachedFolder',
+  'projectBranchName',
+  'forgetTerminalHistory',
+  'forgetPersistedTerminalSession',
+  'persistTerminalSession',
+  'groupState',
+  'currentProjectTree',
+  'schedulesForProject',
+  'projectsUi',
+  'placeholder',
+  'sessionMap',
+  'activePtyIds',
+  'sessionBusyState',
+  'PICONS',
 ];
 
 /** @type {import('jsdom').JSDOM | null} */
@@ -110,27 +132,33 @@ function installProjectFlows(context, options = {}) {
   const flows = createProjectFlows(env, options.dialogs);
 
   /** @param {Fn} fn */
-  const wrap = (fn) => /** @this {unknown} */ function (/** @type {unknown[]} */ ...args) {
-    const restores = [override('window', win), override('document', context.document)];
-    const done = () => { for (const restore of restores.reverse()) restore(); };
-    /** @type {unknown} */
-    let result;
-    try {
-      // @ts-ignore: the legacy functions did not use `this`
-      result = fn.apply(this, args);
-    } catch (error) {
+  const wrap = (fn) =>
+    /** @this {unknown} */ function (/** @type {unknown[]} */ ...args) {
+      const restores = [override('window', win), override('document', context.document)];
+      const done = () => {
+        for (const restore of restores.reverse()) restore();
+      };
+      /** @type {unknown} */
+      let result;
+      try {
+        // @ts-ignore: the legacy functions did not use `this`
+        result = fn.apply(this, args);
+      } catch (error) {
+        done();
+        throw error;
+      }
+      if (isWaited(result)) return result.finally(done);
       done();
-      throw error;
-    }
-    if (isWaited(result)) return result.finally(done);
-    done();
-    return result;
-  };
+      return result;
+    };
 
   // The context's own stubs replace the flows they stand for, for the other flows too.
   const stubbed = new Set(PROJECT_FLOW_GLOBALS.filter((name) => name in context));
   // A stub that is no function (a test never makes one) is left for the callers to trip on.
-  for (const name of stubbed) { const stub = context[name]; if (isFn(stub)) flows[name] = stub; }
+  for (const name of stubbed) {
+    const stub = context[name];
+    if (isFn(stub)) flows[name] = stub;
+  }
   for (const name of PROJECT_FLOW_GLOBALS) if (!stubbed.has(name)) context[name] = wrap(flows[name]);
   return flows;
 }

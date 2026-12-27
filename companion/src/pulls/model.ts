@@ -99,7 +99,6 @@ export type {
   ReviewEvent,
 };
 
-
 // --- The list and its filter ---
 
 export type PrFilterKey = 'open' | 'draft' | 'closed' | 'merged';
@@ -138,9 +137,7 @@ export function pageStates(filter: readonly PrFilterKey[]): PageState[] {
 export function mergeLists(open: readonly PullRequest[], pages: readonly PullRequest[], filter: readonly PrFilterKey[]): PullRequest[] {
   const byNumber = new Map<number, PullRequest>();
   for (const pr of [...open, ...pages]) if (!byNumber.has(pr.number)) byNumber.set(pr.number, pr);
-  return [...byNumber.values()]
-    .filter((pr) => prVisible(pr, filter))
-    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || b.number - a.number);
+  return [...byNumber.values()].filter((pr) => prVisible(pr, filter)).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || b.number - a.number);
 }
 
 /** One repository's side of the merged list: its open pull requests (all of them), the closed/merged pages read so far, whether GitHub has more pages. */
@@ -185,14 +182,17 @@ export function mergeRepoPullRequests(repos: readonly RepoPullRequests[], filter
   });
   const { merged, held } = mergeRepoLists(lists, (pr) => created(pr));
   for (const entry of merged) shown.push({ key: entry.key, pr: entry.item });
-  shown.sort((a, b) => String(b.pr.createdAt || '').localeCompare(String(a.pr.createdAt || ''))
-    || (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0) || b.pr.number - a.pr.number);
+  shown.sort((a, b) => String(b.pr.createdAt || '').localeCompare(String(a.pr.createdAt || '')) || (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0) || b.pr.number - a.pr.number);
   return { items: shown, held, pageShown: merged.length };
 }
 
 /** The repositories to read the next page of, for a "Load 10 more": those with more pages that hold fewer than a page not shown yet. */
 export function morePages(repos: readonly RepoPullRequests[], merged: Pick<MergedPullRequests, 'held'>, want = PAGE_SIZE): string[] {
-  return repoPagePlan(repos.map((repo) => ({ key: repo.key, hasMore: repo.hasMore })), merged.held, want);
+  return repoPagePlan(
+    repos.map((repo) => ({ key: repo.key, hasMore: repo.hasMore })),
+    merged.held,
+    want,
+  );
 }
 
 export function filterLabel(filter: readonly PrFilterKey[]): string {
@@ -214,7 +214,7 @@ export function toggleFilter(filter: readonly PrFilterKey[], key: PrFilterKey): 
 }
 
 function wordList(words: string[]): string {
-  return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : (words[0] || '');
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0] || '';
 }
 
 export function emptyText(filter: readonly PrFilterKey[]): string {
@@ -257,7 +257,7 @@ export const ACTION_COPY: Record<ConfirmAction, { menu: string; title: string; c
     menu: 'Ready for review…',
     title: 'Ready for review',
     confirm: 'Mark as ready',
-    text: 'Reviewers are asked to review it, and it can be merged when the repository\'s rules allow it.',
+    text: "Reviewers are asked to review it, and it can be merged when the repository's rules allow it.",
   },
   close: {
     menu: 'Close pull request…',
@@ -333,11 +333,16 @@ export function whenText(pr: PullRequest, when: (iso: string | null) => string):
 /** The title of the view when the pull requests cannot be read. */
 export function errorTitle(code: ErrorCode | undefined): string {
   switch (code) {
-    case 'gh-missing': return 'The GitHub CLI is needed on the computer';
-    case 'gh-auth': return 'Sign in to GitHub on the computer';
-    case 'no-github-remote': return 'No GitHub remote';
-    case 'not-found': return 'Repository not found on GitHub';
-    default: return 'The pull requests could not be read';
+    case 'gh-missing':
+      return 'The GitHub CLI is needed on the computer';
+    case 'gh-auth':
+      return 'Sign in to GitHub on the computer';
+    case 'no-github-remote':
+      return 'No GitHub remote';
+    case 'not-found':
+      return 'Repository not found on GitHub';
+    default:
+      return 'The pull requests could not be read';
   }
 }
 
@@ -372,7 +377,7 @@ export const needsTextDiff = (file: PullRequestFile): boolean => !file.patch && 
 
 /** Why a file shows no diff; `read` is what the computer found when it looked at its text. */
 export function noPatchText(file: PullRequestFile, read?: FileDiffAnswer): string {
-  if (file.tooLarge) return 'This pull request\'s diffs are too large to show them all here.';
+  if (file.tooLarge) return "This pull request's diffs are too large to show them all here.";
   if (onlyRenamed(file)) return 'Renamed, nothing else changed.';
   if (read?.binary) return 'A binary file.';
   if (read?.tooLarge) return 'This file is too large to show its diff here.';
@@ -441,8 +446,12 @@ export const REACTIONS: readonly { content: ReactionContent; emoji: string; labe
 ];
 
 export const HIDE_REASONS: readonly { key: HideReason; label: string }[] = [
-  { key: 'OUTDATED', label: 'Outdated' }, { key: 'RESOLVED', label: 'Resolved' }, { key: 'DUPLICATE', label: 'Duplicate' },
-  { key: 'OFF_TOPIC', label: 'Off-topic' }, { key: 'SPAM', label: 'Spam' }, { key: 'ABUSE', label: 'Abuse' },
+  { key: 'OUTDATED', label: 'Outdated' },
+  { key: 'RESOLVED', label: 'Resolved' },
+  { key: 'DUPLICATE', label: 'Duplicate' },
+  { key: 'OFF_TOPIC', label: 'Off-topic' },
+  { key: 'SPAM', label: 'Spam' },
+  { key: 'ABUSE', label: 'Abuse' },
 ];
 
 export const REVIEW_EVENTS: readonly { key: ReviewEvent; label: string; help: string }[] = [
@@ -486,12 +495,7 @@ export function isMessage(item: TimelineItem): item is Message {
   return item.kind === 'comment' || item.kind === 'review' || item.kind === 'review-comment' || item.kind === 'description';
 }
 
-export type TimelineBlock =
-  | { kind: 'message'; key: string; message: Message }
-  | { kind: 'review-line'; key: string; message: Message }
-  | { kind: 'commits'; key: string; commits: TimelineCommit[] }
-  | { kind: 'event'; key: string; event: TimelineEvent }
-  | { kind: 'thread'; key: string; thread: ReviewThread };
+export type TimelineBlock = { kind: 'message'; key: string; message: Message } | { kind: 'review-line'; key: string; message: Message } | { kind: 'commits'; key: string; commits: TimelineCommit[] } | { kind: 'event'; key: string; event: TimelineEvent } | { kind: 'thread'; key: string; thread: ReviewThread };
 
 /**
  * The timeline as GitHub shows it: commits in a row grouped, each review with
@@ -510,14 +514,23 @@ export function timelineBlocks(items: readonly TimelineItem[], threads: readonly
     commits = [];
   };
   items.forEach((item, index) => {
-    if (item.kind === 'commit') { commits.push(item); return; }
+    if (item.kind === 'commit') {
+      commits.push(item);
+      return;
+    }
     flush();
-    if (item.kind === 'event') { blocks.push({ kind: 'event', key: `e:${index}`, event: item }); return; }
+    if (item.kind === 'event') {
+      blocks.push({ kind: 'event', key: `e:${index}`, event: item });
+      return;
+    }
     const message = item as Message;
     const own = message.kind === 'review' ? byReview.get(message.id) || [] : [];
     if (message.kind === 'review' && !message.body.trim() && own.length && message.state === 'COMMENTED') blocks.push({ kind: 'review-line', key: `m:${message.id}`, message });
     else blocks.push({ kind: 'message', key: `m:${message.id}`, message });
-    for (const thread of own) { shown.add(thread.id); blocks.push({ kind: 'thread', key: `t:${thread.id}`, thread }); }
+    for (const thread of own) {
+      shown.add(thread.id);
+      blocks.push({ kind: 'thread', key: `t:${thread.id}`, thread });
+    }
   });
   flush();
   if (!hasNextPage) for (const thread of threads) if (!shown.has(thread.id)) blocks.push({ kind: 'thread', key: `t:${thread.id}`, thread });
@@ -528,29 +541,51 @@ export function timelineBlocks(items: readonly TimelineItem[], threads: readonly
 export function eventText(event: TimelineEvent): string {
   const who = event.actor || 'ghost';
   switch (event.type) {
-    case 'force-pushed': return `${who} force-pushed the branch from ${event.from} to ${event.to}`;
-    case 'base-changed': return `${who} changed the base branch from ${event.from} to ${event.to}`;
-    case 'renamed': return `${who} changed the title from “${event.from}” to “${event.to}”`;
-    case 'closed': return `${who} closed this`;
-    case 'reopened': return `${who} reopened this`;
-    case 'merged': return `${who} merged commit ${event.commit} into ${event.to}`;
-    case 'ready': return `${who} marked this pull request as ready for review`;
-    case 'draft': return `${who} marked this pull request as draft`;
-    case 'review-requested': return `${who} requested a review from ${event.subject || 'someone'}`;
-    case 'review-request-removed': return `${who} removed the review request for ${event.subject || 'someone'}`;
-    case 'review-dismissed': return `${who} dismissed ${event.subject || 'someone'}'s review${event.message ? `: ${event.message}` : ''}`;
-    case 'labeled': return `${who} added the ${event.label?.name || ''} label`;
-    case 'unlabeled': return `${who} removed the ${event.label?.name || ''} label`;
-    case 'assigned': return event.subject === event.actor ? `${who} self-assigned this` : `${who} assigned ${event.subject || 'someone'}`;
-    case 'unassigned': return `${who} unassigned ${event.subject || 'someone'}`;
-    case 'branch-deleted': return `${who} deleted the ${event.to} branch`;
-    case 'branch-restored': return `${who} restored the head branch`;
-    default: return who;
+    case 'force-pushed':
+      return `${who} force-pushed the branch from ${event.from} to ${event.to}`;
+    case 'base-changed':
+      return `${who} changed the base branch from ${event.from} to ${event.to}`;
+    case 'renamed':
+      return `${who} changed the title from “${event.from}” to “${event.to}”`;
+    case 'closed':
+      return `${who} closed this`;
+    case 'reopened':
+      return `${who} reopened this`;
+    case 'merged':
+      return `${who} merged commit ${event.commit} into ${event.to}`;
+    case 'ready':
+      return `${who} marked this pull request as ready for review`;
+    case 'draft':
+      return `${who} marked this pull request as draft`;
+    case 'review-requested':
+      return `${who} requested a review from ${event.subject || 'someone'}`;
+    case 'review-request-removed':
+      return `${who} removed the review request for ${event.subject || 'someone'}`;
+    case 'review-dismissed':
+      return `${who} dismissed ${event.subject || 'someone'}'s review${event.message ? `: ${event.message}` : ''}`;
+    case 'labeled':
+      return `${who} added the ${event.label?.name || ''} label`;
+    case 'unlabeled':
+      return `${who} removed the ${event.label?.name || ''} label`;
+    case 'assigned':
+      return event.subject === event.actor ? `${who} self-assigned this` : `${who} assigned ${event.subject || 'someone'}`;
+    case 'unassigned':
+      return `${who} unassigned ${event.subject || 'someone'}`;
+    case 'branch-deleted':
+      return `${who} deleted the ${event.to} branch`;
+    case 'branch-restored':
+      return `${who} restored the head branch`;
+    default:
+      return who;
   }
 }
 
 const REVIEW_WORDS: Record<string, string> = {
-  APPROVED: 'approved these changes', CHANGES_REQUESTED: 'requested changes', COMMENTED: 'reviewed', DISMISSED: 'reviewed (dismissed)', PENDING: 'started a review',
+  APPROVED: 'approved these changes',
+  CHANGES_REQUESTED: 'requested changes',
+  COMMENTED: 'reviewed',
+  DISMISSED: 'reviewed (dismissed)',
+  PENDING: 'started a review',
 };
 
 /** "commented", "approved these changes"… */
@@ -583,7 +618,10 @@ export function commentType(message: Pick<Message, 'kind'>): 'issue' | 'review-c
 
 /** A quote reply: every line behind "> ", then an empty line. */
 export function quoteText(body: string): string {
-  const lines = String(body || '').replace(/\r\n/g, '\n').trimEnd().split('\n');
+  const lines = String(body || '')
+    .replace(/\r\n/g, '\n')
+    .trimEnd()
+    .split('\n');
   return `${lines.map((line) => (line ? `> ${line}` : '>')).join('\n')}\n\n`;
 }
 
@@ -649,7 +687,10 @@ export function checkGroups(checks: readonly Check[]): { name: string; checks: C
   for (const check of checks) {
     const name = check.group || 'Other checks';
     let group = groups.find((g) => g.name === name);
-    if (!group) { group = { name, checks: [], failedRuns: [] }; groups.push(group); }
+    if (!group) {
+      group = { name, checks: [], failedRuns: [] };
+      groups.push(group);
+    }
     group.checks.push(check);
     if (check.actions && check.runId && check.bucket === 'fail' && !group.failedRuns.includes(check.runId)) group.failedRuns.push(check.runId);
   }
@@ -678,7 +719,9 @@ export function checkDuration(start: string | null, end: string | null): string 
  * its end gone), and only the last `lines`, as a long text is slow to draw.
  */
 export function logLines(text: string, lines = 400): { lines: { text: string; tone: 'group' | 'error' | 'warning' | 'plain' }[]; cut: boolean } {
-  const all = String(text || '').split('\n').filter((line) => !line.startsWith('##[endgroup]'));
+  const all = String(text || '')
+    .split('\n')
+    .filter((line) => !line.startsWith('##[endgroup]'));
   const shown = all.slice(-lines);
   return {
     cut: all.length > shown.length,

@@ -32,7 +32,12 @@ function monitorWith(failFrom) {
 test('a Stop when ps fails at once still stops the owner, and says that the rest could not be done', async () => {
   const { monitor, sent } = monitorWith(1);
   let stopped = 0;
-  assert.deepEqual(await monitor.stopTree(100, () => { stopped += 1; }), { ok: false, error: 'Stopped it, but could not list what it started: ps: fork failed' });
+  assert.deepEqual(
+    await monitor.stopTree(100, () => {
+      stopped += 1;
+    }),
+    { ok: false, error: 'Stopped it, but could not list what it started: ps: fork failed' },
+  );
   assert.equal(stopped, 1);
   assert.deepEqual(sent, []);
 });
@@ -41,14 +46,21 @@ test('a Stop when ps fails afterwards signals the root, which is known, and says
   const { monitor, sent } = monitorWith(2);
   const result = await monitor.stopTree(100, () => {}, { graceMs: 1, termMs: 1 });
   assert.deepEqual(result, { ok: false, error: 'Stopped it, but could not check what was left of it: ps: fork failed' });
-  assert.deepEqual(sent, [[100, 'SIGTERM'], [100, 'SIGKILL']]);
+  assert.deepEqual(sent, [
+    [100, 'SIGTERM'],
+    [100, 'SIGKILL'],
+  ]);
 });
 
 test('a Stop that can check the first time and not the second still ends with SIGKILL for the root', async () => {
   const { monitor, sent } = monitorWith(3);
   const result = await monitor.stopTree(100, () => {}, { graceMs: 1, termMs: 1 });
   assert.equal(result.ok, false);
-  assert.deepEqual(sent, [[101, 'SIGTERM'], [100, 'SIGTERM'], [100, 'SIGKILL']]);
+  assert.deepEqual(sent, [
+    [101, 'SIGTERM'],
+    [100, 'SIGTERM'],
+    [100, 'SIGKILL'],
+  ]);
 });
 
 /** The Task Manager's handlers, with a process monitor that does as `stopTree` says. */
@@ -67,7 +79,9 @@ function handlers(stopTree) {
 }
 
 test('a Stop that throws answers with the reason, as the window shows it, and a Stop that works answers as it did', async () => {
-  const failing = handlers(async () => { throw new Error('the PTY is gone'); });
+  const failing = handlers(async () => {
+    throw new Error('the PTY is gone');
+  });
   assert.deepEqual(await failing.get('stop-owner')({}, { kind: 'session', id: 's1' }), { ok: false, error: 'Could not stop it: the PTY is gone' });
   const working = handlers(async () => ({ ok: true, terminated: 0, killed: 0 }));
   assert.deepEqual(await working.get('stop-owner')({}, { kind: 'session', id: 's1' }), { ok: true, terminated: 0, killed: 0 });

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { DEFAULT_DEPTH, MAX_DEPTH, normalizeDepth, createNavHistory } = require('../src/renderer/app/nav/nav-history.ts');
 
 const screen = (key, extra = {}) => ({ key, ...extra });
-const keys = history => history.snapshot().map(e => e.key);
+const keys = (history) => history.snapshot().map((e) => e.key);
 
 test('the depth of a setting is a whole number from 0 to the maximum', () => {
   assert.equal(normalizeDepth(7), 7);
@@ -76,13 +76,21 @@ test('back brings the screen before the current one, and it becomes the current 
   const h = createNavHistory();
   for (const k of ['a', 'b', 'c']) h.record(screen(k));
   const shown = [];
-  const target = await h.back(entry => { shown.push(entry.key); return true; });
+  const target = await h.back((entry) => {
+    shown.push(entry.key);
+    return true;
+  });
   assert.equal(target.key, 'b');
   assert.deepEqual(shown, ['b']);
   assert.deepEqual(keys(h), ['a', 'b']);
   assert.equal((await h.back(() => true)).key, 'a');
   assert.equal(h.canBack(), false);
-  assert.equal(await h.back(() => { throw new Error('not called'); }), null);
+  assert.equal(
+    await h.back(() => {
+      throw new Error('not called');
+    }),
+    null,
+  );
   assert.deepEqual(keys(h), ['a']);
 });
 
@@ -90,7 +98,10 @@ test('a screen that cannot come back is skipped for the one before it', async ()
   const h = createNavHistory();
   for (const k of ['a', 'b', 'c', 'd']) h.record(screen(k));
   const tried = [];
-  const target = await h.back(entry => { tried.push(entry.key); return entry.key === 'a'; });
+  const target = await h.back((entry) => {
+    tried.push(entry.key);
+    return entry.key === 'a';
+  });
   assert.deepEqual(tried, ['c', 'b', 'a']);
   assert.equal(target.key, 'a');
   assert.deepEqual(keys(h), ['a']);
@@ -99,7 +110,10 @@ test('a screen that cannot come back is skipped for the one before it', async ()
 test('a restore that throws counts as one that could not', async () => {
   const h = createNavHistory();
   for (const k of ['a', 'b', 'c']) h.record(screen(k));
-  const target = await h.back(entry => { if (entry.key === 'b') throw new Error('gone'); return true; });
+  const target = await h.back((entry) => {
+    if (entry.key === 'b') throw new Error('gone');
+    return true;
+  });
   assert.equal(target.key, 'a');
 });
 
@@ -113,7 +127,10 @@ test('nothing is recorded while a screen comes back', async () => {
   const h = createNavHistory();
   for (const k of ['a', 'b', 'c']) h.record(screen(k));
   let during = null;
-  await h.back(() => { during = h.record(screen('noise')); return true; });
+  await h.back(() => {
+    during = h.record(screen('noise'));
+    return true;
+  });
   assert.equal(during, false);
   assert.deepEqual(keys(h), ['a', 'b']);
   assert.equal(h.going, false);
@@ -124,7 +141,12 @@ test('a second back during one that is still running is ignored', async () => {
   const h = createNavHistory();
   for (const k of ['a', 'b', 'c']) h.record(screen(k));
   let release;
-  const first = h.back(() => new Promise(resolve => { release = () => resolve(true); }));
+  const first = h.back(
+    () =>
+      new Promise((resolve) => {
+        release = () => resolve(true);
+      }),
+  );
   assert.equal(await h.back(() => true), null);
   release();
   assert.equal((await first).key, 'b');

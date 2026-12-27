@@ -40,7 +40,7 @@ export const ownBrief = (brief: string): string => brief.replace(MANAGED, '').tr
 /** `Phase 12: Name` is numbered here again: the number of the plan is said by the requirement's own. */
 const nameOf = (title: string): string => title.replace(/^(?:phase|fase)\s+\d+\s*[:.–-]\s*/i, '');
 
-const isDone = (phase: PrdPhase): boolean => phase.done || (phase.items.length > 0 && phase.items.every(item => item.done));
+const isDone = (phase: PrdPhase): boolean => phase.done || (phase.items.length > 0 && phase.items.every((item) => item.done));
 const box = (value: boolean): string => (value ? '[x]' : '[ ]');
 
 function requirement(phase: PrdPhase, index: number): string {
@@ -50,22 +50,17 @@ function requirement(phase: PrdPhase, index: number): string {
 }
 
 function statusOf(phases: readonly PrdPhase[], open: number): string {
-  const items = phases.flatMap(phase => phase.items.map(item => item.done || phase.done));
+  const items = phases.flatMap((phase) => phase.items.map((item) => item.done || phase.done));
   const done = items.filter(Boolean).length;
   const groups = phases.filter(isDone).length;
-  return [
-    `- Requirements: ${done} of ${items.length} done (${percent(done, items.length)})`,
-    `- Groups: ${groups} of ${phases.length} done`,
-    `- Backlog: ${times(open, 'open todo')}`,
-  ].join('\n');
+  return [`- Requirements: ${done} of ${items.length} done (${percent(done, items.length)})`, `- Groups: ${groups} of ${phases.length} done`, `- Backlog: ${times(open, 'open todo')}`].join('\n');
 }
 
-const specText = ({ title, stage, pullRequest, text }: PrdSpec): string => (
-  [`#### ${title} — ${[stage, ...(pullRequest ? [pullRequest] : [])].join(' · ')}`, '', demote(text, 4)].join('\n'));
+const specText = ({ title, stage, pullRequest, text }: PrdSpec): string => [`#### ${title} — ${[stage, ...(pullRequest ? [pullRequest] : [])].join(' · ')}`, '', demote(text, 4)].join('\n');
 
 /** The PRD as a section of the history, its headings from level 2 down. */
 export function prdText({ project, brief, phases, todos, specs }: PrdSources): string {
-  const open = todos.filter(todo => !todo.done);
+  const open = todos.filter((todo) => !todo.done);
   const part = (title: string, text: string): string[] => (text ? [`### ${title}\n\n${text}`] : []);
   return [
     `## PRD: ${project}`,
@@ -74,7 +69,7 @@ export function prdText({ project, brief, phases, todos, specs }: PrdSources): s
     ...part('Context', demote(ownBrief(brief), 3)),
     ...part('Requirements', phases.map(requirement).join('\n\n')),
     ...part('Specs of the factory', specs.map(specText).join('\n\n')),
-    ...part('Backlog', open.map(todo => `- ${todo.text}`).join('\n')),
+    ...part('Backlog', open.map((todo) => `- ${todo.text}`).join('\n')),
     '> Not written anywhere in Axiboard, and so not here: the goals of the product, who uses it, and what is out of scope.',
   ].join('\n\n');
 }

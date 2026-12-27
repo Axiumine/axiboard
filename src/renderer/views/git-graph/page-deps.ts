@@ -63,13 +63,12 @@ export const pageDeps = {
   closeContextMenu: late(() => closeContextMenu),
   /** The open context menu, or null. */
   openContextMenu: late(() => openContextMenu),
-  launchTerminalSession: (options: { projectPath: string; projectId: string }): unknown =>
-    withReveal('launchTerminalSession', launchTerminalSession)({ ...options, projectId: splitVcsId(options.projectId).projectId }),
+  launchTerminalSession: (options: { projectPath: string; projectId: string }): unknown => withReveal('launchTerminalSession', launchTerminalSession)({ ...options, projectId: splitVcsId(options.projectId).projectId }),
   openCommitDialog: late(() => openCommitDialog),
   knGitMenuItems: late(() => knGitMenuItems),
   // The project page
-  selectedProject: (): GgProject | null | undefined => projectOnScreen<GgProject>(projectHelpers().selectedProject(), project => projectHelpers().projectTab(project)),
-  projectTab: (project: GgProject): string => viewsTab(project, plain => projectHelpers().projectTab(plain)),
+  selectedProject: (): GgProject | null | undefined => projectOnScreen<GgProject>(projectHelpers().selectedProject(), (project) => projectHelpers().projectTab(project)),
+  projectTab: (project: GgProject): string => viewsTab(project, (plain) => projectHelpers().projectTab(plain)),
   setProjectTab: (project: GgProject, tab: string): void => projectHelpers().setProjectTab(plainProject(project), tabOfView(project, tab)),
   projectGitView: late(() => projectGitView),
   setProjectGitView: late(() => setProjectGitView),

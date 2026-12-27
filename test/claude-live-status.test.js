@@ -127,7 +127,10 @@ test('a file of a process that is gone is not used, and a pid that is not a pid 
 });
 
 test('a process of another user (EPERM) runs, and one that is not found (ESRCH or anything else) does not', () => {
-  const dir = account([['60.json', entry('other-user', 'busy', { pid: 4242 })], ['61.json', entry('lost', 'busy', { pid: 4243 })]]);
+  const dir = account([
+    ['60.json', entry('other-user', 'busy', { pid: 4242 })],
+    ['61.json', entry('lost', 'busy', { pid: 4243 })],
+  ]);
   const kill = mock.method(process, 'kill', (pid, signal) => {
     assert.equal(signal, 0);
     throw Object.assign(new Error('kill'), { code: pid === 4242 ? 'EPERM' : 'ESRCH' });
@@ -149,7 +152,7 @@ test('a retried session reuses its id with a new pid: the file its first process
   first.kill('SIGKILL');
   // Its file stays, as a process killed hard leaves it; the retried process writes its own.
   put(dir, `${process.pid}.json`, entry('retried', 'idle', { updatedAt: 2000 }));
-  return new Promise(resolve => first.once('exit', resolve)).then(() => {
+  return new Promise((resolve) => first.once('exit', resolve)).then(() => {
     assert.deepEqual(liveStatus(dir, 'retried'), { busy: false, waiting: false });
     fs.rmSync(path.join(dir, 'sessions', `${process.pid}.json`));
     assert.equal(liveStatus(dir, 'retried'), null);
@@ -178,12 +181,15 @@ test('while the file it used is the one of a process that runs, and no file came
   try {
     put(dir, '80.json', entry('cheap', 'waiting', { waitingFor: 'input needed' }));
     for (let i = 0; i < 3; i++) assert.equal(liveStatus(dir, 'cheap').waiting, true);
-    assert.deepEqual(read.mock.calls.map(call => path.basename(call.arguments[0])), ['80.json', '80.json', '80.json']);
+    assert.deepEqual(
+      read.mock.calls.map((call) => path.basename(call.arguments[0])),
+      ['80.json', '80.json', '80.json'],
+    );
     // A file that comes is looked at: the folder is read again, the .key files still left alone.
     put(dir, '83.json', entry('cheap', 'idle', { updatedAt: Date.now() + 1000 }));
     assert.equal(liveStatus(dir, 'cheap').waiting, false);
     assert.ok(read.mock.calls.length > 3);
-    assert.ok(read.mock.calls.every(call => !String(call.arguments[0]).endsWith('.key')));
+    assert.ok(read.mock.calls.every((call) => !String(call.arguments[0]).endsWith('.key')));
   } finally {
     read.mock.restore();
   }
@@ -218,7 +224,7 @@ test('a peer that did not change costs no read of it, and one written older is l
   ]);
   assert.equal(liveStatus(dir, 'peers').busy, true);
   const read = mock.method(fs, 'readFileSync');
-  const names = () => read.mock.calls.map(call => path.basename(call.arguments[0]));
+  const names = () => read.mock.calls.map((call) => path.basename(call.arguments[0]));
   try {
     for (let i = 0; i < 3; i++) assert.equal(liveStatus(dir, 'peers').busy, true);
     assert.deepEqual(names(), ['92.json', '92.json', '92.json']);

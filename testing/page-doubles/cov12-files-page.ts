@@ -26,7 +26,9 @@ const stubPanel = (options: PanelOptions): FakePanel => ({
   toolbar: { el: document.createElement('div') },
   open: vi.fn(),
   goToLocation: vi.fn(),
-  isDirty() { return this.dirty; },
+  isDirty() {
+    return this.dirty;
+  },
   flush: vi.fn(() => Promise.resolve()),
   destroy: vi.fn(),
 });
@@ -46,9 +48,14 @@ function fakeTabs(options: EditorTabsOptions): FakeTabs {
       tabs.push(tab);
       return tab;
     },
-    fill: vi.fn((tab: EditorTab) => { tab.loaded = true; }),
+    fill: vi.fn((tab: EditorTab) => {
+      tab.loaded = true;
+    }),
     activate: vi.fn(),
-    remove: vi.fn((tab: EditorTab) => { const at = tabs.indexOf(tab); if (at >= 0) tabs.splice(at, 1); }),
+    remove: vi.fn((tab: EditorTab) => {
+      const at = tabs.indexOf(tab);
+      if (at >= 0) tabs.splice(at, 1);
+    }),
     lastUsed: () => handle.stored,
     relocate: vi.fn(() => Promise.resolve()),
   };
@@ -90,7 +97,10 @@ export function makePage() {
     fileTabsKey: vi.fn((sessionId: string): string => `session:${sessionId}`),
     storedEditorTabs: vi.fn((key: string): StoredTab[] => stored.get(key) ?? []),
     closeFileInEditors: vi.fn((): Promise<boolean> => Promise.resolve(true)),
-    showContextMenu: vi.fn((items: MenuItem[], position: { x: number; y: number }): unknown => { shown.push({ items, position }); return null; }),
+    showContextMenu: vi.fn((items: MenuItem[], position: { x: number; y: number }): unknown => {
+      shown.push({ items, position });
+      return null;
+    }),
     openUnsupportedFile: vi.fn((): Promise<boolean> => Promise.resolve(false)),
     remapFileActionPath: vi.fn((path: string): string | null => path),
     editorProjectName: vi.fn((filePath: string): string => `project of ${filePath}`),
@@ -105,5 +115,5 @@ export type MockFilesPage = ReturnType<typeof makePage>;
 
 /** The first argument of each call a mock got. */
 export function firstArgs(mock: Mock): unknown[] {
-  return callsOf(mock).map(call => call[0]);
+  return callsOf(mock).map((call) => call[0]);
 }

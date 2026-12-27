@@ -18,7 +18,7 @@ const STATE_COLOR: Partial<Record<VoiceStepDto['state'], string>> = { running: c
 
 function Step({ step, place }: { step: VoiceStepDto; place: number }) {
   const state = stepState(step);
-  const color = step.isYours ? colors.attention : STATE_COLOR[step.state] ?? colors.textDim;
+  const color = step.isYours ? colors.attention : (STATE_COLOR[step.state] ?? colors.textDim);
   return (
     <View style={styles.step} accessible accessibilityLabel={[`Step ${place}`, stepText(step), state].filter(Boolean).join('. ')}>
       <Text style={styles.place}>{place}</Text>
@@ -53,10 +53,16 @@ function Actions({ plan: { id, state } }: { plan: VoicePlanDto }) {
 function Plan({ plan }: { plan: VoicePlanDto }) {
   return (
     <>
-      <Text style={styles.goal} accessibilityRole="header">{plan.goal}</Text>
+      <Text style={styles.goal} accessibilityRole="header">
+        {plan.goal}
+      </Text>
       <Hint>{PLAN_TEXT[plan.state]}</Hint>
       <Actions key={plan.id} plan={plan} />
-      <View style={styles.steps}>{plan.steps.map((step, index) => <Step key={index} step={step} place={index + 1} />)}</View>
+      <View style={styles.steps}>
+        {plan.steps.map((step, index) => (
+          <Step key={index} step={step} place={index + 1} />
+        ))}
+      </View>
     </>
   );
 }
@@ -64,7 +70,11 @@ function Plan({ plan }: { plan: VoicePlanDto }) {
 function Board({ board: { thinking, by, sent, hasProblem, plan } }: { board: VoiceBoardDto }) {
   return (
     <>
-      {thinking ? <Text style={styles.text} accessibilityLiveRegion="polite">{thinkingText(thinking)}</Text> : null}
+      {thinking ? (
+        <Text style={styles.text} accessibilityLiveRegion="polite">
+          {thinkingText(thinking)}
+        </Text>
+      ) : null}
       <ErrorText>{hasProblem ? 'Something did not go well: see what at the computer.' : null}</ErrorText>
       {plan ? <Plan plan={plan} /> : null}
       {plan ? <Hint>{whoWrote(by)}</Hint> : null}
@@ -80,7 +90,11 @@ export function VoiceScreen() {
   const none = isOffered ? 'No plan now. Ask the voice, at the computer, to think a task through.' : 'This computer has no voice to look at, or it is not connected.';
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}>
-      {voice ? <Text style={styles.now} accessibilityLabel={`The voice: ${voiceText(voice)}`} accessibilityLiveRegion="polite">{voiceText(voice)}</Text> : null}
+      {voice ? (
+        <Text style={styles.now} accessibilityLabel={`The voice: ${voiceText(voice)}`} accessibilityLiveRegion="polite">
+          {voiceText(voice)}
+        </Text>
+      ) : null}
       {voice?.board ? <Board board={voice.board} /> : <Hint>{none}</Hint>}
     </ScrollView>
   );

@@ -23,17 +23,28 @@ export interface FormActions {
   replaceAll: () => void;
 }
 
-export interface FormFields { input: HTMLInputElement; replaceInput: HTMLInputElement }
+export interface FormFields {
+  input: HTMLInputElement;
+  replaceInput: HTMLInputElement;
+}
 
 interface Form extends FormFields {
-  container: HTMLElement; s: SearchState; mac: boolean; actions: FormActions;
+  container: HTMLElement;
+  s: SearchState;
+  mac: boolean;
+  actions: FormActions;
   /** Search after a pause in the typing, or after `delay`. */
   schedule: (delay?: number) => void;
   setOption: (opt: OptionFlag) => void;
 }
 
 const OPTION_FLAGS: readonly OptionFlag[] = ['matchCase', 'wholeWord', 'isRegex', 'preserveCase', 'includeIgnored'];
-const OPTION_CODES = new Map<string, OptionFlag>([['KeyC', 'matchCase'], ['KeyW', 'wholeWord'], ['KeyR', 'isRegex'], ['KeyP', 'preserveCase']]);
+const OPTION_CODES = new Map<string, OptionFlag>([
+  ['KeyC', 'matchCase'],
+  ['KeyW', 'wholeWord'],
+  ['KeyR', 'isRegex'],
+  ['KeyP', 'preserveCase'],
+]);
 
 /** Draws of the query form: each one is new elements. */
 let searchFormDraws = 0;
@@ -42,20 +53,34 @@ function mountForm(container: HTMLElement, s: SearchState, mac: boolean): void {
   const key = (m: string, o: string) => (mac ? m : o);
   // Each draw is new elements (a new key), as the template gave; the summary's and the results' roots go with the old ones.
   for (const el of container.querySelectorAll('.ws-search-summary, .ws-search-results')) unmountIsland(el, { sync: true });
-  mountIsland(container, (
+  mountIsland(
+    container,
     <SearchForm
       key={++searchFormDraws}
-      query={s.query} replace={s.replace} include={s.include} exclude={s.exclude}
-      showReplace={s.showReplace} showDetails={s.showDetails}
-      matchCase={s.matchCase} wholeWord={s.wholeWord} isRegex={s.isRegex} preserveCase={searchOptionsOf(s).preserveCase} includeIgnored={s.includeIgnored}
+      query={s.query}
+      replace={s.replace}
+      include={s.include}
+      exclude={s.exclude}
+      showReplace={s.showReplace}
+      showDetails={s.showDetails}
+      matchCase={s.matchCase}
+      wholeWord={s.wholeWord}
+      isRegex={s.isRegex}
+      preserveCase={searchOptionsOf(s).preserveCase}
+      includeIgnored={s.includeIgnored}
       keys={{ matchCase: key('⌥⌘C', 'Alt+C'), wholeWord: key('⌥⌘W', 'Alt+W'), isRegex: key('⌥⌘R', 'Alt+R'), preserveCase: key('⌥⌘P', 'Alt+P'), replaceAll: key('⌥⌘↩', 'Ctrl+Alt+Enter') }}
       icons={{
         replaceToggle: s.showReplace ? PICONS.chevronDown(12) : PICONS.chevronRight(12),
-        matchCase: SICONS.caseSensitive(14), wholeWord: SICONS.wholeWord(14), isRegex: SICONS.regex(14),
-        preserveCase: PRESERVE_CASE_ICON, replaceAll: SICONS.replaceAll(14), details: FICONS.more(13),
+        matchCase: SICONS.caseSensitive(14),
+        wholeWord: SICONS.wholeWord(14),
+        isRegex: SICONS.regex(14),
+        preserveCase: PRESERVE_CASE_ICON,
+        replaceAll: SICONS.replaceAll(14),
+        details: FICONS.more(13),
       }}
-    />
-  ), { sync: true });
+    />,
+    { sync: true },
+  );
 }
 
 const find = (container: HTMLElement, selector: string): HTMLElement => present(container.querySelector<HTMLElement>(selector), selector);
@@ -63,7 +88,10 @@ const inputOf = (container: HTMLElement, selector: string): HTMLInputElement => 
 
 function toggleOption({ container, s, actions, schedule }: Omit<Form, 'setOption'>, opt: OptionFlag): void {
   s[opt] = !s[opt];
-  container.querySelectorAll<HTMLElement>(`.ws-search-opt[data-opt="${opt}"]`).forEach(b => { b.classList.toggle('on', s[opt]); b.setAttribute('aria-pressed', String(s[opt])); });
+  container.querySelectorAll<HTMLElement>(`.ws-search-opt[data-opt="${opt}"]`).forEach((b) => {
+    b.classList.toggle('on', s[opt]);
+    b.setAttribute('aria-pressed', String(s[opt]));
+  });
   actions.remember();
   schedule(0);
 }
@@ -84,30 +112,68 @@ function toggleDetails({ container, s, actions }: Form): void {
 }
 
 function bindFields({ container, s, actions, input, replaceInput, schedule }: Form): void {
-  input.addEventListener('input', () => { s.query = input.value; actions.remember(); schedule(); });
-  replaceInput.addEventListener('input', () => { s.replace = replaceInput.value; actions.remember(); actions.repaint(); });
-  const fields: [string, 'include' | 'exclude'][] = [['.ws-search-include', 'include'], ['.ws-search-exclude', 'exclude']];
+  input.addEventListener('input', () => {
+    s.query = input.value;
+    actions.remember();
+    schedule();
+  });
+  replaceInput.addEventListener('input', () => {
+    s.replace = replaceInput.value;
+    actions.remember();
+    actions.repaint();
+  });
+  const fields: [string, 'include' | 'exclude'][] = [
+    ['.ws-search-include', 'include'],
+    ['.ws-search-exclude', 'exclude'],
+  ];
   for (const [cls, field] of fields) {
     const el = inputOf(container, cls);
-    el.addEventListener('input', () => { s[field] = el.value; actions.remember(); schedule(); });
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); schedule(0); } });
+    el.addEventListener('input', () => {
+      s[field] = el.value;
+      actions.remember();
+      schedule();
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        schedule(0);
+      }
+    });
   }
 }
 
 function bindButtons(form: Form): void {
   const { container, actions, setOption } = form;
-  container.querySelectorAll<HTMLElement>('.ws-search-opt[data-opt]').forEach(b => { b.onclick = () => { OPTION_FLAGS.filter(flag => flag === b.dataset.opt).forEach(setOption); }; });
-  find(container, '.ws-search-replace-toggle').onclick = () => { toggleReplace(form); };
-  find(container, '.ws-search-details-toggle').onclick = () => { toggleDetails(form); };
-  find(container, '.ws-replace-all').onclick = () => { actions.replaceAll(); };
+  container.querySelectorAll<HTMLElement>('.ws-search-opt[data-opt]').forEach((b) => {
+    b.onclick = () => {
+      OPTION_FLAGS.filter((flag) => flag === b.dataset.opt).forEach(setOption);
+    };
+  });
+  find(container, '.ws-search-replace-toggle').onclick = () => {
+    toggleReplace(form);
+  };
+  find(container, '.ws-search-details-toggle').onclick = () => {
+    toggleDetails(form);
+  };
+  find(container, '.ws-replace-all').onclick = () => {
+    actions.replaceAll();
+  };
 }
 
 /** The find widget's chords: an option switched, or Replace All. */
 function chord({ mac, actions, setOption }: Form, e: KeyboardEvent): boolean {
   const optionKeys = e.altKey && (mac ? e.metaKey : !e.ctrlKey);
   const opt = optionKeys ? OPTION_CODES.get(e.code) : undefined;
-  if (opt) { e.preventDefault(); setOption(opt); return true; }
-  if (e.altKey && (mac ? e.metaKey : e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); actions.replaceAll(); return true; }
+  if (opt) {
+    e.preventDefault();
+    setOption(opt);
+    return true;
+  }
+  if (e.altKey && (mac ? e.metaKey : e.ctrlKey) && e.key === 'Enter') {
+    e.preventDefault();
+    actions.replaceAll();
+    return true;
+  }
   return false;
 }
 
@@ -115,10 +181,17 @@ function chord({ mac, actions, setOption }: Form, e: KeyboardEvent): boolean {
 function formKey(form: Form, e: KeyboardEvent): void {
   const { container, input, replaceInput, schedule } = form;
   if (chord(form, e)) return;
-  if (e.key === 'Enter' && e.target === input) { e.preventDefault(); schedule(0); return; }
+  if (e.key === 'Enter' && e.target === input) {
+    e.preventDefault();
+    schedule(0);
+    return;
+  }
   if (e.key === 'ArrowDown' && (e.target === input || e.target === replaceInput)) {
     const first = container.querySelector<HTMLElement>('.ws-search-results [tabindex="0"]');
-    if (first) { e.preventDefault(); first.focus(); }
+    if (first) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 }
 
@@ -129,12 +202,21 @@ export function drawSearchForm(container: HTMLElement, s: SearchState, actions: 
   const fields: FormFields = { input: inputOf(container, '.ws-search-input'), replaceInput: inputOf(container, '.ws-replace-input') };
   const schedule = (delay = FILES_SEARCH_DEBOUNCE_MS): void => {
     clearTimeout(s.timer ?? undefined);
-    s.timer = setTimeout(() => { actions.run(); }, delay);
+    s.timer = setTimeout(() => {
+      actions.run();
+    }, delay);
   };
   const base = { ...fields, container, s, mac, actions, schedule };
-  const form: Form = { ...base, setOption: (opt) => { toggleOption(base, opt); } };
+  const form: Form = {
+    ...base,
+    setOption: (opt) => {
+      toggleOption(base, opt);
+    },
+  };
   bindFields(form);
   bindButtons(form);
-  find(container, '.ws-search-form').addEventListener('keydown', (e) => { formKey(form, e); });
+  find(container, '.ws-search-form').addEventListener('keydown', (e) => {
+    formKey(form, e);
+  });
   return fields;
 }

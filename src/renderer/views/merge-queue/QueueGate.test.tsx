@@ -113,7 +113,14 @@ describe('the screen of a queue that is off', () => {
 
   test('an answer that comes after the screen is gone is left', async () => {
     const answer = vi.fn<(value: unknown) => void>();
-    installQueueApi({ getMergeQueueSetup: vi.fn(() => new Promise((resolve) => { answer.mockImplementation(resolve); })) });
+    installQueueApi({
+      getMergeQueueSetup: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            answer.mockImplementation(resolve);
+          }),
+      ),
+    });
     const view = render(<QueueGate project={project} state={offState()} onChanged={onChanged} />);
     expect(view.container.textContent).toContain('Looking at the project');
     view.unmount();

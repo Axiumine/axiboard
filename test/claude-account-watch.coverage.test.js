@@ -14,10 +14,14 @@ function setup({ answers = [], platform = 'linux', sessions = new Map(), timerFa
   const pending = [];
   const watch = createAccountWatch(() => ({
     accounts: {
-      remember: (dir) => ({ id: dir, added: false }), fallback: () => 'own', label: (id) => id,
-      noteUsed: () => {}, folderKey: (id, encoded) => `${id}/${encoded}`,
+      remember: (dir) => ({ id: dir, added: false }),
+      fallback: () => 'own',
+      label: (id) => id,
+      noteUsed: () => {},
+      folderKey: (id, encoded) => `${id}/${encoded}`,
     },
-    DEFAULT_HARNESS: 'claude', activeSessions: sessions,
+    DEFAULT_HARNESS: 'claude',
+    activeSessions: sessions,
     claudeConfigDir: async () => {
       const next = answers.shift();
       if (next instanceof Error) throw next;
@@ -25,11 +29,22 @@ function setup({ answers = [], platform = 'linux', sessions = new Map(), timerFa
     },
     encodeProjectPath: (p) => p,
     transcriptsIn: () => new Set(),
-    emit: (...args) => events.push(args), accountAdded: () => {},
-    setTimeout: (fn, ms) => { delays.push(ms); pending.push(fn); return timerFactory(); },
-    platform, log: { info() {}, error: (...args) => errors.push(args.join(' ')) },
+    emit: (...args) => events.push(args),
+    accountAdded: () => {},
+    setTimeout: (fn, ms) => {
+      delays.push(ms);
+      pending.push(fn);
+      return timerFactory();
+    },
+    platform,
+    log: { info() {}, error: (...args) => errors.push(args.join(' ')) },
   })).watch;
-  const flush = async () => { while (pending.length) { pending.shift()(); await new Promise(setImmediate); } };
+  const flush = async () => {
+    while (pending.length) {
+      pending.shift()();
+      await new Promise(setImmediate);
+    }
+  };
   return { watch, events, delays, errors, pending, flush };
 }
 
@@ -42,7 +57,13 @@ test('a plain terminal and a session of another CLI are not watched', () => {
 
 test('a session with no runtime is a Claude one, and its id comes from the active sessions', async () => {
   const session = { pty: { pid: 1 } };
-  const s = setup({ answers: ['/acc'], sessions: new Map([['other', {}], ['s9', session]]) });
+  const s = setup({
+    answers: ['/acc'],
+    sessions: new Map([
+      ['other', {}],
+      ['s9', session],
+    ]),
+  });
   s.watch(session);
   await s.flush();
   assert.equal(session.claudeAccount, '/acc');
@@ -91,9 +112,18 @@ test('a session that has exited is not looked at, before or after the answer', a
   const during = { runtime: 'claude' };
   const c = createAccountWatch(() => ({
     accounts: { remember: () => assert.fail('no account for an exited session') },
-    DEFAULT_HARNESS: 'claude', activeSessions: new Map(), platform: 'linux', log: { info() {}, error() {} },
-    claudeConfigDir: async () => { during.exited = true; return '/x'; },
-    setTimeout: (fn) => { setImmediate(fn); return null; },
+    DEFAULT_HARNESS: 'claude',
+    activeSessions: new Map(),
+    platform: 'linux',
+    log: { info() {}, error() {} },
+    claudeConfigDir: async () => {
+      during.exited = true;
+      return '/x';
+    },
+    setTimeout: (fn) => {
+      setImmediate(fn);
+      return null;
+    },
   })).watch;
   c(during);
   await new Promise((resolve) => setTimeout(resolve, 20));

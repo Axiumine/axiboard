@@ -25,8 +25,14 @@ describe('Popover', () => {
     const anchor = document.createElement('button');
     document.body.appendChild(anchor);
     const onClose = props.onClose ?? vi.fn();
-    const view = render(<Popover anchor={anchor} className="demo-popover" onClose={onClose} closeOnEscape={props.closeOnEscape ?? false}><span>inside</span></Popover>);
-    act(() => { vi.advanceTimersByTime(1); });
+    const view = render(
+      <Popover anchor={anchor} className="demo-popover" onClose={onClose} closeOnEscape={props.closeOnEscape ?? false}>
+        <span>inside</span>
+      </Popover>,
+    );
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     return { anchor, onClose, view };
   };
 
@@ -51,7 +57,7 @@ describe('Popover', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  test('is placed in the window the user is in, by this page\'s window when that document has no view', () => {
+  test("is placed in the window the user is in, by this page's window when that document has no view", () => {
     const doc = document.implementation.createHTMLDocument('sidebar');
     Reflect.set(globalThis, 'sidebarBridge', { activeWindow: () => ({ document: doc }) });
     mount();
@@ -66,7 +72,11 @@ describe('Tooltip', () => {
     const anchor = document.createElement('button');
     document.body.appendChild(anchor);
     anchor.getBoundingClientRect = () => ({ left: 100, top: 10, right: 140, bottom: 30, width: 40, height: 20, x: 100, y: 10, toJSON: () => ({}) });
-    render(<Tooltip className="sidebar-tip" at={{ anchor }} id="tip">text</Tooltip>);
+    render(
+      <Tooltip className="sidebar-tip" at={{ anchor }} id="tip">
+        text
+      </Tooltip>,
+    );
     const tip = screen.getByRole('tooltip');
     expect(tip.id).toBe('tip');
     expect(tip.style.top).toBe('36px');
@@ -74,25 +84,38 @@ describe('Tooltip', () => {
   });
 
   test('at a pointer, from the origin, where the pointer says', () => {
-    render(<Tooltip className="xterm-hover" at={{ pointer: { clientX: 30, clientY: 40 } }}>link</Tooltip>);
+    render(
+      <Tooltip className="xterm-hover" at={{ pointer: { clientX: 30, clientY: 40 } }}>
+        link
+      </Tooltip>,
+    );
     const tip = screen.getByRole('tooltip');
     expect(tip.style.left).toBe('42px');
     expect(tip.style.top).toBe('60px');
   });
 
-  test('an anchor whose document has no view is placed by the tooltip\'s own window', () => {
+  test("an anchor whose document has no view is placed by the tooltip's own window", () => {
     const doc = document.implementation.createHTMLDocument('other');
     const anchor = doc.createElement('button');
     doc.body.appendChild(anchor);
-    render(<Tooltip className="sidebar-tip" at={{ anchor }}>text</Tooltip>);
+    render(
+      <Tooltip className="sidebar-tip" at={{ anchor }}>
+        text
+      </Tooltip>,
+    );
     expect(screen.getByRole('tooltip').style.top).toBe('6px');
   });
 
-  test('a tooltip drawn in a document with no view is placed by this page\'s window', () => {
+  test("a tooltip drawn in a document with no view is placed by this page's window", () => {
     const doc = document.implementation.createHTMLDocument('other');
     const host = doc.createElement('div');
     doc.body.appendChild(host);
-    render(<Tooltip className="xterm-hover" at={{ pointer: { clientX: 5, clientY: 5 } }}>x</Tooltip>, { container: host });
+    render(
+      <Tooltip className="xterm-hover" at={{ pointer: { clientX: 5, clientY: 5 } }}>
+        x
+      </Tooltip>,
+      { container: host },
+    );
     expect(need(host.querySelector<HTMLElement>('[role="tooltip"]'), 'tooltip').style.left).toBe('17px');
   });
 });
@@ -112,10 +135,17 @@ describe('Icon', () => {
   });
 
   test('draws a named icon with its default size, with a size, and with a size and a class', () => {
-    const { container } = render(<><Icon name="terminal" /><Icon name="terminal" size={20} /><Icon name="terminal" size={22} className="big" /><Icon name="terminal" className="solo" /></>);
+    const { container } = render(
+      <>
+        <Icon name="terminal" />
+        <Icon name="terminal" size={20} />
+        <Icon name="terminal" size={22} className="big" />
+        <Icon name="terminal" className="solo" />
+      </>,
+    );
     const svgs = [...container.querySelectorAll('svg')];
-    expect(svgs.map(svg => svg.getAttribute('width'))).toEqual(['14', '20', '22', '14']);
-    expect(svgs.map(svg => svg.getAttribute('class'))).toEqual(['', '', 'big', 'solo']);
+    expect(svgs.map((svg) => svg.getAttribute('width'))).toEqual(['14', '20', '22', '14']);
+    expect(svgs.map((svg) => svg.getAttribute('class'))).toEqual(['', '', 'big', 'solo']);
   });
 
   test('draws nothing for an empty string', () => {
@@ -128,7 +158,7 @@ describe('Splitter', () => {
   function setup() {
     const sizes: number[] = [];
     const ends: number[] = [];
-    const view = render(<Splitter className="handle" min={100} startSize={() => 300} onResize={size => sizes.push(size)} onResizeEnd={size => ends.push(size)} />);
+    const view = render(<Splitter className="handle" min={100} startSize={() => 300} onResize={(size) => sizes.push(size)} onResizeEnd={(size) => ends.push(size)} />);
     const handle = need(view.container.querySelector<HTMLElement>('.handle'), 'handle');
     return { sizes, ends, handle, view };
   }
@@ -159,10 +189,12 @@ describe('Splitter', () => {
     expect(ends).toEqual([300]);
   });
 
-  test('a handle whose document is gone takes the page\'s own for the cursor and the listeners', () => {
+  test("a handle whose document is gone takes the page's own for the cursor and the listeners", () => {
     const { sizes, handle } = setup();
     Object.defineProperty(handle, 'ownerDocument', { value: null });
-    act(() => { handle.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 500 })); });
+    act(() => {
+      handle.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 500 }));
+    });
     expect(document.body.style.cursor).toBe('col-resize');
     fireEvent.mouseMove(document, { clientX: 480 });
     fireEvent.mouseUp(document);
@@ -172,7 +204,7 @@ describe('Splitter', () => {
 
   test('without a release callback a drag still ends, and the other edge grows as the pointer goes right', () => {
     const sizes: number[] = [];
-    const view = render(<Splitter className="handle" min={10} edge="start" startSize={() => 50} onResize={size => sizes.push(size)} />);
+    const view = render(<Splitter className="handle" min={10} edge="start" startSize={() => 50} onResize={(size) => sizes.push(size)} />);
     fireEvent.mouseDown(need(view.container.querySelector('.handle'), 'handle'), { clientX: 10 });
     fireEvent.mouseMove(document, { clientX: 30 });
     fireEvent.mouseUp(document);

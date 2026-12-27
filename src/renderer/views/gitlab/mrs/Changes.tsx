@@ -27,7 +27,17 @@ function FileDiff({ file, url }: Readonly<{ file: FileView; url: string }>): Rea
   return (
     <div className="pr-file-note">
       <span>{noDiffWords(file)}</span>
-      {onGitLab ? <button type="button" className="pr-link-btn" onClick={() => { void window.api.openExternal(`${url}/diffs`); }}>Open on GitLab</button> : null}
+      {onGitLab ? (
+        <button
+          type="button"
+          className="pr-link-btn"
+          onClick={() => {
+            void window.api.openExternal(`${url}/diffs`);
+          }}
+        >
+          Open on GitLab
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -45,7 +55,9 @@ function File({ ctx, file }: Readonly<{ ctx: MrCtx; file: FileView }>): ReactEle
         <span className="pr-file-name mono">{file.path}</span>
         {file.status === 'renamed' ? <span className="pr-file-from">{`from ${file.oldPath}`}</span> : null}
         <span className="pr-muted">{STATUS_WORDS[file.status]}</span>
-        <span className="pr-stats"><span className="pr-add">{`+${file.insertions}`}</span>{' '}<span className="pr-del">{`-${file.deletions}`}</span></span>
+        <span className="pr-stats">
+          <span className="pr-add">{`+${file.insertions}`}</span> <span className="pr-del">{`-${file.deletions}`}</span>
+        </span>
       </button>
       {open ? <FileDiff file={file} url={head.url} /> : null}
     </div>
@@ -64,13 +76,19 @@ function Files({ ctx, files }: Readonly<{ ctx: MrCtx; files: FileView[] }>): Rea
     <div className="pr-files">
       <div className="pr-files-head">
         <span>{`${files.length} file${files.length === 1 ? '' : 's'} changed`}</span>
-        <span className="pr-stats"><span className="pr-add">{`+${sum('insertions')}`}</span>{' '}<span className="pr-del">{`-${sum('deletions')}`}</span></span>
+        <span className="pr-stats">
+          <span className="pr-add">{`+${sum('insertions')}`}</span> <span className="pr-del">{`-${sum('deletions')}`}</span>
+        </span>
         <span className="pr-files-tools">
-          <button type="button" className="git-view-btn" data-act="files-expand-all" title="Expand all" aria-label="Expand all" onClick={() => setAll(true)}><Icon name="expandAll" size={13} /></button>
-          <button type="button" className="git-view-btn" data-act="files-collapse-all" title="Collapse all" aria-label="Collapse all" onClick={() => setAll(false)}><Icon name="collapseAll" size={13} /></button>
+          <button type="button" className="git-view-btn" data-act="files-expand-all" title="Expand all" aria-label="Expand all" onClick={() => setAll(true)}>
+            <Icon name="expandAll" size={13} />
+          </button>
+          <button type="button" className="git-view-btn" data-act="files-collapse-all" title="Collapse all" aria-label="Collapse all" onClick={() => setAll(false)}>
+            <Icon name="collapseAll" size={13} />
+          </button>
         </span>
       </div>
-      {files.length ? files.map(file => <File key={file.path} ctx={ctx} file={file} />) : <div className="pr-files-empty">No files changed.</div>}
+      {files.length ? files.map((file) => <File key={file.path} ctx={ctx} file={file} />) : <div className="pr-files-empty">No files changed.</div>}
     </div>
   );
 }
@@ -78,8 +96,17 @@ function Files({ ctx, files }: Readonly<{ ctx: MrCtx; files: FileView[] }>): Rea
 export function Changes({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   const { ctl, iid, detail, head } = ctx;
   return (
-    <PartShell part={detail.changes} what="changed files" retry={() => { void loadPart(ctl, iid, 'changes'); }} more={() => { void window.api.openExternal(`${head.url}/diffs`); }}>
-      {files => <Files ctx={ctx} files={files} />}
+    <PartShell
+      part={detail.changes}
+      what="changed files"
+      retry={() => {
+        void loadPart(ctl, iid, 'changes');
+      }}
+      more={() => {
+        void window.api.openExternal(`${head.url}/diffs`);
+      }}
+    >
+      {(files) => <Files ctx={ctx} files={files} />}
     </PartShell>
   );
 }

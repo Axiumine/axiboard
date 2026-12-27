@@ -10,10 +10,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/cov24-helpers';
 import { pageDeps } from './page-deps';
 import { WorktreesList } from './WorktreesList';
-import {
-  WT_KIND_HELP, wtBadges, wtFileManager, wtGroupSelected, wtListModel, wtRunningSessionItems, wtSelectionForGroup, wtSummaryText,
-  wtTabRepos, wtTime,
-} from './worktrees-list';
+import { WT_KIND_HELP, wtBadges, wtFileManager, wtGroupSelected, wtListModel, wtRunningSessionItems, wtSelectionForGroup, wtSummaryText, wtTabRepos, wtTime } from './worktrees-list';
 import type { LiveSession, Worktree, WorktreeRepo, WorktreesState } from './worktrees-list';
 import { partly, unchecked } from '../../../../testing/stand-in';
 
@@ -99,17 +96,12 @@ describe('running sessions as menu items', () => {
   });
 
   test('the sessions that want you come first, then the most recent; an icon that is missing is empty', () => {
-    vi.spyOn(pageDeps, 'sessionTitle').mockImplementation(s => `title ${s.sessionId}`);
-    vi.spyOn(pageDeps, 'sessionActivity').mockImplementation(s => (s.sessionId === 'b' ? 'attention' : 'idle'));
+    vi.spyOn(pageDeps, 'sessionTitle').mockImplementation((s) => `title ${s.sessionId}`);
+    vi.spyOn(pageDeps, 'sessionActivity').mockImplementation((s) => (s.sessionId === 'b' ? 'attention' : 'idle'));
     const icon = vi.spyOn(pageDeps, 'cliIcon').mockImplementation(() => unchecked<string>(undefined));
-    const items = wtRunningSessionItems([
-      session('a', { modified: '2026-01-01T00:00:00Z' }),
-      session('c', { modified: '2026-01-02T00:00:00Z' }),
-      session('d'),
-      session('b'),
-    ]);
-    expect(items.map(item => item.label)).toEqual(['title b', 'title c', 'title a', 'title d']);
-    expect(items.every(item => item.icon === '')).toBe(true);
+    const items = wtRunningSessionItems([session('a', { modified: '2026-01-01T00:00:00Z' }), session('c', { modified: '2026-01-02T00:00:00Z' }), session('d'), session('b')]);
+    expect(items.map((item) => item.label)).toEqual(['title b', 'title c', 'title a', 'title d']);
+    expect(items.every((item) => item.icon === '')).toBe(true);
     expect(icon).toHaveBeenCalledTimes(4);
   });
 });

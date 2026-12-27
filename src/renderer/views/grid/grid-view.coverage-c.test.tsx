@@ -29,7 +29,7 @@ vi.mock('../../app/shell/activity', () => ({ clearNotifications: mocks.clearNoti
 vi.mock('../../app/shell/running', () => ({ confirmAndStopSession: mocks.confirmAndStopSession, updateRunningIndicators: mocks.updateRunningIndicators }));
 vi.mock('../../terminal/terminal-manager', () => ({ fitAndScroll: mocks.fitAndScroll, platformIsMac: mocks.platformIsMac, showSession: mocks.showSession }));
 // The shortcuts (app/shortcuts/bindings.ts) read the platform here, the grid's own keys from the terminal manager's double.
-vi.mock('../../terminal/platform', async (original) => ({ ...await original<object>(), platformIsMac: mocks.platformIsMac }));
+vi.mock('../../terminal/platform', async (original) => ({ ...(await original<object>()), platformIsMac: mocks.platformIsMac }));
 vi.mock('../commands/page-calls', () => ({
   commandPaletteOpenAt: mocks.commandPaletteOpenAt,
   closeCommandPalette: mocks.closeCommandPalette,
@@ -44,10 +44,7 @@ vi.mock('../projects/drawers-render', () => ({ projectsTabNavRows: mocks.navRows
 vi.mock('../transcript/viewer', () => ({ getJsonlSearch: () => mocks.jsonlSearch }));
 
 import { app, openSessions } from '../../app/shell/state';
-import {
-  getOrderedOpenSessionIds, gridCalls, gridCards, gridPageVariables, handleSessionNavKey, isLineJumpKey, isSessionNavKey, isTextEditingTarget,
-  navigateGrid, navigateSession, sessionNavRows, wrapInGridCard, wrapNavigateSession,
-} from './grid-view';
+import { getOrderedOpenSessionIds, gridCalls, gridCards, gridPageVariables, handleSessionNavKey, isLineJumpKey, isSessionNavKey, isTextEditingTarget, navigateGrid, navigateSession, sessionNavRows, wrapInGridCard, wrapNavigateSession } from './grid-view';
 import { byId, open, resetGridPage } from './grid-view.scenarios';
 import { must, instance } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
@@ -75,9 +72,9 @@ afterEach(() => {
 describe('session navigation', () => {
   const key = (init: KeyboardEventInit & { type?: string }): KeyboardEvent => new KeyboardEvent(init.type ?? 'keydown', { cancelable: true, ...init });
 
-  test('the rows are the sidebar\'s, or the Projects tab\'s own list there', () => {
+  test("the rows are the sidebar's, or the Projects tab's own list there", () => {
     open('a', { name: 'A' });
-    expect(Array.from(sessionNavRows(), r => instance(r, HTMLElement).dataset.sessionId)).toEqual(['a']);
+    expect(Array.from(sessionNavRows(), (r) => instance(r, HTMLElement).dataset.sessionId)).toEqual(['a']);
     app.activeTab = 'projects';
     mocks.navRows.mockReturnValue(['from-projects']);
     expect(sessionNavRows()).toEqual(['from-projects']);
@@ -132,7 +129,10 @@ describe('session navigation', () => {
 
   test('a wrapper replaces what navigateSession does', () => {
     const calls: number[] = [];
-    wrapNavigateSession(current => direction => { calls.push(direction); if (direction > 0) current(direction); });
+    wrapNavigateSession((current) => (direction) => {
+      calls.push(direction);
+      if (direction > 0) current(direction);
+    });
     open('a', { name: 'A' });
     app.activeSessionId = 'a';
     navigateSession(-1);
@@ -149,7 +149,10 @@ describe('session navigation', () => {
     let focus: MockInstance<(typeof gridCalls)['focusGridCard']>;
     beforeEach(() => {
       app.gridViewActive = true;
-      for (const id of Object.keys(POS)) { open(id, { name: id }); wrapInGridCard(id); }
+      for (const id of Object.keys(POS)) {
+        open(id, { name: id });
+        wrapInGridCard(id);
+      }
       for (const [id, [x, y]] of Object.entries(POS)) {
         vi.spyOn(must(gridCards().get(id)), 'getBoundingClientRect').mockReturnValue(partly<DOMRect>({ left: x, top: y, width: 100, height: 100 }));
       }
@@ -157,12 +160,20 @@ describe('session navigation', () => {
       focus = vi.spyOn(gridCalls, 'focusGridCard').mockImplementation(() => undefined);
     });
 
-    test.each([['right', 'b'], ['down', 'c']])('from a, %s is %s', (direction, expected) => {
+    test.each([
+      ['right', 'b'],
+      ['down', 'c'],
+    ])('from a, %s is %s', (direction, expected) => {
       navigateGrid(direction);
       expect(focus).toHaveBeenCalledWith(expected);
     });
 
-    test.each([['left', 'b', 'a'], ['up', 'c', 'a'], ['left', 'e', 'b'], ['up', 'd', 'b']])('%s of the card the focus is on (%s) is %s', (direction, from, expected) => {
+    test.each([
+      ['left', 'b', 'a'],
+      ['up', 'c', 'a'],
+      ['left', 'e', 'b'],
+      ['up', 'd', 'b'],
+    ])('%s of the card the focus is on (%s) is %s', (direction, from, expected) => {
       gridPageVariables.gridFocusedSessionId.set(from);
       navigateGrid(direction);
       expect(focus).toHaveBeenCalledWith(expected);
@@ -189,7 +200,9 @@ describe('session navigation', () => {
       app.gridViewActive = false;
       navigateGrid('right');
       app.gridViewActive = true;
-      byId('terminals').querySelectorAll('.grid-card').forEach(card => card.classList.remove('grid-card'));
+      byId('terminals')
+        .querySelectorAll('.grid-card')
+        .forEach((card) => card.classList.remove('grid-card'));
       navigateGrid('right');
       expect(focus).not.toHaveBeenCalled();
     });
@@ -273,12 +286,22 @@ describe('session navigation', () => {
     test('Cmd+Arrow cycles the sessions in the single view and moves in two dimensions in the grid', () => {
       const go = vi.spyOn(gridCalls, 'navigateSession').mockImplementation(() => undefined);
       const grid = vi.spyOn(gridCalls, 'navigateGrid').mockImplementation(() => undefined);
-      for (const [name, dir] of [['ArrowLeft', -1], ['ArrowUp', -1], ['ArrowRight', 1], ['ArrowDown', 1]] as const) {
+      for (const [name, dir] of [
+        ['ArrowLeft', -1],
+        ['ArrowUp', -1],
+        ['ArrowRight', 1],
+        ['ArrowDown', 1],
+      ] as const) {
         expect(handleSessionNavKey(key({ key: name, metaKey: true }))).toBe(true);
         expect(go).toHaveBeenLastCalledWith(dir);
       }
       app.gridViewActive = true;
-      for (const [name, dir] of [['ArrowLeft', 'left'], ['ArrowUp', 'up'], ['ArrowRight', 'right'], ['ArrowDown', 'down']] as const) {
+      for (const [name, dir] of [
+        ['ArrowLeft', 'left'],
+        ['ArrowUp', 'up'],
+        ['ArrowRight', 'right'],
+        ['ArrowDown', 'down'],
+      ] as const) {
         handleSessionNavKey(key({ key: name, metaKey: true }));
         expect(grid).toHaveBeenLastCalledWith(dir);
       }

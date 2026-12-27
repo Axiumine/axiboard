@@ -42,8 +42,16 @@ function CheckMenuShell({ button, className, content }: Omit<Open, 'id'>): React
     place(node, button);
     button.setAttribute('aria-expanded', 'true');
     const doc = target.document;
-    const onDown = (e: Event): void => { if (!node.contains(nodeOf(e.target)) && !button.contains(nodeOf(e.target))) closeCheckMenu(); };
-    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') { e.stopPropagation(); closeCheckMenu(); button.focus?.(); } };
+    const onDown = (e: Event): void => {
+      if (!node.contains(nodeOf(e.target)) && !button.contains(nodeOf(e.target))) closeCheckMenu();
+    };
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeCheckMenu();
+        button.focus?.();
+      }
+    };
     doc.addEventListener('pointerdown', onDown, true);
     doc.addEventListener('keydown', onKey, true);
     return () => {
@@ -52,7 +60,9 @@ function CheckMenuShell({ button, className, content }: Omit<Open, 'id'>): React
     };
   }, [button, target.document]);
   return createPortal(
-    <div className={`ctx-menu pr-filter-menu${className ? ` ${className}` : ''}`} role="menu" data-react-owned="" ref={menu}>{content}</div>,
+    <div className={`ctx-menu pr-filter-menu${className ? ` ${className}` : ''}`} role="menu" data-react-owned="" ref={menu}>
+      {content}
+    </div>,
     target.body,
   );
 }
@@ -79,7 +89,10 @@ export function closeCheckMenu(): void {
  * the focus.
  */
 export function openCheckMenu(button: HTMLElement, className: string, content: ReactNode, fill?: (menu: HTMLElement) => void): HTMLElement | null {
-  if (current) { closeCheckMenu(); return null; }
+  if (current) {
+    closeCheckMenu();
+    return null;
+  }
   current = { id: ++seq, button, className, content };
   paintHost();
   // paintHost mounts with sync: true, so the layout effect has set `element`.

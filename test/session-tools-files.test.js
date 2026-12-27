@@ -18,7 +18,7 @@ inApp('a session that may still run in herdr-core keeps its file and its token, 
 
   // The app quits while herdr-core starts one: it may have started it.
   const held = [];
-  const second = await world.start({ engine: 'hc', onCall: msg => msg.method === 'terminal.run' && held.push(msg) > 0 });
+  const second = await world.start({ engine: 'hc', onCall: (msg) => msg.method === 'terminal.run' && held.push(msg) > 0 });
   for (const cli of [claude, codex]) assert.equal((await world.use(cli, 'list_projects')).length, 1);
   const opening = second.handlers['open-terminal']({ sender: null }, 'starting', world.folders.app, true, {});
   await world.until(() => held.length === 1, 'the request is sent');
@@ -45,7 +45,7 @@ inApp('a file keeps its name and its token while its session changes id, over re
   assert.equal(file, world.path.join(world.mcpDir, 'one.json'));
   const content = world.fs.readFileSync(file, 'utf8');
   const { address } = app.ptyOf('one');
-  const labels = () => world.terminals.find(terminal => terminal.address === address).labels;
+  const labels = () => world.terminals.find((terminal) => terminal.address === address).labels;
   const callsAs = async (cli) => {
     const [own] = await world.use(cli, 'list_sessions');
     return own.sessionId;
@@ -60,7 +60,10 @@ inApp('a file keeps its name and its token while its session changes id, over re
   app.changeId('one', 'two');
   await world.until(() => labels().sid === 'two', 'the label changes');
   await check('two', 'after one change');
-  for (const [from, to, how] of [['two', 'three', world.acceptPlan], ['three', 'four', world.branch]]) {
+  for (const [from, to, how] of [
+    ['two', 'three', world.acceptPlan],
+    ['three', 'four', world.branch],
+  ]) {
     await app.quit();
     app = await world.start({ engine: 'hc' });
     await check(from, `${from}, after a restart`);
@@ -77,14 +80,14 @@ inApp('a file keeps its name and its token while its session changes id, over re
   const session = app.sessionOf('temporary');
   assert.ok(session.pendingLaunch);
   const { getHarness } = app.context;
-  app.context.getHarness = id => ({ ...getHarness(id), readLaunchSignals: () => ({ sessionId: 'real' }), matchesLaunch: () => true });
+  app.context.getHarness = (id) => ({ ...getHarness(id), readLaunchSignals: () => ({ sessionId: 'real' }), matchesLaunch: () => true });
   app.read("resolvePendingLaunches(['rollout'], 'codex')");
   app.context.getHarness = getHarness;
   assert.equal(await callsAs(codex), 'real');
 
   await app.exit('four');
   assert.deepEqual([world.files(), world.hashes()], [[], 1]);
-  assert.equal(await world.ask(codex, 'ping').then(result => typeof result), 'object');
+  assert.equal(await world.ask(codex, 'ping').then((result) => typeof result), 'object');
   await app.exit('real');
   assert.deepEqual([world.files(), world.hashes()], [[], 0]);
 });
@@ -100,11 +103,14 @@ inApp("a fork that an older build started, and any session without the new label
   assert.deepEqual(world.files(), ['older.json', 'older.settings.json', 'waiting.json']);
   app.look(world.branch('found', 'source'));
   assert.deepEqual([...app.activeSessions.keys()].sort(), ['found', 'older']);
-  await world.until(() => terminals.find(terminal => terminal.address === 'old2').labels.sid === 'found', 'the label changes');
-  assert.ok(terminals.every(terminal => !('launchId' in terminal.labels)), 'no label is added to them');
+  await world.until(() => terminals.find((terminal) => terminal.address === 'old2').labels.sid === 'found', 'the label changes');
+  assert.ok(
+    terminals.every((terminal) => !('launchId' in terminal.labels)),
+    'no label is added to them',
+  );
   await app.exit('found');
   await app.exit('older');
-  assert.deepEqual(world.files(), ['older.json', 'older.settings.json', 'waiting.json'], 'they are not those sessions\' own');
+  assert.deepEqual(world.files(), ['older.json', 'older.settings.json', 'waiting.json'], "they are not those sessions' own");
   assert.deepEqual(app.errors, []);
 });
 
@@ -156,7 +162,7 @@ inApp('two processes of one session have their own files, and the last token is 
   app.reopenWindow();
   await app.open('twice');
   const clis = app.started.map(world.runCli);
-  const tokens = clis.map(cli => world.serversOf(cli).axiboard.headers.Authorization);
+  const tokens = clis.map((cli) => world.serversOf(cli).axiboard.headers.Authorization);
   assert.equal(new Set(tokens).size, 2);
   assert.equal(world.files().length, 2);
   assert.equal(await world.ask(clis[0], 'tools/list'), 401);
@@ -167,7 +173,7 @@ inApp('however a session ends, its file and its token go with it', async (world)
   for (const engine of ['inside', 'hc']) {
     let app = await world.start({ engine });
     const ends = {
-      'by itself': id => app.exit(id),
+      'by itself': (id) => app.exit(id),
       'with Stop': async (id) => {
         assert.deepEqual(world.plain(await app.handlers['stop-session'](null, id)), { ok: true });
         if (engine === 'inside') app.ptyOf(id).exit({ exitCode: 0, signal: 1 });
@@ -222,7 +228,9 @@ inApp('however a session ends, its file and its token go with it', async (world)
           assert.deepEqual([world.files(), world.hashOf(id)], [[], null], 'without waiting for its exit');
           // Its exit may come when the database is closed.
           const { clearControlTokenHash } = world.db;
-          world.db.clearControlTokenHash = () => { throw new TypeError('The database connection is not open'); };
+          world.db.clearControlTokenHash = () => {
+            throw new TypeError('The database connection is not open');
+          };
           terminal.exit({ exitCode: 0, signal: 1 });
           world.db.clearControlTokenHash = clearControlTokenHash;
           assert.deepEqual(app.errors, []);
@@ -253,7 +261,9 @@ inApp('a file or a token that cannot be removed does not keep a session from end
     if (String(file).startsWith(mcpDir)) throw new Error('not allowed');
     return unlinkSync(file, ...rest);
   };
-  db.clearControlTokenHash = () => { throw new Error('database is locked'); };
+  db.clearControlTokenHash = () => {
+    throw new Error('database is locked');
+  };
   await app.exit('claude');
   fs.unlinkSync = unlinkSync;
   db.clearControlTokenHash = clearControlTokenHash;

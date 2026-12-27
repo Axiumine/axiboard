@@ -15,7 +15,11 @@ const { CoreMlModel, coreMlProgram, preparedModelsOf, startProgram } = require(s
 /** What the program is, from outside. */
 class FakeProgram extends EventEmitter {
   written = [];
-  stdin = Object.assign(new EventEmitter(), { write: (bytes) => { this.written.push(bytes); } });
+  stdin = Object.assign(new EventEmitter(), {
+    write: (bytes) => {
+      this.written.push(bytes);
+    },
+  });
   stdout = Object.assign(new EventEmitter(), { setEncoding: () => this.stdout });
 
   say(...lines) {
@@ -32,13 +36,18 @@ function setUp() {
   });
   return { model, programs };
 }
-const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 test('it is started once, and loaded when it says so', async () => {
   const { model, programs } = setUp();
   assert.equal(programs.length, 0);
   let isLoaded = false;
-  const loading = model.load().then(() => { isLoaded = true; });
+  const loading = model.load().then(() => {
+    isLoaded = true;
+  });
   await settled();
   assert.deepEqual([programs.length, isLoaded], [1, false]);
   programs[0].say({ ready: 'yes' });
@@ -118,20 +127,30 @@ test('what macOS makes ready is in the caches, under the name of the program', (
 
 test('it is given the folder of the model, and none of the keys of the environment', async (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-core-ml-'));
-  t.after(() => { fs.rmSync(folder, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
   // Node in the place of the program, and a script in the place of the model.
   const script = path.join(folder, 'model.js');
   fs.writeFileSync(script, 'process.stdout.write(JSON.stringify(process.env));');
   const child = startProgram(process.execPath, script, { HOME: '/home/ann', SECRET_KEY: 'hidden', PATH: '/bin' });
   let said = '';
-  child.stdout.setEncoding('utf8').on('data', (piece) => { said += piece; });
-  await new Promise((resolve) => { child.stdout.on('end', resolve); });
+  child.stdout.setEncoding('utf8').on('data', (piece) => {
+    said += piece;
+  });
+  await new Promise((resolve) => {
+    child.stdout.on('end', resolve);
+  });
   const { HOME, SECRET_KEY, PATH } = JSON.parse(said);
   assert.deepEqual([HOME, SECRET_KEY, PATH], ['/home/ann', undefined, undefined]);
   const usual = startProgram(process.execPath, '--version');
   // The line can come in pieces, and a program that ended can still have some of it on the way.
   let version = '';
-  usual.stdout.setEncoding('utf8').on('data', (piece) => { version += piece; });
-  await new Promise((resolve) => { usual.on('close', resolve); });
+  usual.stdout.setEncoding('utf8').on('data', (piece) => {
+    version += piece;
+  });
+  await new Promise((resolve) => {
+    usual.on('close', resolve);
+  });
   assert.match(version, /^v\d+/);
 });

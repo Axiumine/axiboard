@@ -23,8 +23,16 @@ export async function askNext(shot: Shot, asked: Omit<NextAsked, 'frame'>, { thi
   const { apps } = asked.step;
   const frame = frameOf(shot, asking.who.provider === 'local');
   const schema = nextSchema(apps);
-  return askTwice(thinker, {
-    system: nextSystem(schema), user: nextMessage({ ...asked, frame }), schema, images: [shot.picture.encode(shot.part, frame.image)], maxTokens: NEXT_TOKENS,
-    read: answer => readNext(answer, { apps, map: frame.map }),
-  }, asking);
+  return askTwice(
+    thinker,
+    {
+      system: nextSystem(schema),
+      user: nextMessage({ ...asked, frame }),
+      schema,
+      images: [shot.picture.encode(shot.part, frame.image)],
+      maxTokens: NEXT_TOKENS,
+      read: (answer) => readNext(answer, { apps, map: frame.map }),
+    },
+    asking,
+  );
 }

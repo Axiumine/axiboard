@@ -11,17 +11,14 @@ const path = require('node:path');
 const { createGitMqEngine } = require('../src/main/merge-queue/git-mq-engine');
 const { QueueError, queueUnsupportedReason } = require('../src/main/merge-queue/engine');
 
-const text = name => fs.readFileSync(path.join(__dirname, 'fixtures', 'merge-queue', name), 'utf8');
-const ok = name => ({ stdout: text(name), stderr: '', code: 0 });
+const text = (name) => fs.readFileSync(path.join(__dirname, 'fixtures', 'merge-queue', name), 'utf8');
+const ok = (name) => ({ stdout: text(name), stderr: '', code: 0 });
 const json = (value, code = 0) => ({ stdout: JSON.stringify(value), stderr: '', code });
-const exit1 = name => ({ stdout: text(name), stderr: '', code: 1 });
-const stderr = said => ({ stdout: '', stderr: `error: ${said}\n`, code: 1 });
+const exit1 = (name) => ({ stdout: text(name), stderr: '', code: 1 });
+const stderr = (said) => ({ stdout: '', stderr: `error: ${said}\n`, code: 1 });
 
 /** What git says in a clean worktree at commit `abc`; a test changes what it needs. */
-const GIT = { diff: '',
-  status: '', 'rev-parse --path-format=absolute --git-common-dir': { code: 1 }, 'rev-parse --verify HEAD': 'abc\n', 'rev-parse --verify refs/remotes/origin/main': 'def\n',
-  'rev-parse --verify refs/heads/main': 'def\n', 'rev-list': '0\n', fetch: '', merge: '',
-};
+const GIT = { diff: '', status: '', 'rev-parse --path-format=absolute --git-common-dir': { code: 1 }, 'rev-parse --verify HEAD': 'abc\n', 'rev-parse --verify refs/remotes/origin/main': 'def\n', 'rev-parse --verify refs/heads/main': 'def\n', 'rev-list': '0\n', fetch: '', merge: '' };
 
 /** An engine over answers given by command: `doctor` says the queue is set up unless the test says otherwise. */
 function engineOf(answers, { platform = 'linux', gitSays = {} } = {}) {
@@ -41,19 +38,21 @@ function engineOf(answers, { platform = 'linux', gitSays = {} } = {}) {
     assert.notEqual(said, undefined, `no answer for git ${args.join(' ')}`);
     return typeof said === 'string' ? { code: 0, stdout: said, stderr: '' } : { stdout: '', stderr: '', ...said };
   };
-  const commands = () => asked.map(({ args }) => args.slice(0, -1).join(' ')).filter(command => command !== 'doctor');
+  const commands = () => asked.map(({ args }) => args.slice(0, -1).join(' ')).filter((command) => command !== 'doctor');
   return { engine: createGitMqEngine({ run, git, platform }), asked, commands, gitAsked };
 }
 const WHO = { session: 'axiboard://session/s1', owner: 'me' };
-const fixture = name => JSON.parse(text(name));
+const fixture = (name) => JSON.parse(text(name));
 
-const fails = (code, extra = {}) => (error) => {
-  assert.ok(error instanceof QueueError, String(error));
-  assert.equal(error.code, code, error.message);
-  assert.doesNotMatch(error.message, /git mq/);
-  for (const [name, value] of Object.entries(extra)) assert.deepEqual(error[name], value);
-  return true;
-};
+const fails =
+  (code, extra = {}) =>
+  (error) => {
+    assert.ok(error instanceof QueueError, String(error));
+    assert.equal(error.code, code, error.message);
+    assert.doesNotMatch(error.message, /git mq/);
+    for (const [name, value] of Object.entries(extra)) assert.deepEqual(error[name], value);
+    return true;
+  };
 
 test('status, pause, resume and failures', async () => {
   const { engine, asked, commands } = engineOf({ status: ok('status.json'), pause: ok('pause.json'), resume: ok('resume.json'), failures: ok('failures.json') });
@@ -73,7 +72,10 @@ test('one failure card comes as a card, not a list', async () => {
 
 test('submit says who sends the commit, and reports the overlaps', async () => {
   const { engine, commands, gitAsked } = engineOf({ submit: ok('submit-overlap.json') });
-  assert.deepEqual((await engine.submit('/repo', WHO)).overlaps.map(row => row.files), [['a.txt']]);
+  assert.deepEqual(
+    (await engine.submit('/repo', WHO)).overlaps.map((row) => row.files),
+    [['a.txt']],
+  );
   await engine.submit('/repo', { ...WHO, replaces: 'old', priority: 'high', after: ['a', 'b'] });
   const who = 'submit --session axiboard://session/s1 --owner me';
   assert.deepEqual(commands(), ['status', who, 'status', `${who} --replaces old --priority high --after a --after b`, 'status']);
@@ -84,7 +86,7 @@ test('submit is refused without a session or an owner', async () => {
   const { engine, commands } = engineOf({});
   await assert.rejects(engine.submit('/repo', { session: '', owner: 'me' }), fails('refused'));
   await assert.rejects(engine.submit('/repo', { session: 's', owner: '' }), fails('refused'));
-  assert.ok(!commands().some(command => command.startsWith('submit')));
+  assert.ok(!commands().some((command) => command.startsWith('submit')));
 });
 
 test('unsaved files are named, and nothing is sent', async () => {
@@ -110,7 +112,7 @@ test('a commit that conflicts is refused with the files', async () => {
   await assert.rejects(engine.submit('/repo', WHO), fails('preflight-conflict', { files: ['a.txt'] }));
 });
 
-test('nothing that can land starts without the queue\'s configuration', async () => {
+test("nothing that can land starts without the queue's configuration", async () => {
   const { engine, commands } = engineOf({ doctor: ok('doctor-unconfigured.json') });
   await assert.rejects(engine.submit('/repo', WHO), fails('not-configured'));
   await assert.rejects(engine.drain('/repo'), fails('not-configured'));
@@ -118,7 +120,7 @@ test('nothing that can land starts without the queue\'s configuration', async ()
   assert.deepEqual(commands(), []);
 });
 
-test('claim: the failure, none to claim, or somebody else\'s', async () => {
+test("claim: the failure, none to claim, or somebody else's", async () => {
   const taken = engineOf({ claim: ok('claim.json') });
   const claim = await taken.engine.claim('/repo', { owner: 'fixer', entryId: 'bad', session: 'axiboard://session/s2', ttlSeconds: 60 });
   assert.equal(claim.card.name, 'work-bad');
@@ -139,7 +141,7 @@ test('cancel and retry', async () => {
   const cancelled = await engine.cancel('/repo', 'work-bad');
   assert.equal(cancelled.entry.reason, 'cancelled');
   assert.deepEqual(cancelled.cancelledToo, []);
-  const [landed, , , rejected] = fixture('status.json').items.map(item => item.id);
+  const [landed, , , rejected] = fixture('status.json').items.map((item) => item.id);
   assert.equal((await engine.retry('/repo', rejected)).state, 'queued');
   assert.equal((await engine.retry('/repo', 'not-listed')).state, 'queued');
   await assert.rejects(engine.retry('/repo', landed), fails('refused'));
@@ -151,7 +153,10 @@ test('a name that reads as an option is refused before anything runs', async () 
   await assert.rejects(engine.cancel('/repo', '--local-only'), fails('refused'));
   await assert.rejects(engine.retry('/repo', ''), fails('refused'));
   await assert.rejects(engine.submit('/repo', { ...WHO, after: ['-x'] }), fails('refused'));
-  assert.deepEqual(commands().filter(command => command !== 'status'), []);
+  assert.deepEqual(
+    commands().filter((command) => command !== 'status'),
+    [],
+  );
 });
 
 test('sync merges the target branch of the remote into the worktree', async () => {
@@ -168,22 +173,27 @@ test('sync merges the target branch of the remote into the worktree', async () =
   ]);
   const level = engineOf({});
   assert.equal((await level.engine.sync('/repo')).behindBefore, 0);
-  assert.ok(!level.gitAsked.some(command => command.startsWith('merge')));
+  assert.ok(!level.gitAsked.some((command) => command.startsWith('merge')));
 });
 
 test('sync of a repository without a remote merges its own target branch', async () => {
   const { engine, gitAsked } = engineOf({ doctor: json({ target_branch: 'main' }) }, { gitSays: { 'rev-list': '1\n' } });
   await engine.sync('/repo');
   assert.ok(gitAsked.includes('merge --no-edit --ff --no-overwrite-ignore refs/heads/main'));
-  assert.ok(!gitAsked.some(command => command.startsWith('fetch')));
+  assert.ok(!gitAsked.some((command) => command.startsWith('fetch')));
 });
 
 test('a merge that conflicts is left to be solved, with its files', async () => {
   let merged = false;
   const gitSays = {
     'rev-list': '1\n',
-    get status() { return merged ? 'UU a.txt\0M  b.txt\0' : ''; },
-    get merge() { merged = true; return { code: 1 }; },
+    get status() {
+      return merged ? 'UU a.txt\0M  b.txt\0' : '';
+    },
+    get merge() {
+      merged = true;
+      return { code: 1 };
+    },
   };
   const { engine, gitAsked } = engineOf({}, { gitSays: Object.defineProperties({}, Object.getOwnPropertyDescriptors(gitSays)) });
   await assert.rejects(engine.sync('/repo'), fails('conflict', { files: ['a.txt'] }));
@@ -210,7 +220,7 @@ test('drain', async () => {
   assert.equal(drains[1].signal, signal);
 });
 
-test('the events are the file in the repository\'s git folder', async (t) => {
+test("the events are the file in the repository's git folder", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-mq-events-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.mkdirSync(path.join(dir, 'mq'));
@@ -225,13 +235,13 @@ test('what the program says when it refuses becomes a code', async () => {
     'invalid .mq.toml in trusted target commit abc: TOML parse error': 'invalid-config',
     'invalid TOML in /repo/.mq.toml': 'invalid-config',
     'another git-mq drain process holds the lock': 'busy',
-    'fatal: Unable to create \'/repo/.git/index.lock\': File exists.': 'busy',
+    "fatal: Unable to create '/repo/.git/index.lock': File exists.": 'busy',
     'working tree has uncommitted changes (commit first or pass --allow-dirty)': 'dirty',
-    'item \'a\' not found': 'not-found',
-    'item \'a\' already landed': 'refused',
-    'item \'a\' is currently testing in an active batch': 'refused',
-    'item \'a\' was cancelled; submit a new item instead of retrying': 'refused',
-    'item \'a\' is not an owned quarantined failure': 'refused',
+    "item 'a' not found": 'not-found',
+    "item 'a' already landed": 'refused',
+    "item 'a' is currently testing in an active batch": 'refused',
+    "item 'a' was cancelled; submit a new item instead of retrying": 'refused',
+    "item 'a' is not an owned quarantined failure": 'refused',
   };
   for (const [words, code] of Object.entries(said)) await assert.rejects(engineOf({ status: stderr(words) }).engine.status('/repo'), fails(code), words);
   await assert.rejects(engineOf({ status: stderr('git mq broke') }).engine.status('/repo'), fails('failed', { message: 'the queue broke' }));
@@ -246,7 +256,7 @@ test('a system with no merge queue: every operation says so, and nothing runs', 
   assert.equal(queueUnsupportedReason('win32'), null);
   assert.match(queueUnsupportedReason('freebsd'), /not available on this system/);
   const { engine, asked, gitAsked } = engineOf({}, { platform: 'freebsd' });
-  const operations = Object.keys(engine).filter(name => name !== 'watched');
+  const operations = Object.keys(engine).filter((name) => name !== 'watched');
   for (const name of operations) await assert.rejects(engine[name]('/repo', 'a'), fails('unsupported'), name);
   assert.equal(operations.length, 11);
   assert.deepEqual(engine.watched, ['mq/state.json', 'mq/events.jsonl', 'mq/paused']);

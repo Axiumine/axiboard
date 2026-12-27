@@ -15,8 +15,14 @@ test('settings: defaults for anything missing or wrong, the default template sto
   assert.deepEqual(d, M.DEFAULT_SETTINGS);
   assert.notEqual(d.models, M.DEFAULT_SETTINGS.models, 'a copy, not the shared object');
   const s = M.normalizeSettings({
-    enabled: false, confirm: 'yes', engine: 'codex', context: 'fork', recentTurns: 99, timeoutSec: 5,
-    models: { claude: ' sonnet ', codex: 'bad model; rm -rf', other: 'x' }, template: M.DEFAULT_TEMPLATE,
+    enabled: false,
+    confirm: 'yes',
+    engine: 'codex',
+    context: 'fork',
+    recentTurns: 99,
+    timeoutSec: 5,
+    models: { claude: ' sonnet ', codex: 'bad model; rm -rf', other: 'x' },
+    template: M.DEFAULT_TEMPLATE,
   });
   assert.equal(s.enabled, false);
   assert.equal(s.confirm, true);
@@ -46,7 +52,7 @@ test('settings to save: a wrong value is an error, not a default', () => {
   assert.equal(ok.value.models.opencode, 'opencode/big-pickle');
 });
 
-test('engine: the session\'s CLI unless one is chosen; Claude for a session without one', () => {
+test("engine: the session's CLI unless one is chosen; Claude for a session without one", () => {
   assert.equal(M.engineFor({ engine: 'session' }, 'codex'), 'codex');
   assert.equal(M.engineFor({ engine: 'session' }, undefined), 'claude');
   assert.equal(M.engineFor({ engine: 'opencode' }, 'claude'), 'opencode');
@@ -68,7 +74,10 @@ test('capabilities: skills, custom commands, MCP servers and task commands; not 
     e({ kind: 'cli', command: 'claude -p', name: 'claude -p' }),
     e({ kind: 'shortcut', command: 'Ctrl+C', name: 'Ctrl+C' }),
   ];
-  assert.deepEqual(M.usefulEntries(entries).map((x) => x.name), ['security-review', 'simplify', 'deploy', 'prompts:triage', 'github']);
+  assert.deepEqual(
+    M.usefulEntries(entries).map((x) => x.name),
+    ['security-review', 'simplify', 'deploy', 'prompts:triage', 'github'],
+  );
   const block = M.capabilitiesBlock(entries, 'please deploy to staging');
   const lines = block.split('\n');
   assert.equal(lines[0], '- /deploy [env] — Deploy the app to an environment.', 'shares a word with the prompt: first');
@@ -115,7 +124,10 @@ test('input: the default template, then the context block and the prompt', () =>
     version: '0.172.0',
     project: 'demo-shop',
     mode: 'recent',
-    recent: [{ role: 'user', text: 'we use jest' }, { role: 'assistant', text: 'ok' }],
+    recent: [
+      { role: 'user', text: 'we use jest' },
+      { role: 'assistant', text: 'ok' },
+    ],
     entries: [e({ kind: 'skill', command: '$tdd', name: 'tdd', description: 'Test first.' })],
   });
   assert.ok(input.startsWith('You rewrite a prompt that a developer is about to send to Codex, a coding agent working in the project "demo-shop".'));

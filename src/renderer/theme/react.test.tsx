@@ -66,12 +66,13 @@ function render(element: React.ReactElement): void {
 /** Another window changed a setting: the runtime hears the storage event and repaints this one. */
 function fromAnotherWindow(key: string, value: string | null): void {
   act(() => {
-    if (value === null) win.localStorage.removeItem(key); else win.localStorage.setItem(key, value);
+    if (value === null) win.localStorage.removeItem(key);
+    else win.localStorage.setItem(key, value);
     win.dispatchEvent(new StorageEvent('storage', { key, newValue: value }));
   });
 }
 
-test('the app\'s own look at first: no theme, the default accent and fonts', () => {
+test("the app's own look at first: no theme, the default accent and fonts", () => {
   render(<Probe />);
   expect(container.textContent).toBe(`own ${must(win.AccentColor).DEFAULT} default default`);
 });
@@ -88,7 +89,9 @@ test('a theme switch draws again with the theme, and its accent; back to the own
 
 test('an accent change draws again with the new colour', () => {
   render(<Probe />);
-  act(() => { must(win.AccentColor).apply('#ff8800'); });
+  act(() => {
+    must(win.AccentColor).apply('#ff8800');
+  });
   expect(container.textContent).toBe('own #ff8800 default default');
 });
 
@@ -105,14 +108,18 @@ test('a change made in another window (storage event) reaches the hooks: theme, 
 test('a font change draws again with the new choice, each setting on its own', () => {
   seen.length = 0;
   render(<Probe />);
-  act(() => { must(win.AppFont).apply('uiFont', 'inter'); });
+  act(() => {
+    must(win.AppFont).apply('uiFont', 'inter');
+  });
   expect(container.textContent).toBe(`own ${must(win.AccentColor).DEFAULT} inter default`);
-  act(() => { must(win.AppFont).apply('codeFont', 'jetbrainsMono'); });
+  act(() => {
+    must(win.AppFont).apply('codeFont', 'jetbrainsMono');
+  });
   expect(container.textContent).toBe(`own ${must(win.AccentColor).DEFAULT} inter jetbrainsMono`);
   expect(seen.at(-1)).toMatchObject({ ui: 'inter', fonts: { uiFont: 'inter', codeFont: 'jetbrainsMono' } });
 });
 
-test('usePaint is createRecolor(theme).color: unchanged with the app\'s own look, the theme\'s colour under a theme, drawn again at a change', () => {
+test("usePaint is createRecolor(theme).color: unchanged with the app's own look, the theme's colour under a theme, drawn again at a change", () => {
   const out: string[] = [];
   function Painter(): React.ReactElement {
     const paint = usePaint();
@@ -134,9 +141,15 @@ test('ThemeProvider gives the tree one reading that follows the changes; useThem
     read.push(`${theme?.id ?? 'own'} ${accent} ${fonts.uiFont} ${paint('#123456')}`);
     return <span />;
   }
-  render(<ThemeProvider><Child /></ThemeProvider>);
+  render(
+    <ThemeProvider>
+      <Child />
+    </ThemeProvider>,
+  );
   act(() => must(win.AppTheme).apply(THEME));
-  act(() => { must(win.AppFont).apply('uiFont', 'vscode'); });
+  act(() => {
+    must(win.AppFont).apply('uiFont', 'vscode');
+  });
   expect(read.at(0)).toBe(`own ${must(win.AccentColor).DEFAULT} default #123456`);
   const painted = AppThemes.createRecolor(must(win.AppTheme).current()).color('#123456');
   expect(read.at(-1)).toBe(`${THEME} ${AppThemes.accentOf(must(must(win.AppTheme).current()))} vscode ${painted}`);

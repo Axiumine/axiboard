@@ -9,18 +9,41 @@ const { EventEmitter } = require('node:events');
 
 const { watchPages } = require(srcPaths.file('src/main/app/page-crash.ts'));
 
-const soon = () => new Promise(resolve => { setImmediate(resolve); });
+const soon = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 function setup({ quitting = false, realClock = false } = {}) {
-  const app = Object.assign(new EventEmitter(), { quits: 0, quit() { app.quits += 1; } });
+  const app = Object.assign(new EventEmitter(), {
+    quits: 0,
+    quit() {
+      app.quits += 1;
+    },
+  });
   const state = { quitting, clock: 1_000_000, windows: new Map(), boxes: [], lines: [], answers: [], failBox: false };
   const dialog = {
-    showMessageBox: (win, options) => new Promise((resolve, reject) => {
-      if (state.failBox) { reject(new Error('no display')); return; }
-      const box = { win, options, open: true, answer: (response) => { box.open = false; resolve({ response }); } };
-      state.boxes.push(box);
-      options.signal?.addEventListener('abort', () => { box.open = false; resolve({ response: options.cancelId }); });
-    }),
+    showMessageBox: (win, options) =>
+      new Promise((resolve, reject) => {
+        if (state.failBox) {
+          reject(new Error('no display'));
+          return;
+        }
+        const box = {
+          win,
+          options,
+          open: true,
+          answer: (response) => {
+            box.open = false;
+            resolve({ response });
+          },
+        };
+        state.boxes.push(box);
+        options.signal?.addEventListener('abort', () => {
+          box.open = false;
+          resolve({ response: options.cancelId });
+        });
+      }),
   };
   const log = Object.fromEntries(['info', 'warn', 'error'].map((level) => [level, (...args) => state.lines.push([level, ...args])]));
   watchPages({ app, dialog, log, windowOf: (page) => state.windows.get(page) ?? null, isQuitting: () => state.quitting, ...(realClock ? {} : { now: () => state.clock }) });
@@ -29,9 +52,21 @@ function setup({ quitting = false, realClock = false } = {}) {
   function page({ type = 'window', url = 'file:///app/out/renderer/index.html?projectWindow=secret&tab=plan', windowless = false } = {}) {
     ids += 1;
     const wc = Object.assign(new EventEmitter(), {
-      id: ids, reloads: 0, crashes: 0, destroyed: false, dead: false,
-      getType: () => type, getURL: () => url, isDestroyed: () => wc.destroyed, isCrashed: () => wc.dead,
-      reload() { wc.reloads += 1; }, forcefullyCrashRenderer() { wc.crashes += 1; },
+      id: ids,
+      reloads: 0,
+      crashes: 0,
+      destroyed: false,
+      dead: false,
+      getType: () => type,
+      getURL: () => url,
+      isDestroyed: () => wc.destroyed,
+      isCrashed: () => wc.dead,
+      reload() {
+        wc.reloads += 1;
+      },
+      forcefullyCrashRenderer() {
+        wc.crashes += 1;
+      },
     });
     const win = { destroyed: false, isDestroyed: () => win.destroyed };
     if (!windowless) state.windows.set(wc, win);
@@ -88,7 +123,9 @@ test('a window that is gone or has no window is not loaded again', () => {
 test('a reload that throws is logged', () => {
   const { state, page, gone } = setup();
   const { wc } = page();
-  wc.reload = () => { throw new Error('gone already'); };
+  wc.reload = () => {
+    throw new Error('gone already');
+  };
   gone(wc);
   assert.ok(state.lines.some(([level, text]) => level === 'error' && text === '[page] the reload after a crash failed'));
 });
@@ -96,7 +133,10 @@ test('a reload that throws is logged', () => {
 test('three crashes in five minutes load the page again; the fourth asks the user, who may reload or quit', async () => {
   const { app, state, page, gone } = setup();
   const { wc } = page();
-  for (let i = 0; i < 3; i += 1) { gone(wc); state.clock += 60_000; }
+  for (let i = 0; i < 3; i += 1) {
+    gone(wc);
+    state.clock += 60_000;
+  }
   assert.equal(wc.reloads, 3);
   gone(wc);
   await soon();
@@ -175,7 +215,7 @@ test('a window that stops answering is logged and offers Wait or Reload', async 
   assert.equal(wc.crashes, 0, 'Wait');
 });
 
-test('Reload ends the page\'s process; the crash that follows loads it again', async () => {
+test("Reload ends the page's process; the crash that follows loads it again", async () => {
   const { state, page, gone } = setup();
   const { wc } = page();
   wc.emit('unresponsive');

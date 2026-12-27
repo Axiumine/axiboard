@@ -29,12 +29,14 @@ export interface NewShot {
   wanted: Wanted;
 }
 
-export interface Shot extends NewShot { readonly id: string; readonly takenAt: number }
+export interface Shot extends NewShot {
+  readonly id: string;
+  readonly takenAt: number;
+}
 
 const isSameArea = (a: Area, b: Area): boolean => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 /** Whether it is still there as it was: the same window of the same program, in the same place. */
-export const isSameWindow = (now: SeenWindow, then: SeenWindow): boolean =>
-  now.id === then.id && now.app === then.app && now.program === then.program && isSameArea(now.area, then.area);
+export const isSameWindow = (now: SeenWindow, then: SeenWindow): boolean => now.id === then.id && now.app === then.app && now.program === then.program && isSameArea(now.area, then.area);
 
 const GONE = 'This image is gone: one lasts a few minutes. To look again, call look_at_screen.';
 
@@ -65,11 +67,11 @@ export class Shots {
   /** The one with this reference, if this session took it; otherwise the call ends. */
   find(id: string, sessionId: string): Shot {
     this.forgetOld();
-    return this.kept.find(shot => shot.id === id && shot.sessionId === sessionId) ?? refuse(GONE);
+    return this.kept.find((shot) => shot.id === id && shot.sessionId === sessionId) ?? refuse(GONE);
   }
 
   forgetThoseOf(sessionId: string): void {
-    this.keep(this.kept.filter(shot => shot.sessionId !== sessionId));
+    this.keep(this.kept.filter((shot) => shot.sessionId !== sessionId));
   }
 
   /** A session changed its id. */
@@ -91,7 +93,12 @@ export class Shots {
     clearTimeout(this.timer);
     const oldest = shots.at(0);
     if (!oldest) return;
-    this.timer = setTimeout(() => { this.forgetOld(); }, oldest.takenAt + SHOT_MS - this.now());
+    this.timer = setTimeout(
+      () => {
+        this.forgetOld();
+      },
+      oldest.takenAt + SHOT_MS - this.now(),
+    );
     this.timer.unref();
   }
 

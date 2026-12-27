@@ -46,9 +46,19 @@ interface TreeState {
 }
 
 /** What one draw has seen, and whether a leaf fills the root. */
-interface Drawn { keys: Set<string>; paths: Set<string>; zoomOn: boolean }
+interface Drawn {
+  keys: Set<string>;
+  paths: Set<string>;
+  zoomOn: boolean;
+}
 
-interface DividerPlace { path: string[]; rect: Rect; row: boolean; at: number; hidden: boolean }
+interface DividerPlace {
+  path: string[];
+  rect: Rect;
+  row: boolean;
+  at: number;
+  hidden: boolean;
+}
 
 const WHOLE: Rect = { x: 0, y: 0, width: 100, height: 100 };
 const pct = (value: number): string => `${Math.round(value * 1000) / 1000}%`;
@@ -68,7 +78,7 @@ function dividerAt(state: TreeState, { path, rect, row }: DividerPlace): Divider
   if (existing) return existing;
   const el = document.createElement('div');
   el.className = 'tile-divider';
-  el.addEventListener('pointerdown', e => state.drag.start(e, key));
+  el.addEventListener('pointerdown', (e) => state.drag.start(e, key));
   state.root.appendChild(el);
   const divider = { el, path, rect, row };
   state.dividers.set(key, divider);
@@ -107,9 +117,7 @@ function halves(split: 'row' | 'col', ratio: number, r: Rect): { row: boolean; a
   const row = split === 'row';
   const share = (row ? r.width : r.height) * ratio;
   const a = row ? { x: r.x, y: r.y, width: share, height: r.height } : { x: r.x, y: r.y, width: r.width, height: share };
-  const b = row
-    ? { x: r.x + share, y: r.y, width: r.width - share, height: r.height }
-    : { x: r.x, y: r.y + share, width: r.width, height: r.height - share };
+  const b = row ? { x: r.x + share, y: r.y, width: r.width - share, height: r.height } : { x: r.x, y: r.y + share, width: r.width, height: r.height - share };
   return { row, a, b, at: row ? r.x + share : r.y + share };
 }
 
@@ -166,20 +174,21 @@ function drawTree(state: TreeState): void {
  * focus), new ones are asked of renderLeaf, and those that left are taken out.
  * destroy() removes the root with whatever is still in it.
  */
-export function mountTileTree(
-  container: Element,
-  tree: TileNode | null,
-  { renderLeaf, onRatio, focusedId = null, zoomedId = null }: TileTreeOptions = {},
-): TileMount {
+export function mountTileTree(container: Element, tree: TileNode | null, { renderLeaf, onRatio, focusedId = null, zoomedId = null }: TileTreeOptions = {}): TileMount {
   const root = document.createElement('div');
   root.className = 'tile-root';
   const dividers = new Map<string, Divider>();
   // A divider dragged resizes live; it is let go with onRatio, or ends with nothing told when its divider leaves the tree.
   const drag = new DividerDrag({
     root,
-    divider: key => dividers.get(key),
-    resize: (path, ratio) => { state.current = setTileRatio(state.current, path, ratio); drawTree(state); },
-    commit: (path, ratio) => { if (typeof onRatio === 'function') onRatio(path, ratio); },
+    divider: (key) => dividers.get(key),
+    resize: (path, ratio) => {
+      state.current = setTileRatio(state.current, path, ratio);
+      drawTree(state);
+    },
+    commit: (path, ratio) => {
+      if (typeof onRatio === 'function') onRatio(path, ratio);
+    },
   });
   const state: TreeState = { root, leaves: new Map(), dividers, drag, renderLeaf, current: tree, focused: focusedId, zoomed: zoomedId };
 

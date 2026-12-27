@@ -21,7 +21,10 @@ const NOT_DONE = 'It was not done.';
 type CallOfPage = PageEvent & { sender: WebContents };
 
 /** The CLIs that may think about the user's tasks. */
-export interface Thinkers { allowed: () => AllowedThinker[]; disallow: (provider: string) => void }
+export interface Thinkers {
+  allowed: () => AllowedThinker[];
+  disallow: (provider: string) => void;
+}
 
 export interface VoicePlanCalls {
   board: Pick<Board, 'view'>;
@@ -79,12 +82,13 @@ export function registerVoicePlan(ipcMain: Pick<IpcMainLike, 'handle'>, { board,
     if (of === undefined) plans.inSight(exactIn(exact), event.sender.id, shows);
     else where.inSight({ plan: exactIn(exact), stepId: textIn(stepId), goesTo: textIn(goesTo) }, event.sender.id, shows);
   });
-  ipcMain.handle('approve-voice-plan', (event: PageEvent | null, exact: unknown, mode: unknown) =>
-    (isAppPage(event) && (mode === 'do-it' || mode === 'guide') ? acts.approve(exactIn(exact), mode) : NOT_DONE));
+  ipcMain.handle('approve-voice-plan', (event: PageEvent | null, exact: unknown, mode: unknown) => (isAppPage(event) && (mode === 'do-it' || mode === 'guide') ? acts.approve(exactIn(exact), mode) : NOT_DONE));
   ipcMain.handle('act-on-voice-plan', (event: PageEvent | null, value: unknown) => {
     const act = isAppPage(event) ? actIn(value) : null;
     return act ? acts.act(act) : NOT_DONE;
   });
   ipcMain.handle('get-voice-thinkers', (event: PageEvent | null) => (isAppPage(event) ? thinkers.allowed() : []));
-  ipcMain.handle('disallow-voice-thinker', (event: PageEvent | null, provider: unknown) => { if (isAppPage(event)) thinkers.disallow(String(provider)); });
+  ipcMain.handle('disallow-voice-thinker', (event: PageEvent | null, provider: unknown) => {
+    if (isAppPage(event)) thinkers.disallow(String(provider));
+  });
 }

@@ -5,8 +5,18 @@ import type { PlanDb } from './plan-types';
 
 /** Every method of PlanDb: one added there and left out here is a type error. */
 const PLAN_METHODS: Record<keyof PlanDb, true> = {
-  getPlanDoc: true, savePlanDoc: true, listPlanDocRevisions: true, listPlanEntries: true, insertPlanEntry: true, updatePlanEntry: true,
-  insertPlanImport: true, listPlanImports: true, updatePlanImport: true, setProjectPlanStore: true, insertPlanLink: true, planTransaction: true,
+  getPlanDoc: true,
+  savePlanDoc: true,
+  listPlanDocRevisions: true,
+  listPlanEntries: true,
+  insertPlanEntry: true,
+  updatePlanEntry: true,
+  insertPlanImport: true,
+  listPlanImports: true,
+  updatePlanImport: true,
+  setProjectPlanStore: true,
+  insertPlanLink: true,
+  planTransaction: true,
 };
 
 /** Whether `db` has every method the plans call on it. */

@@ -20,7 +20,7 @@ const fsApi = () => {
   const model = makeFs();
   const results = apiResults(model);
   const call = async (name: string, ...args: unknown[]): Promise<Record<string, unknown>> => fieldsIn(await invoke(results, name, ...args));
-  const names = async (root: string, rel: string): Promise<unknown[]> => entriesOf(await call('listProjectDirectory', root, rel)).map(e => e.relativePath);
+  const names = async (root: string, rel: string): Promise<unknown[]> => entriesOf(await call('listProjectDirectory', root, rel)).map((e) => e.relativePath);
   return { model, call, names };
 };
 
@@ -58,7 +58,7 @@ describe('the fake file system', () => {
     expect(await call('readProjectFile', ROOT, 'READ.md')).toMatchObject({ content: '# Demo <shop>\n' });
     expect(await call('manageProjectEntry', ROOT, 'docs', 'rename', 'documents')).toMatchObject({ ok: true, newRelativePath: 'documents' });
     const listed = entriesOf(await call('listProjectDirectory', ROOT, ''));
-    expect(must(listed.find(e => e.relativePath === 'documents')).type).toBe('directory');
+    expect(must(listed.find((e) => e.relativePath === 'documents')).type).toBe('directory');
     expect((await call('listProjectDirectory', ROOT, 'docs')).ok).toBe(false);
     expect((await call('listProjectDirectory', ROOT, 'documents')).entries).toEqual([]);
   });
@@ -87,7 +87,7 @@ describe('the fake file system', () => {
     expect(await call('pasteProjectEntry', ROOT, 'docs', APP, '', 'move')).toMatchObject({ ok: true, action: 'move', newRelativePath: 'docs' });
     expect(await names(ROOT, '')).not.toContain('docs');
     const into = entriesOf(await call('listProjectDirectory', APP, ''));
-    expect(must(into.find(e => e.relativePath === 'docs')).type).toBe('directory');
+    expect(must(into.find((e) => e.relativePath === 'docs')).type).toBe('directory');
   });
 
   test('duplicates a file next to itself, with or without an extension', async () => {
@@ -163,8 +163,10 @@ describe('the fake viewer and editor tabs', () => {
     expect(tabs.active).toBeNull();
     expect(onRemove).toHaveBeenCalledTimes(2);
     tabs.mirror(['f']);
-    expect(log.filter(entry => entry[0] === 'tabs:fill')).toEqual([
-      ['tabs:fill', '/a', 'text', true], ['tabs:fill', '/b', 'text', null], ['tabs:fill', '/b', 'text', null],
+    expect(log.filter((entry) => entry[0] === 'tabs:fill')).toEqual([
+      ['tabs:fill', '/a', 'text', true],
+      ['tabs:fill', '/b', 'text', null],
+      ['tabs:fill', '/b', 'text', null],
     ]);
     expect(log).toContainEqual(['tabs:remove', '/c', { force: true }]);
     expect(log).toContainEqual(['tabs:remove', '/b', null]);
@@ -173,16 +175,32 @@ describe('the fake viewer and editor tabs', () => {
 });
 
 /** The page's functions this file calls, as the driver defines them. */
-interface Viewer { destroy(): void }
+interface Viewer {
+  destroy(): void;
+}
 interface Globals {
-  findTreeProject: Fn; pathBasename: Fn; harnessLabel: Fn; renderProjectGitGraphTab: Fn; selectedProject(): Project; fileIconHtml: Fn; openSession: Fn;
-  canManageBrowserEntry: Fn; knIsAttached: Fn; filesSearchHeadHandlers(...args: unknown[]): Record<string, Fn>; renderFilesSearch: Fn;
-  createUnifiedMergeViewer(...args: unknown[]): Viewer; createReadOnlyViewer(...args: unknown[]): Viewer; resolveDefaultSessionOptions: Fn; launchNewSession: Fn;
-  gitGraphState(id: string): { rows: unknown[] }; activePtyIds: Set<string>;
-  PICONS: Record<string, Fn>; ICONS: Record<string, Fn>;
+  findTreeProject: Fn;
+  pathBasename: Fn;
+  harnessLabel: Fn;
+  renderProjectGitGraphTab: Fn;
+  selectedProject(): Project;
+  fileIconHtml: Fn;
+  openSession: Fn;
+  canManageBrowserEntry: Fn;
+  knIsAttached: Fn;
+  filesSearchHeadHandlers(...args: unknown[]): Record<string, Fn>;
+  renderFilesSearch: Fn;
+  createUnifiedMergeViewer(...args: unknown[]): Viewer;
+  createReadOnlyViewer(...args: unknown[]): Viewer;
+  resolveDefaultSessionOptions: Fn;
+  launchNewSession: Fn;
+  gitGraphState(id: string): { rows: unknown[] };
+  activePtyIds: Set<string>;
+  PICONS: Record<string, Fn>;
+  ICONS: Record<string, Fn>;
 }
 
-describe('the page\'s functions', () => {
+describe("the page's functions", () => {
   const globals = (opts: Parameters<typeof pageGlobals>[0] = {}) => {
     const log: unknown[] = [];
     return { log, g: unchecked<Globals>(pageGlobals(opts, log)) /* the stand-ins are a record by name */ };
@@ -250,8 +268,13 @@ describe('the recorder and the driver', () => {
       localStorage: { dump: () => ({ 'project-files:a': '1', 'editorTabs:b': '2', 'projectWindowFiles:c': '3', 'files.d': '4', other: '5' }) },
       fake: { take: () => [{ method: 'm', args: [] }], setResult: vi.fn(), emit: vi.fn() },
       html: (selector?: string) => `<html of ${selector}>`,
-      click: vi.fn(() => Promise.resolve('clicked')), input: vi.fn(() => Promise.resolve('typed')), keydown: vi.fn(() => Promise.resolve('key')), dispatch: vi.fn(() => Promise.resolve('dispatched')),
-      emit: vi.fn(() => Promise.resolve(2)), tick: vi.fn(() => Promise.resolve()), settle: vi.fn(() => Promise.resolve()),
+      click: vi.fn(() => Promise.resolve('clicked')),
+      input: vi.fn(() => Promise.resolve('typed')),
+      keydown: vi.fn(() => Promise.resolve('key')),
+      dispatch: vi.fn(() => Promise.resolve('dispatched')),
+      emit: vi.fn(() => Promise.resolve(2)),
+      tick: vi.fn(() => Promise.resolve()),
+      settle: vi.fn(() => Promise.resolve()),
       run: vi.fn((fn: (win: Record<string, unknown>) => unknown) => Promise.resolve(fn({ document, renderFilesTab: vi.fn(), answer: (...a: unknown[]) => a }))),
       close: vi.fn(),
       ...over,
@@ -311,7 +334,7 @@ describe('the recorder and the driver', () => {
     document.body.replaceChildren();
   });
 
-  test('the constants are the demo project\'s', () => {
+  test("the constants are the demo project's", () => {
     expect([ROOT, APP, FEATURE]).toEqual(['/work/demo', '/code/app', '/code/app.worktrees/feature']);
     expect(NOW).toBe(Date.UTC(2026, 0, 1, 15, 30));
     expect(makeProject(false).folders).toEqual([]);

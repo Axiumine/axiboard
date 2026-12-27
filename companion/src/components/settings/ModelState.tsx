@@ -15,7 +15,15 @@ export function ModelState({ models }: { models: ReturnType<typeof useLocalModel
     <View style={styles.state}>
       <Hint>A new model is downloaded at the computer, in its Settings › Voice.</Hint>
       <ErrorText>{problem}</ErrorText>
-      {problem ? <FactoryButton label="Look again" onPress={() => { void models.refetch(); }} disabled={models.isFetching} /> : null}
+      {problem ? (
+        <FactoryButton
+          label="Look again"
+          onPress={() => {
+            void models.refetch();
+          }}
+          disabled={models.isFetching}
+        />
+      ) : null}
     </View>
   );
 }

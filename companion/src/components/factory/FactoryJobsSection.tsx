@@ -37,7 +37,16 @@ function JobsList({ project, state, now, full, asked, onOpen, onReveal }: ListPr
   const cut = board.reduce((sum, column) => sum + column.more, 0);
   return (
     <>
-      {report ? <FactoryReport groups={report} buttons={reportButtons(full, state)} busy={busy} onSend={(action) => { void send(action); }} /> : null}
+      {report ? (
+        <FactoryReport
+          groups={report}
+          buttons={reportButtons(full, state)}
+          busy={busy}
+          onSend={(action) => {
+            void send(action);
+          }}
+        />
+      ) : null}
       {parts.map((part) => (
         <Section key={part.key} title={`${part.label} · ${part.rows.length}`}>
           {part.rows.map((row) => {
@@ -45,7 +54,18 @@ function JobsList({ project, state, now, full, asked, onOpen, onReveal }: ListPr
             const isAsked = !!asked?.at && asked.jobId === row.id;
             return job ? (
               <Sought key={row.id} isWanted={isAsked} onReveal={onReveal}>
-                <FactoryInboxRow projectId={project.id} row={row} job={job} busy={busy} isSpecAsked={isAsked && asked?.at === 'spec'} onWords={ask} onSend={(action) => { void send(action); }} onOpen={onOpen} />
+                <FactoryInboxRow
+                  projectId={project.id}
+                  row={row}
+                  job={job}
+                  busy={busy}
+                  isSpecAsked={isAsked && asked?.at === 'spec'}
+                  onWords={ask}
+                  onSend={(action) => {
+                    void send(action);
+                  }}
+                  onOpen={onOpen}
+                />
               </Sought>
             ) : null;
           })}
@@ -53,7 +73,9 @@ function JobsList({ project, state, now, full, asked, onOpen, onReveal }: ListPr
       ))}
       {board.map((column) => (
         <Section key={column.key} title={`${column.label} · ${column.rows.length + column.more}`}>
-          {column.rows.map((row) => <FactoryBoardRow key={row.id} row={row} onOpen={onOpen} />)}
+          {column.rows.map((row) => (
+            <FactoryBoardRow key={row.id} row={row} onOpen={onOpen} />
+          ))}
         </Section>
       ))}
       {cut > 0 || showAll ? (
@@ -81,7 +103,10 @@ export function FactoryJobsSection({ project, state, now, full, active = true, o
   const job = jobById(state, openId);
   const asked = useJobStore((store) => store.asked[project.id] ?? null);
   const seek = useJobStore((store) => store.seek);
-  const reveal = (row: ViewInstance) => { onReveal(row); seek(project.id, null); };
+  const reveal = (row: ViewInstance) => {
+    onReveal(row);
+    seek(project.id, null);
+  };
   const list = <JobsList project={project} state={state} now={now} full={full} asked={asked} onOpen={open} onReveal={reveal} />;
   if (!job) return list;
   const detail = (
@@ -89,7 +114,14 @@ export function FactoryJobsSection({ project, state, now, full, active = true, o
       <FactoryJobDetail projectId={project.id} job={job} messages={takesMessages(state)} watching={active} onBack={() => open(null)} />
     </Sought>
   );
-  return wide ? <View style={styles.beside}><View style={styles.pane}>{list}</View><View style={styles.pane}>{detail}</View></View> : detail;
+  return wide ? (
+    <View style={styles.beside}>
+      <View style={styles.pane}>{list}</View>
+      <View style={styles.pane}>{detail}</View>
+    </View>
+  ) : (
+    detail
+  );
 }
 
 const styles = StyleSheet.create({

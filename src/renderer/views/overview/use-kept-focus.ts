@@ -48,6 +48,8 @@ export function useKeptFocus(card: RefObject<HTMLElement | null>): KeptFocus {
       focused.current = row ? { element: target, row: rowsOf(currentTarget).indexOf(row) } : null;
     },
     // Another window came in front: the focus is still there. A row that is taken away does not say that it lost it.
-    onBlur: ({ target }) => { if (document.activeElement !== target) focused.current = null; },
+    onBlur: ({ target }) => {
+      if (document.activeElement !== target) focused.current = null;
+    },
   };
 }

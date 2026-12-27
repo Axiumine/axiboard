@@ -23,7 +23,9 @@ const undatedText = (file: PlanFile): string => `No dates while it is in ${FILES
 function entryRow({ id, line, text, done }: PlanItem, { file, canChange }: { file: PlanFile; canChange: boolean }): Row {
   if (!canChange || id === undefined) return { key: id ?? `line:${line}`, icon: done ? 'check' : 'todo', ...(done && { tone: 'good', state: 'done' }), text };
   return {
-    key: id, icon: 'todo', text,
+    key: id,
+    icon: 'todo',
+    text,
     check: { done, action: { op: 'set-plan-item', id, done: !done } },
     ...(!done && { buttons: [{ label: 'Start', action: { op: 'start-plan-item', file, id } }] }),
   };

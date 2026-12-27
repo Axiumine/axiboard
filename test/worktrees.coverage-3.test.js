@@ -23,11 +23,15 @@ function makeFakeDb(projectsRoot) {
   return {
     rows,
     getSetting: (key) => (key === 'global' ? { projectsRoot } : (rows.settings.get(key) ?? null)),
-    setSetting: (key, value) => { rows.settings.set(key, value); },
+    setSetting: (key, value) => {
+      rows.settings.set(key, value);
+    },
     listProjects: () => rows.projects.map((r) => ({ ...r })),
     getProject: (id) => rows.projects.find((r) => r.id === id) || null,
     getProjectBySlug: (slug) => rows.projects.find((r) => r.slug === slug) || null,
-    insertProject: (row) => { rows.projects.push({ ...row, sharedBranch: row.sharedBranch ? 1 : 0 }); },
+    insertProject: (row) => {
+      rows.projects.push({ ...row, sharedBranch: row.sharedBranch ? 1 : 0 });
+    },
     updateProject: (id, patch) => {
       const row = rows.projects.find((r) => r.id === id);
       if (!row) return 0;
@@ -41,13 +45,18 @@ function makeFakeDb(projectsRoot) {
     upsertProjectFolder: (row) => {
       const i = rows.folders.findIndex((f) => f.projectId === row.projectId && f.path === row.path);
       const clean = { mode: 'in-place', sourcePath: null, branch: null, sortOrder: 0, ...row };
-      if (i === -1) rows.folders.push(clean); else rows.folders[i] = clean;
+      if (i === -1) rows.folders.push(clean);
+      else rows.folders[i] = clean;
     },
-    deleteProjectFolder: (projectId, p) => { rows.folders = rows.folders.filter((f) => !(f.projectId === projectId && f.path === p)); },
+    deleteProjectFolder: (projectId, p) => {
+      rows.folders = rows.folders.filter((f) => !(f.projectId === projectId && f.path === p));
+    },
     listTracks: (projectId) => rows.tracks.filter((t) => t.projectId === projectId),
     listAllTracks: () => rows.tracks.slice(),
     getTrack: (id) => rows.tracks.find((t) => t.id === id) || null,
-    insertTrack: (row) => { rows.tracks.push({ ...row }); },
+    insertTrack: (row) => {
+      rows.tracks.push({ ...row });
+    },
     updateTrack: () => 1,
     setSessionAssignment() {},
     listPlanLinks: () => [],
@@ -136,7 +145,9 @@ test('a worktree that cannot be attached says so in its warnings, and what git c
   assert.equal((await projects.attachFolder(env.projectId, { path: pre, mode: 'in-place' })).ok, true);
   const made = await create(env, { mode: 'new', branch: 'topic', attach: true, copyEnv: 'yes', path: pre });
   assert.deepEqual([made.ok, made.attached, made.warnings], [true, false, ['Not attached to the project: That folder is already attached']]);
-  t.mock.method(fs, 'mkdirSync', () => { throw 'a plain text'; });
+  t.mock.method(fs, 'mkdirSync', () => {
+    throw 'a plain text';
+  });
   assert.equal((await create(env, { mode: 'new', branch: 'again' })).error, 'a plain text');
 });
 
@@ -189,7 +200,10 @@ test('a worktree on a squashed branch goes with its branch after another check, 
   }
   gitIn(env.app, 'merge', '-q', '--squash', 'squashed');
   gitIn(env.app, 'commit', '-q', '-m', 'squash');
-  const { base, worktrees: [item] } = await worktrees.mergedWorktrees(env.projectId, env.app);
+  const {
+    base,
+    worktrees: [item],
+  } = await worktrees.mergedWorktrees(env.projectId, env.app);
   assert.equal(item.mergedBy, 'content');
   const kept = await worktrees.removeWorktree(env.projectId, wt, { deleteBranch: true, merged: { base, head: 'another commit' } });
   assert.match(kept.error, /has other commits since the list was made/);
@@ -211,7 +225,10 @@ test('a worktree is fresh when its branch has no reflog and sits where the base 
   assert.equal(fs.existsSync(same) && fs.existsSync(behind), true);
   gitIn(env.app, 'reset', '-q', '--hard', 'HEAD~1');
   const again = await worktrees.mergedWorktrees(env.projectId, env.app);
-  assert.deepEqual(again.worktrees.map((item) => item.fresh), [true, true]);
+  assert.deepEqual(
+    again.worktrees.map((item) => item.fresh),
+    [true, true],
+  );
 });
 
 test('a remote branch with no folder in its name has nothing to make a local branch name from', { skip }, async (t) => {

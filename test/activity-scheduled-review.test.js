@@ -28,14 +28,21 @@ function rig({ agentSessions = true } = {}) {
   const recorded = [];
   const changed = [];
   let n = 0;
-  const schedules = withReviews({
-    resolveScheduleLaunch: id => launches[id],
-    recordScheduleRun: (...args) => { recorded.push(args); return args[0] !== null; },
-  }, { service, settingsFor: () => ({ agentSessions }), now: () => new Date(at(5)), newId: () => `r${++n}` }, id => changed.push(id));
+  const schedules = withReviews(
+    {
+      resolveScheduleLaunch: (id) => launches[id],
+      recordScheduleRun: (...args) => {
+        recorded.push(args);
+        return args[0] !== null;
+      },
+    },
+    { service, settingsFor: () => ({ agentSessions }), now: () => new Date(at(5)), newId: () => `r${++n}` },
+    (id) => changed.push(id),
+  );
   return { service, schedules, launches, recorded, changed };
 }
 
-test('a review\'s task is told what to read when it starts, and the review is kept once its session is there', () => {
+test("a review's task is told what to read when it starts, and the review is kept once its session is there", () => {
   const { service, schedules, launches, recorded, changed } = rig();
   const launch = schedules.resolveScheduleLaunch('review');
   assert.match(launch.schedule.prompt, /these 1 sessions[^]*- s1\n[^]*\(review r1\)/);

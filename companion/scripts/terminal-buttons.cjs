@@ -6,7 +6,9 @@
 
 const yaml = require('js-yaml');
 
-const fail = (message) => { throw new Error(`terminal-buttons.yml: ${message}`); };
+const fail = (message) => {
+  throw new Error(`terminal-buttons.yml: ${message}`);
+};
 const isText = (value) => typeof value === 'string' && value.length > 0;
 
 function button(value, where) {
@@ -64,15 +66,9 @@ function readButtons(text) {
 
 /** The module src/terminal/terminal-buttons.generated.ts holds. */
 function renderModule(buttons) {
-  return [
-    '// Generated from terminal-buttons.yml by scripts/build-terminal-keys.mjs.',
-    '// Do not edit: change the YAML and run npm run build-terminal-keys.',
-    '',
-    "import type { TerminalButtons } from './keys';",
-    '',
-    `export const TERMINAL_BUTTONS: TerminalButtons = ${JSON.stringify(buttons, null, 2)};`,
-    '',
-  ].join('\n');
+  return ['// Generated from terminal-buttons.yml by scripts/build-terminal-keys.mjs.', '// Do not edit: change the YAML and run npm run build-terminal-keys.', '', "import type { TerminalButtons } from './keys';", '', `export const TERMINAL_BUTTONS: TerminalButtons = ${JSON.stringify(buttons, null, 2)};`, ''].join(
+    '\n',
+  );
 }
 
 module.exports = { readButtons, renderModule };

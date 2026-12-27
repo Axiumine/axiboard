@@ -19,7 +19,8 @@ const defaultRelative = (iso: string | null | undefined): string => {
 };
 
 const DEFAULT_DEPS: PrDeps = {
-  icons: {}, relative: defaultRelative,
+  icons: {},
+  relative: defaultRelative,
   safeHtml: (_html, fallback) => `<p class="pr-md-plain">${String(fallback).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`,
 };
 
@@ -44,7 +45,11 @@ type ChangeButtonProps = Readonly<{ className: string; act: string; method?: str
 /** A button whose change is asked of GitHub: it waits (disabled, is-busy) until the answer, and is back when GitHub refused. */
 export function ChangeButton(props: ChangeButtonProps): ReactElement {
   // A paint of the detail gives the button back as it was before the change.
-  return <Fresh><ChangeButtonBody {...props} /></Fresh>;
+  return (
+    <Fresh>
+      <ChangeButtonBody {...props} />
+    </Fresh>
+  );
 }
 
 function ChangeButtonBody({ className, act, method, params, tabs, children }: ChangeButtonProps): ReactElement {
@@ -53,7 +58,9 @@ function ChangeButtonBody({ className, act, method, params, tabs, children }: Ch
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   const run = async (): Promise<void> => {
     setBusy(true);
@@ -61,7 +68,22 @@ function ChangeButtonBody({ className, act, method, params, tabs, children }: Ch
     if (!ok && mounted.current) setBusy(false);
   };
   return (
-    <button type="button" className={busy ? `${className} is-busy` : className} data-act={act} data-method={method} disabled={busy ? true : undefined} onClick={live?.change ? () => { void run(); } : undefined}>{children}</button>
+    <button
+      type="button"
+      className={busy ? `${className} is-busy` : className}
+      data-act={act}
+      data-method={method}
+      disabled={busy ? true : undefined}
+      onClick={
+        live?.change
+          ? () => {
+              void run();
+            }
+          : undefined
+      }
+    >
+      {children}
+    </button>
   );
 }
 
@@ -77,12 +99,20 @@ export const PrdAvatar = Avatar;
 
 export function PrdWhen({ iso, now }: Readonly<{ iso: string | null | undefined; now: Date }>): ReactElement | null {
   const text = usePrDeps().relative(iso, now);
-  return text && iso ? <span className="pr-when" title={iso}>{text}</span> : null;
+  return text && iso ? (
+    <span className="pr-when" title={iso}>
+      {text}
+    </span>
+  ) : null;
 }
 
 export function PrdLabel({ label }: Readonly<{ label: Omit<PrLabel, 'name'> & { name?: string } }>): ReactElement {
   const painter = usePainter();
-  return <span className="pr-label" style={painter.style(labelStyleObject(label.color))} title={label.description || label.name}>{label.name}</span>;
+  return (
+    <span className="pr-label" style={painter.style(labelStyleObject(label.color))} title={label.description || label.name}>
+      {label.name}
+    </span>
+  );
 }
 
 export function PrdCheckDot({ state }: Readonly<{ state: string | null | undefined }>): ReactElement | null {
@@ -97,5 +127,9 @@ type PrEditorMarkupProps = Readonly<Pick<PrEditorProps, 'editorKey' | 'text' | '
 /** The editor (pr-editor.tsx): markup when rendered alone, the live editor with what the view gives it (drafts, preview, actions). */
 export function PrEditorMarkup({ message, ...props }: PrEditorMarkupProps): ReactElement {
   const live = usePrdLive();
-  return <Fresh><PrEditor {...props} {...(live?.editor ? live.editor({ key: props.editorKey, ...(message ? { message } : {}) }) : null)} /></Fresh>;
+  return (
+    <Fresh>
+      <PrEditor {...props} {...(live?.editor ? live.editor({ key: props.editorKey, ...(message ? { message } : {}) }) : null)} />
+    </Fresh>
+  );
 }

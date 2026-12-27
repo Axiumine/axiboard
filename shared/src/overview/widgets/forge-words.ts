@@ -14,12 +14,14 @@ import { noneOr } from './git-words';
  * What the rows of a project need to say, and those of another do not: which repository, and which service. It depends on
  * the repositories it has, and not on which of them have something now.
  */
-interface Told { repository: boolean; service: boolean }
+interface Told {
+  repository: boolean;
+  service: boolean;
+}
 
 const isMoreThanOne = (values: readonly (string | null)[]): boolean => new Set(values.filter(Boolean)).size > 1;
 
-const toldOf = (parts: readonly RepoPart<unknown>[]): Told =>
-  ({ repository: isMoreThanOne(parts.map(({ repoPath }) => repoPath)), service: isMoreThanOne(parts.map(({ service }) => service)) });
+const toldOf = (parts: readonly RepoPart<unknown>[]): Told => ({ repository: isMoreThanOne(parts.map(({ repoPath }) => repoPath)), service: isMoreThanOne(parts.map(({ service }) => service)) });
 
 /** The mark of the service where a project has both, else the figure of the thing. */
 const iconOf = (service: ForgeService, told: Told, icon: IconName): IconName => (told.service ? service : icon);
@@ -47,7 +49,7 @@ const underneath = (row: Row): Row => (row.detail ? { ...row, lines: 1 } : row);
 /** The items of all the parts, in one order. What could not be read may well have some: “none” would be a guess. */
 function rowsView<T>({ parts, source, noun, none, order, row }: ListOf<T>): WidgetView {
   const { trouble, ...summary } = partsSummary(parts, source, noun);
-  const all = parts.flatMap(part => part.items.map(item => ({ item, part })));
+  const all = parts.flatMap((part) => part.items.map((item) => ({ item, part })));
   if (!all.length) return noneOr(none, trouble);
   all.sort((a, b) => order(a.item, b.item));
   const told = toldOf(parts);

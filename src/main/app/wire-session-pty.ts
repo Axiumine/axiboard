@@ -69,12 +69,17 @@ function guarded<A extends unknown[]>(logOf: () => Log, what: string, listener: 
 /** The PTY with each of its listeners guarded, whatever the listener is. */
 function guardListeners(pty: WiredSession['pty'], logOf: () => Log): WiredSession['pty'] {
   return {
-    onData: listener => pty.onData(guarded(logOf, 'reading its output', listener)),
-    onExit: listener => pty.onExit(guarded(logOf, 'ending its session', listener)),
+    onData: (listener) => pty.onData(guarded(logOf, 'reading its output', listener)),
+    onExit: (listener) => pty.onExit(guarded(logOf, 'ending its session', listener)),
   };
 }
 
-const ALT_SCREEN_MARKS = [['\x1b[?1049h', true], ['\x1b[?47h', true], ['\x1b[?1049l', false], ['\x1b[?47l', false]] as const;
+const ALT_SCREEN_MARKS = [
+  ['\x1b[?1049h', true],
+  ['\x1b[?47h', true],
+  ['\x1b[?1049l', false],
+  ['\x1b[?47l', false],
+] as const;
 
 /** Whether the alternate screen is on, from the last of the marks in some output. */
 function trackAltScreen(session: WiredSession, text: string, say: (now: 'ON' | 'OFF') => void): void {
@@ -152,9 +157,14 @@ function sessionEnded(ended: Ended): void {
   const step = (what: string, run: () => void): void => attempt(log, 'session', `${what} for ${sessionId}`, run);
   session.exited = true;
   // A `lost` one may still be running in herdr-core, and need them (hc-engine.js).
-  step('ending its tools', () => { if (!lost) endSessionTools(session); });
+  step('ending its tools', () => {
+    if (!lost) endSessionTools(session);
+  });
   // Clean up MCP server. A `lost` one may still run: the bridge keeps its server.
-  step('closing its IDE server', () => { if (lost) detachMcpServer(session.mcpServer); else closeMcpServer(session.mcpServer); });
+  step('closing its IDE server', () => {
+    if (lost) detachMcpServer(session.mcpServer);
+    else closeMcpServer(session.mcpServer);
+  });
   session.mcpServer = null;
 
   const realId = session.realSessionId || sessionId;
@@ -241,7 +251,7 @@ function noteMarks(session: WiredSession, id: string, text: string, log: Log): v
   }
 
   // Track alternate screen and mouse modes (only if data contains the marker)
-  if (text.includes('\x1b[?')) trackModes(session, text, now => log.info(`[altscreen] session=${id} ${now}`));
+  if (text.includes('\x1b[?')) trackModes(session, text, (now) => log.info(`[altscreen] session=${id} ${now}`));
 }
 
 /** Buffer output (skip resize-triggered redraws for plain terminals). */
@@ -289,7 +299,7 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
     ptyProcess.onData((data: string) => readChunk(get, { sessionId, session, harness }, data));
 
     ptyProcess.onExit((exit: ExitInfo) => {
-      sessionEnded({ sessionId, session, exit, deps: get.exit(), log: get.data().log, isAnothers: id => hasOtherOwner(get, id, session) });
+      sessionEnded({ sessionId, session, exit, deps: get.exit(), log: get.data().log, isAnothers: (id) => hasOtherOwner(get, id, session) });
     });
   }
 

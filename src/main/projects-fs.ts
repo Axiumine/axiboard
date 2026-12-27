@@ -7,15 +7,27 @@ import os from 'os';
 import path from 'path';
 
 export function isDirectory(p: string): boolean {
-  try { return fs.statSync(p).isDirectory(); } catch { return false; }
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 export function isFile(p: string): boolean {
-  try { return fs.statSync(p).isFile(); } catch { return false; }
+  try {
+    return fs.statSync(p).isFile();
+  } catch {
+    return false;
+  }
 }
 
 export function readTextOrEmpty(filePath: string): string {
-  try { return fs.readFileSync(filePath, 'utf8'); } catch { return ''; }
+  try {
+    return fs.readFileSync(filePath, 'utf8');
+  } catch {
+    return '';
+  }
 }
 
 export function writeIfMissing(filePath: string, content: string): boolean {

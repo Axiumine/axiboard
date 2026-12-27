@@ -83,9 +83,7 @@ export function summaryText(files: SearchFile[], limitHit: boolean): string {
   return limitHit ? `${text} (there are more results than shown)` : text;
 }
 
-export type ResultRow =
-  | { kind: 'file'; key: string; file: SearchFile; collapsed: boolean }
-  | { kind: 'match'; key: string; path: string; match: SearchMatch };
+export type ResultRow = { kind: 'file'; key: string; file: SearchFile; collapsed: boolean } | { kind: 'match'; key: string; path: string; match: SearchMatch };
 
 /** The rows of the results list: each file, and under it its matches unless it is collapsed. */
 export function resultRows(files: SearchFile[], collapsed: ReadonlySet<string>): ResultRow[] {
@@ -138,9 +136,7 @@ export function replaceTargets(files: SearchFile[], scope: { path?: string; matc
   const out: ReplaceTarget[] = [];
   for (const file of files) {
     if (scope.path !== undefined && file.path !== scope.path) continue;
-    const matches = file.matches
-      .filter((m) => !scope.match || matchKey(m) === matchKey(scope.match))
-      .map(({ line, column, length, text }) => ({ line, column, length, text }));
+    const matches = file.matches.filter((m) => !scope.match || matchKey(m) === matchKey(scope.match)).map(({ line, column, length, text }) => ({ line, column, length, text }));
     if (matches.length) out.push({ path: file.path, matches });
   }
   return out;

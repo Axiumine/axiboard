@@ -27,8 +27,16 @@ export function registerMemory(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers,
     return 'error' in found ? found : answer(found);
   };
 
-  ipcMain.handle('get-activity-memory', guarded((projectId: unknown) => forMemory(projectId, ({ root }) => memoryState(root))));
-  ipcMain.handle('start-memory-update', guarded((projectId: unknown) => forMemory(projectId, project => startMemoryUpdate(review, project))));
-  ipcMain.handle('restore-memory', guarded((projectId: unknown, name: unknown, seen: unknown) => forMemory(projectId, ({ root }) => (
-    typeof name === 'string' && typeof seen === 'string' ? restoreMemory({ root, now: review.now }, name, seen) : BAD_COPY))));
+  ipcMain.handle(
+    'get-activity-memory',
+    guarded((projectId: unknown) => forMemory(projectId, ({ root }) => memoryState(root))),
+  );
+  ipcMain.handle(
+    'start-memory-update',
+    guarded((projectId: unknown) => forMemory(projectId, (project) => startMemoryUpdate(review, project))),
+  );
+  ipcMain.handle(
+    'restore-memory',
+    guarded((projectId: unknown, name: unknown, seen: unknown) => forMemory(projectId, ({ root }) => (typeof name === 'string' && typeof seen === 'string' ? restoreMemory({ root, now: review.now }, name, seen) : BAD_COPY))),
+  );
 }

@@ -44,7 +44,12 @@ function keepTab(dialog: HTMLElement, event: HeardKey): void {
   event.preventDefault();
 }
 
-export function DialogFrame({ title, onClose, onSubmit, children }: Readonly<{
+export function DialogFrame({
+  title,
+  onClose,
+  onSubmit,
+  children,
+}: Readonly<{
   title: string;
   onClose: () => void;
   onSubmit: () => void;
@@ -56,7 +61,9 @@ export function DialogFrame({ title, onClose, onSubmit, children }: Readonly<{
     const opener = node.ownerDocument.activeElement;
     // The first field, else the first button (a dialog always has its Cancel).
     present([...node.querySelectorAll<HTMLElement>(FIELDS), ...node.querySelectorAll<HTMLElement>('button:not([disabled])')].at(0), 'control of the dialog').focus();
-    return () => { if (canFocus(opener) && opener.isConnected) opener.focus(); };
+    return () => {
+      if (canFocus(opener) && opener.isConnected) opener.focus();
+    };
   }, []);
   useGlobalEvent('document', 'keydown', (event) => {
     const key: HeardKey = event;
@@ -82,10 +89,19 @@ export function DialogFrame({ title, onClose, onSubmit, children }: Readonly<{
 
 /** What a request answered wrong, or nothing. */
 export function ErrorLine({ error }: { error: string | null }): ReactElement | null {
-  return error === null ? null : <div className="sd-error fx-error" role="alert">{error}</div>;
+  return error === null ? null : (
+    <div className="sd-error fx-error" role="alert">
+      {error}
+    </div>
+  );
 }
 
-export function DialogActions({ label, disabled, onCancel, onSubmit }: Readonly<{
+export function DialogActions({
+  label,
+  disabled,
+  onCancel,
+  onSubmit,
+}: Readonly<{
   label: string;
   disabled: boolean;
   onCancel: () => void;
@@ -94,8 +110,12 @@ export function DialogActions({ label, disabled, onCancel, onSubmit }: Readonly<
   return (
     <div className="new-session-actions">
       <span className="ws-flex"></span>
-      <button type="button" className="new-session-cancel-btn" onClick={onCancel}>Cancel</button>
-      <button type="button" className="new-session-start-btn" disabled={disabled} onClick={onSubmit}>{label}</button>
+      <button type="button" className="new-session-cancel-btn" onClick={onCancel}>
+        Cancel
+      </button>
+      <button type="button" className="new-session-start-btn" disabled={disabled} onClick={onSubmit}>
+        {label}
+      </button>
     </div>
   );
 }

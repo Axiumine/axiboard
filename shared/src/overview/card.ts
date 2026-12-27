@@ -22,8 +22,7 @@ function readOf(view: WidgetView): { ready: ReadyView | null; trouble: Trouble |
 }
 
 /** What “Open” does. A widget of the Overview itself has no tab to open. */
-const opensOf = ({ opens, tab }: CardDef, view: WidgetView): Action | null =>
-  readOf(view).ready?.opens ?? opens ?? (tab === 'overview' ? null : { op: 'open-tab', tab });
+const opensOf = ({ opens, tab }: CardDef, view: WidgetView): Action | null => readOf(view).ready?.opens ?? opens ?? (tab === 'overview' ? null : { op: 'open-tab', tab });
 
 /** What can be done where there is no content. */
 const actOf = (view: WidgetView): RowButton | undefined => (view.state === 'loading' || view.state === 'ready' || readOf(view).ready ? undefined : view.act);
@@ -54,7 +53,12 @@ function leastOf(fit: CardFit, ready: ReadyView | null, { room, grows }: Room): 
   return body?.kind === 'bars' && body.as === 'list' ? Math.min(fit.least, body.bars.length * fit.heights.bar) : fit.least;
 }
 
-interface Under { height: number; note: string | undefined; trouble: Trouble | undefined; saysWhy: boolean }
+interface Under {
+  height: number;
+  note: string | undefined;
+  trouble: Trouble | undefined;
+  saysWhy: boolean;
+}
 
 /** What there is room for under the content, which comes first: a low card has what could not be read in its head. */
 function underOf(fit: CardFit, view: WidgetView, { room, grows }: Room): Under {

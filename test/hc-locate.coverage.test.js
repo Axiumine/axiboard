@@ -15,7 +15,7 @@ const temp = (t, name) => {
   return root;
 };
 
-test('on Windows, the installer\'s folder under %LOCALAPPDATA% is looked in', (t) => {
+test("on Windows, the installer's folder under %LOCALAPPDATA% is looked in", (t) => {
   const root = temp(t, 'hc-win-installed-');
   const installed = path.join(root, 'Programs', 'herdr-core', 'hc.exe');
   fs.mkdirSync(path.dirname(installed), { recursive: true });
@@ -51,12 +51,13 @@ test('on Windows, a bundled program with no ConPTY folder is copied alone', (t) 
   assert.equal(fs.existsSync(path.join(path.dirname(found.path), 'conpty')), false);
 });
 
-test('called with no options at all, it uses this computer\'s settings, kept inside a temporary home', (t) => {
+test("called with no options at all, it uses this computer's settings, kept inside a temporary home", (t) => {
   const home = temp(t, 'hc-nooptions-');
   const saved = { HOME: process.env.HOME, AXIBOARD_HC: process.env.AXIBOARD_HC, LOCALAPPDATA: process.env.LOCALAPPDATA };
   t.after(() => {
     for (const [name, value] of Object.entries(saved)) {
-      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
     }
   });
   process.env.HOME = home;

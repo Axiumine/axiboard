@@ -61,7 +61,9 @@ export class SidebarUi {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getVersion = (): number => this.version;
@@ -69,8 +71,11 @@ export class SidebarUi {
   /** Tell the tree to draw again (always, even when the value is the same: a draw puts the DOM right). */
   bump(sync = false): void {
     this.version++;
-    const notify = (): void => { for (const listener of [...this.listeners]) listener(); };
-    if (sync) flushSync(notify); else notify();
+    const notify = (): void => {
+      for (const listener of [...this.listeners]) listener();
+    };
+    if (sync) flushSync(notify);
+    else notify();
   }
 
   /** A render is about to draw `model`: forget what left the screen, start what is new. */

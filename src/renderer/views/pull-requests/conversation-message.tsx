@@ -8,12 +8,22 @@ import { ChangeButton, Icon, PrEditorMarkup, PrdAvatar, PrdWhen, str, usePrDeps,
 import type { PrMessage, PrThread, PrdMessageProps, PrdThreadProps } from './conversation-types';
 
 const PR_REACTIONS: [string, string][] = [
-  ['THUMBS_UP', '👍'], ['THUMBS_DOWN', '👎'], ['LAUGH', '😄'], ['HOORAY', '🎉'],
-  ['CONFUSED', '😕'], ['HEART', '❤️'], ['ROCKET', '🚀'], ['EYES', '👀'],
+  ['THUMBS_UP', '👍'],
+  ['THUMBS_DOWN', '👎'],
+  ['LAUGH', '😄'],
+  ['HOORAY', '🎉'],
+  ['CONFUSED', '😕'],
+  ['HEART', '❤️'],
+  ['ROCKET', '🚀'],
+  ['EYES', '👀'],
 ];
 const PR_ASSOCIATIONS: Record<string, string> = {
-  OWNER: 'Owner', MEMBER: 'Member', COLLABORATOR: 'Collaborator', CONTRIBUTOR: 'Contributor',
-  FIRST_TIME_CONTRIBUTOR: 'First-time contributor', FIRST_TIMER: 'First-time contributor',
+  OWNER: 'Owner',
+  MEMBER: 'Member',
+  COLLABORATOR: 'Collaborator',
+  CONTRIBUTOR: 'Contributor',
+  FIRST_TIME_CONTRIBUTOR: 'First-time contributor',
+  FIRST_TIMER: 'First-time contributor',
 };
 type ReviewState = { word: string; icon: string; kind: string };
 const COMMENTED: ReviewState = { word: 'reviewed', icon: 'messages', kind: 'muted' };
@@ -32,7 +42,15 @@ function PrdAssociation({ message, prAuthor }: Readonly<{ message: PrMessage; pr
   if (message.author && message.author === prAuthor && message.kind !== 'description') badges.push('Author');
   const role = PR_ASSOCIATIONS[message.association ?? ''];
   if (role) badges.push(role);
-  return <>{badges.map(b => <span key={b} className="pr-assoc">{b}</span>)}</>;
+  return (
+    <>
+      {badges.map((b) => (
+        <span key={b} className="pr-assoc">
+          {b}
+        </span>
+      ))}
+    </>
+  );
 }
 
 function PrdReactions({ message }: Readonly<{ message: PrMessage }>): ReactElement | null {
@@ -54,7 +72,10 @@ function PrdReactions({ message }: Readonly<{ message: PrMessage }>): ReactEleme
             disabled={message.can?.react ? undefined : true}
             title={r.mine ? 'Take your reaction back' : 'React too'}
             onClick={live?.react ? () => live.react?.(message, r.content) : undefined}
-          >{emoji}<span>{r.count}</span></button>
+          >
+            {emoji}
+            <span>{r.count}</span>
+          </button>
         );
       })}
     </div>
@@ -75,16 +96,7 @@ export function prdEditorKey(message: PrMessage): string {
 /** The editor of a message: the description's, or a comment's. */
 function MessageEditor({ message, draft }: Readonly<{ message: PrMessage; draft: string | null }>): ReactElement {
   const description = message.kind === 'description';
-  return (
-    <PrEditorMarkup
-      editorKey={prdEditorKey(message)}
-      text={draft ?? message.body ?? ''}
-      placeholder={description ? 'Describe the change' : 'Leave a comment'}
-      buttons={[{ act: 'save', label: description ? 'Update description' : 'Update comment', primary: true }]}
-      cancel
-      message={message}
-    />
-  );
+  return <PrEditorMarkup editorKey={prdEditorKey(message)} text={draft ?? message.body ?? ''} placeholder={description ? 'Describe the change' : 'Leave a comment'} buttons={[{ act: 'save', label: description ? 'Update description' : 'Update comment', primary: true }]} cancel message={message} />;
 }
 
 type MessageBodyProps = Readonly<{ message: PrMessage; editing: boolean; draft: string | null; hidden: boolean }>;
@@ -97,7 +109,10 @@ function MessageBody({ message, editing, draft, hidden }: MessageBodyProps): Rea
   if (hidden) {
     return (
       <div className="pr-msg-hidden">
-        This comment was hidden as {str(message.minimized).replace(/_/g, ' ')}. <button type="button" className="pr-link-btn" data-act="show-hidden" data-msg={str(message.id ?? '')} onClick={live?.showHidden ? () => live.showHidden?.(str(message.id ?? '')) : undefined}>Show it</button>
+        This comment was hidden as {str(message.minimized).replace(/_/g, ' ')}.{' '}
+        <button type="button" className="pr-link-btn" data-act="show-hidden" data-msg={str(message.id ?? '')} onClick={live?.showHidden ? () => live.showHidden?.(str(message.id ?? '')) : undefined}>
+          Show it
+        </button>
       </div>
     );
   }
@@ -110,10 +125,44 @@ function MessageTools({ message, msgId }: Readonly<{ message: PrMessage; msgId: 
   const live = usePrdLive();
   return (
     <span className="pr-msg-tools">
-      {message.can?.react && message.id
-        ? <button type="button" className="pr-msg-tool" data-act="react-add" data-subject={message.id} title="Add a reaction" aria-label="Add a reaction" onClick={live?.reactAdd ? (e: MouseEvent<HTMLElement>) => { e.stopPropagation(); live.reactAdd?.(message, e.currentTarget); } : undefined}>☺︎</button>
-        : null}
-      <button type="button" className="pr-msg-tool" data-act="msg-more" data-msg={msgId} title="More" aria-label="More for this message" onClick={live?.more ? (e: MouseEvent<HTMLElement>) => { e.stopPropagation(); live.more?.(message, e.currentTarget); } : undefined}><Icon name="dots" size={12} /></button>
+      {message.can?.react && message.id ? (
+        <button
+          type="button"
+          className="pr-msg-tool"
+          data-act="react-add"
+          data-subject={message.id}
+          title="Add a reaction"
+          aria-label="Add a reaction"
+          onClick={
+            live?.reactAdd
+              ? (e: MouseEvent<HTMLElement>) => {
+                  e.stopPropagation();
+                  live.reactAdd?.(message, e.currentTarget);
+                }
+              : undefined
+          }
+        >
+          ☺︎
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className="pr-msg-tool"
+        data-act="msg-more"
+        data-msg={msgId}
+        title="More"
+        aria-label="More for this message"
+        onClick={
+          live?.more
+            ? (e: MouseEvent<HTMLElement>) => {
+                e.stopPropagation();
+                live.more?.(message, e.currentTarget);
+              }
+            : undefined
+        }
+      >
+        <Icon name="dots" size={12} />
+      </button>
     </span>
   );
 }
@@ -131,11 +180,19 @@ function MessageHead({ message, prAuthor, now, compact }: MessageHeadProps): Rea
   return (
     <header className="pr-msg-head">
       <PrdAvatar login={message.author} url={message.avatar} size={compact ? 18 : 22} />
-      {state ? <span className={`pr-review-icon pr-review-icon--${state.kind}`}><Icon name={state.icon} size={12} /></span> : null}
+      {state ? (
+        <span className={`pr-review-icon pr-review-icon--${state.kind}`}>
+          <Icon name={state.icon} size={12} />
+        </span>
+      ) : null}
       <span className="pr-msg-author">{message.author || 'ghost'}</span>
       <span className="pr-msg-verb">{prdVerb(message)}</span>
       <PrdWhen iso={message.submittedAt || message.createdAt} now={now} />
-      {message.editedAt ? <span className="pr-edited" title={`Edited ${message.editedAt}`}>edited</span> : null}
+      {message.editedAt ? (
+        <span className="pr-edited" title={`Edited ${message.editedAt}`}>
+          edited
+        </span>
+      ) : null}
       <PrdAssociation message={message} prAuthor={prAuthor} />
       <MessageTools message={message} msgId={messageId(message)} />
     </header>
@@ -172,8 +229,14 @@ function ThreadHead({ thread, open }: Readonly<{ thread: PrThread; open: boolean
   return (
     <div className="pr-thread-head">
       <button type="button" className="pr-thread-toggle" data-act="thread-toggle" aria-expanded={open} disabled={thread.resolved ? undefined : true} onClick={thread.resolved && live?.threadToggle ? () => live.threadToggle?.(thread) : undefined}>
-        {thread.resolved ? <span className="pr-chevron"><Icon name="chevronRight" size={10} /></span> : null}
-        <span className="pr-thread-path mono" title={thread.path}>{thread.path}</span>
+        {thread.resolved ? (
+          <span className="pr-chevron">
+            <Icon name="chevronRight" size={10} />
+          </span>
+        ) : null}
+        <span className="pr-thread-path mono" title={thread.path}>
+          {thread.path}
+        </span>
         {thread.line != null ? <span className="pr-thread-line">line {thread.line}</span> : null}
       </button>
       {thread.outdated ? <span className="pr-flag">Outdated</span> : null}
@@ -185,9 +248,17 @@ function ThreadHead({ thread, open }: Readonly<{ thread: PrThread; open: boolean
 /** Resolve or Unresolve, when the viewer may. */
 function ResolveButton({ thread }: Readonly<{ thread: PrThread }>): ReactElement | null {
   if (thread.resolved) {
-    return thread.can.unresolve ? <ChangeButton className="ws-ghost ws-ghost--sm" act="thread-unresolve" params={{ kind: 'thread-unresolve', threadId: thread.id }}>Unresolve conversation</ChangeButton> : null;
+    return thread.can.unresolve ? (
+      <ChangeButton className="ws-ghost ws-ghost--sm" act="thread-unresolve" params={{ kind: 'thread-unresolve', threadId: thread.id }}>
+        Unresolve conversation
+      </ChangeButton>
+    ) : null;
   }
-  return thread.can.resolve ? <ChangeButton className="ws-ghost ws-ghost--sm" act="thread-resolve" params={{ kind: 'thread-resolve', threadId: thread.id }}>Resolve conversation</ChangeButton> : null;
+  return thread.can.resolve ? (
+    <ChangeButton className="ws-ghost ws-ghost--sm" act="thread-resolve" params={{ kind: 'thread-resolve', threadId: thread.id }}>
+      Resolve conversation
+    </ChangeButton>
+  ) : null;
 }
 
 type ThreadActionsProps = Readonly<{ thread: PrThread; replyKey: string; replying: boolean; drafts: PrdThreadProps['drafts'] }>;
@@ -197,11 +268,20 @@ function ThreadActions({ thread, replyKey, replying, drafts }: ThreadActionsProp
   const live = usePrdLive();
   let reply: ReactElement | null = null;
   if (thread.can.reply) {
-    reply = replying
-      ? <PrEditorMarkup editorKey={replyKey} text={drafts.get(replyKey) || ''} placeholder="Reply" buttons={[{ act: 'reply', label: 'Reply', primary: true }]} cancel />
-      : <button type="button" className="pr-reply-btn" data-act="thread-reply" onClick={live?.threadReply ? () => live.threadReply?.(thread) : undefined}>Reply…</button>;
+    reply = replying ? (
+      <PrEditorMarkup editorKey={replyKey} text={drafts.get(replyKey) || ''} placeholder="Reply" buttons={[{ act: 'reply', label: 'Reply', primary: true }]} cancel />
+    ) : (
+      <button type="button" className="pr-reply-btn" data-act="thread-reply" onClick={live?.threadReply ? () => live.threadReply?.(thread) : undefined}>
+        Reply…
+      </button>
+    );
   }
-  return <div className="pr-thread-actions">{reply}{replying ? null : <ResolveButton thread={thread} />}</div>;
+  return (
+    <div className="pr-thread-actions">
+      {reply}
+      {replying ? null : <ResolveButton thread={thread} />}
+    </div>
+  );
 }
 
 type ThreadCommentsProps = Readonly<{ thread: PrThread; prAuthor: string; now: Date; d: PrdThreadProps['d']; drafts: PrdThreadProps['drafts'] }>;
@@ -211,16 +291,7 @@ function ThreadComments({ thread, prAuthor, now, d, drafts }: ThreadCommentsProp
   return (
     <>
       {thread.comments.map((c, i) => (
-        <PrdMessage
-          key={c.id ?? i}
-          message={c}
-          prAuthor={prAuthor}
-          now={now}
-          compact
-          editing={d.editors.has(prdEditorKey(c))}
-          draft={drafts.get(prdEditorKey(c)) ?? null}
-          shownHidden={d.shownHidden.has(c.id ?? '')}
-        />
+        <PrdMessage key={c.id ?? i} message={c} prAuthor={prAuthor} now={now} compact editing={d.editors.has(prdEditorKey(c))} draft={drafts.get(prdEditorKey(c)) ?? null} shownHidden={d.shownHidden.has(c.id ?? '')} />
       ))}
     </>
   );

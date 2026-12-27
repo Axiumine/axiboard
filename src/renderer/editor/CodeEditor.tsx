@@ -71,7 +71,9 @@ function editorHandle(current: () => EditorView | MergeView | null): EditorHandl
     return 'b' in made ? made.b : made;
   };
   return {
-    get view() { return view(); },
+    get view() {
+      return view();
+    },
     text: () => {
       const made = current();
       return editor.getText(made);
@@ -80,14 +82,18 @@ function editorHandle(current: () => EditorView | MergeView | null): EditorHandl
       const target = view();
       return target ? editor.setText(target, text) : false;
     },
-    focus: () => { view()?.focus(); },
+    focus: () => {
+      view()?.focus();
+    },
   };
 }
 
 /** Calls the latest `onSave` on the editor's 'cm-save' event in `host`. */
 function useSaveEvent(host: RefObject<HTMLDivElement | null>, onSave: (() => void) | undefined): void {
   const latest = useRef(onSave);
-  useLayoutEffect(() => { latest.current = onSave; });
+  useLayoutEffect(() => {
+    latest.current = onSave;
+  });
   useEffect(() => {
     const el = host.current;
     if (!el) return undefined;
@@ -107,15 +113,15 @@ function CodeEditor(props: CodeEditorProps) {
   const viewRef = useRef<EditorView | null>(null);
   const initial = useRef(props);
   const onChange = useRef(props.onChange);
-  useLayoutEffect(() => { onChange.current = props.onChange; });
+  useLayoutEffect(() => {
+    onChange.current = props.onChange;
+  });
   const madeWith = useRef<string | undefined>(undefined);
 
   useLayoutEffect(() => {
     // The div this component renders holds the ref before its layout effect runs.
     const el = present(host.current, 'editor host');
-    const {
-      doc: text = '', filename, language, readOnly, wrap, statusBar, compact, changeMarks, file, hooks, onReady,
-    } = initial.current;
+    const { doc: text = '', filename, language, readOnly, wrap, statusBar, compact, changeMarks, file, hooks, onReady } = initial.current;
     const options: Omit<CodeEditorOptions, 'merge'> = {
       doc: text,
       ...defined({ filename, language, readOnly, wrap, statusBar, compact, changeMarks, file, hooks }),

@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import {
-  ACCENT_DEFAULT,
-  EDITOR_PREFS,
-  FIELDS,
-  changedPatch,
-  validateGlobalPatch,
-  type FieldKind,
-  type SettingField,
-} from '@axiboard/shared/settings-model';
+import { ACCENT_DEFAULT, EDITOR_PREFS, FIELDS, changedPatch, validateGlobalPatch, type FieldKind, type SettingField } from '@axiboard/shared/settings-model';
 import type { GlobalSettingsInfo, HarnessOption, SavedGlobalSettings, TerminalEngineStatus } from './types';
 
 // The computer's Application, Notifications, Features, Agents, Voice and Editor settings on the phone: which
@@ -37,7 +29,11 @@ export type CommitResult = { saved: boolean; error: string | null; stored?: Reco
 export type SaveNote = { saved: true } | { error: string };
 
 /** A choice as a control lists it: `key` is its value as text (null is ''). */
-export interface ChoiceItem { key: string; label: string; value: string | null }
+export interface ChoiceItem {
+  key: string;
+  label: string;
+  value: string | null;
+}
 
 /** The desktop's words beside the last CLI still on, which cannot be switched off. */
 export const KEPT_ON = 'Kept on — at least one CLI must stay enabled';
@@ -162,9 +158,7 @@ export function lastHarnessOn(harnesses: readonly HarnessOption[], off: readonly
 
 /** The desktop's line under Terminal Engine: which engine runs the sessions now. */
 export function terminalEngineNow(status: TerminalEngineStatus | null | undefined): string {
-  return status?.engine === 'hc'
-    ? `Now: herdr-core ${status.version} (${status.source === 'bundled' ? 'the copy inside the app' : status.path}), session "${status.session}".`
-    : `Now: inside Axiboard. ${status?.reason || ''}`.trimEnd();
+  return status?.engine === 'hc' ? `Now: herdr-core ${status.version} (${status.source === 'bundled' ? 'the copy inside the app' : status.path}), session "${status.session}".` : `Now: inside Axiboard. ${status?.reason || ''}`.trimEnd();
 }
 
 /**
@@ -172,13 +166,8 @@ export function terminalEngineNow(status: TerminalEngineStatus | null | undefine
  * one in force. `error` is why it was not saved (here or by the computer); the
  * control then shows the saved value again.
  */
-export async function commitField(
-  field: SettingsField,
-  raw: FieldInput,
-  info: GlobalSettingsInfo | undefined,
-  save: (patch: Record<string, unknown>) => Promise<SavedGlobalSettings | void>,
-): Promise<CommitResult> {
-  if (!info) return { saved: false, error: 'The computer\'s settings are not loaded yet.' };
+export async function commitField(field: SettingsField, raw: FieldInput, info: GlobalSettingsInfo | undefined, save: (patch: Record<string, unknown>) => Promise<SavedGlobalSettings | void>): Promise<CommitResult> {
+  if (!info) return { saved: false, error: "The computer's settings are not loaded yet." };
   const res = parseFieldInput(field, raw, info);
   if (!res.ok) return { saved: false, error: res.error };
   if (!res.patch) return { saved: false, error: null };

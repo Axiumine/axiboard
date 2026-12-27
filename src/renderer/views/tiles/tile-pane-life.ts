@@ -88,7 +88,9 @@ export function resumeTilePane(id: string, button?: HTMLButtonElement | null): v
   Promise.resolve()
     .then(() => shell.openSession(session))
     .catch((err: unknown) => console.warn(`[tiles] Could not resume the session ${id}:`, err))
-    .finally(() => { if (button) button.disabled = false; });
+    .finally(() => {
+      if (button) button.disabled = false;
+    });
 }
 
 /** A pane of the Session tab leaves; its terminal keeps running (disposeTilePane). */

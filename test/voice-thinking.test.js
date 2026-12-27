@@ -10,8 +10,10 @@ const { createToolsApp, worldOnDisk } = require('../testing/voice-tools');
 const { Thinking } = require(srcPaths.file('src/main/voice/thinking'));
 const { ModelProblem } = require(srcPaths.file('src/main/local-model/problem'));
 
-const settled = async () => { for (let turn = 0; turn < 60; turn += 1) await new Promise(setImmediate); };
-const says = text => ({ text, calls: [], isReadAgain: false, isCut: false });
+const settled = async () => {
+  for (let turn = 0; turn < 60; turn += 1) await new Promise(setImmediate);
+};
+const says = (text) => ({ text, calls: [], isReadAgain: false, isCut: false });
 const calls = (...all) => ({ text: '', calls: all.map(([name, args = {}]) => ({ name, args })), isReadAgain: false, isCut: false });
 
 /** `answers`: what the model gives at each step, in order; an error is thrown, and a function is called first. */
@@ -19,12 +21,19 @@ function setUp(t, ...answers) {
   const { world } = worldOnDisk(t);
   const app = createToolsApp({ world });
   // A question that nobody answers would wait for its minute.
-  t.after(() => { app.host.app.confirmations().closeAll(); });
+  t.after(() => {
+    app.host.app.confirmations().closeAll();
+  });
   const asked = [];
   const errors = [];
   const clock = { now: 1000 };
   const model = {
-    note: () => '', isChosen: () => true, warmed: [], warm: async (beginning) => { model.warmed.push(beginning); },
+    note: () => '',
+    isChosen: () => true,
+    warmed: [],
+    warm: async (beginning) => {
+      model.warmed.push(beginning);
+    },
     step: async ({ messages, tools }, signal) => {
       asked.push({ messages: structuredClone(messages), tools });
       const answer = answers.shift();
@@ -37,7 +46,19 @@ function setUp(t, ...answers) {
     const stop = new AbortController();
     const seen = { turn: {}, chosen: null, offered: null, stop };
     return Object.assign(seen, {
-      signal: stop.signal, show: (change) => { Object.assign(seen.turn, change); }, choose: (shown, choices) => { seen.chosen = choices; }, offer: (things) => { seen.offered = things; }, look: (looking) => { seen.looking = looking; },
+      signal: stop.signal,
+      show: (change) => {
+        Object.assign(seen.turn, change);
+      },
+      choose: (shown, choices) => {
+        seen.chosen = choices;
+      },
+      offer: (things) => {
+        seen.offered = things;
+      },
+      look: (looking) => {
+        seen.looking = looking;
+      },
     });
   };
   /** Says it, and gives what the user sees. */
@@ -57,7 +78,14 @@ test('it is ready when a model is chosen, and is made ready with the words and t
   assert.equal(app.model.warmed[0].tools.length, app.control.tools().length);
   app.answers.push(says('Ciao.'));
   await app.say('ciao');
-  assert.deepEqual(app.asked[0].messages, [{ role: 'system', content: app.model.warmed[0].system }, { role: 'user', content: 'ciao' }], 'the same beginning, to the letter');
+  assert.deepEqual(
+    app.asked[0].messages,
+    [
+      { role: 'system', content: app.model.warmed[0].system },
+      { role: 'user', content: 'ciao' },
+    ],
+    'the same beginning, to the letter',
+  );
 });
 
 test('an action ends the command, and the app says how it ended', async (t) => {
@@ -88,7 +116,10 @@ test('what the model says of what others wrote is shown with all it read, in the
 
 test('a card with what was read says where it comes from', async (t) => {
   const app = setUp(t, calls(['list_sessions']), calls(['show_card', { title: 'At work', lines: ['Menu'] }]), calls(['show_card', { title: 'Mine', lines: ['One'] }]));
-  assert.deepEqual((await app.say('put who works on a card')).turn.card.rows, [{ text: '', name: 'Menu' }, { text: 'Read the open sessions', detail: 'It comes from' }]);
+  assert.deepEqual((await app.say('put who works on a card')).turn.card.rows, [
+    { text: '', name: 'Menu' },
+    { text: 'Read the open sessions', detail: 'It comes from' },
+  ]);
   assert.deepEqual((await app.say('put one on a card')).turn.card.rows, [{ text: '', name: 'One' }]);
 });
 
@@ -106,7 +137,11 @@ test('a plan written now takes a click alone in a conversation where a text of o
   await app.say('ciao');
   assert.equal(how(), 'voice-or-click');
   let meanwhile = '';
-  app.answers.push(calls(['search_messages', { query: 'oak' }]), () => { app.clock.now += 10 * 60_000; meanwhile = how(); return says(''); });
+  app.answers.push(calls(['search_messages', { query: 'oak' }]), () => {
+    app.clock.now += 10 * 60_000;
+    meanwhile = how();
+    return says('');
+  });
   await app.say('chi parla di oak?');
   assert.deepEqual([meanwhile, how()], ['click', 'click']);
   app.clock.now += 2 * 60_000 - 1;
@@ -124,9 +159,16 @@ test('the next command goes on from words of the model, for two minutes, and fro
   const app = setUp(t, says('Which one?'), calls(['put_draft', { text: 'x', session: 'Menu' }]), says('Yes?'), says('No.'));
   await app.say('write x');
   await app.say('the menu one');
-  assert.deepEqual(app.asked[1].messages.map(({ role }) => role), ['system', 'user', 'assistant', 'user']);
+  assert.deepEqual(
+    app.asked[1].messages.map(({ role }) => role),
+    ['system', 'user', 'assistant', 'user'],
+  );
   await app.say('and now?');
-  assert.deepEqual(app.asked[2].messages.map(({ role }) => role), ['system', 'user'], 'an action ends it');
+  assert.deepEqual(
+    app.asked[2].messages.map(({ role }) => role),
+    ['system', 'user'],
+    'an action ends it',
+  );
   app.clock.now += 2 * 60_000;
   await app.say('hey');
   assert.equal(app.asked[3].messages.length, 2, 'too long after');
@@ -134,9 +176,12 @@ test('the next command goes on from words of the model, for two minutes, and fro
 
 test('things that were found are for the user to choose from', async (t) => {
   const app = setUp(t, calls(['find', { query: 'parser' }]), says('Here they are.'), calls(['find', { query: 'xyzzy' }]), says('There is none.'));
-  const seen = await app.say('dov\'è il parser');
-  assert.deepEqual(seen.offered.map(({ name }) => name), ['parser.ts', 'parser.test.ts']);
-  assert.deepEqual(told(await app.say('dov\'è xyzzy')), ['done', 'Find', 'xyzzy', 'There is none.']);
+  const seen = await app.say("dov'è il parser");
+  assert.deepEqual(
+    seen.offered.map(({ name }) => name),
+    ['parser.ts', 'parser.test.ts'],
+  );
+  assert.deepEqual(told(await app.say("dov'è xyzzy")), ['done', 'Find', 'xyzzy', 'There is none.']);
 });
 
 test('an action that needs a yes: the command ends there, and says how the question ended', async (t) => {
@@ -196,9 +241,19 @@ test('several calls in one step: how each ended, and what waits for an answer ho
 
 test('a question that is closed without a yes says so to the user, not of them', async (t) => {
   const ends = [
-    ['You said no: nothing was done.', (app) => { app.host.app.confirmations().answer(app.question().id, false); }],
+    [
+      'You said no: nothing was done.',
+      (app) => {
+        app.host.app.confirmations().answer(app.question().id, false);
+      },
+    ],
     // Time was up, or a "no" that was said took it away.
-    ['Without your yes, nothing was done.', (app) => { app.host.app.confirmations().closeAll(); }],
+    [
+      'Without your yes, nothing was done.',
+      (app) => {
+        app.host.app.confirmations().closeAll();
+      },
+    ],
   ];
   for (const [outcome, end] of ends) {
     const app = setUp(t, calls(['stop_session', { session: 'Menu' }]));
@@ -224,7 +279,7 @@ test('an answer that is a text already is given as it is', async (t) => {
 });
 
 test('a name of the examples that nobody said is left out: what is in front is meant', async (t) => {
-  const todo = project => calls(['update_plan', { project, changes: [{ op: 'add_todo', text: 'Buy the domain' }] }]);
+  const todo = (project) => calls(['update_plan', { project, changes: [{ op: 'add_todo', text: 'Buy the domain' }] }]);
   const app = setUp(t, todo('Bosco'), todo('Bosco'), calls(['list_projects']), todo('Bosco'));
   const asked = async (said) => {
     await app.say(said);
@@ -267,7 +322,10 @@ test('a message said word by word goes to no model, whatever comes of it', async
   assert.equal(after.turn.state, 'failed', 'nor after the user said which');
   assert.deepEqual(told(await send('Menu', true)), ['done', undefined, undefined, 'Stopped: nothing more was done.']);
   const stopped = app.audience();
-  t.mock.method(app.control, 'call', async () => { stopped.stop.abort(); return { ok: false, error: 'The user stopped it: nothing was done.' }; });
+  t.mock.method(app.control, 'call', async () => {
+    stopped.stop.abort();
+    return { ok: false, error: 'The user stopped it: nothing was done.' };
+  });
   await app.thinking.send({ session: 'Menu', text: 'Go on' }, { text: 'tell Menu to go on', by: 'hand' }, stopped);
   assert.deepEqual([stopped.turn.state, stopped.turn.outcome], ['done', 'Stopped: nothing more was done.'], 'stopped while it was looked at');
   assert.deepEqual([app.asked, app.errors], [[], []]);
@@ -290,8 +348,20 @@ test('what it gets of long answers is cut, and the oldest leave their place', as
 test('something else is said meanwhile: what is not begun is not done', async (t) => {
   const app = setUp(t);
   const cases = [
-    [seen => () => { seen.stop.abort(); return calls(['put_draft', { text: 'x' }]); }, ['done', 'Stopped: nothing more was done.']],
-    [seen => () => { seen.stop.abort(); throw new ModelProblem('cancelled', 'x'); }, ['done', 'Stopped: nothing more was done.']],
+    [
+      (seen) => () => {
+        seen.stop.abort();
+        return calls(['put_draft', { text: 'x' }]);
+      },
+      ['done', 'Stopped: nothing more was done.'],
+    ],
+    [
+      (seen) => () => {
+        seen.stop.abort();
+        throw new ModelProblem('cancelled', 'x');
+      },
+      ['done', 'Stopped: nothing more was done.'],
+    ],
   ];
   for (const [answer, [state, outcome]] of cases) {
     const seen = app.audience();
@@ -300,10 +370,16 @@ test('something else is said meanwhile: what is not begun is not done', async (t
     assert.deepEqual([seen.turn.state, seen.turn.outcome, app.did], [state, outcome, []]);
   }
   // Between one call and the next.
-  for (const [first, outcome] of [['add_note', 'At the end of its notes: "a" The rest was not done: ask for it again.'], ['list_projects', 'Stopped: nothing more was done.']]) {
+  for (const [first, outcome] of [
+    ['add_note', 'At the end of its notes: "a" The rest was not done: ask for it again.'],
+    ['list_projects', 'Stopped: nothing more was done.'],
+  ]) {
     const seen = app.audience();
     const { show } = seen;
-    seen.show = (change) => { show(change); if (change.state === 'working' && change.action) seen.stop.abort(); };
+    seen.show = (change) => {
+      show(change);
+      if (change.state === 'working' && change.action) seen.stop.abort();
+    };
     app.answers.push(calls([first, first === 'add_note' ? { text: 'a' } : {}], ['put_draft', { text: 'x' }]));
     await app.thinking.ask({ text: 'a note', by: 'hand' }, seen);
     assert.deepEqual([seen.turn.outcome, app.did], [outcome, []]);
@@ -318,7 +394,9 @@ test('a model that cannot answer says why in words for the user, and an error of
   assert.equal((await app.say('ciao')).turn.outcome, 'Something went wrong, and nothing more was done.');
   assert.equal(app.errors.length, 1);
   app.answers.push(calls(['send_to_session', { session: 'Trees', text: 'x' }]));
-  app.control.stateOf = async () => { throw new Error('gone'); };
+  app.control.stateOf = async () => {
+    throw new Error('gone');
+  };
   await app.say('ciao');
   await settled();
   assert.equal(app.errors.length, 2);
@@ -329,6 +407,14 @@ test('what is short of memory is told while it thinks', async (t) => {
   app.model.note = () => 'Little memory.';
   const seen = app.audience();
   const shown = [];
-  await app.thinking.ask({ text: 'ciao', by: 'hand' }, { ...seen, show: (change) => { shown.push(change.outcome); } });
+  await app.thinking.ask(
+    { text: 'ciao', by: 'hand' },
+    {
+      ...seen,
+      show: (change) => {
+        shown.push(change.outcome);
+      },
+    },
+  );
   assert.equal(shown[0], 'Thinking… Little memory.');
 });

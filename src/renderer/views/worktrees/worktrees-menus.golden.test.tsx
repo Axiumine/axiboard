@@ -19,13 +19,21 @@ import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 const hoisted = vi.hoisted(() => ({ record: null as ((name: string, args: unknown[]) => void) | null }));
 vi.mock('./worktrees-changes-dialog', async (importActual) => ({
   ...(await importActual<typeof import('./worktrees-changes-dialog')>()),
-  wtChangesDialog: (...args: unknown[]) => { hoisted.record?.('wtChangesDialog', args.slice(0, 3)); },
+  wtChangesDialog: (...args: unknown[]) => {
+    hoisted.record?.('wtChangesDialog', args.slice(0, 3));
+  },
 }));
 vi.mock('./worktrees-dialogs', async (importActual) => ({
   ...(await importActual<typeof import('./worktrees-dialogs')>()),
-  wtLockDialog: (...args: unknown[]) => { hoisted.record?.('wtLockDialog', args.slice(0, 2)); },
-  wtMoveDialog: (...args: unknown[]) => { hoisted.record?.('wtMoveDialog', args.slice(0, 2)); },
-  wtRemoveDialog: (...args: unknown[]) => { hoisted.record?.('wtRemoveDialog', args.slice(0, 3)); },
+  wtLockDialog: (...args: unknown[]) => {
+    hoisted.record?.('wtLockDialog', args.slice(0, 2));
+  },
+  wtMoveDialog: (...args: unknown[]) => {
+    hoisted.record?.('wtMoveDialog', args.slice(0, 2));
+  },
+  wtRemoveDialog: (...args: unknown[]) => {
+    hoisted.record?.('wtRemoveDialog', args.slice(0, 3));
+  },
 }));
 // selectSession is the stopped session panel's chain; the world's stand-in on window is what a row calls.
 vi.mock('../stopped-session/stopped-session', async (importActual) => ({
@@ -34,7 +42,9 @@ vi.mock('../stopped-session/stopped-session', async (importActual) => ({
 }));
 vi.mock('./worktrees-create-dialog', async (importActual) => ({
   ...(await importActual<typeof import('./worktrees-create-dialog')>()),
-  wtCreateDialog: (...args: unknown[]) => { hoisted.record?.('wtCreateDialog', args.slice(0, 2)); },
+  wtCreateDialog: (...args: unknown[]) => {
+    hoisted.record?.('wtCreateDialog', args.slice(0, 2));
+  },
 }));
 import path from 'node:path';
 import fs from 'node:fs';
@@ -47,7 +57,6 @@ import type { WtMenuItem, WtMenuProject } from './worktrees-menus';
 import type { LiveSession, Worktree, WorktreeRepo, WorktreesState } from './worktrees-list';
 import { golden } from '../../../../testing/golden-api';
 import { fieldOf } from '../../../common/unknown-values';
-
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
@@ -78,9 +87,28 @@ const EXPORTS = ['wtRunningMenuItems', 'wtSessionMenuItems', 'wtFolderFor', 'wtR
 
 /** The legacy actions the items call: stand-ins on window (legacy and twin both find them there). */
 const ACTIONS = [
-  'selectSession', 'wtStartSession', 'showNewSessionDialog', 'wtChangesDialog', 'wtOpenFolder', 'wtCopyPath', 'wtOpenInGitTab',
-  'wtOpenInGitGraph', 'knOpenImpact', 'renderProjectGitGraphTab', 'wtDetach', 'wtAttach', 'wtUnlock', 'wtLockDialog', 'wtMoveDialog',
-  'wtRepair', 'wtRemoveDialog', 'wtCreateDialog', 'wtMergedDialog', 'wtPruneDialog', 'wtRepairMoved', 'wtCreateDialog',
+  'selectSession',
+  'wtStartSession',
+  'showNewSessionDialog',
+  'wtChangesDialog',
+  'wtOpenFolder',
+  'wtCopyPath',
+  'wtOpenInGitTab',
+  'wtOpenInGitGraph',
+  'knOpenImpact',
+  'renderProjectGitGraphTab',
+  'wtDetach',
+  'wtAttach',
+  'wtUnlock',
+  'wtLockDialog',
+  'wtMoveDialog',
+  'wtRepair',
+  'wtRemoveDialog',
+  'wtCreateDialog',
+  'wtMergedDialog',
+  'wtPruneDialog',
+  'wtRepairMoved',
+  'wtCreateDialog',
 ];
 
 let recorded: unknown[][] = [];
@@ -88,31 +116,52 @@ let legacy: LegacyMenus | null = null;
 
 /** The twin's side of installActions: the tab's actions, its action dialogs and the page seams record the calls. */
 function recordTwinCalls(present: readonly string[]) {
-  const record = (name: string) => (...args: unknown[]) => { recorded.push([name, ...JSON.parse(JSON.stringify(args)) as unknown[]]); };
+  const record =
+    (name: string) =>
+    (...args: unknown[]) => {
+      recorded.push([name, ...(JSON.parse(JSON.stringify(args)) as unknown[])]);
+    };
   const actions = wtActions();
   for (const [name, method] of [
-    ['wtStartSession', 'startSession'], ['wtOpenFolder', 'openFolder'], ['wtCopyPath', 'copyPath'], ['wtOpenInGitTab', 'openInGitTab'],
-    ['wtOpenInGitGraph', 'openInGitGraph'], ['wtDetach', 'detach'], ['wtAttach', 'attach'], ['wtUnlock', 'unlock'], ['wtRepair', 'repair'],
+    ['wtStartSession', 'startSession'],
+    ['wtOpenFolder', 'openFolder'],
+    ['wtCopyPath', 'copyPath'],
+    ['wtOpenInGitTab', 'openInGitTab'],
+    ['wtOpenInGitGraph', 'openInGitGraph'],
+    ['wtDetach', 'detach'],
+    ['wtAttach', 'attach'],
+    ['wtUnlock', 'unlock'],
+    ['wtRepair', 'repair'],
     ['wtRepairMoved', 'repairMoved'],
-  ] as const) Reflect.set(actions, method, record(name));
+  ] as const)
+    Reflect.set(actions, method, record(name));
   Reflect.set(actions, 'launchTarget', (project: { id?: string }, wt: { path: string }) => ({ target: project.id, path: wt.path }));
   const dialogs = wtActionDialogs();
   Reflect.set(dialogs, 'merged', record('wtMergedDialog'));
   Reflect.set(dialogs, 'prune', record('wtPruneDialog'));
   pointPage('showNewSessionDialog', record('showNewSessionDialog'));
   pointPage('knOpenImpact', record('knOpenImpact'));
-  pointPage('showContextMenu', (items: WtMenuItem[], position: unknown) => { recorded.push(['showContextMenu', describeItems(items), JSON.parse(JSON.stringify(position)) as unknown]); });
+  pointPage('showContextMenu', (items: WtMenuItem[], position: unknown) => {
+    recorded.push(['showContextMenu', describeItems(items), JSON.parse(JSON.stringify(position)) as unknown]);
+  });
   pagePart('gitGraph', present.includes('renderProjectGitGraphTab'));
   pagePart('impact', present.includes('knOpenImpact'));
-  hoisted.record = (name, args) => { recorded.push([name, ...JSON.parse(JSON.stringify(args)) as unknown[]]); };
+  hoisted.record = (name, args) => {
+    recorded.push([name, ...(JSON.parse(JSON.stringify(args)) as unknown[])]);
+  };
 }
 
 function installActions(present: readonly string[] = ACTIONS) {
   recordTwinCalls(present);
   for (const name of ACTIONS) Reflect.deleteProperty(window, name);
-  for (const name of present) Reflect.set(window, name, (...args: unknown[]) => { recorded.push([name, ...JSON.parse(JSON.stringify(args)) as unknown[]]); });
+  for (const name of present)
+    Reflect.set(window, name, (...args: unknown[]) => {
+      recorded.push([name, ...(JSON.parse(JSON.stringify(args)) as unknown[])]);
+    });
   Reflect.set(window, 'wtLaunchTarget', (project: { id?: string }, wt: { path: string }) => ({ target: project.id, path: wt.path }));
-  Reflect.set(window, 'showContextMenu', (items: WtMenuItem[], position: unknown) => { recorded.push(['showContextMenu', describeItems(items), JSON.parse(JSON.stringify(position)) as unknown]); });
+  Reflect.set(window, 'showContextMenu', (items: WtMenuItem[], position: unknown) => {
+    recorded.push(['showContextMenu', describeItems(items), JSON.parse(JSON.stringify(position)) as unknown]);
+  });
 }
 
 function loadLegacy(): LegacyMenus {
@@ -192,7 +241,7 @@ interface Described {
 }
 
 function describeItems(items: readonly WtMenuItem[]): Described[] {
-  return items.map(item => {
+  return items.map((item) => {
     const { onClick, submenu, ...fields } = item;
     const out: Described = { fields: JSON.parse(JSON.stringify(fields)) as Record<string, unknown> };
     if (onClick) {
@@ -217,14 +266,16 @@ beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   const toLocaleString = Date.prototype.toLocaleString;
-  spies.push(vi.spyOn(Date.prototype, 'toLocaleString').mockImplementation(function (this: Date) {
-    return toLocaleString.call(this, 'en-US', { timeZone: 'UTC' });
-  }));
+  spies.push(
+    vi.spyOn(Date.prototype, 'toLocaleString').mockImplementation(function (this: Date) {
+      return toLocaleString.call(this, 'en-US', { timeZone: 'UTC' });
+    }),
+  );
   for (const file of ['action-icons.js', 'icons.js']) window.eval(read(file));
-  Reflect.set(window, 'sessionTitle', (session: LiveSession) => (cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session'));
+  Reflect.set(window, 'sessionTitle', (session: LiveSession) => cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session');
   Reflect.set(window, 'sessionActivity', (session: FixtureSession) => session.fixtureActivity || '');
   Reflect.set(window, 'cliIcon', (session: FixtureSession, size: number) => `<i data-cli="${session.runtime}" data-size="${size}"></i>`);
-  pointPage('sessionTitle', (session) => (cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session'));
+  pointPage('sessionTitle', (session) => cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session');
   pointPage('sessionActivity', (session) => (typeof session.fixtureActivity === 'string' ? session.fixtureActivity : ''));
   pointPage('cliIcon', (session, size) => `<i data-cli="${String(session.runtime)}" data-size="${size}"></i>`);
   Reflect.set(globalThis, 'LAUNCH_CLIS', ['claude', 'codex', 'opencode']);
@@ -232,7 +283,7 @@ beforeAll(() => {
   if (hasLegacy) legacy = loadLegacy();
   // The twin finds the CLI helpers the way the page gives them (functions of utils.js).
   if (!hasLegacy) {
-    Reflect.set(window, 'harnessLabel', (id: string) => ({ claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' } as Record<string, string>)[id || 'claude'] || String(id));
+    Reflect.set(window, 'harnessLabel', (id: string) => (({ claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' }) as Record<string, string>)[id || 'claude'] || String(id));
     Reflect.set(window, 'harnessIcon', (id: string, size = 14, cls = '') => pageIcons()[id in pageIcons() ? id : 'claude'](size, cls));
     Reflect.set(window, 'cliIconClass', (id: string) => (id && id !== 'claude' ? `${id}-icon` : ''));
   }
@@ -269,11 +320,7 @@ const sessions = (...list: FixtureSession[]): LiveSession[] => list;
 
 describe('running sessions menu', () => {
   test('wtRunningMenuItems', () => {
-    const run = (h: Pick<LegacyMenus, 'wtRunningMenuItems'>) => [
-      describeItems(h.wtRunningMenuItems(WTS.feat, sessions(S1, S2, S3))),
-      describeItems(h.wtRunningMenuItems(WTS.detached, sessions(S3))),
-      describeItems(h.wtRunningMenuItems(WTS.bare, [])),
-    ];
+    const run = (h: Pick<LegacyMenus, 'wtRunningMenuItems'>) => [describeItems(h.wtRunningMenuItems(WTS.feat, sessions(S1, S2, S3))), describeItems(h.wtRunningMenuItems(WTS.detached, sessions(S3))), describeItems(h.wtRunningMenuItems(WTS.bare, []))];
     check('worktrees-menus-running', legacy ? () => run(L()) : null, () => run(menus));
   });
 });
@@ -287,7 +334,12 @@ describe('new session menu', () => {
 
 describe('wtFolderFor', () => {
   test('by path, by attached path, none', () => {
-    const run = (h: Pick<LegacyMenus, 'wtFolderFor'>) => Object.fromEntries(Object.entries(WTS).map(([key, w]) => [key, h.wtFolderFor(project, w)]).concat([['noFolders', h.wtFolderFor(projectNoFolders, WTS.main)]]));
+    const run = (h: Pick<LegacyMenus, 'wtFolderFor'>) =>
+      Object.fromEntries(
+        Object.entries(WTS)
+          .map(([key, w]) => [key, h.wtFolderFor(project, w)])
+          .concat([['noFolders', h.wtFolderFor(projectNoFolders, WTS.main)]]),
+      );
     check('worktrees-menus-folder-for', legacy ? () => run(L()) : null, () => run(menus));
   });
 });
@@ -304,7 +356,7 @@ describe('row menu', () => {
   ];
   const variants: [string, { platform?: string; changesApi?: boolean }, readonly string[]][] = [
     ['all', {}, ACTIONS],
-    ['linux-no-changes-api-no-graph-no-impact', { platform: 'linux', changesApi: false }, ACTIONS.filter(n => n !== 'renderProjectGitGraphTab' && n !== 'knOpenImpact')],
+    ['linux-no-changes-api-no-graph-no-impact', { platform: 'linux', changesApi: false }, ACTIONS.filter((n) => n !== 'renderProjectGitGraphTab' && n !== 'knOpenImpact')],
   ];
   for (const [variant, globals, present] of variants) {
     for (const [name, key, live, proj] of cases) {
@@ -348,7 +400,10 @@ describe('wtPickRepository', () => {
       const run = (use: 'legacy' | 'twin') => {
         recorded = [];
         const picked: unknown[] = [];
-        const fn = (repo: WorktreeRepo) => { picked.push(repo.name); return `picked ${repo.name}`; };
+        const fn = (repo: WorktreeRepo) => {
+          picked.push(repo.name);
+          return `picked ${repo.name}`;
+        };
         let result: unknown;
         if (use === 'legacy') {
           const tab = L().wtTabState('p1');

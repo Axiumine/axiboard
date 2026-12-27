@@ -56,10 +56,10 @@ function unreachable(err: unknown): Failure {
 async function within(paths: readonly string[], filePath: unknown): Promise<Resolved> {
   const found = await realPath(filePath);
   // Listed as asked: the other files are not resolved, so one that does not answer is not waited for.
-  if (paths.some(listedPath => listedPath === filePath)) return found;
+  if (paths.some((listedPath) => listedPath === filePath)) return found;
   if (!('real' in found)) return refused;
   const listed = await Promise.all(paths.map(realPath));
-  return listed.some(other => 'real' in other && other.real === found.real) ? found : refused;
+  return listed.some((other) => 'real' in other && other.real === found.real) ? found : refused;
 }
 
 /**
@@ -84,13 +84,9 @@ function changesInTurn(pinRefusal: (filePath: string) => Promise<string | null>)
  * a phone may pin (the opened and agent files: pinning must not add a file of
  * the phone's choosing to the lists, which would open it to reading).
  */
-export function createListedFiles({ listed, pinnable = () => [], probe = probeFile }: {
-  listed: () => readonly string[];
-  pinnable?: () => readonly string[];
-  probe?: (filePath: string) => Promise<void>;
-}) {
+export function createListedFiles({ listed, pinnable = () => [], probe = probeFile }: { listed: () => readonly string[]; pinnable?: () => readonly string[]; probe?: (filePath: string) => Promise<void> }) {
   /** Whether a phone may pin this file: only one the opened or agent files already hold. */
-  const canPin = async (filePath: unknown): Promise<boolean> => 'real' in await within(pinnable(), filePath);
+  const canPin = async (filePath: unknown): Promise<boolean> => 'real' in (await within(pinnable(), filePath));
   const pinRefusal = async (filePath: string): Promise<string | null> => {
     const found = await within(pinnable(), filePath);
     if ('real' in found) return null;

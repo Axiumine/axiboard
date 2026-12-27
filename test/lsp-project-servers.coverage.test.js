@@ -10,14 +10,23 @@ const { createProjectServers } = require(srcPaths.file('lsp/project-servers'));
 const { folderKey, serverForFile, commandArgs } = require(srcPaths.file('lsp/servers'));
 
 function fakeDb() {
-  const rows = { projects: [{ id: 'p1', root: '/work/p1' }, { id: 'p2', root: '/work/p2' }], folders: [{ projectId: 'p1', path: '/code/app' }], lsp: new Map() };
+  const rows = {
+    projects: [
+      { id: 'p1', root: '/work/p1' },
+      { id: 'p2', root: '/work/p2' },
+    ],
+    folders: [{ projectId: 'p1', path: '/code/app' }],
+    lsp: new Map(),
+  };
   return {
     getProject: (id) => rows.projects.find((p) => p.id === id) || null,
     listProjects: () => rows.projects,
     listProjectFolders: (id) => rows.folders.filter((f) => f.projectId === id),
     listAllProjectFolders: () => rows.folders,
     getProjectLspServers: (id) => (rows.lsp.has(id) ? JSON.parse(rows.lsp.get(id)) : null),
-    setProjectLspServers: (id, v) => { rows.lsp.set(id, JSON.stringify(v)); },
+    setProjectLspServers: (id, v) => {
+      rows.lsp.set(id, JSON.stringify(v));
+    },
   };
 }
 
@@ -43,7 +52,13 @@ test('a folder that cannot be looked at is said and left out, and the others are
   assert.equal(await ps.isEnabled('p1', 'go'), true);
   assert.deepEqual(warned, ['[lsp] could not look at /work/p1: permission denied']);
   assert.deepEqual(looked.sort(), ['/code/app', '/work/p1']);
-  const quiet = createProjectServers({ db: fakeDb(), log: {}, detect: async () => { throw new Error('x'); } });
+  const quiet = createProjectServers({
+    db: fakeDb(),
+    log: {},
+    detect: async () => {
+      throw new Error('x');
+    },
+  });
   assert.equal(await quiet.isEnabled('p1', 'go'), false);
 });
 
@@ -58,7 +73,10 @@ test('a project with no choice yet gets one from a detection again, from setting
   assert.deepEqual(ps.setEnabled('nobody', 'python', true), { error: 'Project not found' });
   const fresh = createProjectServers({ db: fakeDb(), detect: async () => ({}) });
   const rows = await fresh.summary('p2', { detect: false });
-  assert.equal(rows.every((row) => row.enabled === false && row.found === null), true);
+  assert.equal(
+    rows.every((row) => row.enabled === false && row.found === null),
+    true,
+  );
   assert.equal(fresh.config('p2'), null, 'looking at the summary without detecting saves nothing');
 });
 

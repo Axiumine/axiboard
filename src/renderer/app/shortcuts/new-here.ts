@@ -22,7 +22,7 @@ import type { Place } from '../nav/current-place';
 /** The project the place is in, or null. */
 export function projectOf(place: Place | null): PProject | null {
   if (place?.kind === 'project') return place.project;
-  return place?.kind === 'session' ? E.projectForSession(place.session)?.project ?? null : null;
+  return place?.kind === 'session' ? (E.projectForSession(place.session)?.project ?? null) : null;
 }
 
 /** Where the place's + menu starts things: its project's folder, or the session's when it is in none. */
@@ -35,7 +35,7 @@ function targetOf(place: Place | null): LaunchPlace | null {
 /** A session of a CLI with the folder's defaults, as its row of the + menu starts it. */
 export function startCli(cli: string): boolean {
   const target = targetOf(currentPlace());
-  if (target) void E.resolveDefaultSessionOptions(target).then(options => E.launchNewSession(target, { ...options, runtime: cli }));
+  if (target) void E.resolveDefaultSessionOptions(target).then((options) => E.launchNewSession(target, { ...options, runtime: cli }));
   return !!target;
 }
 
@@ -46,7 +46,10 @@ export function newTerminal(): boolean {
 }
 
 async function newSessionLike(session: PSession): Promise<void> {
-  if (session.type === 'terminal') { E.launchTerminalSession(splitTargetFor(session)); return; }
+  if (session.type === 'terminal') {
+    E.launchTerminalSession(splitTargetFor(session));
+    return;
+  }
   const { project, options } = await splitSpecFor(session);
   E.launchNewSession(project, options);
 }
@@ -89,7 +92,7 @@ export function newHere(): boolean {
 /** Under the page's New session button or the session's header, else at the top of the page the user is in. */
 function menuAnchor(): HTMLElement {
   const sidebar = lastInWindow();
-  const shown = sidebar ? undefined : [...document.querySelectorAll<HTMLElement>('#ws-new, #terminal-header')].find(el => el.getClientRects().length > 0);
+  const shown = sidebar ? undefined : [...document.querySelectorAll<HTMLElement>('#ws-new, #terminal-header')].find((el) => el.getClientRects().length > 0);
   if (shown) return shown;
   const { left, top } = sidebar ? { left: 0, top: 0 } : pageElement('main').getBoundingClientRect();
   const corner = { left: left + 12, top: top + 12, bottom: top + 12 };

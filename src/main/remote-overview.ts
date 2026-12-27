@@ -20,10 +20,17 @@ import { allow, allowEvent } from './remote-api';
 import { arrayOf, fields, isBool, isInt, isPath, isString, oneOf, optional, type Check } from './remote-checks';
 
 const isId = isString(200);
-const isProjectOrCommon: Check = v => v === null || isId(v);
-const isPlaced = fields({
-  id: isId, x: isInt(0, COLUMNS - 1), y: isInt(0, MAX_ROWS), w: isInt(1, COLUMNS), h: isInt(1, MAX_ROWS),
-}, ['id', 'x', 'y', 'w', 'h']);
+const isProjectOrCommon: Check = (v) => v === null || isId(v);
+const isPlaced = fields(
+  {
+    id: isId,
+    x: isInt(0, COLUMNS - 1),
+    y: isInt(0, MAX_ROWS),
+    w: isInt(1, COLUMNS),
+    h: isInt(1, MAX_ROWS),
+  },
+  ['id', 'x', 'y', 'w', 'h'],
+);
 const isLayout = fields({ version: oneOf(1), items: arrayOf(isPlaced, MAX_ITEMS) }, ['version', 'items']);
 
 allow('get-overview-layout', [isId]);
@@ -35,8 +42,8 @@ const NOT_RUNNING = { state: 'error', message: 'The Overview is not running on t
 
 /** The computer's answer; the agents' words stay here where the user keeps them off the phones, the last value's too. */
 async function readSource(_client: unknown, projectId: string, source: string, opts: unknown): Promise<unknown> {
-  const answer = await getHandler('read-overview-source')?.fn(null, projectId, source, opts) ?? NOT_RUNNING;
-  return await agentWordsStayHere() ? withoutWords('phone', source, answer) : answer;
+  const answer = (await getHandler('read-overview-source')?.fn(null, projectId, source, opts)) ?? NOT_RUNNING;
+  return (await agentWordsStayHere()) ? withoutWords('phone', source, answer) : answer;
 }
 
 allow('read-overview-source', [isId, isString(MAX_SOURCE_NAME), optional(fields({ force: optional(isBool) }))], { run: readSource });

@@ -21,7 +21,7 @@ function folder(t) {
   return dir;
 }
 
-test('run empties the coverage folder, hands it to the command and answers the command\'s status', async (t) => {
+test("run empties the coverage folder, hands it to the command and answers the command's status", async (t) => {
   const { run, COVERAGE_DIR } = await load();
   const cwd = folder(t);
   const dir = path.join(cwd, COVERAGE_DIR);

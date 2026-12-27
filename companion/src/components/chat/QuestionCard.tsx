@@ -54,7 +54,9 @@ function Asked({ at, question, answer }: { at: string; question: Question; answe
         );
       })}
       {answer?.written ? (
-        <Text style={styles.label}>Your answer: <MarkedText markKey={`${at}:written`} text={answer.written} /></Text>
+        <Text style={styles.label}>
+          Your answer: <MarkedText markKey={`${at}:written`} text={answer.written} />
+        </Text>
       ) : null}
     </View>
   );
@@ -65,7 +67,12 @@ function Asked({ at, question, answer }: { at: string; question: Question; answe
  * (QuestionForm), or in the CLI's own prompt, in the terminal: the only way
  * where the card cannot type.
  */
-export function QuestionCard({ tool, questions, waiting, next }: {
+export function QuestionCard({
+  tool,
+  questions,
+  waiting,
+  next,
+}: {
   tool: ToolItem;
   questions: Question[];
   /** The question has no answer yet and the session can still take one. */
@@ -84,7 +91,9 @@ export function QuestionCard({ tool, questions, waiting, next }: {
         <Text style={styles.kind}>{questions.length > 1 ? 'Questions' : 'Question'}</Text>
         {status ? (
           <View style={[styles.status, { backgroundColor: status.background }]}>
-            <Text style={[styles.statusText, { color: status.color }]} numberOfLines={1}>{status.label}</Text>
+            <Text style={[styles.statusText, { color: status.color }]} numberOfLines={1}>
+              {status.label}
+            </Text>
           </View>
         ) : null}
       </View>
@@ -101,8 +110,12 @@ export function QuestionCard({ tool, questions, waiting, next }: {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(128,136,255,0.35)', backgroundColor: 'rgba(128,136,255,0.07)',
-    padding: spacing.md, gap: spacing.md,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(128,136,255,0.35)',
+    backgroundColor: 'rgba(128,136,255,0.07)',
+    padding: spacing.md,
+    gap: spacing.md,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   kind: { color: colors.accent, fontSize: 12.5, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -113,8 +126,12 @@ const styles = StyleSheet.create({
   text: { color: colors.text, fontSize: 15, lineHeight: 21, fontWeight: '600' },
   hint: { color: colors.textFaint, fontSize: 12 },
   option: {
-    flexDirection: 'row', gap: spacing.sm, padding: spacing.sm, borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.14)',
   },
   chosen: { borderColor: colors.running, backgroundColor: 'rgba(76,175,143,0.14)' },
   number: { color: colors.textDim, fontSize: 14, lineHeight: 20 },
@@ -123,8 +140,16 @@ const styles = StyleSheet.create({
   description: { color: colors.textDim, fontSize: 12.5, lineHeight: 17 },
   mark: { color: colors.running, fontSize: 12, fontWeight: '600' },
   button: {
-    alignSelf: 'flex-start', minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, borderRadius: 10,
-    backgroundColor: chrome.button.background, borderWidth: StyleSheet.hairlineWidth, borderColor: chrome.button.frame.borderColor ?? chrome.button.background,
+    alignSelf: 'flex-start',
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    borderRadius: 10,
+    backgroundColor: chrome.button.background,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: chrome.button.frame.borderColor ?? chrome.button.background,
   },
   pressed: { opacity: 0.7 },
   buttonText: { color: chrome.button.text, fontSize: 14, fontWeight: '600' },

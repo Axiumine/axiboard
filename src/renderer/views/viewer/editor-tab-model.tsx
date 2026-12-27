@@ -109,8 +109,7 @@ export function editorRelativePath(root: string | null | undefined, filePath: st
 }
 
 /** A project's folder and its attached ones. */
-const rootsOf = (project: NonNullable<EditorTabsProjectTree['projects']>[number]): (string | undefined)[] =>
-  [project.root, ...(project.folders || []).map(folder => folder?.path)];
+const rootsOf = (project: NonNullable<EditorTabsProjectTree['projects']>[number]): (string | undefined)[] => [project.root, ...(project.folders || []).map((folder) => folder?.path)];
 
 /**
  * The project folder, or attached folder, that holds `filePath`, the deepest
@@ -139,31 +138,26 @@ export function editorProjectName(filePath: string): string {
  * are the bar's ({ pinned }), `target` the one clicked. Only 'close' and 'all'
  * take a pinned tab.
  */
-export function editorTabsToClose<T extends { pinned?: boolean }>(
-  tabs: T[],
-  action: string,
-  target: T,
-  isDirty: (tab: T) => boolean = () => false,
-): T[] {
+export function editorTabsToClose<T extends { pinned?: boolean }>(tabs: T[], action: string, target: T, isDirty: (tab: T) => boolean = () => false): T[] {
   const at = tabs.indexOf(target);
   if (action === 'all') return [...tabs];
-  if (action === 'saved') return tabs.filter(tab => !tab.pinned && !isDirty(tab));
+  if (action === 'saved') return tabs.filter((tab) => !tab.pinned && !isDirty(tab));
   if (at < 0) return [];
   if (action === 'close') return [target];
-  if (action === 'others') return tabs.filter(tab => tab !== target && !tab.pinned);
-  if (action === 'right') return tabs.slice(at + 1).filter(tab => !tab.pinned);
+  if (action === 'others') return tabs.filter((tab) => tab !== target && !tab.pinned);
+  if (action === 'right') return tabs.slice(at + 1).filter((tab) => !tab.pinned);
   return [];
 }
 
 /** The bar with the pinned tabs first, each of the two groups in its order. */
 export function editorPinnedFirst<T extends { pinned?: boolean }>(tabs: T[]): T[] {
-  return [...tabs.filter(tab => tab.pinned), ...tabs.filter(tab => !tab.pinned)];
+  return [...tabs.filter((tab) => tab.pinned), ...tabs.filter((tab) => !tab.pinned)];
 }
 
 /** The bar once `tab` is pinned or unpinned: it moves to where the pinned tabs end. */
 export function editorTabsAfterPin<T extends { pinned?: boolean }>(tabs: T[], tab: T, pinned: unknown): T[] {
-  const others = tabs.filter(other => other !== tab);
-  const end = others.filter(other => other.pinned).length;
+  const others = tabs.filter((other) => other !== tab);
+  const end = others.filter((other) => other.pinned).length;
   tab.pinned = !!pinned;
   others.splice(end, 0, tab);
   return others;
@@ -178,10 +172,10 @@ export function editorFileName(filePath: string | null | undefined): string {
 export function storedEditorTabs(storageKey: string): StoredEditorTab[] {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || 'null') as { files?: unknown } | null;
-    return (isList(saved?.files) ? saved.files : []).filter(
-      (file: unknown): file is StoredEditorTab => isRecord(file) && typeof file.path === 'string' && !!file.path,
-    );
-  } catch { return []; }
+    return (isList(saved?.files) ? saved.files : []).filter((file: unknown): file is StoredEditorTab => isRecord(file) && typeof file.path === 'string' && !!file.path);
+  } catch {
+    return [];
+  }
 }
 
 /** Told to the window when what an editor has open changes (files-view.js). */

@@ -54,17 +54,20 @@ test('CBM settings become a switch, a list or a field, with the value escaped', 
   assert.doesNotMatch(section, /KN_CONFIG_FIELDS/, 'no copy of the catalog');
 });
 
-
 /** A rule as the CSSOM gives it: indexed property names, values and priorities. */
 function fakeRule(decls) {
   const map = new Map(Object.entries(decls).map(([k, v]) => [k, { value: v, priority: '' }]));
   const style = {
-    get length() { return map.size; },
+    get length() {
+      return map.size;
+    },
     getPropertyValue: (p) => map.get(p)?.value ?? '',
     getPropertyPriority: (p) => map.get(p)?.priority ?? '',
     setProperty: (p, v, prio) => map.set(p, { value: v, priority: prio || '' }),
   };
-  [...map.keys()].forEach((k, i) => { style[i] = k; });
+  [...map.keys()].forEach((k, i) => {
+    style[i] = k;
+  });
   return { style, read: (p) => map.get(p)?.value };
 }
 
@@ -96,7 +99,7 @@ test('the Lens takes the accent: its variables and bright greens the colour itse
   assert.ok(line[2] > line[0] && line[2] > line[1] && line[2] < 80, `the greenish line turns a cool grey, as the app's: ${root.read('--atlas-line')}`);
 });
 
-test('another accent starts again from the Lens\'s own colours', () => {
+test("another accent starts again from the Lens's own colours", () => {
   const tab = fakeRule({ color: '#65edb0' });
   const dark = fakeRule({ 'background-color': 'rgb(17, 45, 34)' });
   const recolor = lensPage([tab, dark]);
@@ -111,7 +114,7 @@ test('another accent starts again from the Lens\'s own colours', () => {
   assert.equal(dark.read('background-color'), redDark, 'the same accent gives the same colour');
 });
 
-test('the Lens\'s title reads LENS, drawn over its own text', () => {
+test("the Lens's title reads LENS, drawn over its own text", () => {
   const api = load();
   assert.match(api.KN_LENS_CSS, /\.atlas-brand \{ font-size: 0/);
   assert.match(api.KN_LENS_CSS, /content: 'LENS'/);

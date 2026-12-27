@@ -65,7 +65,7 @@ function createWaits({ now, resetOf }: Omit<GitHubLimitDeps, 'hostOf' | 'warn'>)
   }
 
   async function workOut(host: string, error: SourceError): Promise<number> {
-    const reset = error.resetAt ?? await resetOf(host).catch(() => null);
+    const reset = error.resetAt ?? (await resetOf(host).catch(() => null));
     const wait = reset === null ? UNKNOWN_WAIT_MS : Math.min(Math.max(reset - now(), MINUTE), HOUR);
     // To the full minute, which is what the user reads.
     const until = Math.ceil((now() + wait) / MINUTE) * MINUTE;
@@ -76,12 +76,14 @@ function createWaits({ now, resetOf }: Omit<GitHubLimitDeps, 'hostOf' | 'warn'>)
   return {
     isEmpty: (): boolean => waits.size === 0 && starting.size === 0,
     /** Until when the host waits, or null when it does not. */
-    of: async (host: string): Promise<number | null> => await starting.get(host) ?? inForce(host),
+    of: async (host: string): Promise<number | null> => (await starting.get(host)) ?? inForce(host),
     /** The host waits from now on, for what GitHub says of its limit. */
     start(host: string, error: SourceError): Promise<number> {
       const known = starting.get(host);
       if (known) return known;
-      const work = workOut(host, error).finally(() => { starting.delete(host); });
+      const work = workOut(host, error).finally(() => {
+        starting.delete(host);
+      });
       starting.set(host, work);
       return work;
     },
@@ -108,8 +110,7 @@ export function createGitHubLimit({ hostOf, warn, ...deps }: GitHubLimitDeps): G
   const waits = createWaits(deps);
   const watched = createWatch(warn);
   /** The handlers take the project, the folder, then the remote among their options. */
-  const hostAsked = ([projectId, folder, opts]: readonly unknown[]): Promise<string> =>
-    hostOf(textOf(projectId) ?? '', textOf(folder) ?? '', textOf(fieldsOf(opts)['remote'])).catch(() => 'github.com');
+  const hostAsked = ([projectId, folder, opts]: readonly unknown[]): Promise<string> => hostOf(textOf(projectId) ?? '', textOf(folder) ?? '', textOf(fieldsOf(opts)['remote'])).catch(() => 'github.com');
 
   async function stopIfWaiting(args: readonly unknown[]): Promise<void> {
     if (waits.isEmpty()) return;
@@ -128,7 +129,7 @@ export function createGitHubLimit({ hostOf, warn, ...deps }: GitHubLimitDeps): G
         const limit = limitIn(error);
         if (!limit) throw error;
         const host = await hostAsked(args);
-        throw limitError(await waits.of(host) ?? await waits.start(host, limit));
+        throw limitError((await waits.of(host)) ?? (await waits.start(host, limit)));
       }
     },
   };

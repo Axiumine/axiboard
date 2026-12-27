@@ -19,7 +19,7 @@ const fakeGit = {
   configListIncludes: async () => [],
 };
 
-const ok = value => ({ code: 0, stderr: '', stdout: JSON.stringify(value) });
+const ok = (value) => ({ code: 0, stderr: '', stdout: JSON.stringify(value) });
 const blob = (text, extra = {}) => {
   const bytes = Buffer.isBuffer(text) ? text : Buffer.from(text);
   return ok({ type: 'file', encoding: 'base64', size: bytes.length, content: bytes.toString('base64').replace(/(.{60})/g, '$1\n'), ...extra });
@@ -44,7 +44,7 @@ function setup(answers) {
 const OLD = 'Prompt\n\0{name}\0\nline two\nline three\n';
 const NEW = 'Prompt\n\0{name}\0\nline 2\nline three\n';
 
-test('a pull request\'s file GitHub took for binary: git compares the merge base with the head, NULs shown as ␀', async () => {
+test("a pull request's file GitHub took for binary: git compares the merge base with the head, NULs shown as ␀", async () => {
   const file = 'prompts/system message.txt';
   const calls = setup({
     [`${REPO}/pulls/7`]: ok({ base: BASE, head: HEAD }),
@@ -58,7 +58,7 @@ test('a pull request\'s file GitHub took for binary: git compares the merge base
   assert.equal(calls.length, 4);
 });
 
-test('a commit\'s file: its first parent against itself; an added file reads only the new version', async () => {
+test("a commit's file: its first parent against itself; an added file reads only the new version", async () => {
   const calls = setup({
     [`${REPO}/git/commits/${HEAD}`]: ok({ parent: PARENT }),
     [`${REPO}/contents/new.txt?ref=${HEAD}`]: blob('first line, a NUL here: \0\nsecond line\n'),
@@ -87,23 +87,23 @@ test('binary content, a known binary extension, a file over 1 MB and a submodule
     [`${REPO}/contents/vendor/lib?ref=${MERGE_BASE}`]: ok({ type: 'submodule', size: 0 }),
     [`${REPO}/contents/vendor/lib?ref=${HEAD}`]: ok({ type: 'submodule', size: 0 }),
   });
-  assert.deepEqual({ ...await fileDiff.textDiff(DIR, { number: 7, path: 'data.bin2' }) }, { ok: true, binary: true });
-  assert.deepEqual({ ...await fileDiff.textDiff(DIR, { number: 7, path: 'utf16.txt' }) }, { ok: true, binary: true });
-  assert.deepEqual({ ...await fileDiff.textDiff(DIR, { number: 7, path: 'huge.txt' }) }, { ok: true, tooLarge: true });
-  assert.deepEqual({ ...await fileDiff.textDiff(DIR, { number: 7, path: 'vendor/lib' }) }, { ok: true, binary: true });
+  assert.deepEqual({ ...(await fileDiff.textDiff(DIR, { number: 7, path: 'data.bin2' })) }, { ok: true, binary: true });
+  assert.deepEqual({ ...(await fileDiff.textDiff(DIR, { number: 7, path: 'utf16.txt' })) }, { ok: true, binary: true });
+  assert.deepEqual({ ...(await fileDiff.textDiff(DIR, { number: 7, path: 'huge.txt' })) }, { ok: true, tooLarge: true });
+  assert.deepEqual({ ...(await fileDiff.textDiff(DIR, { number: 7, path: 'vendor/lib' })) }, { ok: true, binary: true });
   const before = calls.length;
-  assert.deepEqual({ ...await fileDiff.textDiff(DIR, { number: 7, path: 'img/Logo.PNG', status: 'added' }) }, { ok: true, binary: true });
+  assert.deepEqual({ ...(await fileDiff.textDiff(DIR, { number: 7, path: 'img/Logo.PNG', status: 'added' })) }, { ok: true, binary: true });
   assert.equal(calls.length, before, 'a .png is not read');
 });
 
-test('the same text on both sides gives an empty patch; GitHub\'s errors come back as the view\'s words', async () => {
+test("the same text on both sides gives an empty patch; GitHub's errors come back as the view's words", async () => {
   setup({
     [`${REPO}/pulls/7`]: ok({ base: BASE, head: HEAD }),
     [`${REPO}/compare/${BASE}...${HEAD}?per_page=1&page=2`]: ok({ base: MERGE_BASE }),
     [`${REPO}/contents/same.txt?ref=${MERGE_BASE}`]: blob(OLD),
     [`${REPO}/contents/same.txt?ref=${HEAD}`]: blob(OLD),
   });
-  assert.deepEqual({ ...await fileDiff.textDiff(DIR, { number: 7, path: 'same.txt' }) }, { ok: true, patch: '' });
+  assert.deepEqual({ ...(await fileDiff.textDiff(DIR, { number: 7, path: 'same.txt' })) }, { ok: true, patch: '' });
   const missing = await fileDiff.textDiff(DIR, { number: 7, path: 'gone.txt' });
   assert.equal(missing.code, 'not-found');
   assert.equal((await fileDiff.textDiff(DIR, { number: 8, path: 'same.txt' })).code, 'not-found');

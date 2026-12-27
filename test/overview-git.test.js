@@ -11,7 +11,7 @@ const path = require('node:path');
 const { commit, git, makeRepo, ownGitConfig, worktree } = require('../testing/merge-queue-repo');
 const paths = require('../testing/paths');
 
-const main = name => require(paths.file(`src/main/${name}`));
+const main = (name) => require(paths.file(`src/main/${name}`));
 const { createRepos } = main('overview/repos');
 const { commitOf, daysReader, filesMsOn, gitReader, graphReader } = main('overview/readers/git');
 const { createCounter, gitDays } = main('overview/commit-days');
@@ -21,28 +21,35 @@ const { parseNumstat, readGitState, sideOf } = main('overview/git-state');
 const { startTimeLimit } = main('overview/time-limit');
 
 const made = [ownGitConfig()];
-after(() => made.forEach(dir => fs.rmSync(dir, { recursive: true, force: true })));
+after(() => made.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
 const repoOf = (files) => {
   const repo = makeRepo(files);
   made.push(repo.base);
   return repo;
 };
-const within = work => work();
+const within = (work) => work();
 const NOW = Date.UTC(2026, 11, 24, 12);
 
 /** What a reader gives of a project's folders, and the folders it had watched. */
 async function read(reader, root, { folders = [], last = null } = {}) {
   const watched = [];
   const tools = {
-    now: () => NOW, last, maxAge: 0, soFar() {}, sessionIds: () => new Set(), ask: async () => assert.fail('no handler is asked'),
-    repos: service => createRepos({ now: () => NOW, chosenRemotes: () => [] })({ id: 'p1', root, folders }, service),
-    watch: async (by, folder) => { watched.push([by, folder]); },
+    now: () => NOW,
+    last,
+    maxAge: 0,
+    soFar() {},
+    sessionIds: () => new Set(),
+    ask: async () => assert.fail('no handler is asked'),
+    repos: (service) => createRepos({ now: () => NOW, chosenRemotes: () => [] })({ id: 'p1', root, folders }, service),
+    watch: async (by, folder) => {
+      watched.push([by, folder]);
+    },
   };
   const { value } = await reader.read({ id: 'p1', root, folders }, tools);
   return { parts: value?.parts, value, watched };
 }
 
-const names = files => files.map(({ path: file }) => file);
+const names = (files) => files.map(({ path: file }) => file);
 
 test('the folder of a project: its branch, its changed files with their lines and the list each is in, the conflicts first', async () => {
   const repo = repoOf({ 'a.txt': 'one\ntwo\n', 'old name.txt': 'same\ncontent\nhere\n', 'gone.txt': 'x\n', 'both.txt': '1\n', 'image.bin': '\0\0', 'z.txt': 'base\n' });
@@ -109,7 +116,7 @@ test('with a great many new files no line is counted, and only the first files a
   for (let i = 0; i < 1001; i += 1) fs.writeFileSync(path.join(root, `n${String(i).padStart(4, '0')}`), 'x\n');
   const state = await readGitState(root, within);
   assert.deepEqual([state.changed, state.files.length, state.added, state.files[0].added], [1001, 60, null, null]);
-  for (const name of fs.readdirSync(root).filter(file => /^n(000[2-9]|00[1-9]|0[1-9]|1)/.test(file))) fs.rmSync(path.join(root, name));
+  for (const name of fs.readdirSync(root).filter((file) => /^n(000[2-9]|00[1-9]|0[1-9]|1)/.test(file))) fs.rmSync(path.join(root, name));
   for (const name of ['n0000', 'n0001']) fs.truncateSync(path.join(root, name), 9 * 1024 * 1024);
   const large = await readGitState(root, within);
   assert.deepEqual([large.changed, large.added], [2, null], 'several that are all too large to count');
@@ -127,11 +134,26 @@ test('the answers of git are read as it writes them, names with spaces and tabs 
   const status = ['# branch.oid (initial)', '# branch.head (detached)', '1 .M N... 100644 100644 100644 a a file.txt', '2 R. N... 100644 100644 100644 a a R100 b c.txt', 'old.txt', '? new', '! ignored', 'u UU N... 1 2 3 4 5 6 7 c.txt', ''].join('\0');
   const read = parseStatus(status);
   assert.deepEqual([read.head, read.branch, read.upstream], [null, null, null]);
-  assert.deepEqual(read.changes.map(({ path: file, oldPath, code, status: kind }) => [file, oldPath, code, kind]),
-    [['file.txt', null, ' M', 'modified'], ['b c.txt', 'old.txt', 'R ', 'renamed'], ['new', null, '??', 'untracked'], ['c.txt', null, 'UU', 'conflicted']]);
+  assert.deepEqual(
+    read.changes.map(({ path: file, oldPath, code, status: kind }) => [file, oldPath, code, kind]),
+    [
+      ['file.txt', null, ' M', 'modified'],
+      ['b c.txt', 'old.txt', 'R ', 'renamed'],
+      ['new', null, '??', 'untracked'],
+      ['c.txt', null, 'UU', 'conflicted'],
+    ],
+  );
   assert.deepEqual(parseStatus('2 R. N... 1 1 1 a a R100 b').changes[0].oldPath, null, 'an answer that was cut');
   const lines = parseNumstat(['1\t2\ta\tb.txt', '-\t-\tp.png', '3\t0\t', 'from.txt', 'to.txt', '', '5\t5\t'].join('\0'));
-  assert.deepEqual([...lines], [['a\tb.txt', { added: 1, removed: 2 }], ['p.png', { added: null, removed: null }], ['to.txt', { added: 3, removed: 0 }], ['', { added: 5, removed: 5 }]]);
+  assert.deepEqual(
+    [...lines],
+    [
+      ['a\tb.txt', { added: 1, removed: 2 }],
+      ['p.png', { added: null, removed: null }],
+      ['to.txt', { added: 3, removed: 0 }],
+      ['', { added: 5, removed: 5 }],
+    ],
+  );
   assert.deepEqual([sideOf({ status: 'conflicted' }), sideOf({ staged: true, worktreeStatus: ' ' }), sideOf({ staged: false, worktreeStatus: 'M' })], ['merge', 'staged', 'unstaged']);
 });
 
@@ -195,7 +217,13 @@ test('the days of the commits count each once over the clones, by the day it was
   assert.equal(value.today, '2026-12-24');
   assert.match(value.from, /^2026-0[67]-\d\d$/);
   const all = parts.flatMap(({ items }) => items).filter(({ day }) => ['2026-12-22', '2026-12-23'].includes(day));
-  assert.deepEqual(all.sort((a, b) => a.day.localeCompare(b.day)), [{ day: '2026-12-22', count: 1 }, { day: '2026-12-23', count: 1 }]);
+  assert.deepEqual(
+    all.sort((a, b) => a.day.localeCompare(b.day)),
+    [
+      { day: '2026-12-22', count: 1 },
+      { day: '2026-12-23', count: 1 },
+    ],
+  );
   const none = await daysReader.read({ id: 'p1', root: base, folders: [] }, { now: () => NOW, last: null, repos: async () => [], soFar() {}, watch: async () => {} });
   assert.deepEqual(none, { missing: 'No repositories' });
 });
@@ -214,9 +242,14 @@ test('the worktrees of a repository with the sessions that run in them; a reposi
   fs.writeFileSync(path.join(broken, '.git'), 'gitdir: /nowhere\n');
   fs.writeFileSync(path.join(one, 'n.txt'), 'x\n');
   git(one, 'branch', '--set-upstream-to=main');
-  const sessions = [{ id: 'a', title: 'A', folder: one }, { id: 'b', title: 'B', folder: path.join(inside, 'src') }, { id: 'c', title: 'C', folder: one }, { id: 'd', title: 'D', folder: '/elsewhere' }];
+  const sessions = [
+    { id: 'a', title: 'A', folder: one },
+    { id: 'b', title: 'B', folder: path.join(inside, 'src') },
+    { id: 'c', title: 'C', folder: one },
+    { id: 'd', title: 'D', folder: '/elsewhere' },
+  ];
   const { parts, watched } = await read(worktreesReader({ running: () => sessions }), repo.root, { folders: [one, repo.base] });
-  const items = Object.fromEntries(parts[0].items.map(item => [item.name, item]));
+  const items = Object.fromEntries(parts[0].items.map((item) => [item.name, item]));
   const brief = (name) => {
     const { branch, isMain, isLocked, isMissing, isModified, sessions: here } = items[name];
     return [branch, isMain, isLocked, isMissing, isModified, here.map(({ id }) => id)];
@@ -228,7 +261,14 @@ test('the worktrees of a repository with the sessions that run in them; a reposi
   assert.deepEqual(brief('gone'), ['gone', false, false, true, null, []]);
   assert.deepEqual([items.one.upstream, items.inside.upstream, items.gone.upstream], [{ name: 'main', ahead: 0, behind: 0 }, null, null]);
   assert.deepEqual(brief('broken'), ['broken', false, false, false, null, []], 'one that is broken is given too');
-  assert.deepEqual(watched, [['git', repo.root], ['git', one]], 'a folder of the project that is one of them is watched');
+  assert.deepEqual(
+    watched,
+    [
+      ['git', repo.root],
+      ['git', one],
+    ],
+    'a folder of the project that is one of them is watched',
+  );
 });
 
 test('a session in a folder that does not answer is in the worktree its path names, and does not stop the others', async (t) => {
@@ -243,7 +283,13 @@ test('a session in a folder that does not answer is in the worktree its path nam
     return new Promise(() => {});
   });
   const { parts } = await read(worktreesReader({ running: () => [{ id: 'a', title: 'A', folder: hung }] }), repo.root);
-  assert.deepEqual(parts[0].items.map(({ name, sessions }) => [name, sessions.length]), [['repo', 0], ['one', 1]]);
+  assert.deepEqual(
+    parts[0].items.map(({ name, sessions }) => [name, sessions.length]),
+    [
+      ['repo', 0],
+      ['one', 1],
+    ],
+  );
 });
 
 test('a repository whose files go while it is read has no last fetch; how often its files are looked at depends on the system', async () => {
@@ -295,12 +341,15 @@ test('the branches that are merged: by history or by content, and none that is n
 test('the objects of a comparison go to a folder of their own, and nothing is fetched for them', async () => {
   const { root } = repoOf();
   let scratch;
-  await assert.rejects(withScratchObjects(root, async (env) => {
-    scratch = env.GIT_OBJECT_DIRECTORY;
-    assert.ok(fs.statSync(scratch).isDirectory());
-    assert.deepEqual([env.GIT_NO_LAZY_FETCH, JSON.parse(env.GIT_ALTERNATE_OBJECT_DIRECTORIES)], ['1', path.join(root, '.git', 'objects')]);
-    throw new Error('no');
-  }), /no/);
+  await assert.rejects(
+    withScratchObjects(root, async (env) => {
+      scratch = env.GIT_OBJECT_DIRECTORY;
+      assert.ok(fs.statSync(scratch).isDirectory());
+      assert.deepEqual([env.GIT_NO_LAZY_FETCH, JSON.parse(env.GIT_ALTERNATE_OBJECT_DIRECTORIES)], ['1', path.join(root, '.git', 'objects')]);
+      throw new Error('no');
+    }),
+    /no/,
+  );
   assert.equal(fs.existsSync(scratch), false);
 });
 

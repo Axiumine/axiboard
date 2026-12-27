@@ -93,9 +93,7 @@ export interface TargetSummary {
 }
 
 /** { target } or { failure }: what targetFor gives back. */
-export type TargetResult =
-  | { target: RepoTarget; failure?: undefined }
-  | { failure: ErrorResult; target?: undefined };
+export type TargetResult = { target: RepoTarget; failure?: undefined } | { failure: ErrorResult; target?: undefined };
 
 /** The GraphQL `data` of an answer; callers name the shape they asked for. */
 export type GqlData = { [key: string]: unknown };

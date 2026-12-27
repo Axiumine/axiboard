@@ -35,18 +35,23 @@ function makeFakeDb(projectsRoot) {
   return {
     rows,
     getSetting: (/** @type {string} */ key) => (key === 'global' ? { projectsRoot } : (rows.settings.get(key) ?? null)),
-    setSetting: (/** @type {string} */ key, /** @type {object} */ value) => { rows.settings.set(key, value); },
+    setSetting: (/** @type {string} */ key, /** @type {object} */ value) => {
+      rows.settings.set(key, value);
+    },
     listProjects: () => rows.projects.map((row) => ({ ...row })),
     getProject: byId,
     getProjectBySlug: (/** @type {string} */ slug) => rows.projects.find((row) => row.slug === slug) || null,
-    insertProject: (/** @type {ProjectRow} */ row) => { rows.projects.push({ ...row }); },
+    insertProject: (/** @type {ProjectRow} */ row) => {
+      rows.projects.push({ ...row });
+    },
     updateProject: (/** @type {string} */ id, /** @type {Partial<ProjectRow>} */ patch) => Object.assign(byId(id) ?? {}, patch),
     listProjectFolders: (/** @type {string} */ id) => rows.folders.filter((folder) => folder.projectId === id),
     listAllProjectFolders: () => rows.folders.slice(),
     upsertProjectFolder: (/** @type {FolderRow} */ row) => {
       const at = rows.folders.findIndex((folder) => folder.projectId === row.projectId && folder.path === row.path);
       const clean = { mode: 'in-place', sourcePath: null, branch: null, sortOrder: 0, ...row };
-      if (at === -1) rows.folders.push(clean); else rows.folders[at] = clean;
+      if (at === -1) rows.folders.push(clean);
+      else rows.folders[at] = clean;
     },
     deleteProjectFolder: (/** @type {string} */ id, /** @type {string} */ folderPath) => {
       rows.folders = rows.folders.filter((folder) => !(folder.projectId === id && folder.path === folderPath));
@@ -106,7 +111,16 @@ async function setup(t) {
     return { ...repo, at: new Map(repo.worktrees.map((item) => [item.path, item])) };
   };
   return {
-    base, workspace, app, db, projectId, projects, shares, init, share, listed,
+    base,
+    workspace,
+    app,
+    db,
+    projectId,
+    projects,
+    shares,
+    init,
+    share,
+    listed,
     folders: () => db.listProjectFolders(projectId).map((folder) => folder.path),
     settings: (/** @type {object} */ patch) => shares.setSettings(projectId, patch),
   };

@@ -44,9 +44,7 @@ describe('releasePassed', () => {
     const fetchFn = answer({ ok: true, json: () => Promise.resolve({ total_count: count }) });
     await expect(releasePassed(env, 'v1.2.0', fetchFn)).resolves.toBe(result);
     const [url, { headers }] = fetchFn.mock.calls[0];
-    expect(url).toBe(
-      'https://api.example.test/repos/o/r/actions/workflows/release.yml/runs?branch=v1.2.0&status=success&per_page=1',
-    );
+    expect(url).toBe('https://api.example.test/repos/o/r/actions/workflows/release.yml/runs?branch=v1.2.0&status=success&per_page=1');
     expect(headers.authorization).toBe('Bearer t');
   });
 

@@ -7,7 +7,10 @@ import { CORNER, GridDrag, type DragPort } from '../drag';
 
 jest.mock('react-native-gesture-handler', () => ({ Gesture: {}, PointerType: {} }));
 
-const ITEMS = [{ id: 'plan', x: 0, y: 0, w: 4, h: 3 }, { id: 'phases', x: 4, y: 0, w: 8, h: 3 }];
+const ITEMS = [
+  { id: 'plan', x: 0, y: 0, w: 4, h: 3 },
+  { id: 'phases', x: 4, y: 0, w: 8, h: 3 },
+];
 const PITCH = { column: 100, row: 60 };
 const AT = { x: 50, y: 20, absoluteY: 500, translationX: 0, translationY: 0 };
 
@@ -22,14 +25,21 @@ const shift = () => {
   return [x.__getValue(), y.__getValue()];
 };
 /** So many frames of the screen go by. */
-const pass = (count: number) => { for (let i = 0; i < count; i++) for (const frame of frames.splice(0)) frame(); };
+const pass = (count: number) => {
+  for (let i = 0; i < count; i++) for (const frame of frames.splice(0)) frame();
+};
 
 beforeEach(() => {
   frames = [];
   isStill = false;
   view = { offset: 100, height: 800, content: 2000 };
-  jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((frame) => { frames.push(frame as () => void); return frames.length; });
-  jest.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => { frames = []; });
+  jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((frame) => {
+    frames.push(frame as () => void);
+    return frames.length;
+  });
+  jest.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {
+    frames = [];
+  });
   port = {
     grid: jest.fn<DragPort['grid']>(() => (isStill ? null : { items: ITEMS, pitch: PITCH, view })),
     measureTop: jest.fn<DragPort['measureTop']>((done) => done(100)),
@@ -41,7 +51,9 @@ beforeEach(() => {
   drag.connect(port);
 });
 
-afterEach(() => { jest.restoreAllMocks(); });
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 describe('a widget that is dragged', () => {
   it('goes where it is let go, and tells the grid only when that is another place', () => {

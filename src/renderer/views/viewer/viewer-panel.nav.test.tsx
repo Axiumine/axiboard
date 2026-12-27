@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const alerts = vi.hoisted(() => [] as string[]);
 
-vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => { alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', () => ({
+  alertOnTarget: (message: string) => {
+    alerts.push(message);
+  },
+}));
 
 import { exactly, must, nth } from '../../../../testing/test-dom';
 import type { ViewerPanel } from './viewer-panel';
@@ -166,7 +170,9 @@ describe('opening another file', () => {
     world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'here' });
     openFile.mockResolvedValueOnce(undefined);
     expect(await panel._openLocation('/repo/b.txt')).toBeNull();
-    openFile.mockImplementationOnce(() => { panel.open('b.txt', '/repo/b.txt', 'b'); });
+    openFile.mockImplementationOnce(() => {
+      panel.open('b.txt', '/repo/b.txt', 'b');
+    });
     expect(await panel._openLocation('/repo/b.txt')).toBe(editorOf(panel));
     openFile.mockResolvedValueOnce(other);
     expect(await panel._openLocation('/repo/c.txt', { line: 1 })).toBe(editorOf(other));
@@ -211,12 +217,21 @@ describe('the links of a Markdown preview', () => {
     expect([click.defaultPrevented, open.mock.calls]).toEqual([true, [['https://example.com']]]);
     panel.previewEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     expect(open).toHaveBeenCalledTimes(1);
-    panel._onPreviewClick(unchecked<MouseEvent>({ target: {}, preventDefault: () => { throw new Error('no'); } }));
+    panel._onPreviewClick(
+      unchecked<MouseEvent>({
+        target: {},
+        preventDefault: () => {
+          throw new Error('no');
+        },
+      }),
+    );
     open.mockRejectedValueOnce(new Error('Not opened'));
     open.mockRejectedValueOnce(new Error(''));
     link(panel, 'x.md').click();
     link(panel, 'y.md').click();
-    await vi.waitFor(() => { expect(alerts).toEqual(['Not opened', 'Could not open the link.']); });
+    await vi.waitFor(() => {
+      expect(alerts).toEqual(['Not opened', 'Could not open the link.']);
+    });
     const code = opened('a.js', 'x', {});
     const plain = new MouseEvent('click', { bubbles: true, cancelable: true });
     link(code, '#z').dispatchEvent(plain);
@@ -244,7 +259,7 @@ describe('the links of a Markdown preview', () => {
   test('finds a section by the id or the name an HTML anchor gives it, and none outside the preview', () => {
     const panel = opened('a.md', '<a name="here"></a>\n\n<div id="there">x</div>', { storageKey: 'md', previewByDefault: true });
     panel.previewEl.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
-    for (const element of panel.previewEl.querySelectorAll('[name], [id]')) (unchecked<HTMLElement>(element)).getBoundingClientRect = () => new DOMRect(0, 40, 10, 10);
+    for (const element of panel.previewEl.querySelectorAll('[name], [id]')) unchecked<HTMLElement>(element).getBoundingClientRect = () => new DOMRect(0, 40, 10, 10);
     panel.showAnchor('here');
     expect(panel.previewEl.scrollTop).toBe(40);
     panel.previewEl.scrollTop = 0;
@@ -290,7 +305,9 @@ describe('the links of a Markdown preview', () => {
     panel.open('a.md', '/repo/a.md', '# a');
     const target = { viewable: true, filePath: '/repo/b.md', line: 4, column: 1 };
     world.api.resolveDocumentLink.mockResolvedValue(target);
-    openLinked.mockImplementationOnce(() => { panel.open('b.md', '/repo/b.md', '# b'); });
+    openLinked.mockImplementationOnce(() => {
+      panel.open('b.md', '/repo/b.md', '# b');
+    });
     await panel.openLink('b.md#top');
     expect(openLinked).toHaveBeenCalledWith('/repo/b.md', { line: 4, column: 1, anchor: 'top' });
     const elsewhere = opened('c.md', '# c', { storageKey: 'md' });
@@ -302,7 +319,9 @@ describe('the links of a Markdown preview', () => {
     const openFile = vi.fn().mockResolvedValue(undefined);
     const second = makePanel({ openFile, storageKey: 'md' });
     second.open('a.md', '/repo/a.md', '# a');
-    openFile.mockImplementationOnce(() => { second.open('b.md', '/repo/b.md', '# b'); });
+    openFile.mockImplementationOnce(() => {
+      second.open('b.md', '/repo/b.md', '# b');
+    });
     await second.openLink('b.md');
     expect(openFile).toHaveBeenCalledWith('/repo/b.md', { line: 4, column: 1 });
     const third = makePanel({ storageKey: 'md' });
@@ -315,7 +334,11 @@ describe('the links of a Markdown preview', () => {
   test('forgets a link whose file changed while it was being resolved, and does not scroll a panel on another file', async () => {
     const panel = opened('a.md', '# a', { storageKey: 'md' });
     let answer: (value: unknown) => void = () => {};
-    world.api.resolveDocumentLink.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    world.api.resolveDocumentLink.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     const pending = panel.openLink('b.md');
     panel.open('z.md', '/repo/z.md', '# z');
     answer({ viewable: true, filePath: '/repo/b.md' });

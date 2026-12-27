@@ -71,13 +71,21 @@ class Queues {
   readonly #waiting = new Set<string>();
   readonly #log: WatchDeps['log'];
 
-  constructor(log: WatchDeps['log']) { this.#log = log; }
+  constructor(log: WatchDeps['log']) {
+    this.#log = log;
+  }
 
   add<T>(id: string, kind: string, job: () => Promise<T>): Promise<T | null> {
     const name = `${kind} of ${id}`;
     const done = (this.#last.get(id) ?? Promise.resolve())
-      .then(() => { this.#waiting.delete(name); return job(); })
-      .catch((err: unknown) => { this.#log.error(`[schedule] ${name} failed`, err); return null; });
+      .then(() => {
+        this.#waiting.delete(name);
+        return job();
+      })
+      .catch((err: unknown) => {
+        this.#log.error(`[schedule] ${name} failed`, err);
+        return null;
+      });
     this.#waiting.add(name);
     this.#last.set(id, done);
     return done;
@@ -183,7 +191,9 @@ class Watch {
 
   #stopped(sessionId: string): void {
     if (!this.#deps.off() && this.#deps.store.awaitedBy(sessionId).length) {
-      this.#ending.start(sessionId, () => { this.#settled(sessionId); });
+      this.#ending.start(sessionId, () => {
+        this.#settled(sessionId);
+      });
     }
   }
 
@@ -195,8 +205,10 @@ class Watch {
     }
     this.#ending.reading(sessionId);
     const over = (): boolean => this.#ending.isReading(sessionId) && rest();
-    const takes = this.#deps.store.awaitedBy(sessionId).map(id => this.#queues.add(id, `end of ${sessionId}`, () => this.#retake(id, sessionId, over)));
-    void Promise.all(takes).then(() => { this.#ending.read(sessionId); });
+    const takes = this.#deps.store.awaitedBy(sessionId).map((id) => this.#queues.add(id, `end of ${sessionId}`, () => this.#retake(id, sessionId, over)));
+    void Promise.all(takes).then(() => {
+      this.#ending.read(sessionId);
+    });
   }
 
   /** A session that closed in the middle of its run is read as at its end; one at rest says nothing new about it. */
@@ -214,7 +226,9 @@ class Watch {
     this.#deps.store.rekey(from, to);
     if (!this.#ending.has(from)) return;
     this.#ending.stop(from);
-    this.#ending.start(to, () => { this.#settled(to); });
+    this.#ending.start(to, () => {
+      this.#settled(to);
+    });
   }
 
   /** The end of a run: what there is now becomes the state, if the run is still over once it is read. */

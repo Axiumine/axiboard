@@ -25,27 +25,34 @@ function nodesById(projectRows: ProjectRow[]): Map<string, ProjectNode> {
   const scheduleRows = state.db.listSchedules();
   const byId = new Map<string, ProjectNode>();
   for (const row of projectRows) {
-    byId.set(row.id, projectNode(
-      row,
-      folderRows.filter(f => f.projectId === row.id),
-      trackRows.filter(t => t.projectId === row.id),
-      scheduleRows.filter(t => t.projectId === row.id)
-    ));
+    byId.set(
+      row.id,
+      projectNode(
+        row,
+        folderRows.filter((f) => f.projectId === row.id),
+        trackRows.filter((t) => t.projectId === row.id),
+        scheduleRows.filter((t) => t.projectId === row.id),
+      ),
+    );
   }
   return byId;
 }
 
 /** The project whose root holds a folder, looked up once per folder. */
 function cwdMatcher(projectRows: ProjectRow[]): (cwd: string | null | undefined) => string | null {
-  const rootsById = new Map(projectRows.map(r => [r.id, realOrResolved(r.root)]));
+  const rootsById = new Map(projectRows.map((r) => [r.id, realOrResolved(r.root)]));
   const cwdCache = new Map<string, string | null>();
   return (cwd) => {
     if (!cwd) return null;
-    const known = cwdCache.get(cwd); if (known !== undefined) return known;
+    const known = cwdCache.get(cwd);
+    if (known !== undefined) return known;
     const real = realOrResolved(cwd);
     let found: string | null = null;
     for (const [id, root] of rootsById) {
-      if (isInside(real, root)) { found = id; break; }
+      if (isInside(real, root)) {
+        found = id;
+        break;
+      }
     }
     cwdCache.set(cwd, found);
     return found;
@@ -58,7 +65,7 @@ function placeSession(session: SessionLike, byId: Map<string, ProjectNode>, proj
   if (!pid) pid = projectIdForCwd(session.projectPath);
   if (!pid) return;
   const node = present(byId.get(pid), 'project of the session');
-  const track = session.trackId ? node.tracks.find(t => t.id === session.trackId) : null;
+  const track = session.trackId ? node.tracks.find((t) => t.id === session.trackId) : null;
   (track ? track.sessions : node.sessions).push(session);
 }
 
@@ -81,7 +88,7 @@ function summed(node: ProjectNode): ProjectNode {
   return node;
 }
 
-const activity = (node: ProjectNode): string => (node.status === 'active' ? (node.lastActivity || node.modified) : node.modified);
+const activity = (node: ProjectNode): string => (node.status === 'active' ? node.lastActivity || node.modified : node.modified);
 
 /** Active projects first, each group by what happened last. */
 function byActivity(a: ProjectNode, b: ProjectNode): number {

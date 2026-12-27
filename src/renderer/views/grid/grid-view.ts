@@ -31,10 +31,7 @@ import { fitAndScroll, platformIsMac, showSession } from '../../terminal/termina
 import { fieldsIn } from '../../../common/unknown-values';
 import { ICONS } from '../../ui/icons';
 import { cleanDisplayName, formatDate, shortProjectPath } from '../../ui/utils';
-import {
-  commandPaletteOpenAt, closeCommandPalette, openCommandPalette, openPromptImprover, promptImproverMade, sessionCanImprove,
-  sessionHasCommandCatalog,
-} from '../commands/page-calls';
+import { commandPaletteOpenAt, closeCommandPalette, openCommandPalette, openPromptImprover, promptImproverMade, sessionCanImprove, sessionHasCommandCatalog } from '../commands/page-calls';
 import { overviewToggle } from '../overview/overview';
 import { projectsTabNavRows } from '../projects/drawers-render';
 import { getJsonlSearch } from '../transcript/viewer';
@@ -80,7 +77,9 @@ export function gridCards(): Map<string, HTMLElement> {
 }
 
 // showSession runs its chain (terminal-manager's hook: a session window and the overview wrap it).
-const showSessionNow = (sessionId: string): void => { showSession(sessionId); };
+const showSessionNow = (sessionId: string): void => {
+  showSession(sessionId);
+};
 
 /** What a card's header shows, and what its buttons do. */
 function headerProps(sessionId: string, session: GridSession): CardHeaderProps {
@@ -92,12 +91,13 @@ function headerProps(sessionId: string, session: GridSession): CardHeaderProps {
     // The session's Commands palette (command-catalog-view.js), under this card's button.
     commandsIcon: sessionHasCommandCatalog(session) ? ICONS.commands(12) : null,
     // The prompt improver (prompt-improver-view.js), for a CLI session; hidden while it is off.
-    improve: promptImproverMade() && session.type !== 'terminal'
-      ? { icon: ICONS.sparkle(12), visible: sessionCanImprove(session) }
-      : null,
+    improve: promptImproverMade() && session.type !== 'terminal' ? { icon: ICONS.sparkle(12), visible: sessionCanImprove(session) } : null,
     onStop: () => confirmAndStopSession(sessionId),
     onCommands: (button) => {
-      if (commandPaletteOpenAt(button)) { closeCommandPalette(); return; }
+      if (commandPaletteOpenAt(button)) {
+        closeCommandPalette();
+        return;
+      }
       own.focusGridCard(sessionId);
       openCommandPalette({ anchor: button });
     },
@@ -163,10 +163,12 @@ export function unwrapGridCards(): void {
   }
   gridCardMap.clear();
   // Remove project headings inserted by showGridView
-  el('terminalsEl').querySelectorAll('.grid-project-heading').forEach(heading => {
-    unmountIsland(heading, { sync: true });
-    heading.remove();
-  });
+  el('terminalsEl')
+    .querySelectorAll('.grid-project-heading')
+    .forEach((heading) => {
+      unmountIsland(heading, { sync: true });
+      heading.remove();
+    });
 }
 
 export function focusGridCard(sessionId: string): void {
@@ -174,11 +176,11 @@ export function focusGridCard(sessionId: string): void {
   setActiveSession(sessionId);
   clearNotifications(sessionId);
   // Update sidebar active highlight
-  queryAllInPage('.session-item.active').forEach(item => item.classList.remove('active'));
+  queryAllInPage('.session-item.active').forEach((item) => item.classList.remove('active'));
   const sidebarItem = queryInPage(`.session-item[data-session-id="${sessionId}"]`);
   if (sidebarItem) sidebarItem.classList.add('active');
   // Update visual focus
-  document.querySelectorAll('.grid-card').forEach(c => c.classList.remove('focused'));
+  document.querySelectorAll('.grid-card').forEach((c) => c.classList.remove('focused'));
   const card = gridCardMap.get(sessionId);
   if (card) {
     card.classList.add('focused');
@@ -216,7 +218,7 @@ function wrapInSidebarOrder(): string[] {
   }
 
   // Hide all terminals first, then wrap cards in sidebar order (grouped by project)
-  document.querySelectorAll('.terminal-container').forEach(container => container.classList.remove('visible'));
+  document.querySelectorAll('.terminal-container').forEach((container) => container.classList.remove('visible'));
   const sessionIds: string[] = [];
   // Walk sidebar items to get sessions in display order, grouped by project
   const sidebarItems = el('sidebarContent').querySelectorAll<HTMLElement>('.session-item[data-session-id]');
@@ -334,7 +336,7 @@ export function getOrderedOpenSessionIds(): string[] {
 function navigateSessionNow(direction: number): void {
   const ids = own.getOrderedOpenSessionIds();
   const current = app.gridViewActive ? gridFocusedSessionId : app.activeSessionId;
-  const idx = ids.findIndex(id => id === current);
+  const idx = ids.findIndex((id) => id === current);
   let next: string | undefined;
   if (idx === -1) {
     next = ids[0];
@@ -366,7 +368,10 @@ export function wrapNavigateSession(wrap: (current: (direction: number) => void)
 /** Focuses the session of a card. */
 function focusCardOf(card: HTMLElement): void {
   for (const [sid, other] of gridCardMap) {
-    if (other === card) { own.focusGridCard(sid); return; }
+    if (other === card) {
+      own.focusGridCard(sid);
+      return;
+    }
   }
 }
 
@@ -421,7 +426,7 @@ export function handleSessionNavKey(e: KeyboardEvent): boolean {
         const dirMap: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
         own.navigateGrid(dirMap[e.key]);
       } else {
-        const dir = (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : 1;
+        const dir = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
         own.navigateSession(dir);
       }
     }
@@ -433,13 +438,32 @@ export function handleSessionNavKey(e: KeyboardEvent): boolean {
 
 /** The functions the calls between them go through: a test's world replaces one by assigning its name (testing/page-names). */
 const own = {
-  wrapInGridCard, unwrapGridCards, focusGridCard, showGridView, hideGridView, toggleGridView, updateGridColumns, sessionNavRows,
-  getOrderedOpenSessionIds, navigateSession, navigateGrid,
+  wrapInGridCard,
+  unwrapGridCards,
+  focusGridCard,
+  showGridView,
+  hideGridView,
+  toggleGridView,
+  updateGridColumns,
+  sessionNavRows,
+  getOrderedOpenSessionIds,
+  navigateSession,
+  navigateGrid,
 };
 export const gridCalls = own;
 
 /** The module's variables, read and set by whoever replaces them (the page variables gridCards and gridFocusedSessionId of a test's world). */
 export const gridPageVariables = {
-  gridCards: { get: (): Map<string, HTMLElement> => gridCardMap, set: (value: Map<string, HTMLElement>): void => { gridCardMap = value; } },
-  gridFocusedSessionId: { get: (): string | null => gridFocusedSessionId, set: (value: string | null): void => { gridFocusedSessionId = value; } },
+  gridCards: {
+    get: (): Map<string, HTMLElement> => gridCardMap,
+    set: (value: Map<string, HTMLElement>): void => {
+      gridCardMap = value;
+    },
+  },
+  gridFocusedSessionId: {
+    get: (): string | null => gridFocusedSessionId,
+    set: (value: string | null): void => {
+      gridFocusedSessionId = value;
+    },
+  },
 };

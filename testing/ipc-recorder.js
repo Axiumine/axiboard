@@ -13,8 +13,14 @@
  * itself: guarded drops the event, guardedEvent keeps it.
  */
 const wrappers = {
-  guarded: (/** @type {Fn} */ fn) => (/** @type {unknown} */ _event, /** @type {unknown[]} */ ...args) => fn(...args),
-  guardedEvent: (/** @type {Fn} */ fn) => (/** @type {unknown} */ event, /** @type {unknown[]} */ ...args) => fn(event, ...args),
+  guarded:
+    (/** @type {Fn} */ fn) =>
+    (/** @type {unknown} */ _event, /** @type {unknown[]} */ ...args) =>
+      fn(...args),
+  guardedEvent:
+    (/** @type {Fn} */ fn) =>
+    (/** @type {unknown} */ event, /** @type {unknown[]} */ ...args) =>
+      fn(event, ...args),
 };
 
 /** A recording ipcMain: `invoke(channel, ...args)` runs a handle() handler, `send` an on() one. */
@@ -24,8 +30,12 @@ function recorder() {
   /** @type {Map<string, Fn>} */
   const listeners = new Map();
   const ipcMain = {
-    handle: (/** @type {string} */ channel, /** @type {Fn} */ fn) => { handlers.set(channel, fn); },
-    on: (/** @type {string} */ channel, /** @type {Fn} */ fn) => { listeners.set(channel, fn); },
+    handle: (/** @type {string} */ channel, /** @type {Fn} */ fn) => {
+      handlers.set(channel, fn);
+    },
+    on: (/** @type {string} */ channel, /** @type {Fn} */ fn) => {
+      listeners.set(channel, fn);
+    },
   };
   const must = (/** @type {Map<string, Fn>} */ map, /** @type {string} */ channel) => {
     const fn = map.get(channel);

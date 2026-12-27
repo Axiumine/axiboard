@@ -21,7 +21,10 @@ const PLACE = { projectPath: '/Users/demo/app', projectId: 'p1', trackId: 't1', 
 function createApp() {
   const rows = new Map();
   const app = {
-    rows, launches: [], during: () => {}, fails: () => null,
+    rows,
+    launches: [],
+    during: () => {},
+    fails: () => null,
     launcher: {
       async launch(spec, trusted) {
         app.launches.push({ spec, trusted });
@@ -36,10 +39,12 @@ function createApp() {
     },
     // db.js's, over the rows.
     db: {
-      squadMembers: squadId => [...rows].filter(([, row]) => row.squadId === squadId)
-        .map(([sessionId, { squadName, launchedBy }]) => ({ sessionId, squadName, launchedBy })),
+      squadMembers: (squadId) => [...rows].filter(([, row]) => row.squadId === squadId).map(([sessionId, { squadName, launchedBy }]) => ({ sessionId, squadName, launchedBy })),
       rekeySessionLaunch(fromId, toId) {
-        if (rows.has(fromId)) { rows.set(toId, rows.get(fromId)); rows.delete(fromId); }
+        if (rows.has(fromId)) {
+          rows.set(toId, rows.get(fromId));
+          rows.delete(fromId);
+        }
         for (const row of rows.values()) if (row.launchedBy === fromId) row.launchedBy = toId;
       },
     },
@@ -54,26 +59,39 @@ test('the lead starts first, with no launcher, and the others as started by it, 
   const app = createApp();
   const plan = squadLaunchPlan('trio', 'Fix the parser');
   const result = await launchSquad({ launcher: app.launcher, plan, place: PLACE, newId: () => 'sq' });
-  assert.deepEqual(result, { squadId: 'sq', sessions: [{ name: 'lead', sessionId: 's1' }, { name: 'dev1', sessionId: 's2' }, { name: 'reviewer', sessionId: 's3' }] });
+  assert.deepEqual(result, {
+    squadId: 'sq',
+    sessions: [
+      { name: 'lead', sessionId: 's1' },
+      { name: 'dev1', sessionId: 's2' },
+      { name: 'reviewer', sessionId: 's3' },
+    ],
+  });
   // No options: each session gets its folder's settings, as one a phone starts.
-  assert.deepEqual(app.launches, plan.map((member, index) => ({
-    spec: { mode: 'new', projectPath: '/Users/demo/app', projectId: 'p1', trackId: 't1', runtime: member.runtime, initialPrompt: member.initialPrompt },
-    trusted: { launch: { squadId: 'sq', squadName: member.name, launchedBy: index === 0 ? null : 's1' } },
-  })));
+  assert.deepEqual(
+    app.launches,
+    plan.map((member, index) => ({
+      spec: { mode: 'new', projectPath: '/Users/demo/app', projectId: 'p1', trackId: 't1', runtime: member.runtime, initialPrompt: member.initialPrompt },
+      trusted: { launch: { squadId: 'sq', squadName: member.name, launchedBy: index === 0 ? null : 's1' } },
+    })),
+  );
 });
 
 test('pair: the lead with launch { squadId, squadName: "lead", launchedBy: null }, the reviewer launched by the lead', async () => {
   const app = createApp();
   await launchSquad({ launcher: app.launcher, plan: squadLaunchPlan('pair', 'x', { reviewer: 'opencode' }), place: PLACE, newId: () => 'sq' });
-  assert.deepEqual(app.launches.map(({ spec, trusted }) => [spec.runtime, trusted.launch]), [
-    ['claude', { squadId: 'sq', squadName: 'lead', launchedBy: null }],
-    ['opencode', { squadId: 'sq', squadName: 'reviewer', launchedBy: 's1' }],
-  ]);
+  assert.deepEqual(
+    app.launches.map(({ spec, trusted }) => [spec.runtime, trusted.launch]),
+    [
+      ['claude', { squadId: 'sq', squadName: 'lead', launchedBy: null }],
+      ['opencode', { squadId: 'sq', squadName: 'reviewer', launchedBy: 's1' }],
+    ],
+  );
 });
 
 test('a lead that cannot start starts nothing else, and says why', async () => {
   const app = createApp();
-  app.fails = n => (n === 1 ? 'A new session needs a folder' : null);
+  app.fails = (n) => (n === 1 ? 'A new session needs a folder' : null);
   const result = await launchSquad({ launcher: app.launcher, plan: squadLaunchPlan('star', 'x'), place: PLACE, newId: () => 'sq' });
   assert.deepEqual(result, { error: 'A new session needs a folder' });
   assert.equal(app.launches.length, 1);
@@ -81,10 +99,11 @@ test('a lead that cannot start starts nothing else, and says why', async () => {
 
 test('a member that cannot start stops the ones after it; those before it keep running, and the error names it', async () => {
   const app = createApp();
-  app.fails = n => (n === 2 ? 'Axiboard is reconnecting to herdr-core. Try again in a few seconds.' : null);
+  app.fails = (n) => (n === 2 ? 'Axiboard is reconnecting to herdr-core. Try again in a few seconds.' : null);
   const result = await launchSquad({ launcher: app.launcher, plan: squadLaunchPlan('star', 'x'), place: PLACE, newId: () => 'sq' });
   assert.deepEqual(result, {
-    squadId: 'sq', sessions: [{ name: 'lead', sessionId: 's1' }],
+    squadId: 'sq',
+    sessions: [{ name: 'lead', sessionId: 's1' }],
     error: 'dev1 could not start: Axiboard is reconnecting to herdr-core. Try again in a few seconds.',
   });
   assert.equal(app.launches.length, 2);
@@ -94,7 +113,9 @@ test('a lead that gets its real id while the others start keeps them, whenever i
   // A Codex or OpenCode lead runs under its launch id until its CLI has written its own.
   for (const at of [2, 3, 4]) {
     const app = createApp();
-    app.during = (n) => { if (n === at) app.detected('s1', 'real-lead'); };
+    app.during = (n) => {
+      if (n === at) app.detected('s1', 'real-lead');
+    };
     const result = await launchSquad({ launcher: app.launcher, plan: squadLaunchPlan('star', 'x', { lead: 'codex' }), place: PLACE, newId: () => 'sq', db: app.db });
     assert.deepEqual(app.launchedBy(), { lead: null, dev1: 'real-lead', dev2: 'real-lead', reviewer: 'real-lead' }, `at launch ${at}`);
     assert.deepEqual(result.sessions[0], { name: 'lead', sessionId: 'real-lead' }, `at launch ${at}`);
@@ -116,23 +137,43 @@ function startDeps(app, { toolsOff = [] } = {}) {
       if (trackId && trackId !== 't2') return { error: 'Track not found in that project' };
       return { target: { ...PLACE, trackId, projectPath: trackId ? '/Users/demo/app-api' : '/Users/demo/app' } };
     },
-    settingsFor: folder => ({ agentSessions: !toolsOff.includes(folder) }),
+    settingsFor: (folder) => ({ agentSessions: !toolsOff.includes(folder) }),
     newId: () => 'sq',
     db: app.db,
   };
 }
 
-test('start-squad starts the preset where the project\'s or the track\'s sessions start', async () => {
+test("start-squad starts the preset where the project's or the track's sessions start", async () => {
   const app = createApp();
   const request = { projectId: 'p1', trackId: 't2', presetId: 'pair', goal: 'Fix the parser', clis: { reviewer: 'claude' } };
   const result = await startSquad(request, startDeps(app));
-  assert.deepEqual(result, { squadId: 'sq', sessions: [{ name: 'lead', sessionId: 's1' }, { name: 'reviewer', sessionId: 's2' }] });
+  assert.deepEqual(result, {
+    squadId: 'sq',
+    sessions: [
+      { name: 'lead', sessionId: 's1' },
+      { name: 'reviewer', sessionId: 's2' },
+    ],
+  });
   const plan = squadLaunchPlan('pair', 'Fix the parser', { reviewer: 'claude' });
-  assert.deepEqual(app.launches.map(({ spec }) => spec), plan.map(member => ({
-    mode: 'new', projectPath: '/Users/demo/app-api', projectId: 'p1', trackId: 't2', runtime: member.runtime, initialPrompt: member.initialPrompt,
-  })));
+  assert.deepEqual(
+    app.launches.map(({ spec }) => spec),
+    plan.map((member) => ({
+      mode: 'new',
+      projectPath: '/Users/demo/app-api',
+      projectId: 'p1',
+      trackId: 't2',
+      runtime: member.runtime,
+      initialPrompt: member.initialPrompt,
+    })),
+  );
   await startSquad({ ...request, trackId: null }, startDeps(app));
-  assert.deepEqual(app.launches.slice(2).map(({ spec }) => [spec.projectPath, spec.trackId]), [['/Users/demo/app', null], ['/Users/demo/app', null]]);
+  assert.deepEqual(
+    app.launches.slice(2).map(({ spec }) => [spec.projectPath, spec.trackId]),
+    [
+      ['/Users/demo/app', null],
+      ['/Users/demo/app', null],
+    ],
+  );
 });
 
 test('start-squad starts nothing for a request it cannot start, and says why', async () => {
@@ -159,17 +200,24 @@ test('start-squad starts nothing for a request it cannot start, and says why', a
   assert.equal(app.launches.length, 0);
 });
 
-test('main.js answers start-squad with the app\'s launcher, places, settings and database, and a launch that throws is an error', async () => {
+test("main.js answers start-squad with the app's launcher, places, settings and database, and a launch that throws is an error", async () => {
   // main.js's handler, moved to app/squad-start.ts and registered as main.js does.
   const { register } = require(srcPaths.file('src/main/app/squad-start.ts'));
   const handlers = {};
   const errors = [];
   const given = [];
   const context = {
-    ipcMain: { handle: (name, fn) => { handlers[name] = fn; } },
+    ipcMain: {
+      handle: (name, fn) => {
+        handlers[name] = fn;
+      },
+    },
     require,
-    sessionLauncher: { name: 'launcher' }, projects: { resolveScheduleContext: () => 'place' }, effectiveSettings: () => 'settings',
-    dbModule: { name: 'db' }, log: { error: (...args) => errors.push(args) },
+    sessionLauncher: { name: 'launcher' },
+    projects: { resolveScheduleContext: () => 'place' },
+    effectiveSettings: () => 'settings',
+    dbModule: { name: 'db' },
+    log: { error: (...args) => errors.push(args) },
     async startSquad(request, deps) {
       given.push([request, deps]);
       if (request === 'throw') throw new Error('spawn failed');

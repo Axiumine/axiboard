@@ -47,14 +47,16 @@ const WATCHED = ['mq/state.json', 'mq/events.jsonl', 'mq/paused'];
 
 /** The time and size of the files the queue writes when something happens. */
 function fingerprint(commonDir: string, files: readonly string[]): string {
-  return files.map((name) => {
-    try {
-      const { mtimeMs, size } = fs.statSync(path.join(commonDir, name));
-      return `${mtimeMs}:${size}`;
-    } catch {
-      return '-';
-    }
-  }).join(' ');
+  return files
+    .map((name) => {
+      try {
+        const { mtimeMs, size } = fs.statSync(path.join(commonDir, name));
+        return `${mtimeMs}:${size}`;
+      } catch {
+        return '-';
+      }
+    })
+    .join(' ');
 }
 
 export class RepoQueue {
@@ -98,7 +100,7 @@ export class RepoQueue {
     const blocked = this.#blocked(this.#status);
     if (blocked) throw new QueueError('refused', blocked);
     const { entries } = await this.#deps.engine.status(this.repository.root);
-    if (entries.some(entry => (entry.state === 'queued' || entry.state === 'verifying') && !shown.includes(entry.id))) {
+    if (entries.some((entry) => (entry.state === 'queued' || entry.state === 'verifying') && !shown.includes(entry.id))) {
       this.forget();
       throw new QueueError('refused', 'More commits are waiting than you were shown. Look at them, then approve again.');
     }
@@ -162,7 +164,7 @@ export class RepoQueue {
 
   /** Why nothing is done: the queue would land on another branch than the one it was set up for. */
   #elsewhere(status: QueueStatus | null): string | null {
-    const chosen = this.projectIds.map(id => readSettings(this.#deps.store, id).target).find(target => target !== null);
+    const chosen = this.projectIds.map((id) => readSettings(this.#deps.store, id).target).find((target) => target !== null);
     if (!status || !chosen || status.targetBranch === chosen) return null;
     return `The queue would land on ${status.targetBranch}, not on ${chosen}: nothing is verified. Turn the queue on again.`;
   }
@@ -185,10 +187,10 @@ export class RepoQueue {
   /** Gives the events not given yet; says whether something landed among them. */
   #deliver(events: QueueEvent[]): boolean {
     const { store } = this.#deps;
-    const { fresh, cursor } = newEvents(events, newest(this.projectIds.map(id => readCursor(store, id))));
+    const { fresh, cursor } = newEvents(events, newest(this.projectIds.map((id) => readCursor(store, id))));
     for (const event of fresh) this.#deps.event(this.projectIds, this.repository.root, event);
     for (const id of this.projectIds) saveCursor(store, id, cursor);
-    return fresh.some(event => event.kind === 'landed');
+    return fresh.some((event) => event.kind === 'landed');
   }
 
   /** Tells each project whose view is not what it was told last. */

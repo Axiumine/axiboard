@@ -36,14 +36,20 @@ test('interleavePseudoCommits inserts a stash above its base commit and uncommit
   const stashes = [{ hash: 'stash1', index: 0, branch: 'main', message: 'WIP', date: 'now', baseCommitHash: 'c2' }];
   const uncommitted = { changeCount: 1, changes: [] };
   const merged = service.interleavePseudoCommits(commits, { stashes, uncommitted, headHash: 'c3' });
-  assert.deepEqual(merged.map(c => c.hash), ['#uncommitted', 'c3', 'stash1', 'c2', 'c1']);
+  assert.deepEqual(
+    merged.map((c) => c.hash),
+    ['#uncommitted', 'c3', 'stash1', 'c2', 'c1'],
+  );
 });
 
 test('interleavePseudoCommits leaves out a stash whose base commit is outside the loaded window', () => {
   const commits = [{ hash: 'c3', parents: ['c2'] }];
   const stashes = [{ hash: 'stash1', index: 0, branch: 'main', message: 'WIP', date: 'now', baseCommitHash: 'not-loaded' }];
   const merged = service.interleavePseudoCommits(commits, { stashes, uncommitted: null, headHash: 'c3' });
-  assert.deepEqual(merged.map(c => c.hash), ['c3']);
+  assert.deepEqual(
+    merged.map((c) => c.hash),
+    ['c3'],
+  );
 });
 
 // --- Global preferences ---
@@ -83,7 +89,9 @@ test('getGitGraphRepoConfig defaults on first read and persists rootCommitHashes
     assert.equal(config.showStashes, true);
     assert.equal(config.commitsOrder, 'date');
     assert.equal(config.rootCommitHashes.length, 1);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('a stale RepoConfig is ignored (not inherited) when a different repo now occupies the path', { skip: !haveGit && 'git not installed' }, async () => {
@@ -107,8 +115,10 @@ test('a stale RepoConfig is ignored (not inherited) when a different repo now oc
 
     ({ config } = await service.getGitGraphRepoConfig(repoA));
     assert.equal(config.customDisplayName, null, 'stale config must not be inherited by the new repo at this path');
-    assert.equal(config.showTags, true, 'defaults, not the old repo\'s override');
-  } finally { rm(repoA); }
+    assert.equal(config.showTags, true, "defaults, not the old repo's override");
+  } finally {
+    rm(repoA);
+  }
 });
 
 test('setGitGraphRepoConfig cannot be used to smuggle in rootCommitHashes/trustedExternalConfig directly', { skip: !haveGit && 'git not installed' }, async () => {
@@ -120,7 +130,9 @@ test('setGitGraphRepoConfig cannot be used to smuggle in rootCommitHashes/truste
     assert.equal(trusted, false);
     assert.notDeepEqual(config.rootCommitHashes, ['forged']);
     assert.equal(config.showTags, false);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('setGitGraphRepoConfig silently strips avatarsSelfHostedGitLabHost — only setGitGraphAvatarsSelfHostedGitLabHost can set it', { skip: !haveGit && 'git not installed' }, async () => {
@@ -136,17 +148,22 @@ test('setGitGraphRepoConfig silently strips avatarsSelfHostedGitLabHost — only
     assert.equal(config.avatarsSelfHostedGitLabHost, 'git.internal.example');
 
     await assert.rejects(service.setGitGraphAvatarsSelfHostedGitLabHost(repo, 'not a host!'), /not a valid host name/);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('a repo-committed external config file is never applied until explicitly trusted', { skip: !haveGit && 'git not installed' }, async () => {
   setupService();
   const repo = makeRepo();
   try {
-    fs.writeFileSync(path.join(repo, '.axiboard-git-graph.json'), JSON.stringify({
-      issueLinking: { regex: '#(\\d+)', url: 'https://example.com/$1', useGlobally: false },
-      customDisplayName: 'From repo file',
-    }));
+    fs.writeFileSync(
+      path.join(repo, '.axiboard-git-graph.json'),
+      JSON.stringify({
+        issueLinking: { regex: '#(\\d+)', url: 'https://example.com/$1', useGlobally: false },
+        customDisplayName: 'From repo file',
+      }),
+    );
 
     let { config, trusted } = await service.getGitGraphRepoConfig(repo);
     assert.equal(trusted, false);
@@ -163,10 +180,12 @@ test('a repo-committed external config file is never applied until explicitly tr
     ({ config, trusted } = await service.getGitGraphRepoConfig(repo));
     assert.equal(trusted, false);
     assert.equal(config.customDisplayName, null, 'revoking trust falls back to defaults/user-set fields again');
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
-test('trust is pinned to the file\'s reviewed content: a later, unreviewed edit reverts the repo to untrusted', { skip: !haveGit && 'git not installed' }, async () => {
+test("trust is pinned to the file's reviewed content: a later, unreviewed edit reverts the repo to untrusted", { skip: !haveGit && 'git not installed' }, async () => {
   setupService();
   const repo = makeRepo();
   const configFile = path.join(repo, '.axiboard-git-graph.json');
@@ -186,7 +205,9 @@ test('trust is pinned to the file\'s reviewed content: a later, unreviewed edit 
     // The repo is left untrusted in storage too, not just in this one reply.
     ({ trusted } = await service.getGitGraphRepoConfig(repo));
     assert.equal(trusted, false);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 // --- setGitGraphRepoConfig/setGitGraphGlobalPreferences validate every field ---
@@ -197,7 +218,9 @@ test('setGitGraphRepoConfig rejects an unknown field before writing anything', {
   try {
     await assert.rejects(service.setGitGraphRepoConfig(repo, { notARealField: true }), /Unknown Git Graph repository setting.*notARealField/);
     assert.equal(db.rows.has(`gitGraph.repo:${repo}`), false, 'a rejected patch must not touch storage at all');
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('setGitGraphRepoConfig rejects a wrong-typed value for a real field', { skip: !haveGit && 'git not installed' }, async () => {
@@ -209,7 +232,9 @@ test('setGitGraphRepoConfig rejects a wrong-typed value for a real field', { ski
     await assert.rejects(service.setGitGraphRepoConfig(repo, { onLoadShowSpecificBranches: 'main' }), /Invalid value.*onLoadShowSpecificBranches/);
     const { config } = await service.getGitGraphRepoConfig(repo);
     assert.equal(config.showTags, true, 'the rejected patches never partially applied');
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('setGitGraphRepoConfig accepts every documented field shape the view round-trips', { skip: !haveGit && 'git not installed' }, async () => {
@@ -217,9 +242,15 @@ test('setGitGraphRepoConfig accepts every documented field shape the view round-
   const repo = makeRepo();
   try {
     const patch = {
-      showRemoteBranches: false, showStashes: false, muteMergeCommits: false, onlyFollowFirstParent: true,
-      commitsOrder: 'topo', columnWidths: { date: 120, author: 80 }, branchDropdownSelection: ['main', 'feature'],
-      perRemoteVisibility: { origin: true, upstream: false }, fetchAvatars: true,
+      showRemoteBranches: false,
+      showStashes: false,
+      muteMergeCommits: false,
+      onlyFollowFirstParent: true,
+      commitsOrder: 'topo',
+      columnWidths: { date: 120, author: 80 },
+      branchDropdownSelection: ['main', 'feature'],
+      perRemoteVisibility: { origin: true, upstream: false },
+      fetchAvatars: true,
       issueLinking: { regex: '#(\\d+)', url: 'https://example.com/$1', useGlobally: false },
       pullRequestProvider: { kind: 'github', sourceRemote: 'origin', destRemote: 'origin', destBranch: 'main' },
       codeReview: { abc123: { reviewedPaths: ['a.txt'], startedAt: '2024-01-01' } },
@@ -233,7 +264,9 @@ test('setGitGraphRepoConfig accepts every documented field shape the view round-
     assert.equal(config.issueLinking.regex, '#(\\d+)');
     assert.equal(config.pullRequestProvider.kind, 'github');
     assert.ok(config.codeReview.abc123);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('setGitGraphGlobalPreferences rejects an unknown top-level field', () => {
@@ -278,7 +311,9 @@ test('exportGitGraphRepoConfig writes only the allow-listed fields, atomically, 
     // No leftover temp file from the atomic write.
     const entries = fs.readdirSync(repo).filter((name) => name.includes('.axiboard-git-graph.json.') && name.endsWith('.tmp'));
     assert.deepEqual(entries, []);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('a repo exported then re-trusted round-trips through the same allow-list on the way back in', { skip: !haveGit && 'git not installed' }, async () => {
@@ -299,7 +334,10 @@ test('a repo exported then re-trusted round-trips through the same allow-list on
     assert.equal(trusted, true);
     assert.equal(config.customDisplayName, 'Team config');
     assert.equal(config.issueLinking.regex, '#(\\d+)');
-  } finally { rm(repoA); rm(repoB); }
+  } finally {
+    rm(repoA);
+    rm(repoB);
+  }
 });
 
 // --- getGitGraphUserDetails ---
@@ -311,5 +349,7 @@ test('getGitGraphUserDetails delegates to git.userDetails for the repo', { skip:
     const { ok, details } = await service.getGitGraphUserDetails(repo);
     assert.equal(ok, true);
     assert.deepEqual(details.local, { name: 'Test', email: 'test@example.com' });
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });

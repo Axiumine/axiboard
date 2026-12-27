@@ -94,7 +94,9 @@ export class ReadScope {
 export type ScopeRules = Pick<ReadScope, 'level' | 'mayRead' | 'idToRead' | 'mayReadProject' | 'mayName' | 'mayLookInto' | 'refusal'>;
 
 /** What says which sessions a session was given to read (activity/store.ts). */
-interface GivenSource { activity: () => { service: { store: { reviewed(sessionId: string): string[]; continuedFrom(sessionId: string): string[] } } } }
+interface GivenSource {
+  activity: () => { service: { store: { reviewed(sessionId: string): string[]; continuedFrom(sessionId: string): string[] } } };
+}
 
 /** Whether the user gave a session another to read, when they started it: as a review of the harness, or to continue that one. */
 export function isGivenBy(app: GivenSource | undefined, callerId: string, id: string): boolean {

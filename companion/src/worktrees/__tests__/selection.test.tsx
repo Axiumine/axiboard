@@ -10,7 +10,10 @@ import { keptFor, pickable, pickedNotes, pickedRows, removeMany, setPicked, togg
 
 const wt = (name: string, extra: Partial<Worktree> = {}) => ({ path: `/work/app.worktrees/${name}`, branch: name, exists: true, ...extra }) as Worktree;
 const list = [wt('main', { isMain: true }), wt('clean'), wt('dirty', { dirty: true }), wt('held', { locked: true }), wt('broken'), wt('unmerged'), wt('silent')];
-const repos = [{ id: 'r', name: 'app', mainPath: '/work/app', worktrees: list }, { id: 's', name: 'empty', mainPath: '/work/empty' }] as WorktreeRepository[];
+const repos = [
+  { id: 'r', name: 'app', mainPath: '/work/app', worktrees: list },
+  { id: 's', name: 'empty', mainPath: '/work/empty' },
+] as WorktreeRepository[];
 const everything = list.map((w) => w.path);
 const off = { unlock: false, force: false, deleteBranch: false };
 
@@ -35,8 +38,7 @@ describe('ticking worktrees', () => {
     expect(keptFor(wt('a', { dirty: true }), off)).toBe('uncommitted changes');
     expect(keptFor(wt('a', { locked: true, dirty: true }), { ...off, unlock: true, force: true })).toBe('');
     expect(pickedNotes(wt('a'), 0)).toBe('');
-    expect(pickedNotes(wt('a', { dirty: true, locked: true, lockReason: 'usb', exists: false, attached: true }), 2))
-      .toBe('uncommitted changes · locked: usb · folder missing · 2 running · attached to the project');
+    expect(pickedNotes(wt('a', { dirty: true, locked: true, lockReason: 'usb', exists: false, attached: true }), 2)).toBe('uncommitted changes · locked: usb · folder missing · 2 running · attached to the project');
     expect(pickedNotes(wt('a', { locked: true }), 0)).toBe('locked');
   });
 });
@@ -58,16 +60,23 @@ describe('removing the ticked worktrees', () => {
     expect(outcome.kind).toBe('error');
     expect(outcome.text).toBe('Removed 2 of 6 worktrees');
     expect(outcome.output.split('\n')).toEqual([
-      'app · clean: removed with its branch', 'app · dirty: kept, uncommitted changes', 'app · held: kept, locked',
-      'app · broken: kept, The pre-remove command failed', 'no target',
-      'app · unmerged: removed, but the branch stays: not fully merged', 'app · silent: kept, failed',
+      'app · clean: removed with its branch',
+      'app · dirty: kept, uncommitted changes',
+      'app · held: kept, locked',
+      'app · broken: kept, The pre-remove command failed',
+      'no target',
+      'app · unmerged: removed, but the branch stays: not fully merged',
+      'app · silent: kept, failed',
     ]);
   });
 
   it('forces and unlocks only the ones shown so', async () => {
     remove.mockClear();
     const outcome = await removeMany(pickedRows(repos, [list[2].path, list[3].path]), { unlock: true, force: true, deleteBranch: false }, remove, () => {});
-    expect(remove.mock.calls.map((call) => call[1])).toEqual([{ unlock: false, force: true, deleteBranch: false }, { unlock: true, force: false, deleteBranch: false }]);
+    expect(remove.mock.calls.map((call) => call[1])).toEqual([
+      { unlock: false, force: true, deleteBranch: false },
+      { unlock: true, force: false, deleteBranch: false },
+    ]);
     expect(outcome).toMatchObject({ kind: 'ok', text: 'Removed 2 of 2 worktrees', output: 'app · dirty: removed\napp · held: removed' });
   });
 });
@@ -77,9 +86,13 @@ describe('the selection bar', () => {
     const calls = { onAll: jest.fn(), onClear: jest.fn(), onRemove: jest.fn(), onCancel: jest.fn() };
     const renderer = createRoot();
     const buttons = () => renderer.container.queryAll((node) => node.props.accessibilityRole === 'button' && typeof node.props.accessibilityState === 'object');
-    await act(async () => { renderer.render(<SelectionBar count={0} {...calls} />); });
+    await act(async () => {
+      renderer.render(<SelectionBar count={0} {...calls} />);
+    });
     expect(JSON.stringify(renderer.container.toJSON())).toContain('Remove…');
-    await act(async () => { renderer.render(<SelectionBar count={2} {...calls} />); });
+    await act(async () => {
+      renderer.render(<SelectionBar count={2} {...calls} />);
+    });
     expect(JSON.stringify(renderer.container.toJSON())).toContain('Remove 2…');
     expect(buttons().length).toBeGreaterThan(0);
   });

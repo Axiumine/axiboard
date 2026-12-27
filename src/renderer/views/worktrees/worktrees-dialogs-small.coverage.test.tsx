@@ -32,7 +32,9 @@ beforeEach(() => {
   notices.length = 0;
   host = {
     tabState: () => tab,
-    setNotice: (_project, notice) => { notices.push(notice); },
+    setNotice: (_project, notice) => {
+      notices.push(notice);
+    },
     reload: () => Promise.resolve(),
     sessionsByWorktree: () => new Map(),
   };
@@ -46,17 +48,27 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const settle = (): Promise<void> => act(async () => { await Promise.resolve(); });
+const settle = (): Promise<void> =>
+  act(async () => {
+    await Promise.resolve();
+  });
 const confirm = (): HTMLButtonElement => pickOf(HTMLButtonElement, '.add-project-add-btn');
-const cancel = (): void => { fireEvent.click(pickOf(HTMLButtonElement, '.add-project-cancel-btn')); };
+const cancel = (): void => {
+  fireEvent.click(pickOf(HTMLButtonElement, '.add-project-cancel-btn'));
+};
 
 /** A form shell that hands onReady and submit a dialog the test built, and resolves with what submit gave. */
 function standIn(dialog: HTMLElement): { ready(): void; submit(): Promise<unknown>; options(): WtFormOptions } {
   let seen: WtFormOptions | null = null;
   const ui: WtFormUi = { dialog, confirmBtn: document.createElement('button'), setError: () => {}, setConfirm: () => {} };
-  shell.stand = (options) => { seen = options; return Promise.resolve(null); };
+  shell.stand = (options) => {
+    seen = options;
+    return Promise.resolve(null);
+  };
   return {
-    ready: () => { must(seen).onReady?.(ui); },
+    ready: () => {
+      must(seen).onReady?.(ui);
+    },
     submit: async () => await must(seen).submit(ui),
     options: () => must(seen),
   };
@@ -88,7 +100,7 @@ describe('the Delete the branch dialog', () => {
     expect(notices).toEqual([]);
   });
 
-  test('git\'s own reason is shown when it gives one', async () => {
+  test("git's own reason is shown when it gives one", async () => {
     win.api = { deleteWorktreeBranch: vi.fn().mockResolvedValue({ ok: false, error: 'branch is checked out' }) };
     const answer = wtForceDeleteBranchDialog(project, repo, { branch: 'fix', why: 'why' }, host);
     fireEvent.click(confirm());
@@ -112,7 +124,7 @@ describe('the Lock dialog', () => {
     expect(notices).toEqual([{ kind: 'ok', text: 'Locked fix' }]);
   });
 
-  test('a refusal stays open with git\'s reason or ours; Cancel answers null', async () => {
+  test("a refusal stays open with git's reason or ours; Cancel answers null", async () => {
     win.api = { lockWorktree: vi.fn().mockResolvedValueOnce({ ok: false, error: 'already locked' }).mockResolvedValueOnce({ ok: false }) };
     const answer = wtLockDialog(project, wt(), host);
     fireEvent.click(confirm());
@@ -136,7 +148,7 @@ describe('the Lock dialog', () => {
 });
 
 describe('the Move dialog', () => {
-  test('it starts on the worktree\'s folder, with the cursor at the end, and Move asks git', async () => {
+  test("it starts on the worktree's folder, with the cursor at the end, and Move asks git", async () => {
     const move = vi.fn().mockResolvedValue({ ok: true, path: '/code/moved' });
     win.api = { moveWorktree: move };
     const answer = wtMoveDialog(project, wt({ attached: true }), host);
@@ -174,7 +186,7 @@ describe('the Move dialog', () => {
     expect(await answer).toBeNull();
   });
 
-  test('Choose… puts the picked folder and the worktree\'s name in the field; a cancelled or odd pick changes nothing', async () => {
+  test("Choose… puts the picked folder and the worktree's name in the field; a cancelled or odd pick changes nothing", async () => {
     const browse = vi.fn().mockResolvedValueOnce('/media/disk//').mockResolvedValueOnce(null).mockResolvedValueOnce(42);
     win.api = { browseFolder: browse };
     const answer = wtMoveDialog(project, wt(), host);
@@ -195,7 +207,9 @@ describe('the Move dialog', () => {
     const bare = document.createElement('div');
     const form = standIn(bare);
     await wtMoveDialog(project, wt(), host);
-    expect(() => { form.ready(); }).not.toThrow();
+    expect(() => {
+      form.ready();
+    }).not.toThrow();
     expect(await form.submit()).toEqual({ error: 'Choose a different folder.' });
 
     const field = document.createElement('input');
@@ -206,7 +220,9 @@ describe('the Move dialog', () => {
     document.body.append(withField);
     const second = standIn(withField);
     await wtMoveDialog(project, wt(), host);
-    expect(() => { second.ready(); }).not.toThrow();
+    expect(() => {
+      second.ready();
+    }).not.toThrow();
     expect(document.activeElement).toBe(field);
   });
 
@@ -220,7 +236,9 @@ describe('the Move dialog', () => {
     document.body.append(host2);
     const form = standIn(host2);
     await wtMoveDialog(project, wt(), host);
-    expect(() => { form.ready(); }).not.toThrow();
+    expect(() => {
+      form.ready();
+    }).not.toThrow();
     expect(document.activeElement).toBe(field);
   });
 });

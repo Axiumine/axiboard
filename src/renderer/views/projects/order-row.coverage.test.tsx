@@ -12,11 +12,21 @@ const onOrder = vi.fn<(ids: string[], group: string) => void>();
 
 function Row({ group, id }: Readonly<{ group: string | null; id: string }>) {
   const order = useOrderRow(group, id, onOrder);
-  return <div data-testid={id} className={order.marks} {...order.props}><span data-testid={`${id}-inner`} /></div>;
+  return (
+    <div data-testid={id} className={order.marks} {...order.props}>
+      <span data-testid={`${id}-inner`} />
+    </div>
+  );
 }
 
 function Rows({ group = 'starred' }: Readonly<{ group?: string | null }>) {
-  return <>{['a', 'b', 'c'].map(id => <Row key={id} group={group} id={id} />)}</>;
+  return (
+    <>
+      {['a', 'b', 'c'].map((id) => (
+        <Row key={id} group={group} id={id} />
+      ))}
+    </>
+  );
 }
 
 /** A drag event with a data transfer and a pointer height; the rows are 20 px high (0 to 20). */
@@ -25,7 +35,9 @@ function drag(type: 'dragStart' | 'dragEnd' | 'dragOver' | 'dragLeave' | 'drop',
   const event = createEvent[type](target, { dataTransfer: transfer });
   Object.defineProperty(event, 'clientY', { value: options.clientY ?? 0 });
   Object.defineProperty(event, 'relatedTarget', { value: options.related ?? null });
-  act(() => { fireEvent(target, event); });
+  act(() => {
+    fireEvent(target, event);
+  });
   return event;
 }
 
@@ -35,7 +47,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => { resetOrderRowMarks(() => true); });
+  act(() => {
+    resetOrderRowMarks(() => true);
+  });
   vi.restoreAllMocks();
   onOrder.mockClear();
 });
@@ -66,7 +80,7 @@ describe('a row of a group', () => {
     expect(getByTestId('a').className).toBe('');
   });
 
-  test('the end of another row\'s drag leaves the first one\'s mark alone', () => {
+  test("the end of another row's drag leaves the first one's mark alone", () => {
     const { getByTestId } = render(<Rows />);
     drag('dragStart', getByTestId('a'));
     drag('dragEnd', getByTestId('b'));
@@ -89,7 +103,12 @@ describe('a row of a group', () => {
   });
 
   test('a row of another group takes nothing', () => {
-    const { getByTestId } = render(<><Row group="starred" id="a" /><Row group="pinned:p1" id="x" /></>);
+    const { getByTestId } = render(
+      <>
+        <Row group="starred" id="a" />
+        <Row group="pinned:p1" id="x" />
+      </>,
+    );
     drag('dragStart', getByTestId('a'));
     const over = drag('dragOver', getByTestId('x'), { clientY: 4 });
     expect(over.defaultPrevented).toBe(false);
@@ -111,7 +130,7 @@ describe('a row of a group', () => {
     expect(getByTestId('b').className).toBe('');
   });
 
-  test('a drop gives the group\'s ids in their new order, from the rows on screen', () => {
+  test("a drop gives the group's ids in their new order, from the rows on screen", () => {
     const { getByTestId } = render(<Rows />);
     drag('dragStart', getByTestId('a'));
     const dropped = drag('drop', getByTestId('c'), { clientY: 16 });
@@ -130,18 +149,24 @@ describe('a row of a group', () => {
   });
 });
 
-describe('the marks outside the rows\' own handlers', () => {
+describe("the marks outside the rows' own handlers", () => {
   test('clearOrderRowMarks takes the mark off, but not off the row it is told to keep', () => {
     const { getByTestId } = render(<Rows />);
     clearOrderRowMarks();
     drag('dragStart', getByTestId('a'));
     drag('dragOver', getByTestId('b'), { clientY: 4 });
-    act(() => { clearOrderRowMarks(getByTestId('b')); });
+    act(() => {
+      clearOrderRowMarks(getByTestId('b'));
+    });
     expect(getByTestId('b').className).toBe('drop-before');
-    act(() => { clearOrderRowMarks(getByTestId('c')); });
+    act(() => {
+      clearOrderRowMarks(getByTestId('c'));
+    });
     expect(getByTestId('b').className).toBe('');
     drag('dragOver', getByTestId('b'), { clientY: 4 });
-    act(() => { clearOrderRowMarks(null); });
+    act(() => {
+      clearOrderRowMarks(null);
+    });
     expect(getByTestId('b').className).toBe('');
   });
 
@@ -149,12 +174,18 @@ describe('the marks outside the rows\' own handlers', () => {
     const { getByTestId } = render(<Rows />);
     drag('dragStart', getByTestId('a'));
     drag('dragOver', getByTestId('b'), { clientY: 4 });
-    act(() => { resetOrderRowMarks(group => group === 'pinned:p1'); });
+    act(() => {
+      resetOrderRowMarks((group) => group === 'pinned:p1');
+    });
     expect(getByTestId('a').className).toBe('is-dragging');
     expect(getByTestId('b').className).toBe('drop-before');
-    act(() => { resetOrderRowMarks(group => group === 'starred'); });
+    act(() => {
+      resetOrderRowMarks((group) => group === 'starred');
+    });
     expect(getByTestId('a').className).toBe('');
     expect(getByTestId('b').className).toBe('');
-    act(() => { resetOrderRowMarks(() => true); });
+    act(() => {
+      resetOrderRowMarks(() => true);
+    });
   });
 });

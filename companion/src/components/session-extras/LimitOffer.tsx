@@ -26,7 +26,9 @@ function useOffer(cli: 'claude' | 'codex' | null) {
   const usage = useQuery({
     queryKey: cli === 'codex' ? ['usage', 'codex'] : ['usage', 'claude', current],
     queryFn: () => (cli === 'codex' ? request('get-codex-usage') : request('get-usage', current ? [current] : [])),
-    enabled: on, refetchInterval: QUOTA_MS, meta: { quiet: true },
+    enabled: on,
+    refetchInterval: QUOTA_MS,
+    meta: { quiet: true },
   });
   const harnesses = useQuery({ queryKey: ['harnesses'], queryFn: () => request('get-harnesses'), enabled: on });
   if (!on || !cli || !limitReached(cli, usage.data)) return null;

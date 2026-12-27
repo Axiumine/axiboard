@@ -29,13 +29,13 @@ describe('the label of a quota bar', () => {
 });
 
 describe('the status bar', () => {
-  test('before anything is measured it shows the markup\'s empty parts and a gauge that is hidden', () => {
+  test("before anything is measured it shows the markup's empty parts and a gauge that is hidden", () => {
     const { container } = render(<StatusBar onOpenQuota={() => {}} />);
     expect(container.querySelector('#status-bar-info')?.textContent).toBe('');
     const resources = first(container, '#status-bar-resources');
     expect(resources.dataset.tip).toBe('Open the Task Manager');
     expect(resources.textContent).toBe('');
-    expect((first(container, '#status-bar-quota')).style.display).toBe('none');
+    expect(first(container, '#status-bar-quota').style.display).toBe('none');
     expect(container.querySelector('#status-bar-quota .quota-track .quota-fill')).not.toBeNull();
     expect(container.querySelector('#status-bar-activity')?.getAttribute('class')).toBeNull();
   });
@@ -45,7 +45,13 @@ describe('the status bar', () => {
     act(() => {
       updateStatusBar({
         info: '3 sessions',
-        resources: { parts: [{ text: 'RAM 4 GB', level: 'ok' }, { text: 'Disk 90%', level: 'high' }], title: 'RAM and disk' },
+        resources: {
+          parts: [
+            { text: 'RAM 4 GB', level: 'ok' },
+            { text: 'Disk 90%', level: 'high' },
+          ],
+          title: 'RAM and disk',
+        },
         activity: { text: 'Reading sessions', className: 'active' },
         updater: 'Checking for updates',
       });
@@ -82,13 +88,17 @@ describe('the status bar', () => {
       updateStatusBar({
         quotaShown: true,
         quota: [
-          { runtime: 'claude', rows: [
-            { kind: 'session', label: 'Session', percent: 85, reset: 'in 2 h', runtime: 'claude' },
-            { kind: 'weekly_all', label: 'Week (all models)', percent: 65, runtime: 'claude' },
-            { label: 'Opus', model: 'Opus', percent: 30 },
-            { kind: 'session', label: 'Odd', percent: 0, runtime: 'codex' },
-            { kind: 'session', label: 'Full', percent: 150, runtime: 'claude' },
-          ], account: { label: 'work', dir: '/home/me/.claude-work' } },
+          {
+            runtime: 'claude',
+            rows: [
+              { kind: 'session', label: 'Session', percent: 85, reset: 'in 2 h', runtime: 'claude' },
+              { kind: 'weekly_all', label: 'Week (all models)', percent: 65, runtime: 'claude' },
+              { label: 'Opus', model: 'Opus', percent: 30 },
+              { kind: 'session', label: 'Odd', percent: 0, runtime: 'codex' },
+              { kind: 'session', label: 'Full', percent: 150, runtime: 'claude' },
+            ],
+            account: { label: 'work', dir: '/home/me/.claude-work' },
+          },
           { runtime: 'codex', rows: [{ short: '5h', label: 'Five hours', percent: 20, runtime: 'codex' }] },
           { runtime: 'claude', rows: [], account: { label: 'other', dir: '/x', note: 'Sign in again' } },
         ],
@@ -105,8 +115,8 @@ describe('the status bar', () => {
     expect(items.at(2)?.className).toBe('quota-item');
     expect(items.at(2)?.querySelector('.quota-fill')?.className).toBe('quota-fill');
     expect(items.at(3)?.dataset.tip).toBe('Codex — Odd: 0%');
-    expect((first(nth(items, 3), '.quota-fill')).style.width).toBe('1%');
-    expect((first(nth(items, 4), '.quota-fill')).style.width).toBe('100%');
+    expect(first(nth(items, 3), '.quota-fill').style.width).toBe('1%');
+    expect(first(nth(items, 4), '.quota-fill').style.width).toBe('100%');
     expect(container.querySelector('.quota-group-codex .quota-runtime-icon')?.getAttribute('data-tip')).toBe('Codex');
     expect(container.querySelector('.quota-group-claude .quota-runtime-icon')?.getAttribute('data-tip')).toBe('Claude');
     fireEvent.click(quota);

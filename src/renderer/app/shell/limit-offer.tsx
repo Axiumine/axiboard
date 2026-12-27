@@ -15,18 +15,19 @@ import type { QuotaRow } from './StatusBar';
 import { sessionMap } from './state';
 import { projectWindow, sessionWindow } from './window-mode';
 
-export interface LimitsReached { claude: boolean; codex: boolean }
+export interface LimitsReached {
+  claude: boolean;
+  codex: boolean;
+}
 
 /** Which CLIs have no quota left, as the gauge last read it. */
 export const limitsReached = new ObservableValue<LimitsReached>({ claude: false, codex: false });
 
 /** Claude stops at its 5-hour or weekly window; a model's own window leaves the other models. */
-export const claudeLimitReached = (rows: QuotaRow[]): boolean =>
-  rows.some(row => (row.kind === 'session' || row.kind === 'weekly_all') && row.percent >= 100);
+export const claudeLimitReached = (rows: QuotaRow[]): boolean => rows.some((row) => (row.kind === 'session' || row.kind === 'weekly_all') && row.percent >= 100);
 
 /** Codex says it itself; else a window of the whole account is full. */
-export const codexLimitReached = (limitReached: boolean | undefined, rows: QuotaRow[]): boolean =>
-  limitReached === true || rows.some(row => !row.model && row.percent >= 100);
+export const codexLimitReached = (limitReached: boolean | undefined, rows: QuotaRow[]): boolean => limitReached === true || rows.some((row) => !row.model && row.percent >= 100);
 
 /** Opens "Continue in…" for `sessionId`, on the CLI `cli`. */
 type Opener = (sessionId: string, cli: string) => unknown;
@@ -45,8 +46,8 @@ function cliOf(sessionId: string): string | null {
 }
 
 // The preload's listeners, each one function for the component's whole life.
-const onSettings: typeof window.api.onGlobalSettingsChanged = callback => window.api.onGlobalSettingsChanged(callback);
-const onHarnesses: typeof window.api.onHarnessesChanged = callback => window.api.onHarnessesChanged(callback);
+const onSettings: typeof window.api.onGlobalSettingsChanged = (callback) => window.api.onGlobalSettingsChanged(callback);
+const onHarnesses: typeof window.api.onHarnessesChanged = (callback) => window.api.onHarnessesChanged(callback);
 
 const isOn = (settings: unknown): boolean => fieldsIn(settings).offerOtherCli !== false;
 
@@ -54,9 +55,16 @@ const isOn = (settings: unknown): boolean => fieldsIn(settings).offerOtherCli !=
 function useOfferOn(): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    window.api.getSetting('global').then(settings => { setOn(isOn(settings)); }).catch(() => {});
+    window.api
+      .getSetting('global')
+      .then((settings) => {
+        setOn(isOn(settings));
+      })
+      .catch(() => {});
   }, []);
-  useIpcEvent(onSettings, ({ settings }) => { setOn(isOn(settings)); });
+  useIpcEvent(onSettings, ({ settings }) => {
+    setOn(isOn(settings));
+  });
   return on;
 }
 
@@ -64,16 +72,25 @@ function useOfferOn(): boolean {
 function useOtherCli(cli: string): string | undefined {
   const [other, setOther] = useState<string>();
   const load = useCallback((): void => {
-    window.api.getHarnesses()
-      .then(list => { setOther(list.find(item => item.enabled && item.id !== cli)?.id); })
-      .catch(() => { setOther(undefined); });
+    window.api
+      .getHarnesses()
+      .then((list) => {
+        setOther(list.find((item) => item.enabled && item.id !== cli)?.id);
+      })
+      .catch(() => {
+        setOther(undefined);
+      });
   }, [cli]);
   useEffect(load, [load]);
   useIpcEvent(onHarnesses, load);
   return other;
 }
 
-interface OfferProps { sessionId: string; cli: string; open: Opener }
+interface OfferProps {
+  sessionId: string;
+  cli: string;
+  open: Opener;
+}
 
 function Offer({ sessionId, cli, open }: Readonly<OfferProps>): ReactElement | null {
   const other = useOtherCli(cli);
@@ -81,7 +98,14 @@ function Offer({ sessionId, cli, open }: Readonly<OfferProps>): ReactElement | n
   const text = `${harnessLabel(cli)} limit reached. Continue in another CLI`;
   // The title has it whole, for a bar too narrow for it.
   return (
-    <button type="button" className="limit-offer-btn" title={text} onClick={() => { open(sessionId, other); }}>
+    <button
+      type="button"
+      className="limit-offer-btn"
+      title={text}
+      onClick={() => {
+        open(sessionId, other);
+      }}
+    >
       {text}
     </button>
   );

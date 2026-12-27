@@ -52,11 +52,17 @@ export function flashButtonText(btn: HTMLElement, text: string, duration = 1200)
     };
     paint();
     window.addEventListener('app-theme-changed', paint);
-    setTimeout(() => { window.removeEventListener('app-theme-changed', paint); btn.style.color = ''; btn.style.borderColor = ''; }, duration);
+    setTimeout(() => {
+      window.removeEventListener('app-theme-changed', paint);
+      btn.style.color = '';
+      btn.style.borderColor = '';
+    }, duration);
   } else {
     const original = btn.innerHTML;
     btn.textContent = text;
-    setTimeout(() => { btn.innerHTML = original; }, duration);
+    setTimeout(() => {
+      btn.innerHTML = original;
+    }, duration);
   }
 }
 
@@ -184,9 +190,15 @@ function toolbarSetters({ refs, update, state }: ToolbarMount): ToolbarSetters {
     setTimeout(() => update({ flash: { ...state().flash, [key]: false } }), duration);
   };
   return {
-    setTitle(text) { update({ title: String(text) }); },
-    setDirty(dirty) { update({ dirty: !!dirty }); },
-    setPath(text) { update({ path: String(text) }); },
+    setTitle(text) {
+      update({ title: String(text) });
+    },
+    setDirty(dirty) {
+      update({ dirty: !!dirty });
+    },
+    setPath(text) {
+      update({ path: String(text) });
+    },
 
     setPreviewMode(active) {
       if (!previewBtn) return;
@@ -301,10 +313,16 @@ export function createViewerToolbar(opts: ViewerToolbarFlags = {}): ViewerToolba
 /** Prevent Chromium's default Cmd/Ctrl+S behavior (Save Page): what viewer-toolbar.js did when it loaded. */
 export function installViewerToolbarKeys(): void {
   // Added when the page installs, before the sidebar bridge: this window only, as before.
-  registerKeys({ id: 'save-page-off', target: 'document', phase: 'bubble', windows: 'this', handler: (e) => {
-    const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? e.metaKey : e.ctrlKey;
-    if (e.key === 's' && mod && !e.shiftKey && !e.altKey) {
-      e.preventDefault();
-    }
-  } });
+  registerKeys({
+    id: 'save-page-off',
+    target: 'document',
+    phase: 'bubble',
+    windows: 'this',
+    handler: (e) => {
+      const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? e.metaKey : e.ctrlKey;
+      if (e.key === 's' && mod && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+      }
+    },
+  });
 }

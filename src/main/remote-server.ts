@@ -66,19 +66,15 @@ export function reachableAddresses(interfaces: NodeJS.Dict<NetworkInterfaceInfo[
 }
 
 /** The text in the pairing QR code: a link the mobile app opens. */
-export function pairingLink({ name, addresses, port, publicKey, code, expiresAt, accessKey, routes }: {
-  name: string;
-  addresses: string[];
-  port: number;
-  publicKey: Uint8Array;
-  code: Uint8Array;
-  expiresAt: number;
-  accessKey?: string | null;
-  routes?: Record<string, string> | null;
-}): string {
+export function pairingLink({ name, addresses, port, publicKey, code, expiresAt, accessKey, routes }: { name: string; addresses: string[]; port: number; publicKey: Uint8Array; code: Uint8Array; expiresAt: number; accessKey?: string | null; routes?: Record<string, string> | null }): string {
   const payload = JSON.stringify({
-    v: PROTOCOL_VERSION, n: name, a: addresses, p: port,
-    k: toBase64(publicKey), c: toBase64(code), x: expiresAt,
+    v: PROTOCOL_VERSION,
+    n: name,
+    a: addresses,
+    p: port,
+    k: toBase64(publicKey),
+    c: toBase64(code),
+    x: expiresAt,
     // The Internet routes ({ cloudflare, ngrok }: wss:// addresses) and the
     // access key they need. Left out when there are none, as before.
     ...(accessKey ? { ak: accessKey } : {}),
@@ -132,7 +128,10 @@ function admitUpgrade({ log, gate, accessKey }: Pick<ConnectionContext, 'log' | 
     refuse(socket, '400 Bad Request');
     return false;
   }
-  if (target.pathname !== WS_PATH) { socket.destroy(); return false; }
+  if (target.pathname !== WS_PATH) {
+    socket.destroy();
+    return false;
+  }
   if (!admits({ remoteAddress: from, given: target.key, key: accessKey() })) {
     log.warn(`[remote] ${from}: no access key`);
     socket.destroy();
@@ -153,9 +152,13 @@ function admitUpgrade({ log, gate, accessKey }: Pick<ConnectionContext, 'log' | 
  */
 function listenerFor(context: ConnectionContext, web: WebHandler | undefined) {
   return createListener({
-    log: context.log, maxPayload: MAX_FRAME_BYTES, ...(web ? { web } : {}),
+    log: context.log,
+    maxPayload: MAX_FRAME_BYTES,
+    ...(web ? { web } : {}),
     admit: (req, socket) => admitUpgrade(context, req, socket),
-    onConnection: (ws, req) => { handleConnection(context, ws, req); },
+    onConnection: (ws, req) => {
+      handleConnection(context, ws, req);
+    },
   });
 }
 
@@ -182,11 +185,15 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
   const clients = new Set<Client>(); // { ws, channel, device, lastProjectsChangedAt, pendingProjectsReason, projectsTimer }
 
   function status(): RemoteStatus {
-    return { ...state, clients: [...clients].map(c => ({ id: c.device.id, name: c.device.name })) };
+    return { ...state, clients: [...clients].map((c) => ({ id: c.device.id, name: c.device.name })) };
   }
 
   function reportStatus(): void {
-    try { onStatus(status()); } catch (err) { log.error('[remote] status listener failed', err); }
+    try {
+      onStatus(status());
+    } catch (err) {
+      log.error('[remote] status listener failed', err);
+    }
   }
 
   const context: ConnectionContext = { protocol, auth, api, log, appVersion, desktopName, accessKey, routes, now, gate, clients, reportStatus, onClientClosed };

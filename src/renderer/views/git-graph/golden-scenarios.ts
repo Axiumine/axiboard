@@ -14,7 +14,12 @@ export const SHOP = '/work/shop';
 export const API = '/work/api';
 export const ASSETS = '/work/assets';
 
-export interface GgProject { id: string; name: string; root: string; folders?: { path: string }[] }
+export interface GgProject {
+  id: string;
+  name: string;
+  root: string;
+  folders?: { path: string }[];
+}
 
 /** A project with one folder, and one with three. */
 export const PROJECT: GgProject = { id: 'p1', name: 'Demo shop', root: SHOP, folders: [] };
@@ -27,12 +32,34 @@ const ago = (hours: number): string => new Date(NOW - hours * 3600_000).toISOStr
 /** A 40-character hash made of an id: 'a1' -> 'a1a1a1…'. */
 export const hashOf = (id: string): string => id.repeat(40).slice(0, 40);
 
-interface Refs { heads?: string[]; remotes?: { remote: string; name: string }[]; tags?: string[] }
-interface CommitOpts { hours: number; author?: string; email?: string; refs?: Refs; head?: boolean; body?: string; committer?: string }
+interface Refs {
+  heads?: string[];
+  remotes?: { remote: string; name: string }[];
+  tags?: string[];
+}
+interface CommitOpts {
+  hours: number;
+  author?: string;
+  email?: string;
+  refs?: Refs;
+  head?: boolean;
+  body?: string;
+  committer?: string;
+}
 export interface Commit {
-  hash: string; shortHash: string; parents: string[]; subject: string; isHead: boolean;
-  authorName: string; authorEmail: string; authorDate: string; committerName: string; committerEmail: string; commitDate: string;
-  refs: Required<Refs>; body?: string;
+  hash: string;
+  shortHash: string;
+  parents: string[];
+  subject: string;
+  isHead: boolean;
+  authorName: string;
+  authorEmail: string;
+  authorDate: string;
+  committerName: string;
+  committerEmail: string;
+  commitDate: string;
+  refs: Required<Refs>;
+  body?: string;
 }
 
 /** A commit of the History: its parents are ids too. */
@@ -40,9 +67,17 @@ export function commit(id: string, parents: string[], subject: string, opts: Com
   const author = opts.author ?? 'Ada Lovelace';
   const email = opts.email ?? `${author.replace(/ .*/, '').toLowerCase()}@example.com`;
   return {
-    hash: hashOf(id), shortHash: hashOf(id).slice(0, 7), parents: parents.map(hashOf), subject, isHead: !!opts.head,
-    authorName: author, authorEmail: email, authorDate: ago(opts.hours),
-    committerName: opts.committer ?? author, committerEmail: email, commitDate: ago(opts.hours),
+    hash: hashOf(id),
+    shortHash: hashOf(id).slice(0, 7),
+    parents: parents.map(hashOf),
+    subject,
+    isHead: !!opts.head,
+    authorName: author,
+    authorEmail: email,
+    authorDate: ago(opts.hours),
+    committerName: opts.committer ?? author,
+    committerEmail: email,
+    commitDate: ago(opts.hours),
     refs: { heads: opts.refs?.heads ?? [], remotes: opts.refs?.remotes ?? [], tags: opts.refs?.tags ?? [] },
     ...(opts.body ? { body: opts.body } : {}),
   };
@@ -73,7 +108,8 @@ export const MERGES: Commit[] = [
 export const BRANCHES: Commit[] = [
   commit('a1', ['b2'], 'Release 1.2 candidate', { hours: 1, refs: { heads: ['release/1.2'], remotes: [{ remote: 'upstream', name: 'main' }] } }),
   commit('b2', ['c3'], 'Add the wishlist', {
-    hours: 3, author: 'Grace Hopper',
+    hours: 3,
+    author: 'Grace Hopper',
     refs: { heads: ['feature/wishlist'], remotes: [origin('feature/wishlist'), origin('feature/other')] },
   }),
   commit('c3', ['d4'], 'Polish the checkout', { hours: 6, head: true, refs: { heads: ['main', 'develop'], remotes: [origin('main'), origin('develop')] } }),
@@ -81,18 +117,10 @@ export const BRANCHES: Commit[] = [
   commit('e5', [], 'Initial commit', { hours: 400 }),
 ];
 
-export const TAGGED: Commit[] = [
-  commit('a1', ['b2'], 'Prepare 1.1', { hours: 1, head: true, refs: { heads: ['main'], tags: ['v1.1.0-rc.1'] } }),
-  commit('b2', ['c3'], 'Bump the version', { hours: 30, refs: { tags: ['v1.0.0', 'latest'] } }),
-  commit('c3', [], 'Initial commit', { hours: 300 }),
-];
+export const TAGGED: Commit[] = [commit('a1', ['b2'], 'Prepare 1.1', { hours: 1, head: true, refs: { heads: ['main'], tags: ['v1.1.0-rc.1'] } }), commit('b2', ['c3'], 'Bump the version', { hours: 30, refs: { tags: ['v1.0.0', 'latest'] } }), commit('c3', [], 'Initial commit', { hours: 300 })];
 
 const STASH_BASE = 'b2';
-export const STASHED: Commit[] = [
-  commit('a1', ['b2'], 'Add the cart page', { hours: 10, head: true, refs: { heads: ['main'] } }),
-  commit('b2', ['c3'], 'Show the total', { hours: 30 }),
-  commit('c3', [], 'Initial commit', { hours: 300 }),
-];
+export const STASHED: Commit[] = [commit('a1', ['b2'], 'Add the cart page', { hours: 10, head: true, refs: { heads: ['main'] } }), commit('b2', ['c3'], 'Show the total', { hours: 30 }), commit('c3', [], 'Initial commit', { hours: 300 })];
 export const STASHES = [
   { hash: hashOf('5a'), index: 0, branch: 'main', message: 'WIP on main: a1a1a1a Add the cart page', date: ago(2), baseCommitHash: hashOf('a1') },
   { hash: hashOf('6b'), index: 1, branch: 'feature/x', message: 'On feature/x: half a refactor', date: ago(12), baseCommitHash: hashOf(STASH_BASE) },
@@ -110,7 +138,16 @@ export const FILES = [
 // --- The repositories ---
 
 export const repoInfo = (path: string, over: Record<string, unknown> = {}) => ({
-  path, git: true, branch: 'main', upstream: 'origin/main', ahead: 0, behind: 0, head: 'a1a1a1a', detached: false, operation: null, ...over,
+  path,
+  git: true,
+  branch: 'main',
+  upstream: 'origin/main',
+  ahead: 0,
+  behind: 0,
+  head: 'a1a1a1a',
+  detached: false,
+  operation: null,
+  ...over,
 });
 
 export const REFS = (commits: Commit[]) => {
@@ -118,7 +155,7 @@ export const REFS = (commits: Commit[]) => {
   const remotes: { remote: string; name: string; hash: string }[] = [];
   const tags: { name: string; hash: string; annotated: boolean }[] = [];
   for (const c of commits) {
-    for (const name of c.refs.heads) heads.push({ name, hash: c.hash, isHead: c.isHead && heads.every(h => !h.isHead) });
+    for (const name of c.refs.heads) heads.push({ name, hash: c.hash, isHead: c.isHead && heads.every((h) => !h.isHead) });
     for (const r of c.refs.remotes) remotes.push({ remote: r.remote, name: r.name, hash: c.hash });
     for (const name of c.refs.tags) tags.push({ name, hash: c.hash, annotated: name.startsWith('v1.0') });
   }
@@ -126,9 +163,7 @@ export const REFS = (commits: Commit[]) => {
 };
 
 /** The refs with the checked-out branch tracking `upstream`, when given. */
-const withUpstream = (refs: ReturnType<typeof REFS>, upstream?: string) => (upstream
-  ? { ...refs, heads: refs.heads.map(h => (h.isHead ? { ...h, upstream } : h)) }
-  : refs);
+const withUpstream = (refs: ReturnType<typeof REFS>, upstream?: string) => (upstream ? { ...refs, heads: refs.heads.map((h) => (h.isHead ? { ...h, upstream } : h)) } : refs);
 
 export interface GraphOptions {
   stashes?: typeof STASHES;
@@ -158,8 +193,7 @@ export function graphOf(commits: Commit[], options: GraphOptions = {}) {
 
 /** getProjectGitGraph per repository path. */
 export function graphByRepo(byPath: Record<string, ReturnType<typeof graphOf>>) {
-  return (projectId: string, path: string, query: { skip?: number; limit?: number; refsUnchanged?: boolean }) =>
-    (byPath[path] ?? graphOf([]))(projectId, path, query);
+  return (projectId: string, path: string, query: { skip?: number; limit?: number; refsUnchanged?: boolean }) => (byPath[path] ?? graphOf([]))(projectId, path, query);
 }
 
 const ok = (value: unknown) => () => Promise.resolve(value);
@@ -167,7 +201,7 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 /** The commit's record, from the commits the repositories hold. */
 export function detailOf(commits: Commit[], files: unknown[] = FILES) {
   return (_projectId: string, _path: string, hash: string) => {
-    const found = commits.find(c => c.hash === hash);
+    const found = commits.find((c) => c.hash === hash);
     if (!found) return Promise.resolve({ ok: false, error: `unknown revision ${hash}` });
     return Promise.resolve({ ok: true, commit: { ...found, body: found.body ?? 'Longer text of the commit.\n\nSee https://example.com/issues/12 and **bold** and #42.' }, files });
   };
@@ -208,24 +242,22 @@ const API_COMMITS: Commit[] = [
   commit('b8', ['c7'], 'Validate the <payload>', { hours: 20, author: 'Linus T' }),
   commit('c7', [], 'Initial commit', { hours: 200, author: 'Linus T' }),
 ];
-const ASSETS_COMMITS: Commit[] = [
-  commit('a5', ['b4'], 'New logo', { hours: 6, head: true, author: 'Grace Hopper', refs: { heads: ['main'] } }),
-  commit('b4', [], 'Initial commit', { hours: 100, author: 'Grace Hopper' }),
-];
+const ASSETS_COMMITS: Commit[] = [commit('a5', ['b4'], 'New logo', { hours: 6, head: true, author: 'Grace Hopper', refs: { heads: ['main'] } }), commit('b4', [], 'Initial commit', { hours: 100, author: 'Grace Hopper' })];
 
-const multiInfo = (over: Record<string, Record<string, unknown>> = {}) => ok({
-  ok: true,
-  repositories: [
-    repoInfo(SHOP, over[SHOP]), repoInfo(API, { branch: 'develop', ...over[API] }), repoInfo(ASSETS, over[ASSETS]),
-  ],
-});
+const multiInfo = (over: Record<string, Record<string, unknown>> = {}) =>
+  ok({
+    ok: true,
+    repositories: [repoInfo(SHOP, over[SHOP]), repoInfo(API, { branch: 'develop', ...over[API] }), repoInfo(ASSETS, over[ASSETS])],
+  });
 
 const multiResults = (extra: ApiResults = {}, graph: Record<string, GraphOptions> = {}): ApiResults => {
   const all = [...LINEAR, ...API_COMMITS, ...ASSETS_COMMITS];
   return baseResults(LINEAR, {
     getProjectGitInfo: multiInfo(),
     getProjectGitGraph: graphByRepo({
-      [SHOP]: graphOf(LINEAR, graph[SHOP]), [API]: graphOf(API_COMMITS, graph[API]), [ASSETS]: graphOf(ASSETS_COMMITS, graph[ASSETS]),
+      [SHOP]: graphOf(LINEAR, graph[SHOP]),
+      [API]: graphOf(API_COMMITS, graph[API]),
+      [ASSETS]: graphOf(ASSETS_COMMITS, graph[ASSETS]),
     }),
     getGitGraphCommitDetail: detailOf(all),
     ...extra,
@@ -237,20 +269,10 @@ const shows = (...paths: string[]) => ({ 'gitGraph.ui.p1': JSON.stringify({ sele
 
 // --- A long History, to page ---
 
-const LONG: Commit[] = Array.from({ length: 12 }, (_, i) => commit(
-  `a${i.toString(16)}`.padEnd(2, '0'),
-  i === 11 ? [] : [`a${(i + 1).toString(16)}`],
-  `Change number ${i + 1}`,
-  { hours: i * 3 + 1, head: i === 0, refs: i === 0 ? { heads: ['main'] } : undefined },
-));
+const LONG: Commit[] = Array.from({ length: 12 }, (_, i) => commit(`a${i.toString(16)}`.padEnd(2, '0'), i === 11 ? [] : [`a${(i + 1).toString(16)}`], `Change number ${i + 1}`, { hours: i * 3 + 1, head: i === 0, refs: i === 0 ? { heads: ['main'] } : undefined }));
 
 /** A repository with more commits than the first page of a merged History asks for (100). */
-const API_LONG: Commit[] = Array.from({ length: 105 }, (_, i) => commit(
-  `${(i + 256).toString(16)}`,
-  i === 104 ? [] : [(i + 257).toString(16)],
-  `API change ${i + 1}`,
-  { hours: i * 2 + 1, head: i === 0, author: 'Linus T', refs: i === 0 ? { heads: ['main'] } : undefined },
-));
+const API_LONG: Commit[] = Array.from({ length: 105 }, (_, i) => commit(`${(i + 256).toString(16)}`, i === 104 ? [] : [(i + 257).toString(16)], `API change ${i + 1}`, { hours: i * 2 + 1, head: i === 0, author: 'Linus T', refs: i === 0 ? { heads: ['main'] } : undefined }));
 
 // --- The scenarios ---
 
@@ -262,10 +284,19 @@ export interface Scenario {
   steps: string;
 }
 
-const UNCOMMITTED = { changeCount: 3, stagedCount: 2, changes: [{ path: 'src/a.js', status: 'modified' }, { path: 'new.txt', status: 'untracked' }, { path: 'src/b.js', status: 'added' }] };
+const UNCOMMITTED = {
+  changeCount: 3,
+  stagedCount: 2,
+  changes: [
+    { path: 'src/a.js', status: 'modified' },
+    { path: 'new.txt', status: 'untracked' },
+    { path: 'src/b.js', status: 'added' },
+  ],
+};
 // The same working tree as the Changes of the repository read it (the Uncommitted Changes' panel).
 const UNCOMMITTED_INFO = repoInfo(SHOP, {
-  commits: [], stats: { insertions: 3, deletions: 1 },
+  commits: [],
+  stats: { insertions: 3, deletions: 1 },
   changes: [
     { path: 'src/a.js', status: 'modified', indexStatus: 'M', worktreeStatus: 'M' },
     { path: 'src/b.js', status: 'added', indexStatus: 'A', worktreeStatus: ' ' },
@@ -284,22 +315,33 @@ export const SCENARIOS: Record<string, Scenario> = {
   branches: { results: () => baseResults(BRANCHES), steps: 'load' },
   tags: { results: () => baseResults(TAGGED), steps: 'load' },
   stashes: {
-    results: () => baseResults(STASHED, {
-      getGitGraphCommitDetail: detailOf([...STASHED, commit('5a', ['a1'], 'WIP on main: a1a1a1a Add the cart page', { hours: 2 })]),
-    }, { stashes: STASHES }),
+    results: () =>
+      baseResults(
+        STASHED,
+        {
+          getGitGraphCommitDetail: detailOf([...STASHED, commit('5a', ['a1'], 'WIP on main: a1a1a1a Add the cart page', { hours: 2 })]),
+        },
+        { stashes: STASHES },
+      ),
     steps: 'stashes',
   },
   uncommitted: {
-    results: () => baseResults(LINEAR, {
-      getProjectGitInfo: ok({ ok: true, repositories: [UNCOMMITTED_INFO] }),
-      getProjectGitDiff: ok({ ok: true, diff: UNCOMMITTED_DIFF, diffId: 'd1' }),
-    }, { uncommitted: UNCOMMITTED, upstream: 'origin/main' }),
+    results: () =>
+      baseResults(
+        LINEAR,
+        {
+          getProjectGitInfo: ok({ ok: true, repositories: [UNCOMMITTED_INFO] }),
+          getProjectGitDiff: ok({ ok: true, diff: UNCOMMITTED_DIFF, diffId: 'd1' }),
+        },
+        { uncommitted: UNCOMMITTED, upstream: 'origin/main' },
+      ),
     steps: 'uncommitted',
   },
   empty: { results: () => baseResults([]), steps: 'load' },
   'no-folders': {
     results: () => baseResults(LINEAR, { getProjectGitInfo: ok({ ok: true, repositories: [] }) }),
-    project: PROJECT_EMPTY, steps: 'load',
+    project: PROJECT_EMPTY,
+    steps: 'load',
   },
   'not-a-repo': {
     results: () => baseResults(LINEAR, { getProjectGitInfo: ok({ ok: true, repositories: [{ path: SHOP, git: false }] }) }),
@@ -323,11 +365,15 @@ export const SCENARIOS: Record<string, Scenario> = {
   'multi-three': { results: () => multiResults(), localStorage: shows(SHOP, API, ASSETS), project: PROJECT_MULTI, steps: 'multiThree' },
   'multi-slice-error': {
     results: () => multiResults({}, { [API]: { fail: 'fatal: not a git repository <api>' } }),
-    localStorage: shows(SHOP, API), project: PROJECT_MULTI, steps: 'sliceError',
+    localStorage: shows(SHOP, API),
+    project: PROJECT_MULTI,
+    steps: 'sliceError',
   },
   'multi-all-fail': {
     results: () => multiResults({}, { [SHOP]: { fail: 'broken shop' }, [API]: { fail: 'broken api' } }),
-    localStorage: shows(SHOP, API), project: PROJECT_MULTI, steps: 'load',
+    localStorage: shows(SHOP, API),
+    project: PROJECT_MULTI,
+    steps: 'load',
   },
   'multi-toggle': { results: () => multiResults(), project: PROJECT_MULTI, steps: 'multiToggle' },
   'multi-details': { results: () => multiResults(), localStorage: shows(SHOP, API), project: PROJECT_MULTI, steps: 'multiDetails' },
@@ -344,10 +390,11 @@ export const SCENARIOS: Record<string, Scenario> = {
     steps: 'detailsError',
   },
   'details-rich': {
-    results: () => baseResults(LINEAR, {
-      getGitGraphAvatarUrl: ok({ ok: true, url: 'https://avatars.example.com/u/1' }),
-      getGitGraphRepoConfig: ok({ ok: true, config: { trustedExternalConfig: true, issueLinking: { regex: '#(\\d+)', url: 'https://example.com/issues/$1' }, fetchAvatars: true, showSignatureStatus: true } }),
-    }),
+    results: () =>
+      baseResults(LINEAR, {
+        getGitGraphAvatarUrl: ok({ ok: true, url: 'https://avatars.example.com/u/1' }),
+        getGitGraphRepoConfig: ok({ ok: true, config: { trustedExternalConfig: true, issueLinking: { regex: '#(\\d+)', url: 'https://example.com/issues/$1' }, fetchAvatars: true, showSignatureStatus: true } }),
+      }),
     steps: 'detailsRich',
   },
   'file-open': { results: () => baseResults(LINEAR), steps: 'fileOpen' },
@@ -363,12 +410,15 @@ export const SCENARIOS: Record<string, Scenario> = {
     steps: 'loadMoreButton',
   },
   'load-more-multi': {
-    results: () => multiResults({
-      getProjectGitGraph: graphByRepo({ [SHOP]: graphOf(LINEAR), [API]: graphOf(API_LONG), [ASSETS]: graphOf([]) }),
-      getGitGraphCommitDetail: detailOf([...LINEAR, ...API_LONG]),
-      getGitGraphGlobalPreferences: ok({ ok: true, preferences: { initialLoad: 100, loadMore: 10 } }),
-    }),
-    localStorage: shows(SHOP, API), project: PROJECT_MULTI, steps: 'loadMoreMulti',
+    results: () =>
+      multiResults({
+        getProjectGitGraph: graphByRepo({ [SHOP]: graphOf(LINEAR), [API]: graphOf(API_LONG), [ASSETS]: graphOf([]) }),
+        getGitGraphCommitDetail: detailOf([...LINEAR, ...API_LONG]),
+        getGitGraphGlobalPreferences: ok({ ok: true, preferences: { initialLoad: 100, loadMore: 10 } }),
+      }),
+    localStorage: shows(SHOP, API),
+    project: PROJECT_MULTI,
+    steps: 'loadMoreMulti',
   },
   refresh: { results: () => baseResults(LINEAR, {}, { uncommitted: UNCOMMITTED }), steps: 'refresh' },
   'refresh-multi': { results: () => multiResults(), localStorage: shows(SHOP, API), project: PROJECT_MULTI, steps: 'refreshMulti' },

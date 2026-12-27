@@ -20,8 +20,13 @@ async function change(params) {
 }
 
 const CASES = [
-  [{ kind: 'create', title: ' New ', body: 'Text', labels: ['a', 'type::b'], assigneeIds: ['10', '20'], milestoneId: '5', confidential: true, dueDate: '2027-01-02' }, 'POST', '/issues',
-    { title: 'New', description: 'Text', labels: 'a,type::b', assignee_ids: [10, 20], milestone_id: 5, confidential: true, due_date: '2027-01-02' }, 'Issue created.'],
+  [
+    { kind: 'create', title: ' New ', body: 'Text', labels: ['a', 'type::b'], assigneeIds: ['10', '20'], milestoneId: '5', confidential: true, dueDate: '2027-01-02' },
+    'POST',
+    '/issues',
+    { title: 'New', description: 'Text', labels: 'a,type::b', assignee_ids: [10, 20], milestone_id: 5, confidential: true, due_date: '2027-01-02' },
+    'Issue created.',
+  ],
   [{ kind: 'create', title: 'Bare' }, 'POST', '/issues', { title: 'Bare', description: '', labels: '', assignee_ids: [] }, 'Issue created.'],
   [{ kind: 'title', number: 8, title: ' Renamed ' }, 'PUT', '/issues/8', { title: 'Renamed' }, 'Title saved.'],
   [{ kind: 'body', number: 8, body: '' }, 'PUT', '/issues/8', { description: '' }, 'Description saved.'],
@@ -63,15 +68,27 @@ test('a change on the other remote goes to that project', async () => {
 
 test('a change that is not valid is refused before GitLab hears of it', async () => {
   const bad = [
-    [null, 'Nothing to change'], [[], 'Nothing to change'], [{}, 'Unknown issue change: undefined'], [{ kind: 'toString' }, 'Unknown issue change: toString'],
-    [{ kind: 'close' }, 'A close change needs number'], [{ kind: 'close', number: 0 }, 'Not a valid number'], [{ kind: 'close', number: 8, extra: 1 }, 'A close change takes no extra'],
-    [{ kind: 'title', number: 8, title: 'a\nb' }, 'Not a valid title'], [{ kind: 'title', number: 8, title: '  ' }, 'Not a valid title'],
-    [{ kind: 'comment', number: 8, body: '  ' }, 'Not a valid body'], [{ kind: 'labels', number: 8, add: [], remove: [] }, 'Nothing to change.'],
-    [{ kind: 'labels', number: 8, add: ['a,b'], remove: [] }, 'Not a valid add'], [{ kind: 'labels', number: 8, add: [''], remove: [] }, 'Not a valid add'],
-    [{ kind: 'assignees', number: 8, assigneeIds: ['x'] }, 'Not a valid assigneeIds'], [{ kind: 'milestone', number: 8, milestoneId: 5 }, 'Not a valid milestoneId'],
-    [{ kind: 'due-date', number: 8, dueDate: '2027-13-45' }, 'Not a valid dueDate'], [{ kind: 'due-date', number: 8, dueDate: 'tomorrow' }, 'Not a valid dueDate'],
-    [{ kind: 'react', number: 8, name: 'no spaces' }, 'Not a valid name'], [{ kind: 'unreact', number: 8 }, 'A unreact change needs awardId'],
-    [{ kind: 'delete', number: 8, confirmed: false }, 'Deleting an issue needs confirming.'], [{ kind: 'delete', number: 8 }, 'A delete change needs confirmed'],
+    [null, 'Nothing to change'],
+    [[], 'Nothing to change'],
+    [{}, 'Unknown issue change: undefined'],
+    [{ kind: 'toString' }, 'Unknown issue change: toString'],
+    [{ kind: 'close' }, 'A close change needs number'],
+    [{ kind: 'close', number: 0 }, 'Not a valid number'],
+    [{ kind: 'close', number: 8, extra: 1 }, 'A close change takes no extra'],
+    [{ kind: 'title', number: 8, title: 'a\nb' }, 'Not a valid title'],
+    [{ kind: 'title', number: 8, title: '  ' }, 'Not a valid title'],
+    [{ kind: 'comment', number: 8, body: '  ' }, 'Not a valid body'],
+    [{ kind: 'labels', number: 8, add: [], remove: [] }, 'Nothing to change.'],
+    [{ kind: 'labels', number: 8, add: ['a,b'], remove: [] }, 'Not a valid add'],
+    [{ kind: 'labels', number: 8, add: [''], remove: [] }, 'Not a valid add'],
+    [{ kind: 'assignees', number: 8, assigneeIds: ['x'] }, 'Not a valid assigneeIds'],
+    [{ kind: 'milestone', number: 8, milestoneId: 5 }, 'Not a valid milestoneId'],
+    [{ kind: 'due-date', number: 8, dueDate: '2027-13-45' }, 'Not a valid dueDate'],
+    [{ kind: 'due-date', number: 8, dueDate: 'tomorrow' }, 'Not a valid dueDate'],
+    [{ kind: 'react', number: 8, name: 'no spaces' }, 'Not a valid name'],
+    [{ kind: 'unreact', number: 8 }, 'A unreact change needs awardId'],
+    [{ kind: 'delete', number: 8, confirmed: false }, 'Deleting an issue needs confirming.'],
+    [{ kind: 'delete', number: 8 }, 'A delete change needs confirmed'],
     [{ kind: 'confidential', number: 8, confidential: 'yes' }, 'Not a valid confidential'],
   ];
   const calls = kit.setUp([['', OK]]);
@@ -100,12 +117,18 @@ test('an issue created on the project answers with its number', async () => {
 });
 
 test('a refusal for lack of a role makes the next page read the account again', async () => {
-  const calls = kit.setUp([['PUT /issues/8', kit.refusal(403, '403 Forbidden')], ['GET user', kit.answer({ id: 10, username: 'ann' })], ['GET /$', kit.answer({ id: 1 })], ['GET /issues?iids', kit.answer([kit.issue()])], ['GET /issues/8/', kit.answer([])]]);
+  const calls = kit.setUp([
+    ['PUT /issues/8', kit.refusal(403, '403 Forbidden')],
+    ['GET user', kit.answer({ id: 10, username: 'ann' })],
+    ['GET /$', kit.answer({ id: 1 })],
+    ['GET /issues?iids', kit.answer([kit.issue()])],
+    ['GET /issues/8/', kit.answer([])],
+  ]);
   const detail = require(srcPaths.file('src/main/gitlab/issues-detail'));
   await detail.detail(kit.DIR, { number: 8 });
   await detail.detail(kit.DIR, { number: 8 });
-  assert.equal(calls.filter(call => call.endpoint === 'user').length, 1);
+  assert.equal(calls.filter((call) => call.endpoint === 'user').length, 1);
   await edits.edit(kit.DIR, { kind: 'close', number: 8 });
   await detail.detail(kit.DIR, { number: 8 });
-  assert.equal(calls.filter(call => call.endpoint === 'user').length, 2);
+  assert.equal(calls.filter((call) => call.endpoint === 'user').length, 2);
 });

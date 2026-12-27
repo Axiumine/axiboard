@@ -5,9 +5,7 @@
 // the Viewed boxes of Files changed.
 import { act, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import {
-  prChangeBaseDialog, prdDeleteDialog, prdLoadCommitFiles, prdLoadLog, prdOpenSidePicker, prdRerun, prdReviewDialog, prdToggleViewed,
-} from './detail';
+import { prChangeBaseDialog, prdDeleteDialog, prdLoadCommitFiles, prdLoadLog, prdOpenSidePicker, prdRerun, prdReviewDialog, prdToggleViewed } from './detail';
 import { closeOpenSidePicker } from './side-picker';
 import { clickOn, comment, conversationEntry, editsOf, listPr, one, openDetail, optionsOf, settle } from '../../../../testing/pull-requests-detail-coverage-kit';
 import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
@@ -89,20 +87,23 @@ describe('Review changes', () => {
     expect(dialogError()).toBe('Read the conversation first: open the Conversation tab.');
   });
 
-  test('one\'s own pull request cannot be approved or sent back: those choices are off', () => {
+  test("one's own pull request cannot be approved or sent back: those choices are off", () => {
     open = openDetail({ render: false, conversation: conversationEntry({}, { mine: true }) });
     prdReviewDialog(open.ctx);
-    expect([...document.querySelectorAll<HTMLInputElement>('.pr-review-event input')].map(i => i.disabled)).toEqual([false, true, true]);
+    expect([...document.querySelectorAll<HTMLInputElement>('.pr-review-event input')].map((i) => i.disabled)).toEqual([false, true, true]);
     closeAll();
     open.ctx.d.conversation = null;
     open.ctx.pr = listPr({ viewerDidAuthor: true });
     prdReviewDialog(open.ctx);
-    expect([...document.querySelectorAll<HTMLInputElement>('.pr-review-event input')].map(i => i.disabled)).toEqual([false, true, true]);
+    expect([...document.querySelectorAll<HTMLInputElement>('.pr-review-event input')].map((i) => i.disabled)).toEqual([false, true, true]);
   });
 });
 
 function closeAll(): void {
-  for (const cancel of document.querySelectorAll<HTMLElement>('.gg-dialog-cancel')) act(() => { cancel.click(); });
+  for (const cancel of document.querySelectorAll<HTMLElement>('.gg-dialog-cancel'))
+    act(() => {
+      cancel.click();
+    });
 }
 
 describe('Change base', () => {
@@ -116,11 +117,17 @@ describe('Change base', () => {
   }
 
   test('lists the branches (default first, not the head or the base) and asks for them with the remote of the repository', async () => {
-    open = openDetail({ render: false, api: { getPullRequestBranches: branches }, state: (_s, data) => { data.remote = 'upstream'; } });
+    open = openDetail({
+      render: false,
+      api: { getPullRequestBranches: branches },
+      state: (_s, data) => {
+        data.remote = 'upstream';
+      },
+    });
     prChangeBaseDialog(open.project, open.state, '/work/demo-repo', open.pr);
     await settle();
     expect(open.state.dialogOpen).toBe(true);
-    expect([...document.querySelectorAll('.pr-base-option')].map(b => b.getAttribute('data-branch'))).toEqual(['release', 'develop']);
+    expect([...document.querySelectorAll('.pr-base-option')].map((b) => b.getAttribute('data-branch'))).toEqual(['release', 'develop']);
     expect(open.api.getPullRequestBranches).toHaveBeenCalledWith(open.project.id, '/work/demo-repo', { remote: 'upstream', query: null });
   });
 
@@ -165,7 +172,11 @@ describe('the sidebar pickers', () => {
   const head = {
     labels: [{ id: 'L_1', name: 'enhancement', color: '84b6eb' }],
     assignees: [{ id: 'U_1', login: 'dev-one' }],
-    reviewers: [{ kind: 'user', login: 'dev-two', state: 'REQUESTED' }, { kind: 'team', login: 'org/core', state: 'REQUESTED' }, { kind: 'team', login: 'org/old', state: 'COMMENTED' }],
+    reviewers: [
+      { kind: 'user', login: 'dev-two', state: 'REQUESTED' },
+      { kind: 'team', login: 'org/core', state: 'REQUESTED' },
+      { kind: 'team', login: 'org/old', state: 'COMMENTED' },
+    ],
   };
   const candidates = (items: Record<string, unknown>[]) => ({ getPullRequestCandidates: { ok: true, items } });
 
@@ -176,20 +187,37 @@ describe('the sidebar pickers', () => {
     prdOpenSidePicker(o.ctx, side, button);
     await settle();
     for (const key of change) await clickOn(one(`input[data-key="${key}"]`));
-    await act(async () => { closeOpenSidePicker(); await Promise.resolve(); });
+    await act(async () => {
+      closeOpenSidePicker();
+      await Promise.resolve();
+    });
     await settle();
     return o;
   }
 
-  test('labels: asks for the repository\'s labels and saves what was added and removed', async () => {
-    open = await pick('labels', candidates([{ id: 'L_1', name: 'enhancement' }, { id: 'L_2', name: 'bug' }]), ['L_2', 'L_1']);
+  test("labels: asks for the repository's labels and saves what was added and removed", async () => {
+    open = await pick(
+      'labels',
+      candidates([
+        { id: 'L_1', name: 'enhancement' },
+        { id: 'L_2', name: 'bug' },
+      ]),
+      ['L_2', 'L_1'],
+    );
     expect(open.api.getPullRequestCandidates).toHaveBeenCalledWith(open.project.id, '/work/demo-repo', { kind: 'labels', query: null });
     expect(editsOf(open)).toEqual([{ kind: 'labels', pullRequestId: 'PR_7', add: ['L_2'], remove: ['L_1'] }]);
     expect(open.api.getPullRequests).not.toHaveBeenCalled();
   });
 
   test('assignees: asks for users and keys the choices by id', async () => {
-    open = await pick('assignees', candidates([{ id: 'U_1', login: 'dev-one' }, { id: 'U_2', login: 'dev-three' }]), ['U_2']);
+    open = await pick(
+      'assignees',
+      candidates([
+        { id: 'U_1', login: 'dev-one' },
+        { id: 'U_2', login: 'dev-three' },
+      ]),
+      ['U_2'],
+    );
     expect(open.api.getPullRequestCandidates).toHaveBeenCalledWith(open.project.id, '/work/demo-repo', { kind: 'users', query: null });
     expect(editsOf(open)).toEqual([{ kind: 'assignees', pullRequestId: 'PR_7', add: ['U_2'], remove: [] }]);
   });
@@ -234,18 +262,23 @@ describe('the sidebar pickers', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     open = openDetail({ render: false, conversation: conversationEntry({}, head), api: candidates([]) });
     prdOpenSidePicker(open.ctx, 'labels', document.body.appendChild(document.createElement('button')));
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    const input = (instance(one('.pr-side-search'), HTMLInputElement));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const input = instance(one('.pr-side-search'), HTMLInputElement);
     await act(async () => {
       fireEvent.input(input, { target: { value: 'bug' } });
       await vi.advanceTimersByTimeAsync(400);
     });
-    expect(optionsOf(open.api.getPullRequestCandidates)).toEqual([{ kind: 'labels', query: null }, { kind: 'labels', query: 'bug' }]);
+    expect(optionsOf(open.api.getPullRequestCandidates)).toEqual([
+      { kind: 'labels', query: null },
+      { kind: 'labels', query: 'bug' },
+    ]);
   });
 });
 
 describe('what the Commits and Checks tabs read', () => {
-  test('a commit\'s files: asked once while loading, kept, with the truncation; a failure keeps its words or the default', async () => {
+  test("a commit's files: asked once while loading, kept, with the truncation; a failure keeps its words or the default", async () => {
     open = openDetail({ render: false, api: { getPullRequestCommitFiles: { ok: true, files: [{ path: 'a.js' }], truncated: true } } });
     const first = prdLoadCommitFiles(open.ctx, 'abc');
     await prdLoadCommitFiles(open.ctx, 'abc');
@@ -259,13 +292,13 @@ describe('what the Commits and Checks tabs read', () => {
     expect(open.d.commitFiles.get('def')).toEqual({ files: [], truncated: false });
     open.api.getPullRequestCommitFiles.mockResolvedValueOnce({ ok: false });
     await prdLoadCommitFiles(open.ctx, 'ghi');
-    expect(open.d.commitFiles.get('ghi')).toEqual({ error: 'The commit\'s files could not be read.' });
+    expect(open.d.commitFiles.get('ghi')).toEqual({ error: "The commit's files could not be read." });
     open.api.getPullRequestCommitFiles.mockResolvedValueOnce({ ok: false, error: 'HTTP 500' });
     await prdLoadCommitFiles(open.ctx, 'jkl');
     expect(open.d.commitFiles.get('jkl')).toEqual({ error: 'HTTP 500' });
   });
 
-  test('a commit\'s files read for what was replaced meanwhile are dropped', async () => {
+  test("a commit's files read for what was replaced meanwhile are dropped", async () => {
     open = openDetail({ render: false, api: { getPullRequestCommitFiles: { ok: true, files: [] } } });
     const pending = prdLoadCommitFiles(open.ctx, 'abc');
     open.d.commitFiles.delete('abc');
@@ -273,7 +306,7 @@ describe('what the Commits and Checks tabs read', () => {
     expect(open.d.commitFiles.has('abc')).toBe(false);
   });
 
-  test('a job\'s log: its text and truncation, the default words of a failure, and nothing for a log asked for again', async () => {
+  test("a job's log: its text and truncation, the default words of a failure, and nothing for a log asked for again", async () => {
     open = openDetail({ render: false, api: { getPullRequestJobLog: { ok: true, text: 'line 1', truncated: true } } });
     await prdLoadLog(open.ctx, 501);
     expect(open.api.getPullRequestJobLog).toHaveBeenCalledWith(open.project.id, '/work/demo-repo', { jobId: 501 });
@@ -299,7 +332,9 @@ describe('what the Commits and Checks tabs read', () => {
     expect(await prdRerun(open.ctx, { kind: 'rerun', runId: 900 })).toBe(true);
     expect(open.state.notice).toEqual({ kind: 'ok', text: 'Started.' });
     expect(open.api.getPullRequestChecks).not.toHaveBeenCalled();
-    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
     expect(open.api.getPullRequestChecks).toHaveBeenCalledTimes(1);
     open.api.editPullRequest.mockResolvedValueOnce({ ok: false });
     expect(await prdRerun(open.ctx, { kind: 'rerun' })).toBe(false);
@@ -322,13 +357,15 @@ describe('Viewed boxes', () => {
     expect(open.d.viewed?.map).toEqual({ 'a.js': 'VIEWED' });
     await prdToggleViewed(open.ctx, { path: 'c.js' }, true, null);
     expect(editsOf(open)).toEqual([
-      { kind: 'viewed', pullRequestId: 'PR_7', path: 'a.js' }, { kind: 'unviewed', pullRequestId: 'PR_7', path: 'b.js' }, { kind: 'viewed', pullRequestId: 'PR_7', path: 'c.js' },
+      { kind: 'viewed', pullRequestId: 'PR_7', path: 'a.js' },
+      { kind: 'unviewed', pullRequestId: 'PR_7', path: 'b.js' },
+      { kind: 'viewed', pullRequestId: 'PR_7', path: 'c.js' },
     ]);
   });
 
   test('with no map read yet one is made; a refusal puts back what was there, or nothing, and says why', async () => {
     open = openDetail({ render: false, viewed: null, api: { editPullRequest: { ok: false } } });
-    (fieldsOf(open.d)).viewed = null;
+    fieldsOf(open.d).viewed = null;
     await prdToggleViewed(open.ctx, { path: 'a.js' }, true);
     expect(open.d.viewed?.map).toEqual({});
     expect(open.state.notice).toEqual({ kind: 'error', text: 'GitHub did not take it.' });

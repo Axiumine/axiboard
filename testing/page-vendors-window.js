@@ -30,10 +30,6 @@ function pageVendorsWindowPlugin() {
  * The same binding as source lines, for the builders that cannot run a plugin (esbuild's buildSync): added to the
  * bundle's entry, whose import of the registry is the registry the bundle's modules share.
  */
-const bindSource = () => [
-  `import { bindPageVendors as axBindPageVendors } from ${JSON.stringify(path.resolve(__dirname, '../src/renderer/app/page-vendors.ts'))};`,
-  "axBindPageVendors(() => (typeof window !== 'undefined' ? window : globalThis));",
-  '',
-].join('\n');
+const bindSource = () => [`import { bindPageVendors as axBindPageVendors } from ${JSON.stringify(path.resolve(__dirname, '../src/renderer/app/page-vendors.ts'))};`, "axBindPageVendors(() => (typeof window !== 'undefined' ? window : globalThis));", ''].join('\n');
 
 module.exports = { pageVendorsWindowPlugin, bindSource };

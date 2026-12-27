@@ -23,7 +23,11 @@ export const PLAN_MS = 30 * 60 * 1000;
 /** Who does the steps: the app, or the user, whom the app shows them to. */
 export type Mode = 'do-it' | 'guide';
 /** One text of a plan, as whoever answers saw it. */
-export interface Exact { id: string; revision: number; hash: string }
+export interface Exact {
+  id: string;
+  revision: number;
+  hash: string;
+}
 
 export type PlanState = 'proposed' | 'approved' | 'paused' | 'done' | 'stopped' | 'withdrawn' | 'expired';
 export type StepState = 'waiting' | 'running' | 'done' | 'failed' | 'stopped';
@@ -57,7 +61,10 @@ interface PlanProposalsDeps {
 }
 
 /** How far a step is. `key` is the same in every text of the plan that has the step as it was. */
-interface Progress { key: string; state: StepState }
+interface Progress {
+  key: string;
+  state: StepState;
+}
 
 interface Kept extends Exact {
   content: PlanContent;
@@ -116,17 +123,18 @@ const saysOf = ({ text, apps, sessions }: PlanStep): string => JSON.stringify([t
 
 /** Where the steps of a new text are: one that says exactly what one of the text before said is done if that was, and anything else begins again. */
 function carriedOver({ content, steps: before }: Kept, next: PlanContent): Map<string, Progress> {
-  const left = content.steps.map(step => ({ says: saysOf(step), was: before.get(step.id) }));
-  return new Map(next.steps.map((step) => {
-    const at = left.findIndex(({ says }) => says === saysOf(step));
-    const was = at < 0 ? undefined : left.splice(at, 1)[0]?.was;
-    return [step.id, was ? { key: was.key, state: was.state === 'done' ? 'done' : 'waiting' } : notBegun()];
-  }));
+  const left = content.steps.map((step) => ({ says: saysOf(step), was: before.get(step.id) }));
+  return new Map(
+    next.steps.map((step) => {
+      const at = left.findIndex(({ says }) => says === saysOf(step));
+      const was = at < 0 ? undefined : left.splice(at, 1)[0]?.was;
+      return [step.id, was ? { key: was.key, state: was.state === 'done' ? 'done' : 'waiting' } : notBegun()];
+    }),
+  );
 }
 
 /** The same steps without one: none of what began waits again. */
-const withoutProgress = ({ steps }: Kept, id: string): Map<string, Progress> => new Map([...steps]
-  .filter(([stepId]) => stepId !== id).map(([stepId, { key, state }]) => [stepId, { key, state: state === 'running' || state === 'failed' ? 'stopped' : state }]));
+const withoutProgress = ({ steps }: Kept, id: string): Map<string, Progress> => new Map([...steps].filter(([stepId]) => stepId !== id).map(([stepId, { key, state }]) => [stepId, { key, state: state === 'running' || state === 'failed' ? 'stopped' : state }]));
 
 /** Where a new text of a plan begins. One that is let begin waits only for the end of the user's own pause. */
 const startOf = (isPermitted: boolean, isPaused: boolean): Pick<Kept, 'state' | 'mode'> => {
@@ -293,7 +301,18 @@ export class PlanProposals {
     const now = this.now();
     const isPaused = this.kept?.id === id && this.kept.state === 'paused';
     this.kept = {
-      id, revision, hash: hashOf(id, revision, content), content, level, isPermitted, steps, ...startOf(isPermitted, isPaused), sight: new Sight(), running: null, proposedAt: now, touchedAt: now,
+      id,
+      revision,
+      hash: hashOf(id, revision, content),
+      content,
+      level,
+      isPermitted,
+      steps,
+      ...startOf(isPermitted, isPaused),
+      sight: new Sight(),
+      running: null,
+      proposedAt: now,
+      touchedAt: now,
     };
     return this.goOn(this.kept);
   }
@@ -339,7 +358,9 @@ export class PlanProposals {
   private touch(plan: Kept): PlanView {
     plan.touchedAt = this.now();
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => { this.endIfOld(); }, PLAN_MS);
+    this.timer = setTimeout(() => {
+      this.endIfOld();
+    }, PLAN_MS);
     this.timer.unref();
     return this.tell(plan);
   }
@@ -352,7 +373,17 @@ export class PlanProposals {
 
   private viewOf({ id, revision, hash, state, mode, level, content, steps, proposedAt, touchedAt }: Kept): PlanView {
     return {
-      id, revision, hash, state, mode, answers: answersOf({ level, content }), level, content, apps: appsOf(content), proposedAt, expiresAt: touchedAt + PLAN_MS,
+      id,
+      revision,
+      hash,
+      state,
+      mode,
+      answers: answersOf({ level, content }),
+      level,
+      content,
+      apps: appsOf(content),
+      proposedAt,
+      expiresAt: touchedAt + PLAN_MS,
       steps: [...steps].map(([stepId, progress]) => ({ id: stepId, ...progress })),
     };
   }

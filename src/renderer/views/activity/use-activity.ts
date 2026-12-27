@@ -24,7 +24,11 @@ export interface ActivityLoad {
   retry: () => void;
 }
 
-interface Loaded { overview: ActivityOverview | null; error: string | null; period: Period }
+interface Loaded {
+  overview: ActivityOverview | null;
+  error: string | null;
+  period: Period;
+}
 
 /** `isShown` says whether the tab is in the page: what changes while it is not is read when it is drawn again. */
 export function useActivity(projectId: string, period: Period, isShown: () => boolean): ActivityLoad {
@@ -36,7 +40,7 @@ export function useActivity(projectId: string, period: Period, isShown: () => bo
   useEffect(() => {
     let live = true;
     const done = (next: { overview?: ActivityOverview; error: string | null }): void => {
-      if (live) setLoaded(before => ({ overview: next.overview ?? before?.overview ?? null, error: next.error, period }));
+      if (live) setLoaded((before) => ({ overview: next.overview ?? before?.overview ?? null, error: next.error, period }));
     };
     if (typeof api?.getActivity !== 'function') {
       done({ error: NOT_HERE });
@@ -44,21 +48,33 @@ export function useActivity(projectId: string, period: Period, isShown: () => bo
     }
     const since = sinceOf(period);
     api.getActivity(projectId, since === undefined ? undefined : { since }).then(
-      answer => { done(isAnswer(answer) ? { overview: answer, error: null } : { error: answerError(answer) }); },
+      (answer) => {
+        done(isAnswer(answer) ? { overview: answer, error: null } : { error: answerError(answer) });
+      },
       (cause: unknown) => done({ error: errorText(cause) }),
     );
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [api, projectId, period, round]);
 
-  useIpcEvent(api?.onActivityChanged, changed => {
+  useIpcEvent(api?.onActivityChanged, (changed) => {
     if (settle.current !== null || (changed !== null && changed !== projectId) || !isShown()) return;
-    settle.current = setTimeout(() => { settle.current = null; setRound(before => before + 1); }, SETTLE_MS);
+    settle.current = setTimeout(() => {
+      settle.current = null;
+      setRound((before) => before + 1);
+    }, SETTLE_MS);
   });
-  useEffect(() => () => { if (settle.current !== null) clearTimeout(settle.current); }, []);
+  useEffect(
+    () => () => {
+      if (settle.current !== null) clearTimeout(settle.current);
+    },
+    [],
+  );
 
   const retry = useCallback(() => {
-    setLoaded(before => (before?.overview ? { ...before, error: null } : null));
-    setRound(before => before + 1);
+    setLoaded((before) => (before?.overview ? { ...before, error: null } : null));
+    setRound((before) => before + 1);
   }, []);
   return { overview: loaded?.overview ?? null, error: loaded?.error ?? null, refreshing: loaded !== null && loaded.period !== period, round, retry };
 }

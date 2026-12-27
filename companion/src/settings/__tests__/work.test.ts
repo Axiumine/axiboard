@@ -12,9 +12,13 @@ jest.mock('@/store/connection', () => ({ useConnection: () => null, useCapabilit
 
 const field = (key: string) => FIELDS.find((one) => one.key === key) as SettingsField;
 const saved = (values: Record<string, string>) => ({ values: { workReasoningProvider: 'local', ...values } }) as unknown as GlobalSettingsInfo;
-const clis = cliChoices(['claude', 'codex', 'opencode'].map((id) => ({ id, enabled: true })), [
-  { slug: 'gpt-a', efforts: ['low', 'high'], visible: true }, { slug: 'gpt-b', efforts: ['low'], visible: true },
-]);
+const clis = cliChoices(
+  ['claude', 'codex', 'opencode'].map((id) => ({ id, enabled: true })),
+  [
+    { slug: 'gpt-a', efforts: ['low', 'high'], visible: true },
+    { slug: 'gpt-b', efforts: ['low'], visible: true },
+  ],
+);
 const names = (key: string, values: Record<string, string>) => workNames(field(key), saved(values), clis).map((one) => one.key);
 
 describe('the names to pick from', () => {

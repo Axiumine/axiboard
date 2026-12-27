@@ -38,21 +38,27 @@ export async function briefPipelines(dir: string, { remote = null, ref = null, c
   const { target, failure } = await targetFor(dir, remote);
   if (failure) return failure;
   const query = queryOf({ per_page: count, order_by: 'id', sort: 'desc', ref });
-  const [list, more] = await Promise.all([
-    restGet(target, projectEndpoint(target, `/pipelines?${query}`)),
-    graphql<Node>(target.host, MORE_QUERY, { path: target.path, ref, count }),
-  ]);
+  const [list, more] = await Promise.all([restGet(target, projectEndpoint(target, `/pipelines?${query}`)), graphql<Node>(target.host, MORE_QUERY, { path: target.path, ref, count })]);
   if ('error' in list) return list;
   // A server that does not answer that is only less told of.
-  const byIid = new Map('error' in more ? [] : nodes(dig(more.data, 'project', 'pipelines')).map(node => [Number(node.iid), node]));
-  const items = (isList(list.json) ? list.json : []).map(normalizePipeline).filter(row => row !== null).map((row): BriefPipeline => {
-    const node = row.iid === null ? undefined : byIid.get(row.iid);
-    const seconds = num(node?.duration);
-    return {
-      id: row.id, iid: row.iid, name: row.name ?? '', status: row.status, branch: row.mrIid === null ? row.ref : `!${row.mrIid}`,
-      title: str(dig(node, 'commit', 'title')), startedAt: row.startedAt ?? row.createdAt, took: seconds > 0 ? seconds * 1000 : null,
-    };
-  });
+  const byIid = new Map('error' in more ? [] : nodes(dig(more.data, 'project', 'pipelines')).map((node) => [Number(node.iid), node]));
+  const items = (isList(list.json) ? list.json : [])
+    .map(normalizePipeline)
+    .filter((row) => row !== null)
+    .map((row): BriefPipeline => {
+      const node = row.iid === null ? undefined : byIid.get(row.iid);
+      const seconds = num(node?.duration);
+      return {
+        id: row.id,
+        iid: row.iid,
+        name: row.name ?? '',
+        status: row.status,
+        branch: row.mrIid === null ? row.ref : `!${row.mrIid}`,
+        title: str(dig(node, 'commit', 'title')),
+        startedAt: row.startedAt ?? row.createdAt,
+        took: seconds > 0 ? seconds * 1000 : null,
+      };
+    });
   return { ok: true, items, total: list.total };
 }
 

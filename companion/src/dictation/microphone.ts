@@ -22,7 +22,9 @@ export async function openMicrophone({ onSound, onEnded }: MicrophoneListener): 
   const stream = new AudioModule.AudioStream({ sampleRate: DICTATION_RATE, channels: 1, encoding: 'int16' });
   const listening = [
     stream.addListener('audioStreamBuffer', ({ data }) => onSound(new Int16Array(data))),
-    stream.addListener('audioStreamStatus', ({ isStreaming }) => { if (!isStreaming) onEnded(); }),
+    stream.addListener('audioStreamStatus', ({ isStreaming }) => {
+      if (!isStreaming) onEnded();
+    }),
   ];
   const close = () => {
     for (const one of listening) one.remove();

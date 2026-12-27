@@ -17,13 +17,17 @@ export function publishWindowMode(target: object = window): void {
   if (session) setSessionWindowInfo(unchecked(session));
   Object.defineProperty(target, 'PROJECT_WINDOW', {
     get: () => projectWindow(),
-    set: (value: Record<string, unknown> | null) => { setProjectWindowInfo(value); },
+    set: (value: Record<string, unknown> | null) => {
+      setProjectWindowInfo(value);
+    },
     configurable: true,
     enumerable: true,
   });
   Object.defineProperty(target, 'SESSION_WINDOW', {
     get: () => sessionWindow(),
-    set: (value: { sessionId: string } | null) => { setSessionWindowInfo(value); },
+    set: (value: { sessionId: string } | null) => {
+      setSessionWindowInfo(value);
+    },
     configurable: true,
     enumerable: true,
   });

@@ -7,12 +7,24 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type { AppCommand, AppCommandDone } from '../../../common/shortcuts/app-commands';
 import type { CommandId } from '../../../common/shortcuts/commands';
 
-interface Session { sessionId: string; type?: string; archived?: number }
-interface Entry { session: Session; closed: boolean; shadow?: boolean }
+interface Session {
+  sessionId: string;
+  type?: string;
+  archived?: number;
+}
+interface Entry {
+  session: Session;
+  closed: boolean;
+  shadow?: boolean;
+}
 
 const h = vi.hoisted(() => ({
   ran: [] as string[],
-  say: (name: string) => (...args: unknown[]) => { h.ran.push([name, ...args.map(arg => JSON.stringify(arg))].join(' ')); },
+  say:
+    (name: string) =>
+    (...args: unknown[]) => {
+      h.ran.push([name, ...args.map((arg) => JSON.stringify(arg))].join(' '));
+    },
   answer: vi.fn<() => unknown>(),
   sidebarTab: 'projects',
   place: null as object | null,
@@ -38,15 +50,36 @@ const h = vi.hoisted(() => ({
   looking: () => {},
 }));
 vi.mock('../../views/palette/palette-commands', () => ({
-  paletteCommands: () => ['notifications', 'session-overview', 'commands', 'previous-session', 'next-session', 'chat-terminal', 'session-window', 'back', 'settings', 'search', 'tab-plans', 'tab-stats', 'rename', 'voice']
-    .map(id => ({ id, run: () => { h.ran.push(id); return h.answer(); } })),
+  paletteCommands: () =>
+    ['notifications', 'session-overview', 'commands', 'previous-session', 'next-session', 'chat-terminal', 'session-window', 'back', 'settings', 'search', 'tab-plans', 'tab-stats', 'rename', 'voice'].map((id) => ({
+      id,
+      run: () => {
+        h.ran.push(id);
+        return h.answer();
+      },
+    })),
 }));
-vi.mock('../../views/palette/settings-commands', () => ({ openSettingsPage: (page: string) => { h.ran.push(`page ${page}`); return Promise.resolve(h.tab); } }));
-vi.mock('../../views/project-files/quick-open', () => ({ openCommandPalette: () => { h.ran.push('palette'); } }));
+vi.mock('../../views/palette/settings-commands', () => ({
+  openSettingsPage: (page: string) => {
+    h.ran.push(`page ${page}`);
+    return Promise.resolve(h.tab);
+  },
+}));
+vi.mock('../../views/project-files/quick-open', () => ({
+  openCommandPalette: () => {
+    h.ran.push('palette');
+  },
+}));
 vi.mock('../../views/project-files/files-tab', () => ({
   filesRoots: ({ id }: { id: string }) => [{ path: `/work/${id}` }, { path: '/work/api' }],
-  filesUi: ({ id }: { id: string }) => ({ set root(folder: string) { h.ran.push(`root of ${id} ${folder}`); } }),
-  openFileInProjectEditor: ({ id }: { id: string }, rel: string, { root }: { root: string }) => { h.ran.push(`file of ${id} ${root} ${rel}`); },
+  filesUi: ({ id }: { id: string }) => ({
+    set root(folder: string) {
+      h.ran.push(`root of ${id} ${folder}`);
+    },
+  }),
+  openFileInProjectEditor: ({ id }: { id: string }, rel: string, { root }: { root: string }) => {
+    h.ran.push(`file of ${id} ${root} ${rel}`);
+  },
 }));
 vi.mock('../../views/grid/grid-view', () => ({ getOrderedOpenSessionIds: () => h.listed }));
 vi.mock('../../views/overview/overview', () => ({ isSessionOverviewOpen: () => h.overviewOpen }));
@@ -54,22 +87,56 @@ vi.mock('../../views/overview/edit/leave', () => ({ isOverviewUnsaved: () => h.u
 vi.mock('../../views/projects/drawers-render', () => ({ selectProject: () => {} }));
 vi.mock('../../views/projects/helpers-island', () => ({ projectHelpers: () => ({ projectTabSession: () => h.remembered, projectTab: () => h.shownTab }) }));
 vi.mock('../../views/sessions-tab/sessions-tab', () => ({ projectHasOpenSessions: () => h.hasSessions }));
-vi.mock('../../views/stopped-session/stopped-session', () => ({ isSessionLive: (id: string) => { h.looking(); return Promise.resolve(h.live.has(id)); } }));
+vi.mock('../../views/stopped-session/stopped-session', () => ({
+  isSessionLive: (id: string) => {
+    h.looking();
+    return Promise.resolve(h.live.has(id));
+  },
+}));
 vi.mock('../../views/sidebar/page-lookups', () => ({ byIdInPage: (id: string) => document.getElementById(id), queryInPage: (selector: string) => document.querySelector(selector) }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: h.say }));
 vi.mock('../shell/core', () => ({ planPanel: () => h.plan }));
 vi.mock('../shell/open-in-app', () => ({ openInApp: h.say('open') }));
-vi.mock('../shell/projects', () => ({ loadProjects: (how: object) => { h.ran.push(`lists ${JSON.stringify(how)}`); h.looking(); return Promise.resolve(); } }));
-vi.mock('../shell/state', () => ({ app: { get activeTab() { return h.sidebarTab; }, cachedProjectTree: { get projects() { return h.projects; } } }, openSessions: h.open, sessionMap: () => h.sessions }));
+vi.mock('../shell/projects', () => ({
+  loadProjects: (how: object) => {
+    h.ran.push(`lists ${JSON.stringify(how)}`);
+    h.looking();
+    return Promise.resolve();
+  },
+}));
+vi.mock('../shell/state', () => ({
+  app: {
+    get activeTab() {
+      return h.sidebarTab;
+    },
+    cachedProjectTree: {
+      get projects() {
+        return h.projects;
+      },
+    },
+  },
+  openSessions: h.open,
+  sessionMap: () => h.sessions,
+}));
 vi.mock('../shell/window-mode', () => ({ sessionWindow: () => h.ownWindow }));
 vi.mock('./bindings', () => ({ DIALOGS: '.dialog' }));
 vi.mock('../../views/project-page/vcs-presence', () => ({
-  refreshVcs: (project: { id: string }, how: object) => { h.looking(); expect([project.id, how]).toEqual([project.id, { force: true }]); return Promise.resolve(); },
-  tabWithRepo: (_id: string, tab: string) => (h.repos.includes(tab) ? tab : h.repos[0] ?? 'overview'),
+  refreshVcs: (project: { id: string }, how: object) => {
+    h.looking();
+    expect([project.id, how]).toEqual([project.id, { force: true }]);
+    return Promise.resolve();
+  },
+  tabWithRepo: (_id: string, tab: string) => (h.repos.includes(tab) ? tab : (h.repos[0] ?? 'overview')),
 }));
 vi.mock('../nav/current-place', () => ({ currentPlace: () => h.place }));
 vi.mock('./new-here', () => ({ projectOf: (place: { project?: object } | null) => place?.project ?? null }));
-vi.mock('./run', () => ({ goToProjectTab: (tab: string) => () => { h.ran.push(`tab ${tab}`); return h.tab; }, sidebarIsAway: () => h.away }));
+vi.mock('./run', () => ({
+  goToProjectTab: (tab: string) => () => {
+    h.ran.push(`tab ${tab}`);
+    return h.tab;
+  },
+  sidebarIsAway: () => h.away,
+}));
 
 import { runAsked } from './asked-commands';
 
@@ -88,13 +155,34 @@ function session(sessionId: string, more: Partial<Session> = {}, entry?: Omit<En
   if (entry) h.open.set(sessionId, { session: made, ...entry });
   return made;
 }
-const inSession = (of: Session): void => { h.place = { kind: 'session', session: of }; };
-const api = { focusSidebarWindow: vi.fn(() => { h.ran.push('sidebar in front'); return Promise.resolve(true); }), getActivitySettings: vi.fn<() => Promise<object>>() };
+const inSession = (of: Session): void => {
+  h.place = { kind: 'session', session: of };
+};
+const api = {
+  focusSidebarWindow: vi.fn(() => {
+    h.ran.push('sidebar in front');
+    return Promise.resolve(true);
+  }),
+  getActivitySettings: vi.fn<() => Promise<object>>(),
+};
 
 beforeEach(() => {
   Object.assign(h, {
-    ran: [], sidebarTab: 'projects', place: { kind: 'project', project: { id: 'p1' }, tab: 'overview' }, overviewOpen: false, unsaved: false, plan: null,
-    listed: [], hasSessions: true, remembered: null, shownTab: 'session', repos: ['git'], tab: true, ownWindow: false, away: false, looking: () => {},
+    ran: [],
+    sidebarTab: 'projects',
+    place: { kind: 'project', project: { id: 'p1' }, tab: 'overview' },
+    overviewOpen: false,
+    unsaved: false,
+    plan: null,
+    listed: [],
+    hasSessions: true,
+    remembered: null,
+    shownTab: 'session',
+    repos: ['git'],
+    tab: true,
+    ownWindow: false,
+    away: false,
+    looking: () => {},
   });
   h.answer.mockReset();
   for (const each of [h.sessions, h.open, h.live]) each.clear();
@@ -147,7 +235,7 @@ test('a window for a session that runs, or that has one; never for a stopped one
   expect(await asked(command('session-window'))).toEqual([true, ['session-window']]);
 });
 
-test('Chat and Terminal of a session that is open here: from a stopped one they would be another\'s', async () => {
+test("Chat and Terminal of a session that is open here: from a stopped one they would be another's", async () => {
   expect(await asked(command('chat-terminal'))).toEqual(NOTHING);
   inSession(session('s1'));
   expect(await asked(command('chat-terminal'))).toEqual(NOTHING);
@@ -168,7 +256,9 @@ test('a session of the lists, or one that is only open', async () => {
 
 test('a session that has just started is in the lists once they are read again', async () => {
   h.live.add('new').add('lost');
-  h.looking = () => { if (h.ran.length) session('new'); };
+  h.looking = () => {
+    if (h.ran.length) session('new');
+  };
   expect(await asked({ kind: 'session', sessionId: 'new' })).toEqual([true, ['lists {"reason":"sessions"}', 'open {"kind":"session","sessionId":"new"}']]);
   expect(await asked({ kind: 'session', sessionId: 'lost' })).toEqual([false, ['lists {"reason":"sessions"}']]);
 });
@@ -193,7 +283,9 @@ test('a project, on the tab it was left on or on another', async () => {
 
 test('a project from another tab of the sidebar: Projects first, so that what comes next is done in that project', async () => {
   document.body.innerHTML = '<button class="sidebar-tab" data-tab="projects"></button>';
-  document.querySelector('button')?.addEventListener('click', () => { h.ran.push('Projects'); });
+  document.querySelector('button')?.addEventListener('click', () => {
+    h.ran.push('Projects');
+  });
   h.sidebarTab = 'sessions';
   expect(await asked({ kind: 'project', projectId: 'p1' })).toEqual([true, ['Projects', 'selectProject "p1" {}']]);
   h.sidebarTab = 'projects';
@@ -203,7 +295,11 @@ test('a project from another tab of the sidebar: Projects first, so that what co
 test('a file, in the editor of its project, with its folder to the front', async () => {
   const file: AppCommand = { kind: 'file', projectId: 'p2', folder: '/work/api', path: 'src/index.ts' };
   expect(await asked(file)).toEqual([true, ['root of p2 /work/api', 'selectProject "p2" {"tab":"files"}', 'file of p2 /work/api src/index.ts']]);
-  for (const other of [{ ...file, folder: '/etc' }, { ...file, projectId: 'gone' }]) expect(await asked(other)).toEqual(NOTHING);
+  for (const other of [
+    { ...file, folder: '/etc' },
+    { ...file, projectId: 'gone' },
+  ])
+    expect(await asked(other)).toEqual(NOTHING);
   h.unsaved = true;
   expect(await asked(file)).toEqual(NOTHING);
   h.unsaved = false;
@@ -228,7 +324,11 @@ test('a tab of the project the user is in, by its place or by its command; a pag
 });
 
 test('a repository the project does not have: not the other one in its place', async () => {
-  for (const what of [{ kind: 'project', projectId: 'p1', tab: 'hg' }, { kind: 'tab', tab: 'hg' }] as const) expect(await asked(what)).toEqual(NOTHING);
+  for (const what of [
+    { kind: 'project', projectId: 'p1', tab: 'hg' },
+    { kind: 'tab', tab: 'hg' },
+  ] as const)
+    expect(await asked(what)).toEqual(NOTHING);
   h.repos = ['hg'];
   expect(await asked(command('project-git'))).toEqual(NOTHING);
   expect(await asked({ kind: 'tab', tab: 'hg' })).toEqual([true, ['tab hg']]);
@@ -289,12 +389,16 @@ test('nothing under a dialog, and nothing late: nobody waits for it any more', a
 });
 
 test('what changed while it was looking is seen: a dialog that opened, the time that ran out', async () => {
-  h.looking = () => { document.body.innerHTML = '<div class="dialog"></div>'; };
+  h.looking = () => {
+    document.body.innerHTML = '<div class="dialog"></div>';
+  };
   expect(await asked({ kind: 'tab', tab: 'git' })).toEqual(NOTHING);
   document.body.replaceChildren();
   const now = Date.now();
   const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
-  h.looking = () => { clock.mockReturnValue(now + 500); };
+  h.looking = () => {
+    clock.mockReturnValue(now + 500);
+  };
   expect(await asked({ kind: 'tab', tab: 'git' }, now + 100)).toEqual(NOTHING);
   clock.mockRestore();
 });

@@ -20,15 +20,28 @@ const onUnix = { skip: process.platform === 'win32' && 'Windows has priority cla
 function world(fail) {
   const asked = [];
   const warned = [];
-  const low = createLowPriority({ setPriority: (pid, priority) => { asked.push([pid, priority]); if (fail) throw fail; }, log: { warn: message => warned.push(message) } });
+  const low = createLowPriority({
+    setPriority: (pid, priority) => {
+      asked.push([pid, priority]);
+      if (fail) throw fail;
+    },
+    log: { warn: (message) => warned.push(message) },
+  });
   return { low, asked, warned };
 }
 
-test('the program of an agent\'s session is lowered, whether it was started now or picked up', () => {
+test("the program of an agent's session is lowered, whether it was started now or picked up", () => {
   const { low, asked } = world();
   low.sessionBegan(41, { kind: 'cli', app: 'axiboard' });
   low.sessionBegan(42, {});
-  assert.deepEqual(asked, [[41, LOW], [42, LOW]], 'a label of an older build names no kind: it is an agent\'s');
+  assert.deepEqual(
+    asked,
+    [
+      [41, LOW],
+      [42, LOW],
+    ],
+    "a label of an older build names no kind: it is an agent's",
+  );
 });
 
 test('a terminal of the user keeps the priority of any other program', () => {
@@ -38,7 +51,7 @@ test('a terminal of the user keeps the priority of any other program', () => {
 });
 
 /** The error os.setPriority throws, as Node makes it: the system's code is in `info`. */
-const refusal = code => Object.assign(new Error(`uv_os_setpriority returned ${code}`), { code: 'ERR_SYSTEM_ERROR', info: { code } });
+const refusal = (code) => Object.assign(new Error(`uv_os_setpriority returned ${code}`), { code: 'ERR_SYSTEM_ERROR', info: { code } });
 
 test('a session that runs inside Axiboard is told as it starts, and one in herdr-core by its engine alone', () => {
   const told = [];
@@ -68,7 +81,10 @@ test('a program that is lower already stays there, with nothing to say', () => {
 test('the system says that a program ended as the rule expects', onUnix, async () => {
   const child = spawn('/bin/sh', ['-c', 'exit 0'], { stdio: 'ignore' });
   await once(child, 'exit');
-  assert.throws(() => os.setPriority(child.pid, LOW), err => err.info.code === 'ESRCH');
+  assert.throws(
+    () => os.setPriority(child.pid, LOW),
+    (err) => err.info.code === 'ESRCH',
+  );
 });
 
 test('what a lowered program starts is low too, and this process is not', onUnix, async (t) => {

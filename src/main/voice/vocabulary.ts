@@ -29,72 +29,87 @@ export type Word = Exclude<Control['kind'], 'remove-step' | 'explain-step' | 'pi
  * ("fai tu"). A "don't" alone is not here either: "don't stop" would be a stop.
  */
 const PHRASES: Readonly<Record<Word, readonly string[]>> = {
-  yes: [
-    'sì', 'certo che sì', 'conferma', 'confermo', 'approvo', 'sono d\'accordo', 'procedi', 'procedi pure',
-    'yes', 'yeah', 'yep', 'confirm', 'I confirm', 'confirmed', 'I approve', 'approved', 'I agree', 'agreed', 'proceed',
-  ],
-  no: [
-    'no', 'non farlo', 'non procedere', 'non sono d\'accordo', 'non confermo', 'non approvo', 'non ora', 'non adesso', 'rifiuto',
-    'nope', 'don\'t do it', 'do not do it', 'I don\'t agree', 'I do not agree', 'I disagree', 'not now',
-  ],
-  'do-it': [
-    'fallo', 'fallo tu', 'fallo pure', 'fallo pure tu', 'fallo adesso', 'fallo ora', 'fallo subito', 'pensaci tu',
-    'do it', 'you do it', 'do it for me', 'do it yourself', 'do it now',
-  ],
+  yes: ['sì', 'certo che sì', 'conferma', 'confermo', 'approvo', "sono d'accordo", 'procedi', 'procedi pure', 'yes', 'yeah', 'yep', 'confirm', 'I confirm', 'confirmed', 'I approve', 'approved', 'I agree', 'agreed', 'proceed'],
+  no: ['no', 'non farlo', 'non procedere', "non sono d'accordo", 'non confermo', 'non approvo', 'non ora', 'non adesso', 'rifiuto', 'nope', "don't do it", 'do not do it', "I don't agree", 'I do not agree', 'I disagree', 'not now'],
+  'do-it': ['fallo', 'fallo tu', 'fallo pure', 'fallo pure tu', 'fallo adesso', 'fallo ora', 'fallo subito', 'pensaci tu', 'do it', 'you do it', 'do it for me', 'do it yourself', 'do it now'],
   guide: ['guidami', 'guidami tu', 'guidami passo passo', 'guidami passo per passo', 'guide me', 'guide me through it', 'walk me through it'],
-  pause: [
-    'pausa', 'metti in pausa', 'fai una pausa', 'aspetta', 'aspetta un attimo', 'aspetta un momento', 'un attimo', 'un momento',
-    'pause', 'pause it', 'wait', 'wait a moment', 'wait a second', 'hold on', 'one moment',
-  ],
+  pause: ['pausa', 'metti in pausa', 'fai una pausa', 'aspetta', 'aspetta un attimo', 'aspetta un momento', 'un attimo', 'un momento', 'pause', 'pause it', 'wait', 'wait a moment', 'wait a second', 'hold on', 'one moment'],
   // The last ones of Italian are how an engine writes the first now and then.
   resume: ['riprendi', 'riprendi pure', 'continua', 'continua pure', 'vai avanti', 'riprende', 'reprende', 'reprendi', 'resume', 'continue', 'go on', 'carry on', 'keep going'],
-  stop: [
-    'stop', 'fermati', 'ferma', 'fermo', 'ferma tutto', 'fermati subito', 'fermati adesso', 'basta', 'basta così',
-    'stop it', 'stop now', 'stop everything', 'stop right there', 'stop right now',
-  ],
-  cancel: [
-    'annulla', 'annulla tutto', 'annullalo', 'lascia stare', 'lascia perdere',
-    'cancel', 'cancel it', 'cancel that', 'cancel everything', 'never mind', 'forget it',
-  ],
+  stop: ['stop', 'fermati', 'ferma', 'fermo', 'ferma tutto', 'fermati subito', 'fermati adesso', 'basta', 'basta così', 'stop it', 'stop now', 'stop everything', 'stop right there', 'stop right now'],
+  cancel: ['annulla', 'annulla tutto', 'annullalo', 'lascia stare', 'lascia perdere', 'cancel', 'cancel it', 'cancel that', 'cancel everything', 'never mind', 'forget it'],
   undo: [
-    'annulla l\'ultima cosa', 'annulla l\'ultima cosa che hai fatto', 'annulla l\'ultima modifica', 'annulla l\'ultima azione',
-    'torna indietro sull\'ultima modifica', 'rimetti com\'era', 'rimetti com\'era prima', 'rimetti tutto com\'era',
-    'undo', 'undo it', 'undo that', 'undo the last thing', 'undo the last thing you did', 'undo the last change', 'undo that last change', 'undo the last action',
-    'take that back', 'take it back', 'put it back', 'put it back as it was',
+    "annulla l'ultima cosa",
+    "annulla l'ultima cosa che hai fatto",
+    "annulla l'ultima modifica",
+    "annulla l'ultima azione",
+    "torna indietro sull'ultima modifica",
+    "rimetti com'era",
+    "rimetti com'era prima",
+    "rimetti tutto com'era",
+    'undo',
+    'undo it',
+    'undo that',
+    'undo the last thing',
+    'undo the last thing you did',
+    'undo the last change',
+    'undo that last change',
+    'undo the last action',
+    'take that back',
+    'take it back',
+    'put it back',
+    'put it back as it was',
   ],
   explain: [
-    'spiega', 'spiega meglio', 'spiegami', 'spiegami meglio', 'spiegati meglio', 'spiegamelo meglio', 'spiega di nuovo', 'puoi spiegare meglio',
-    'puoi spiegarmi meglio', 'puoi spiegarmelo meglio', 'non ho capito',
-    'explain', 'explain better', 'explain it better', 'explain more', 'explain again', 'explain it again', 'can you explain better',
-    'can you explain it better', 'I don\'t understand', 'I didn\'t understand',
+    'spiega',
+    'spiega meglio',
+    'spiegami',
+    'spiegami meglio',
+    'spiegati meglio',
+    'spiegamelo meglio',
+    'spiega di nuovo',
+    'puoi spiegare meglio',
+    'puoi spiegarmi meglio',
+    'puoi spiegarmelo meglio',
+    'non ho capito',
+    'explain',
+    'explain better',
+    'explain it better',
+    'explain more',
+    'explain again',
+    'explain it again',
+    'can you explain better',
+    'can you explain it better',
+    "I don't understand",
+    "I didn't understand",
   ],
-  'step-done': [
-    'fatto', 'l\'ho fatto', 'ho fatto', 'ho finito', 'passo fatto', 'prossimo passo', 'passo successivo', 'passa al prossimo passo',
-    'done', 'I did it', 'it\'s done', 'I\'m done', 'step done', 'next step',
-  ],
-  'show-where': [
-    'fammi vedere dove', 'fammi vedere dov\'è', 'mostrami dove', 'mostrami dov\'è',
-    'show me where', 'show me where it is',
-  ],
+  'step-done': ['fatto', "l'ho fatto", 'ho fatto', 'ho finito', 'passo fatto', 'prossimo passo', 'passo successivo', 'passa al prossimo passo', 'done', 'I did it', "it's done", "I'm done", 'step done', 'next step'],
+  'show-where': ['fammi vedere dove', "fammi vedere dov'è", 'mostrami dove', "mostrami dov'è", 'show me where', 'show me where it is'],
   again: ['riprova', 'riprova ancora', 'prova di nuovo', 'ritenta', 'try again', 'try it again', 'retry'],
 };
 
 type Around = 'around' | 'before';
-const MEANINGS: ReadonlyMap<string, Word | Around> = new Map([
-  ...keysOf(PHRASES).flatMap(word => PHRASES[word].map((phrase): [string, Word] => [plain(phrase), word])),
-  ...AROUND.map((phrase): [string, Around] => [plain(phrase), 'around']),
-  ...BEFORE.map((phrase): [string, Around] => [plain(phrase), 'before']),
-]);
-const LONGEST = Math.max(...[...MEANINGS.keys()].map(phrase => phrase.split(' ').length));
+const MEANINGS: ReadonlyMap<string, Word | Around> = new Map([...keysOf(PHRASES).flatMap((word) => PHRASES[word].map((phrase): [string, Word] => [plain(phrase), word])), ...AROUND.map((phrase): [string, Around] => [plain(phrase), 'around']), ...BEFORE.map((phrase): [string, Around] => [plain(phrase), 'before'])]);
+const LONGEST = Math.max(...[...MEANINGS.keys()].map((phrase) => phrase.split(' ').length));
 /** Longer than this it is a speech, whatever its words. */
 const MAX_CHARS = 120;
 
 /** Each number's names, in the order of the numbers. */
-const inOrder = (...names: readonly string[]): Words[] => names.map(same => same.split(' '));
+const inOrder = (...names: readonly string[]): Words[] => names.map((same) => same.split(' '));
 const CARDINALS = inOrder('uno one', 'due two', 'tre three', 'quattro four', 'cinque five', 'sei six', 'sette seven', 'otto eight', 'nove nine', 'dieci ten', 'undici eleven', 'dodici twelve');
 const ORDINALS = inOrder(
-  'primo prima first', 'secondo seconda second', 'terzo terza third', 'quarto quarta fourth', 'quinto quinta fifth', 'sesto sesta sixth', 'settimo settima seventh',
-  'ottavo ottava eighth', 'nono nona ninth', 'decimo decima tenth', 'undicesimo undicesima eleventh', 'dodicesimo dodicesima twelfth',
+  'primo prima first',
+  'secondo seconda second',
+  'terzo terza third',
+  'quarto quarta fourth',
+  'quinto quinta fifth',
+  'sesto sesta sixth',
+  'settimo settima seventh',
+  'ottavo ottava eighth',
+  'nono nona ninth',
+  'decimo decima tenth',
+  'undicesimo undicesima eleventh',
+  'dodicesimo dodicesima twelfth',
 );
 const DIGITS = /^([1-9]\d?)(?:o|a|st|nd|rd|th)?$/;
 const EXPLAIN = phrases('spiega', 'spiega meglio', 'spiegami', 'spiegami meglio', 'puoi spiegare', 'puoi spiegare meglio', 'puoi spiegarmi', 'puoi spiegarmi meglio', 'explain', 'can you explain');
@@ -110,12 +125,15 @@ const ONE = phrases('one');
 function numberIn(word: string, names: readonly Words[]): number | null {
   const digits = DIGITS.exec(word)?.[1];
   if (digits) return Number(digits);
-  const index = names.findIndex(same => same.includes(word));
+  const index = names.findIndex((same) => same.includes(word));
   return index < 0 ? null : index + 1;
 }
 
 /** What the first words say, and the words after them; null when nobody knows them. */
-interface Heard { said: Control | Around; rest: Words }
+interface Heard {
+  said: Control | Around;
+  rest: Words;
+}
 
 /** "Il passo numero 3", "the third step", and the words after it. */
 function stepIn(words: Words): { step: number; rest: Words } | null {
@@ -177,15 +195,20 @@ function phrasesIn(words: Words): Control[] | null {
 
 /** What may be said together with something that says less: "yes, do it" is a "do it", "no, wait" a "wait". Any other two are no answer. */
 const SAYS_ALSO: Partial<Record<Control['kind'], readonly Control['kind'][]>> = {
-  'do-it': ['yes'], guide: ['yes'], resume: ['yes'], stop: ['no', 'cancel', 'pause'], cancel: ['no'], pause: ['no'],
+  'do-it': ['yes'],
+  guide: ['yes'],
+  resume: ['yes'],
+  stop: ['no', 'cancel', 'pause'],
+  cancel: ['no'],
+  pause: ['no'],
 };
 
 /** The one that says all the others do; null when they do not go together. */
 function togetherOf(controls: readonly Control[]): Control | null {
-  const covers = ({ kind }: Control): boolean => controls.every(other => other.kind === kind || SAYS_ALSO[kind]?.includes(other.kind));
+  const covers = ({ kind }: Control): boolean => controls.every((other) => other.kind === kind || SAYS_ALSO[kind]?.includes(other.kind));
   const first = controls.find(covers);
   const hasNumber = first !== undefined && ('step' in first || 'place' in first);
-  return hasNumber && controls.length > 1 ? null : first ?? null;
+  return hasNumber && controls.length > 1 ? null : (first ?? null);
 }
 
 /** A question, a voice that trails off, or one that was cut: whoever said it had not decided. Nor is it sure what a sign that no one says stands for. */
@@ -200,7 +223,7 @@ export function controlIn(said: string): Control | null {
   const control = togetherOf(controls);
   // Signs of another width or alphabet as the ones they stand for: "？" is a "?".
   const heard = said.normalize('NFKC');
-  const isSure = !IN_DOUBT.some(sign => sign.test(heard));
+  const isSure = !IN_DOUBT.some((sign) => sign.test(heard));
   if (control?.kind === 'pause' && isSure && controls.some(({ kind }) => kind === 'no')) return { kind: 'pause', orNo: true };
   return control && (isSure || SAFE.has(control.kind)) ? control : null;
 }

@@ -27,8 +27,21 @@ function ProviderConsent({ project, provider, onClose }: { project: Project; pro
   };
   return (
     <FactoryEnableSheet
-      title={`${text.title} — ${project.name}`} intro={text.intro} points={text.points} error={error} onClose={onClose}
-      actions={[{ label: AGREE_LABEL, disabled: busy, busy, onPress: () => { void agree(); } }]}
+      title={`${text.title} — ${project.name}`}
+      intro={text.intro}
+      points={text.points}
+      error={error}
+      onClose={onClose}
+      actions={[
+        {
+          label: AGREE_LABEL,
+          disabled: busy,
+          busy,
+          onPress: () => {
+            void agree();
+          },
+        },
+      ]}
     />
   );
 }
@@ -41,14 +54,22 @@ function ProviderLineBlock({ project, provider, label, hint, line, props, ask }:
     if (!button.given) return ask(provider);
     Alert.alert(revokeQuestion(provider), undefined, [
       { text: 'Cancel', style: 'cancel' },
-      { text: button.label, style: 'destructive', onPress: () => { void run(providerConsentAction(provider, false)); } },
+      {
+        text: button.label,
+        style: 'destructive',
+        onPress: () => {
+          void run(providerConsentAction(provider, false));
+        },
+      },
     ]);
   };
   return (
     <FieldBlock label={label} hint={hint}>
       <Text style={styles.line}>{line.line}</Text>
       {line.quota ? <Text style={styles.quota}>{line.quota}</Text> : null}
-      <View style={styles.row}><FactoryButton label={button.label} disabled={busy || button.disabled} onPress={press} /></View>
+      <View style={styles.row}>
+        <FactoryButton label={button.label} disabled={busy || button.disabled} onPress={press} />
+      </View>
       <ErrorText>{error}</ErrorText>
     </FieldBlock>
   );
@@ -76,15 +97,30 @@ function OpenRouterKey({ project, saved, unreadable }: { project: Project; saved
   };
   return (
     <FieldBlock label={KEY_TEXT.label} hint={KEY_TEXT.hint}>
-      <Field
-        value={key} onChangeText={setKey} placeholder={view.placeholder} secureTextEntry editable={!saving} autoComplete="off" textContentType="none"
-        accessibilityLabel={KEY_TEXT.label}
-      />
+      <Field value={key} onChangeText={setKey} placeholder={view.placeholder} secureTextEntry editable={!saving} autoComplete="off" textContentType="none" accessibilityLabel={KEY_TEXT.label} />
       <View style={styles.actions}>
-        <FactoryButton label={view.saveLabel} disabled={busy || key.trim() === ''} onPress={() => { void send(key); }} />
-        {view.has ? <FactoryButton label={KEY_TEXT.forget} disabled={busy} onPress={() => { void send(null); }} /> : null}
+        <FactoryButton
+          label={view.saveLabel}
+          disabled={busy || key.trim() === ''}
+          onPress={() => {
+            void send(key);
+          }}
+        />
+        {view.has ? (
+          <FactoryButton
+            label={KEY_TEXT.forget}
+            disabled={busy}
+            onPress={() => {
+              void send(null);
+            }}
+          />
+        ) : null}
       </View>
-      {view.status ? <Text style={styles.saved} accessibilityLiveRegion="polite">{view.status}</Text> : null}
+      {view.status ? (
+        <Text style={styles.saved} accessibilityLiveRegion="polite">
+          {view.status}
+        </Text>
+      ) : null}
       {view.waiting ? <Hint>{view.waiting}</Hint> : null}
       <ErrorText>{error}</ErrorText>
     </FieldBlock>
@@ -97,7 +133,16 @@ function OfferSwitch({ project, settings }: { project: Project; settings: Factor
   const change = (on: boolean) => {
     const { confirm, action } = offerChange(on, settings);
     if (confirm === null) return void run(action);
-    Alert.alert(confirm, undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Stop offering', style: 'destructive', onPress: () => { void run(action); } }]);
+    Alert.alert(confirm, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Stop offering',
+        style: 'destructive',
+        onPress: () => {
+          void run(action);
+        },
+      },
+    ]);
   };
   return (
     <FieldBlock label={PROVIDER_FIELDS.offer} hint={OFFER_OPENCODE.hint}>

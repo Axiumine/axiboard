@@ -11,7 +11,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 type Session = { cli: string; isShell: boolean; running: boolean; cwd?: string; activity: 'busy' | 'attention' | 'idle' };
 let session: Session;
 vi.mock('./session-source', () => ({
-  useChatSession: () => session, sessionRuntime: () => 'claude',
+  useChatSession: () => session,
+  sessionRuntime: () => 'claude',
   fileContextOf: () => ({ cwd: '/work', projectRoot: null, folders: [] }),
 }));
 // The message viewer's text path with the real marked and sanitizer (the page's registry is the window's here).
@@ -21,7 +22,12 @@ vi.mock('../transcript/text', async () => {
 });
 vi.mock('../../genui/GenUiView', () => ({
   GenUiView: ({ source, onSend }: { source: string; onSend?: (text: string) => void }) => (
-    <div data-testid="genui-view"><pre>{source}</pre><button type="button" onClick={() => onSend?.('Approve it')}>approve</button></div>
+    <div data-testid="genui-view">
+      <pre>{source}</pre>
+      <button type="button" onClick={() => onSend?.('Approve it')}>
+        approve
+      </button>
+    </div>
   ),
 }));
 const openGenUiDialog = vi.fn();
@@ -39,7 +45,11 @@ let api: Api;
 const hub = chatEventHub();
 const { on, emit } = hub;
 
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = () =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 
 beforeEach(() => {
   ids.last = 0;
@@ -110,11 +120,7 @@ describe('ChatPanel rows', () => {
 
   test('a running tool opens its group and spins only while the session works', async () => {
     api.readSessionTail.mockResolvedValue({
-      entries: [
-        message('assistant', [call('a', 'Read', { file_path: '/work/a.ts' })]),
-        message('user', [result('a', 'x')]),
-        message('assistant', [call('b', 'Bash', { command: 'sleep 9' })]),
-      ],
+      entries: [message('assistant', [call('a', 'Read', { file_path: '/work/a.ts' })]), message('user', [result('a', 'x')]), message('assistant', [call('b', 'Bash', { command: 'sleep 9' })])],
       cursor: 3,
     });
     session.activity = 'busy';
@@ -207,7 +213,11 @@ describe('transcript following', () => {
     mount();
     await screen.findByText('Fix the bug in src/app.ts');
     let release!: (value: unknown) => void;
-    api.readSessionEntries.mockReturnValueOnce(new Promise((r) => { release = r; }));
+    api.readSessionEntries.mockReturnValueOnce(
+      new Promise((r) => {
+        release = r;
+      }),
+    );
     emit('projects', 'sessions');
     emit('projects', 'sessions');
     expect(api.readSessionEntries).toHaveBeenCalledTimes(1);
@@ -343,10 +353,7 @@ describe('generative UI', () => {
 
   test('an error shows the error and the source, and no view', async () => {
     api.readSessionTail.mockResolvedValue({
-      entries: [
-        message('assistant', [call('g', 'mcp__axiboard__show_ui', { title: 'Broken', ui: GEN_UI })]),
-        message('user', [result('g', 'Could not parse the UI: unexpected token', true)]),
-      ],
+      entries: [message('assistant', [call('g', 'mcp__axiboard__show_ui', { title: 'Broken', ui: GEN_UI })]), message('user', [result('g', 'Could not parse the UI: unexpected token', true)])],
       cursor: 2,
     });
     mount();

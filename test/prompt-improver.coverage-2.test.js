@@ -22,7 +22,10 @@ function setup({ settings = {}, context = {}, run = () => ANSWER, extra = {} } =
   const deps = {
     getSettings: () => ({ engine: 'session', context: 'recent', recentTurns: 4, ...settings }),
     getContext: async () => ({ runtime: 'claude', isPlainTerminal: false, project: 'demo', version: '2.1.332', entries: [], ...context }),
-    run: async (spec) => { calls.push(spec); return run(spec); },
+    run: async (spec) => {
+      calls.push(spec);
+      return run(spec);
+    },
     newOpencodeId: () => 'ses_helper',
     log: { warn: (...args) => warned.push(args.map(String).join(' ')), error() {} },
     ...extra,
@@ -58,7 +61,13 @@ test('no entries of a transcript are no turns', () => {
 });
 
 test('a session that is not named is no session, and a transcript that cannot be read does not stop the run', async () => {
-  const { deps, calls } = setup({ context: { readEntries: async () => { throw new Error('transcript gone'); } } });
+  const { deps, calls } = setup({
+    context: {
+      readEntries: async () => {
+        throw new Error('transcript gone');
+      },
+    },
+  });
   const improver = createPromptImprover(deps);
   for (const nobody of [undefined, null, '', 7]) assert.deepEqual(await improver.improve(nobody, 'x'), { ok: false, error: 'No session.' });
   const answered = await improver.improve('s1', 'fix login');
@@ -85,7 +94,14 @@ test('a CLI that is not found, or that takes too long, is said in the words of t
 
 test('a stop that comes while the transcript is read ends the improving before anything runs', async () => {
   let release;
-  const { deps, calls } = setup({ context: { readEntries: () => new Promise((resolve) => { release = () => resolve([]); }) } });
+  const { deps, calls } = setup({
+    context: {
+      readEntries: () =>
+        new Promise((resolve) => {
+          release = () => resolve([]);
+        }),
+    },
+  });
   const improver = createPromptImprover(deps);
   const improving = improver.improve('s1', 'fix login');
   await new Promise((resolve) => setImmediate(resolve));
@@ -101,7 +117,9 @@ test('a stop that comes before the run says how to stop it is carried out as soo
   const { deps } = setup({
     run: (spec) => {
       assert.equal(improver.cancel('s1'), true);
-      spec.onKill(() => { stopped += 1; });
+      spec.onKill(() => {
+        stopped += 1;
+      });
       return { code: 0, stdout: '', stderr: '' };
     },
   });
@@ -112,7 +130,15 @@ test('a stop that comes before the run says how to stop it is carried out as soo
 
 test('Codex: an answer file that cannot be read is no answer, and one that cannot be removed does not change the outcome', async () => {
   const removed = [];
-  const fsImpl = { readFileSync: () => { throw new Error('ENOENT'); }, rmSync: (file) => { removed.push(file); throw new Error('EBUSY'); } };
+  const fsImpl = {
+    readFileSync: () => {
+      throw new Error('ENOENT');
+    },
+    rmSync: (file) => {
+      removed.push(file);
+      throw new Error('EBUSY');
+    },
+  };
   const { deps } = setup({ settings: { engine: 'codex' }, run: () => ({ code: 0, stdout: '', stderr: '' }), extra: { fsImpl } });
   assert.deepEqual(await createPromptImprover(deps).improve('s1', 'x'), { ok: false, error: 'Codex: Codex gave back no answer.' });
   assert.equal(removed.length, 1);
@@ -122,13 +148,20 @@ test('Codex: an answer file that cannot be read is no answer, and one that canno
 test('OpenCode: a helper session that cannot be hidden is said, and one that cannot be deleted is said with its reason', async () => {
   const { deps, calls, warned } = setup({
     settings: { engine: 'opencode' },
-    extra: { hideSession: () => { throw new Error('no archive'); } },
+    extra: {
+      hideSession: () => {
+        throw new Error('no archive');
+      },
+    },
     run: (spec) => (spec.args[0] === 'run' ? OPENCODE_ANSWER : { code: 1, stdout: '', stderr: 'ERROR: no such session' }),
   });
   assert.equal((await createPromptImprover(deps).improve('s1', 'x')).text, 'From OpenCode');
   await new Promise((resolve) => setImmediate(resolve));
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(calls.map((call) => call.args[0]), ['run', 'session']);
+  assert.deepEqual(
+    calls.map((call) => call.args[0]),
+    ['run', 'session'],
+  );
   assert.equal(calls[1].cwd, os.homedir());
   assert.deepEqual(calls[1].env, { NO_COLOR: '1' });
   assert.deepEqual(warned, ['[prompt-improver] hide no archive', '[prompt-improver] opencode session delete ses_helper: no such session']);
@@ -150,6 +183,10 @@ test('OpenCode: a helper session that is deleted cleanly and a delete that fails
 });
 
 test('a run that fails with an error without words answers with the error itself', async () => {
-  const { deps } = setup({ run: () => { throw new Error(''); } });
+  const { deps } = setup({
+    run: () => {
+      throw new Error('');
+    },
+  });
   assert.deepEqual(await createPromptImprover(deps).improve('s1', 'fix it'), { ok: false, error: 'Error' });
 });

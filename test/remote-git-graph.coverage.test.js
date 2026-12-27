@@ -22,10 +22,15 @@ test('the archive of a remote branch asks the window which remotes the folder ha
   const ipcMain = { handle() {}, on() {} };
   install(ipcMain);
   ipcMain.handle('get-git-graph-remotes', async () => ({ remotes: [{ name: 'origin' }] }));
-  ipcMain.handle('run-git-graph-action', async (_event, ...args) => { forwarded.push(args); return { ok: true }; });
+  ipcMain.handle('run-git-graph-action', async (_event, ...args) => {
+    forwarded.push(args);
+    return { ok: true };
+  });
   const was = wiring.downloadsDir;
   wiring.downloadsDir = () => downloads;
-  t.after(() => { wiring.downloadsDir = was; });
+  t.after(() => {
+    wiring.downloadsDir = was;
+  });
   const api = createRemoteApi({ getHandler });
   const spec = (remote) => ['p1', '/code/app', { ref: 'main', refType: 'remote-branch', remote, format: 'zip' }];
   assert.match((await api.call('create-git-graph-archive', spec('nope'))).result.error, /"nope" is not a remote/);
@@ -41,11 +46,21 @@ test('the host of the avatars is set through projects.ts, and a phone may run th
   const calls = [];
   const loaded = require.cache[file];
   require.cache[file] = {
-    id: file, filename: file, loaded: true, children: [], paths: [],
-    exports: { setProjectGitGraphAvatarsSelfHostedGitLabHost: (...args) => { calls.push(args); return { ok: true }; } },
+    id: file,
+    filename: file,
+    loaded: true,
+    children: [],
+    paths: [],
+    exports: {
+      setProjectGitGraphAvatarsSelfHostedGitLabHost: (...args) => {
+        calls.push(args);
+        return { ok: true };
+      },
+    },
   };
   t.after(() => {
-    if (loaded) require.cache[file] = loaded; else delete require.cache[file];
+    if (loaded) require.cache[file] = loaded;
+    else delete require.cache[file];
   });
   assert.deepEqual(wiring.setGitLabHost('p1', '/code/app', 'gitlab.example.com'), { ok: true });
   assert.deepEqual(calls, [['p1', '/code/app', 'gitlab.example.com']]);
@@ -61,10 +76,15 @@ test('an archive whose suggested name is nothing but dots is called archive, and
   const ipcMain = { handle() {}, on() {} };
   install(ipcMain);
   ipcMain.handle('get-git-graph-remotes', async () => ({}));
-  ipcMain.handle('run-git-graph-action', async (_event, ...args) => { forwarded.push(args); return { ok: true }; });
+  ipcMain.handle('run-git-graph-action', async (_event, ...args) => {
+    forwarded.push(args);
+    return { ok: true };
+  });
   const was = wiring.downloadsDir;
   wiring.downloadsDir = () => downloads;
-  t.after(() => { wiring.downloadsDir = was; });
+  t.after(() => {
+    wiring.downloadsDir = was;
+  });
   const api = createRemoteApi({ getHandler });
   const archive = await api.call('create-git-graph-archive', ['p1', '/code/app', { ref: 'main', refType: 'branch', format: 'tar', suggestedName: '...' }]);
   assert.deepEqual(archive, { result: { ok: true } });

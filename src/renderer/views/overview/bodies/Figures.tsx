@@ -25,16 +25,29 @@ function FigureItem({ figure, onAction }: Readonly<{ figure: Figure; onAction: R
     </>
   );
   const all = allOf(figure);
-  if (open) return <ActionButton className="ov-w-figure ov-w-open" action={open} label={all} title={all} onAction={onAction}>{inside}</ActionButton>;
-  return <span className="ov-w-figure" title={all}>{inside}{hint ? <span className="ov-w-hidden">{hint}</span> : null}</span>;
+  if (open)
+    return (
+      <ActionButton className="ov-w-figure ov-w-open" action={open} label={all} title={all} onAction={onAction}>
+        {inside}
+      </ActionButton>
+    );
+  return (
+    <span className="ov-w-figure" title={all}>
+      {inside}
+      {hint ? <span className="ov-w-hidden">{hint}</span> : null}
+    </span>
+  );
 }
 
 /** The figures without a place, in a menu: each does what it does in the card. */
 function showRest(rest: readonly Figure[], anchor: HTMLElement, onAction: RunAction): void {
-  showContextMenu(rest.map((figure) => {
-    const { open } = figure;
-    return { label: wordsOf(figure), ...(open ? { onClick: () => onAction(open, { anchor, confirm: undefined }) } : { disabled: true }) };
-  }), { anchor });
+  showContextMenu(
+    rest.map((figure) => {
+      const { open } = figure;
+      return { label: wordsOf(figure), ...(open ? { onClick: () => onAction(open, { anchor, confirm: undefined }) } : { disabled: true }) };
+    }),
+    { anchor },
+  );
 }
 
 type MoreFiguresProps = Readonly<{ rest: readonly Figure[]; title: string; opens: Action | null; onAction: RunAction }>;
@@ -43,8 +56,18 @@ type MoreFiguresProps = Readonly<{ rest: readonly Figure[]; title: string; opens
 function MoreFigures({ rest, title, opens, onAction }: MoreFiguresProps): ReactElement {
   const { value, label } = moreFigure(rest);
   const which = rest.map(allOf).join('\n');
-  const inside = <><span className="ov-w-value is-more">{value}</span><span className="ov-w-unit">{label}</span></>;
-  if (opens) return <ActionButton className="ov-w-figure ov-w-open" action={opens} label={`${value} more: open ${title}`} title={which} onAction={onAction}>{inside}</ActionButton>;
+  const inside = (
+    <>
+      <span className="ov-w-value is-more">{value}</span>
+      <span className="ov-w-unit">{label}</span>
+    </>
+  );
+  if (opens)
+    return (
+      <ActionButton className="ov-w-figure ov-w-open" action={opens} label={`${value} more: open ${title}`} title={which} onAction={onAction}>
+        {inside}
+      </ActionButton>
+    );
   return (
     <button
       type="button"
@@ -52,7 +75,9 @@ function MoreFigures({ rest, title, opens, onAction }: MoreFiguresProps): ReactE
       aria-haspopup="menu"
       aria-label={`${value} more: ${rest.map(wordsOf).join(', ')}`}
       title={which}
-      onClick={(event) => { if (!isSecondPress(event)) showRest(rest, event.currentTarget, onAction); }}
+      onClick={(event) => {
+        if (!isSecondPress(event)) showRest(rest, event.currentTarget, onAction);
+      }}
     >
       {inside}
     </button>
@@ -67,7 +92,11 @@ function Listed({ figure, lines, onAction }: Readonly<{ figure: Figure; lines: n
       {figure.items?.length ? (
         <ul>
           {figure.items.slice(0, lines).map(({ key, text, open }) => (
-            <li key={key}><ActionButton className="ov-w-item" action={open} title={text} onAction={onAction}>{text}</ActionButton></li>
+            <li key={key}>
+              <ActionButton className="ov-w-item" action={open} title={text} onAction={onAction}>
+                {text}
+              </ActionButton>
+            </li>
           ))}
         </ul>
       ) : null}
@@ -94,14 +123,18 @@ export function Figures({ figures, height, title, opens, onAction }: FiguresProp
   if (listed) {
     return (
       <div ref={box} className="ov-w-figures has-items" style={{ gridTemplateColumns: `repeat(${listed.columns}, minmax(0, 1fr))` }}>
-        {figures.map(figure => <Listed key={figure.key} figure={figure} lines={listed.lines} onAction={onAction} />)}
+        {figures.map((figure) => (
+          <Listed key={figure.key} figure={figure} lines={listed.lines} onAction={onAction} />
+        ))}
       </div>
     );
   }
   const { shown, rest, columns } = placeFigures(figures, { ...room, lines: cardFit.linesOfFigures(height) });
   return (
     <div ref={box} className={isInline ? 'ov-w-figures is-inline' : 'ov-w-figures'} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, auto))` }}>
-      {shown.map(figure => <FigureItem key={figure.key} figure={figure} onAction={onAction} />)}
+      {shown.map((figure) => (
+        <FigureItem key={figure.key} figure={figure} onAction={onAction} />
+      ))}
       {rest.length ? <MoreFigures rest={rest} title={title} opens={opens} onAction={onAction} /> : null}
     </div>
   );

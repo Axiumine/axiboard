@@ -33,7 +33,7 @@ async function checkCbm({ computer, read, locateCbm }: ProgramDeps): Promise<Ins
   const { found, said } = await locateAside(locateCbm, read);
   if (found?.ok) return { state: 'ok', version: found.version, source: 'installed', text: 'The Node Knowledge tab and your agents read the code graph with it.' };
   // Its own `update` only prints the installer's command, or ran it in the older ones: the installer is the update.
-  if (found) return withInstall({ state: 'fix', version: found.version, source: 'installed', text: 'Too old for the Node Knowledge tab. Installing it again updates it, and writes its entry in your agents\' settings.' }, 'cbm', computer);
+  if (found) return withInstall({ state: 'fix', version: found.version, source: 'installed', text: "Too old for the Node Knowledge tab. Installing it again updates it, and writes its entry in your agents' settings." }, 'cbm', computer);
   if (isAnyLate(said)) return LATE;
   if (said.length > 0) return withInstall({ state: 'fix', source: 'installed', text: DOES_NOT_START }, 'cbm', computer);
   return withInstall({ state: 'optional', text: 'Not installed. The Node Knowledge tab needs it, and can download it for you.' }, 'cbm', computer);

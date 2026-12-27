@@ -134,12 +134,14 @@ const CLASSES: Class[] = [
   { matches: (e) => e.type === 'provider.free-limit', kind: 'quota', message: () => 'The free usage limit of OpenCode is reached.' },
   { matches: (e) => e.type === 'provider.quota' || statusIs(e, 402), kind: 'quota', message: () => 'The OpenRouter account has no credit left for this model.' },
   {
-    matches: (e) => e.type === 'provider.rate-limit' || statusIs(e, 429), kind: 'rate',
+    matches: (e) => e.type === 'provider.rate-limit' || statusIs(e, 429),
+    kind: 'rate',
     message: () => 'OpenRouter is limiting the requests for this model (429). Try later, or use another model.',
   },
   { matches: (e) => e.type === 'provider.no-route', kind: 'other', message: (_e, model) => `OpenCode does not know the model ${model}. Choose another one.` },
   {
-    matches: (e) => e.type === 'provider.invalid-output' || (e.status !== null && e.status >= 500), kind: 'transient',
+    matches: (e) => e.type === 'provider.invalid-output' || (e.status !== null && e.status >= 500),
+    kind: 'transient',
     message: (e) => `The provider failed (${e.message || e.type}). Try again later, or use another model.`,
   },
 ];

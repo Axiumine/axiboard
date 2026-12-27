@@ -18,11 +18,10 @@ const NOTE_API = (extra: Record<string, unknown> = {}): Record<string, unknown> 
   ...extra,
 });
 
-
 export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   'open-first-time': () => ({
     results: NOTE_API(),
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       d.snap('the panel opens in the bottom right corner');
       await d.call('openProjectNote', project);
@@ -34,7 +33,7 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   'open-where-it-was-left': () => ({
     results: NOTE_API(),
     localStorage: { notePanelBounds: JSON.stringify({ x: 100, y: 50, width: 500, height: 300 }) },
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       d.snap('saved bounds');
     },
@@ -42,7 +41,7 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   'saved-bounds-fit-the-window': () => ({
     results: NOTE_API(),
     localStorage: { notePanelBounds: JSON.stringify({ x: 5000, y: -20, width: 10, height: 99999 }) },
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       d.snap('too big and out of the window: made to fit');
       d.evalPage('window.innerWidth = 400; window.innerHeight = 300');
@@ -53,14 +52,14 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   'broken-bounds-in-storage': () => ({
     results: NOTE_API(),
     localStorage: { notePanelBounds: 'not json' },
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       d.snap('default place');
     },
   }),
   'preview-mode': () => ({
     results: NOTE_API(),
-    run: async d => {
+    run: async (d) => {
       d.evalPage('window.__preview = true');
       await d.call('openProjectNote', project);
       d.snap('a note shown as a preview is not focused');
@@ -68,7 +67,7 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'note-window-elsewhere': () => ({
     results: NOTE_API({ focusProjectWindow: () => Promise.resolve(true) }),
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       d.snap('its window is brought forward, no panel');
       d.setResult('focusProjectWindow', () => Promise.reject(new Error('gone')));
@@ -78,7 +77,7 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'read-errors': () => ({
     results: NOTE_API({ createProjectFile: () => Promise.resolve({ ok: false, error: 'No folder' }) }),
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       d.snap('cannot create note.md');
       d.setResult('createProjectFile', () => Promise.resolve({ ok: false }));
@@ -99,9 +98,9 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
       d.snap('read throws');
     },
   }),
-  'save': () => ({
+  save: () => ({
     results: NOTE_API(),
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       d.evalPage("window.__result = null; window.__panels[0].options.onSave('/work/demo/p1/note.md', 'hello', { x: 1 }).then(r => { window.__result = r; })");
       await d.tick(0);
@@ -123,7 +122,7 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'close-and-reopen': () => ({
     results: NOTE_API(),
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       d.evalPage('window.__panels[0].options.onClose()');
       await d.tick(0);
@@ -133,28 +132,30 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
       d.snap('closing a closed panel does nothing');
       await d.call('openProjectNote', project);
       d.snap('opens again where it was');
-      d.evalPage("window.__panels[0].options.onClose()");
+      d.evalPage('window.__panels[0].options.onClose()');
       await d.tick(0);
       d.snap('the close button');
     },
   }),
   'pop-out': () => ({
     results: NOTE_API(),
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
-      d.evalPage("window.__panels[0].options.onPopOut()");
+      d.evalPage('window.__panels[0].options.onPopOut()');
       await d.tick(0);
       d.snap('moved to a window of its own');
     },
   }),
   'move-and-resize': () => ({
     results: NOTE_API(),
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       const press = async (selector: string, x: number, y: number, button = 0): Promise<void> => {
         await d.env.run((win) => {
           const el = element(win.document.querySelector(selector));
-          el.setPointerCapture = () => { /* jsdom has no pointer capture */ };
+          el.setPointerCapture = () => {
+            /* jsdom has no pointer capture */
+          };
           const event = new win.MouseEvent('pointerdown', { bubbles: true, cancelable: true, button, clientX: x, clientY: y });
           Object.defineProperty(event, 'pointerId', { value: 1 });
           el.dispatchEvent(event);
@@ -182,7 +183,7 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'unload-flushes': () => ({
     results: NOTE_API(),
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       await d.windowEvent('beforeunload');
       d.snap('typing in the last second is written out');
@@ -195,7 +196,7 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'note-window': () => ({
     results: NOTE_API(),
-    run: async d => {
+    run: async (d) => {
       d.evalPage("window.__body = document.createElement('div'); window.__body.id = 'note-window-body'; document.body.appendChild(window.__body)");
       await d.call('renderNoteWindow', project, d.evalPage('window.__body'));
       d.snap('the window body holds the editor');
@@ -212,7 +213,7 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'note-window-error': () => ({
     results: NOTE_API({ createProjectFile: () => Promise.resolve({ ok: false, error: 'No folder' }) }),
-    run: async d => {
+    run: async (d) => {
       d.evalPage("window.__body = document.createElement('div'); window.__body.id = 'note-window-body'; document.body.appendChild(window.__body)");
       await d.call('renderNoteWindow', project, d.evalPage('window.__body'));
       d.snap('an error in the window');
@@ -220,7 +221,7 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
   }),
   'linked-file-opens-in-a-window': () => ({
     results: NOTE_API(),
-    run: async d => {
+    run: async (d) => {
       await d.call('openProjectNote', project);
       d.evalPage("window.__panels[0].options.openLinked('/work/demo/p1/other.md')");
       await d.tick(0);

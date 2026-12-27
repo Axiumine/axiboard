@@ -10,8 +10,14 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const KEY = 'starBox';
 
-beforeEach(() => { vi.useFakeTimers({ now: Date.UTC(2026, 11, 1) }); localStorage.clear(); });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  vi.useFakeTimers({ now: Date.UTC(2026, 11, 1) });
+  localStorage.clear();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 /** A prompt over `usageMs` of use, with a GitHub that answers `answer`; `shown()` is the last the box was told. */
 function prompt(answer: GithubStar | Error, usageMs = HOUR) {
@@ -58,7 +64,10 @@ test('a star is there: never again', async () => {
   expect(ask).toHaveBeenCalledTimes(1);
 });
 
-test.each([['an error', 'error' as const], ['a call that fails', new Error('no channel')]])('%s: no box, and GitHub is asked again an hour later', async (_name, answer) => {
+test.each([
+  ['an error', 'error' as const],
+  ['a call that fails', new Error('no channel')],
+])('%s: no box, and GitHub is asked again an hour later', async (_name, answer) => {
   const { it, ask, shown } = prompt(answer);
   await it.use(MINUTE);
   expect(shown()).toBe(false);
@@ -75,7 +84,12 @@ test.each([['an error', 'error' as const], ['a call that fails', new Error('no c
 test('while GitHub is being asked it is not asked again', async () => {
   const { it, ask, shown } = prompt('not-starred');
   const answers: ((star: GithubStar) => void)[] = [];
-  ask.mockImplementation(() => new Promise<GithubStar>((resolve) => { answers.push(resolve); }));
+  ask.mockImplementation(
+    () =>
+      new Promise<GithubStar>((resolve) => {
+        answers.push(resolve);
+      }),
+  );
   const first = it.use(MINUTE);
   await it.use(MINUTE);
   expect(shown()).toBe(false);
@@ -137,6 +151,8 @@ test('a storage that cannot be read or written does not stop the app', async () 
   localStorage.setItem(KEY, '{');
   await it.use(MINUTE);
   expect(shown()).toBe(false);
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('full');
+  });
   await expect(it.use(MINUTE)).resolves.toBeUndefined();
 });

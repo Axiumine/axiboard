@@ -55,14 +55,20 @@ export function stampOf(file: string): Pick<Source, 'stamp' | 'changedAt'> | nul
 
 function transcriptsIn(dir: string): string[] {
   try {
-    return fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.jsonl')).map(file => path.join(dir, file));
+    return fs
+      .readdirSync(dir, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.jsonl'))
+      .map((file) => path.join(dir, file));
   } catch {
     return [];
   }
 }
 
 export const factsOf = (row: ListedSession): SessionFacts => ({
-  sessionId: row.sessionId, cli: row.runtime || 'claude', projectPath: row.projectPath, title: row.aiTitle || row.summary || null,
+  sessionId: row.sessionId,
+  cli: row.runtime || 'claude',
+  projectPath: row.projectPath,
+  title: row.aiTitle || row.summary || null,
 });
 
 function fileSource(file: string, agent: string | null, facts: SessionFacts): Source[] {
@@ -73,10 +79,7 @@ function fileSource(file: string, agent: string | null, facts: SessionFacts): So
 function claudeSources(row: ListedSession, file: string): Source[] {
   const facts = factsOf(row);
   const agents = transcriptsIn(path.join(path.dirname(file), row.sessionId, 'subagents'));
-  return [
-    ...fileSource(file, null, facts),
-    ...agents.flatMap(agent => fileSource(agent, path.basename(agent, '.jsonl').replace(/^agent-/, ''), facts)),
-  ];
+  return [...fileSource(file, null, facts), ...agents.flatMap((agent) => fileSource(agent, path.basename(agent, '.jsonl').replace(/^agent-/, ''), facts))];
 }
 
 function opencodeSources(row: ListedSession, harness: Harness & OpencodeSource): Source[] {
@@ -85,7 +88,7 @@ function opencodeSources(row: ListedSession, harness: Harness & OpencodeSource):
     const changed = String(harness.sessionStamp?.({ sessionId }) ?? '');
     return { path: `${OPENCODE}${sessionId}`, stamp: `${READ_AS}:${changed}`, changedAt: Date.parse(changed) || 0, agent, facts };
   };
-  return [source(row.sessionId, null), ...harness.childSessionIds(row.sessionId).map(id => source(id, id))];
+  return [source(row.sessionId, null), ...harness.childSessionIds(row.sessionId).map((id) => source(id, id))];
 }
 
 /** The transcripts of a listed session. */
@@ -106,7 +109,9 @@ export function claudeAnswers(file: string): ReadonlySet<string> {
   };
   try {
     read(scanLines(file, 0, read).tail);
-  } catch { /* deleted since: what was copied from it cannot be told */ }
+  } catch {
+    /* deleted since: what was copied from it cannot be told */
+  }
   return ids;
 }
 

@@ -77,7 +77,9 @@ export class PullRequestStates {
 
   /** Asks for those whose time has come. Asked again meanwhile, it is the same look. */
   look(): Promise<void> {
-    this.#looking ??= this.#lookNow().finally(() => { this.#looking = null; });
+    this.#looking ??= this.#lookNow().finally(() => {
+      this.#looking = null;
+    });
     return this.#looking;
   }
 
@@ -100,7 +102,7 @@ export class PullRequestStates {
     let isRead = false;
     for (const [name, places] of this.#due()) {
       if ((this.#waits.get(name)?.until ?? 0) > this.#now()) continue;
-      for (const part of partsOf(places)) isRead = await this.#read(name, part) || isRead;
+      for (const part of partsOf(places)) isRead = (await this.#read(name, part)) || isRead;
     }
     if (isRead) this.#deps.changed();
   }

@@ -108,9 +108,7 @@ async function signingItem(folder: string, deps: PreflightDeps): Promise<Preflig
 async function baseChecksItem(github: Github, repo: string, base: string): Promise<PreflightItem> {
   try {
     const failing = await github.failingChecks(repo, base);
-    return failing.length === 0
-      ? note('base-checks', true, `The latest commit of ${base} has no failing check.`)
-      : note('base-checks', false, `The latest commit of ${base} has failing checks (${failing.join(', ')}): jobs start from a base that is already red.`);
+    return failing.length === 0 ? note('base-checks', true, `The latest commit of ${base} has no failing check.`) : note('base-checks', false, `The latest commit of ${base} has failing checks (${failing.join(', ')}): jobs start from a base that is already red.`);
   } catch (err) {
     return note('base-checks', false, `Not checked: gh could not read the checks of ${base} (${messageOf(err)}).`);
   }

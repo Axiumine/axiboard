@@ -32,7 +32,9 @@ test('a file is in the innermost folder that holds it, and from elsewhere it is 
 test('what is written in the field for a todo outlives the field, and what is written while one is sent stays', () => {
   const drafts = createDrafts();
   let told = 0;
-  const stop = drafts.subscribe(() => { told++; });
+  const stop = drafts.subscribe(() => {
+    told++;
+  });
   assert.equal(drafts.read('shop todos'), '');
   drafts.write('shop todos', 'Buy milk');
   drafts.write('api todos', 'Other');
@@ -70,7 +72,8 @@ test('the place for new files says what it does, in the singular and in the plur
 test('without the program of the code graphs, or with one too old, it is said what is needed', () => {
   assert.equal(programTrouble({ found: { path: '/x', version: '0.9.0', ok: true }, minimum: '0.8.0' }), null);
   assert.deepEqual(programTrouble({ found: { path: '/opt/cbm', version: '0.5.0', ok: false }, minimum: '0.8.0' }), {
-    title: 'codebase-memory-mcp 0.5.0 is too old', text: 'This tab needs 0.8.0 or later. The one found is at /opt/cbm.',
+    title: 'codebase-memory-mcp 0.5.0 is too old',
+    text: 'This tab needs 0.8.0 or later. The one found is at /opt/cbm.',
   });
   for (const found of [null, undefined]) assert.equal(programTrouble({ found, minimum: '0.8.0' }).title, 'Node Knowledge needs codebase-memory-mcp');
 });
@@ -80,9 +83,15 @@ test('the archive of a plan: what is in it, the last archived first, and what ca
   const ids = (list) => list.map(({ id }) => id).join('');
   assert.deepEqual([ids(active(entries)), ids(archived(entries))], ['ac', 'deb']);
   assert.deepEqual([active(undefined), archived(undefined)], [[], []]);
-  const phases = [{ id: 'p', items: [{ id: 'i' }] }, { id: 'q', archivedAt: '2026-12-01T10:00:00Z', items: [{ id: 'j' }] }];
+  const phases = [
+    { id: 'p', items: [{ id: 'i' }] },
+    { id: 'q', archivedAt: '2026-12-01T10:00:00Z', items: [{ id: 'j' }] },
+  ];
   const plan = { plan: { phases }, todos: entries };
-  assert.deepEqual(['p', 'i', 'q', 'j', 'a', 'b', 'z'].map((id) => hasActive(plan, id)), [true, true, false, false, true, false, false]);
+  assert.deepEqual(
+    ['p', 'i', 'q', 'j', 'a', 'b', 'z'].map((id) => hasActive(plan, id)),
+    [true, true, false, false, true, false, false],
+  );
   assert.equal(hasActive({}, 'a'), false);
 });
 

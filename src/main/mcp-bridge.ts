@@ -95,7 +95,11 @@ export interface IdeBridgeSetup {
   platform?: string;
 }
 
-interface QueuedCall { callId: number; name: string; args: Record<string, unknown> }
+interface QueuedCall {
+  callId: number;
+  name: string;
+  args: Record<string, unknown>;
+}
 
 // Set by initIdeBridge: every use of the log is after it (startMcpServer and the bridge's callbacks need the client it makes).
 let log!: McpLog;
@@ -320,7 +324,7 @@ function forget(entry: ServerEntry): void {
     bySession.delete(entry.sessionId);
     // A launch that found its session open closes the server it had started:
     // the session's own has the id again.
-    const previous = [...servers.values()].findLast(other => other.sessionId === entry.sessionId);
+    const previous = [...servers.values()].findLast((other) => other.sessionId === entry.sessionId);
     if (previous) bySession.set(previous.sessionId, previous);
   }
   entry.pendingDiffs.clear();

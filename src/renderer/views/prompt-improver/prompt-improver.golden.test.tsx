@@ -31,15 +31,26 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 function deferred() {
   const pending: ((value: unknown) => void)[] = [];
   return {
-    call: () => new Promise((resolve) => { pending.push(resolve); }),
-    answer: (value: unknown) => { const next = pending.shift(); if (next) next(value); },
+    call: () =>
+      new Promise((resolve) => {
+        pending.push(resolve);
+      }),
+    answer: (value: unknown) => {
+      const next = pending.shift();
+      if (next) next(value);
+    },
   };
 }
 
 const settings = { settings: { enabled: true, engine: 'session', context: 'recent' } };
 const baseState = {
-  sessionId: 's1', cli: 'claude', title: 'Fix the <cart>', folder: 'user/demo-shop',
-  read: { text: 'make it faster', confident: true, reason: null }, original: 'make it faster', mode: 'recent',
+  sessionId: 's1',
+  cli: 'claude',
+  title: 'Fix the <cart>',
+  folder: 'user/demo-shop',
+  read: { text: 'make it faster', confident: true, reason: null },
+  original: 'make it faster',
+  mode: 'recent',
 };
 
 type Scenario = { results: Record<string, unknown>; improve?: ReturnType<typeof deferred> };
@@ -49,8 +60,11 @@ export function scenarios(): Record<string, Scenario> {
   const typical = {
     improve,
     results: {
-      getPromptImproverWindowState: ok(baseState), getPromptImproverSettings: ok(settings),
-      improvePrompt: improve.call, cancelPromptImprovement: ok({ ok: true }), writeClipboard: ok(undefined),
+      getPromptImproverWindowState: ok(baseState),
+      getPromptImproverSettings: ok(settings),
+      improvePrompt: improve.call,
+      cancelPromptImprovement: ok({ ok: true }),
+      writeClipboard: ok(undefined),
       applyPromptImprovement: ok({ ok: false, error: 'The session is gone.' }),
     },
   };
@@ -126,7 +140,9 @@ export async function scenario(view: View, name: string, s: Scenario) {
     await view.run(() => must(s.improve).answer({ ok: false, error: '' }));
     out.againFailed = shot(view);
     await view.click('.pi-improve');
-    await view.run(win => { win.dispatchEvent(new win.Event('beforeunload')); });
+    await view.run((win) => {
+      win.dispatchEvent(new win.Event('beforeunload'));
+    });
     out.unloadWhileRunning = shot(view);
     await view.run(() => must(s.improve).answer({ ok: true, text: 'Third.', ms: 0 }));
     await view.keydown('#pi-result', 'Escape');
@@ -158,7 +174,9 @@ function call(holder: object, name: string): unknown {
 }
 
 async function setup(view: View) {
-  view.window.close = () => { call(view.fake.api, 'windowClose'); };
+  view.window.close = () => {
+    call(view.fake.api, 'windowClose');
+  };
 }
 
 const reactEntry = path.join(import.meta.dirname, 'PromptImprover.tsx');
@@ -181,11 +199,21 @@ for (const name of Object.keys(scenarios())) {
 /** An xterm stand-in whose screen is `lines` (plain text), as rowsFromXterm reads it. */
 export function fakeTerminal(lines: string[], log: unknown[][], id: string) {
   const cell = (ch: string) => ({
-    getWidth: () => 1, getChars: () => ch, isDim: () => 0, isBold: () => 0, isInverse: () => 0, isFgDefault: () => true, getFgColor: () => 0,
+    getWidth: () => 1,
+    getChars: () => ch,
+    isDim: () => 0,
+    isBold: () => 0,
+    isInverse: () => 0,
+    isFgDefault: () => true,
+    getFgColor: () => 0,
   });
   const term = {
-    lines, cols: 100, rows: 0,
-    focus: () => { log.push(['focus', id]); },
+    lines,
+    cols: 100,
+    rows: 0,
+    focus: () => {
+      log.push(['focus', id]);
+    },
     buffer: {
       active: {
         baseY: 0,
@@ -219,7 +247,9 @@ export function mainGlobals(log: unknown[][]) {
     attentionSessions: new Set<string>(),
     sessionBusyState: new Map<string, boolean>(),
     activePtyIds: new Set(['s1', 's3']),
-    showSession: (id: string) => { log.push(['showSession', id]); },
+    showSession: (id: string) => {
+      log.push(['showSession', id]);
+    },
   };
 }
 
@@ -228,7 +258,10 @@ function pointMainWindow(globals: ReturnType<typeof mainGlobals>): () => void {
   const lets = { activeSessionId: app.activeSessionId, activePtyIds: app.activePtyIds };
   app.activeSessionId = globals.activeSessionId;
   app.activePtyIds = globals.activePtyIds;
-  const fill = <K, V>(map: Map<K, V>, from: Map<K, V>) => { map.clear(); for (const [k, v] of from) map.set(k, v); };
+  const fill = <K, V>(map: Map<K, V>, from: Map<K, V>) => {
+    map.clear();
+    for (const [k, v] of from) map.set(k, v);
+  };
   fill(openSessions as Map<string, unknown>, globals.openSessions);
   fill(sessionMap() as Map<string, unknown>, globals.sessionMap);
   for (const id of globals.attentionSessions) attentionSessions.add(id);
@@ -268,15 +301,15 @@ function mainShot(view: MainView, log: unknown[][]) {
 
 export async function mainScenario(view: MainView, log: unknown[][], improve: ReturnType<typeof deferred>) {
   const out: Record<string, unknown> = {};
-  await view.run(win => {
+  await view.run((win) => {
     const probe = win.document;
     const grid = probe.createElement('div');
     grid.id = 'grid-probe';
     grid.innerHTML = '<button class="grid-card-improve-btn" data-session-id="s1"></button><button class="grid-card-improve-btn" data-session-id="s2"></button>';
     probe.body.appendChild(grid);
   });
-  await view.run(win => call(win, 'initCommandCatalog'));
-  await view.run(win => call(win, 'initPromptImprover'));
+  await view.run((win) => call(win, 'initCommandCatalog'));
+  await view.run((win) => call(win, 'initPromptImprover'));
   out.init = mainShot(view, log);
   await view.click('#prompt-improver-btn');
   out.opened = mainShot(view, log);
@@ -315,7 +348,7 @@ export async function mainScenario(view: MainView, log: unknown[][], improve: Re
   await view.click('.pi-window');
   out.ownWindow = mainShot(view, log);
   app.activeSessionId = 's3';
-  await view.run(win => call(win, 'updatePromptImproverButton'));
+  await view.run((win) => call(win, 'updatePromptImproverButton'));
   await view.click('#prompt-improver-btn');
   out.shadow = mainShot(view, log);
   await view.click('.pi-cancel');
@@ -328,8 +361,11 @@ const MAIN_SCRIPTS = ['icons.js', 'session-config.js', 'utils.js', 'command-cata
 
 function mainResults(improve: ReturnType<typeof deferred>) {
   return {
-    getCommandCatalogClis: ok(['claude', 'codex']), getPromptImproverSettings: ok(settings), improvePrompt: improve.call,
-    openPromptImproverWindow: ok({ ok: true }), cancelPromptImprovement: ok({ ok: true }),
+    getCommandCatalogClis: ok(['claude', 'codex']),
+    getPromptImproverSettings: ok(settings),
+    improvePrompt: improve.call,
+    openPromptImproverWindow: ok({ ok: true }),
+    cancelPromptImprovement: ok({ ok: true }),
   };
 }
 

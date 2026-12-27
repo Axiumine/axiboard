@@ -38,7 +38,14 @@ export interface OpenInAppDeps {
   refuse: (message: string) => never;
 }
 
-interface OpenArgs { op: 'project_tab' | 'session' | 'file'; tab?: string; project?: string; sessionId?: string; path?: string; line?: number }
+interface OpenArgs {
+  op: 'project_tab' | 'session' | 'file';
+  tab?: string;
+  project?: string;
+  sessionId?: string;
+  path?: string;
+  line?: number;
+}
 
 type Answer = { opened: true } | { opened: false; why: string };
 
@@ -55,16 +62,21 @@ function fileToShow({ projects, reads, refuse }: OpenInAppDeps, callerId: string
   if (!path.isAbsolute(given) && !folder) refuse('This session has no folder: give a full path.');
   const full = path.resolve(folder ?? '', given);
   const file = realOrResolved(full);
-  const root = projects.listProjects()
-    .flatMap(project => [project.root, ...projects.listProjectFolders(project.id).map(own => own.path)])
-    .map(own => realOrResolved(own))
-    .find(own => isInside(file, own)) ?? refuse(OUTSIDE);
+  const root =
+    projects
+      .listProjects()
+      .flatMap((project) => [project.root, ...projects.listProjectFolders(project.id).map((own) => own.path)])
+      .map((own) => realOrResolved(own))
+      .find((own) => isInside(file, own)) ?? refuse(OUTSIDE);
   const stat = fs.statSync(file, { throwIfNoEntry: false }) ?? refuse(NO_FILE);
   return stat.isFile() ? { file, root } : refuse('That is not a file.');
 }
 
 function showFile(deps: OpenInAppDeps, callerId: string, { path: given, line }: OpenArgs): Answer {
-  const { app: { screen }, refuse } = deps;
+  const {
+    app: { screen },
+    refuse,
+  } = deps;
   const { file, root } = fileToShow(deps, callerId, given ?? refuse('"file" needs "path".'));
   if (screen.hasPendingDiff(callerId)) refuse(DIFF);
   let read: ReturnType<typeof readPreviewFile>;
@@ -89,9 +101,7 @@ function destination(deps: OpenInAppDeps, callerId: string, { op, tab, project: 
   if (op === 'session') return { kind: 'session', sessionId: sessionToShow(deps, callerId, sessionId ?? refuse('"session" needs "sessionId".')) };
   const wanted = tab ?? refuse('"project_tab" needs "tab".');
   const rows = projects.listProjects();
-  const project = given === undefined
-    ? reads.projectOfSession(callerId) ?? refuse('This session is not in a project: name one with "project".')
-    : rows.find(row => row.id === given) ?? rows.find(row => row.name.toLowerCase() === given.toLowerCase()) ?? refuse(`No project named "${given}".`);
+  const project = given === undefined ? (reads.projectOfSession(callerId) ?? refuse('This session is not in a project: name one with "project".')) : (rows.find((row) => row.id === given) ?? rows.find((row) => row.name.toLowerCase() === given.toLowerCase()) ?? refuse(`No project named "${given}".`));
   return { kind: 'project_tab', projectId: project.id, tab: wanted };
 }
 

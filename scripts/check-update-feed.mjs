@@ -46,7 +46,7 @@ async function problemsOf(dir, feed, version) {
   const problems = info.version === version ? [] : [`${feed} is of version ${info.version}, not ${version}`];
   for (const file of info.files) {
     if (!existsSync(join(dir, file.url))) problems.push(`${feed} names ${file.url}, which is not there`);
-    else if (await sha512(join(dir, file.url)) !== file.sha512) problems.push(`${file.url} is not the file ${feed} describes (its SHA-512 differs)`);
+    else if ((await sha512(join(dir, file.url))) !== file.sha512) problems.push(`${file.url} is not the file ${feed} describes (its SHA-512 differs)`);
   }
   for (const kind of kinds) if (!info.files.some(({ url }) => url.endsWith(kind))) problems.push(`${feed} has no ${kind}`);
   return problems;

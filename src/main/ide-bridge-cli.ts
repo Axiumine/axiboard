@@ -8,7 +8,7 @@ import { MCP_TOOLS, text } from './ide-bridge-base';
 import type { BridgeLog, Call, RpcId, Server } from './ide-bridge-base';
 import type { AppLink } from './ide-bridge-link';
 
-const TOOL_NAMES = new Set(MCP_TOOLS.map(tool => tool.name));
+const TOOL_NAMES = new Set(MCP_TOOLS.map((tool) => tool.name));
 
 /** What a CLI's message may hold, before it is checked. */
 interface CliMessage {
@@ -106,12 +106,18 @@ function wireServer(cli: CliContext, server: Server): void {
       return;
     }
     if (server.ws) {
-      try { server.ws.close(); } catch { /* It is gone already. */ }
+      try {
+        server.ws.close();
+      } catch {
+        /* It is gone already. */
+      }
     }
     server.ws = ws;
     link.send({ t: 'cli', key: server.key, connected: true });
     // A Buffer, as ws gives a message unless its binaryType says otherwise.
-    ws.on('message', (data: Buffer) => { onCliMessage(cli, server, ws, data.toString()); });
+    ws.on('message', (data: Buffer) => {
+      onCliMessage(cli, server, ws, data.toString());
+    });
     ws.on('close', () => {
       // Its calls can no longer be answered: a CLI that comes back asks again.
       for (const [callId, call] of [...server.calls]) if (call.ws === ws) server.calls.delete(callId);
@@ -122,14 +128,20 @@ function wireServer(cli: CliContext, server: Server): void {
     });
     ws.on('error', () => {});
   });
-  server.wss.on('error', (err) => { log.error(`server ${server.port} failed`, err); });
+  server.wss.on('error', (err) => {
+    log.error(`server ${server.port} failed`, err);
+  });
 }
 
 export function createCliSide(link: AppLink, log: BridgeLog) {
   const cli: CliContext = { link, log, lastCallId: 0 };
   return {
-    forward: (server: Server, callId: number, call: Call): void => { forwardCall(link, server, callId, call); },
-    wire: (server: Server): void => { wireServer(cli, server); },
+    forward: (server: Server, callId: number, call: Call): void => {
+      forwardCall(link, server, callId, call);
+    },
+    wire: (server: Server): void => {
+      wireServer(cli, server);
+    },
   };
 }
 

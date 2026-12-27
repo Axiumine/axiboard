@@ -11,7 +11,7 @@ const WEIGHTS = { low: 0, normal: 1, high: 2, urgent: 3 };
 
 type ById = ReadonlyMap<string, StoredEntry>;
 
-export const byId = (entries: StoredEntry[]): ById => new Map(entries.map(entry => [entry.id, entry]));
+export const byId = (entries: StoredEntry[]): ById => new Map(entries.map((entry) => [entry.id, entry]));
 
 /** Cancelled or abandoned: nothing brings it back. */
 export const isGone = ({ state, reason }: StoredEntry): boolean => state === 'rejected' && (reason === 'cancelled' || reason === 'abandoned');
@@ -36,7 +36,7 @@ function ancestors(entry: StoredEntry, all: ById): StoredEntry[] {
 
 /** The rejected entry that holds this one back, a cancelled one before a failed one. */
 export function heldBy(entry: StoredEntry, all: ById): StoredEntry | null {
-  const rejected = ancestors(entry, all).filter(parent => parent.state === 'rejected');
+  const rejected = ancestors(entry, all).filter((parent) => parent.state === 'rejected');
   return rejected.find(isGone) ?? rejected.at(0) ?? null;
 }
 
@@ -65,16 +65,15 @@ export function depsReady(entry: StoredEntry, all: ById, ready: ReadonlySet<stri
   });
 }
 
-const order = (a: StoredEntry, b: StoredEntry): number =>
-  WEIGHTS[b.priority] - WEIGHTS[a.priority] || Number(a.submittedAt) - Number(b.submittedAt) || a.id.localeCompare(b.id);
+const order = (a: StoredEntry, b: StoredEntry): number => WEIGHTS[b.priority] - WEIGHTS[a.priority] || Number(a.submittedAt) - Number(b.submittedAt) || a.id.localeCompare(b.id);
 
 /** The next batch, `limit` entries at most, each after the ones it waits for. */
 export function selectBatch(entries: StoredEntry[], limit: number): string[] {
   const all = byId(entries);
-  const queued = entries.filter(entry => entry.state === 'queued' && !heldBy(entry, all)).sort(order);
+  const queued = entries.filter((entry) => entry.state === 'queued' && !heldBy(entry, all)).sort(order);
   const taken = new Set<string>();
   while (taken.size < limit) {
-    const next = queued.find(entry => !taken.has(entry.id) && depsReady(entry, all, taken));
+    const next = queued.find((entry) => !taken.has(entry.id) && depsReady(entry, all, taken));
     if (!next) break;
     taken.add(next.id);
   }
@@ -105,12 +104,12 @@ const expired = (entry: StoredEntry, now: number): boolean => entry.ownerExpires
 function reap(state: State, emit: Emit): string[] {
   const now = Date.now();
   const refs: string[] = [];
-  for (const entry of state.entries.filter(one => isFailure(one) && expired(one, now))) {
+  for (const entry of state.entries.filter((one) => isFailure(one) && expired(one, now))) {
     const waiting = descendants(state.entries, entry.id);
-    if (!waiting.some(one => one.state === 'queued')) continue;
+    if (!waiting.some((one) => one.state === 'queued')) continue;
     const summary = `owner window expired (owner ${entry.owner ?? 'unknown'})`;
     refs.push(closeAndTell(entry, { reason: 'abandoned', summary }, emit));
-    for (const one of waiting.filter(each => !isGone(each))) {
+    for (const one of waiting.filter((each) => !isGone(each))) {
       refs.push(closeAndTell(one, { reason: 'cancelled', summary: `parent ${entry.id} abandoned: owner window expired` }, emit));
     }
   }
@@ -129,7 +128,7 @@ export function tidy(state: State, emit: Emit): Tidied {
   const refs = reap(state, emit);
   const rejected: string[] = [];
   const all = byId(state.entries);
-  for (const entry of state.entries.filter(one => one.state === 'queued')) {
+  for (const entry of state.entries.filter((one) => one.state === 'queued')) {
     const parent = heldBy(entry, all);
     if (parent && isGone(parent)) {
       refs.push(closeAndTell(entry, { reason: 'cancelled', summary: `parent ${parent.id} cancelled` }, emit));

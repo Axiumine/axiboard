@@ -3,7 +3,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { hgDialog, hgMenu } from './vcs-words';
 
-afterEach(() => { delete document.documentElement.dataset['vcs']; });
+afterEach(() => {
+  delete document.documentElement.dataset['vcs'];
+});
 
 const menu = [{ label: 'Cherry Pick…' }, { label: 'Pop Stash…' }, { sep: true }, { label: 'Create Branch from Stash…' }, { label: 'Checkout Revert-me' }, null];
 

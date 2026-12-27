@@ -22,23 +22,24 @@ afterEach(() => {
 });
 
 /** Lets the promises of what a click started, and the timers up to `ms`, run. */
-const advance = (ms = 0): Promise<void> => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const advance = (ms = 0): Promise<void> =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
-const withExternal = (): Record<string, unknown>[] => [
-  ...(unchecked<Record<string, unknown>[]>(checksEntry().list)),
-  { name: 'external', group: 'Other', bucket: 'pass', status: 'COMPLETED', actions: true, runId: 901, url: 'https://ci.example.com/run/1' },
-];
+const withExternal = (): Record<string, unknown>[] => [...unchecked<Record<string, unknown>[]>(checksEntry().list), { name: 'external', group: 'Other', bucket: 'pass', status: 'COMPLETED', actions: true, runId: 901, url: 'https://ci.example.com/run/1' }];
 
 describe('Checks', () => {
   const checksOpen = (extra: Record<string, unknown> = {}): Opened => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     return openDetail({
-      tab: 'checks', checks: { ...checksEntry(), list: withExternal() },
+      tab: 'checks',
+      checks: { ...checksEntry(), list: withExternal() },
       api: { getPullRequestJobLog: { ok: true, text: 'step 1\nstep 2' }, editPullRequest: { ok: true, message: 'Started.' }, getPullRequestChecks: { ok: true, checks: [] }, ...extra },
     });
   };
 
-  test('a job\'s log opens at its end, is read once, closes, and is read again when it failed', async () => {
+  test("a job's log opens at its end, is read once, closes, and is read again when it failed", async () => {
     open = checksOpen();
     await clickOn(one('[data-act="check-log"][data-job="500"]'));
     await advance();
@@ -66,7 +67,7 @@ describe('Checks', () => {
     expect(open.seams.openActionsRun).toHaveBeenLastCalledWith(open.project, { repoPath: '/work/demo-repo', runId: 901, jobId: null });
   });
 
-  test('a page without the Actions view has no Open in Actions; Details opens the check\'s page', async () => {
+  test("a page without the Actions view has no Open in Actions; Details opens the check's page", async () => {
     open = checksOpen();
     pageHas.openActionsRun = false;
     open.rerender();
@@ -79,7 +80,10 @@ describe('Checks', () => {
     open = checksOpen();
     await clickOn(one('[data-act="rerun-failed"]'));
     await clickOn(one('[data-act="rerun-job"][data-job="500"]'));
-    expect(editsOf(open)).toEqual([{ kind: 'rerun', runId: 900, failedOnly: true }, { kind: 'rerun-job', jobId: 500 }]);
+    expect(editsOf(open)).toEqual([
+      { kind: 'rerun', runId: 900, failedOnly: true },
+      { kind: 'rerun-job', jobId: 500 },
+    ]);
     expect(open.state.notice).toEqual({ kind: 'ok', text: 'Started.' });
     expect(open.api.getPullRequestChecks).not.toHaveBeenCalled();
     await advance(3000);
@@ -90,7 +94,7 @@ describe('Checks', () => {
     open = checksOpen({ editPullRequest: { ok: false, error: 'too old' } });
     await clickOn(one('[data-act="rerun-job"][data-job="500"]'));
     expect(open.state.notice).toEqual({ kind: 'error', text: 'too old' });
-    expect((instance(one('[data-act="rerun-job"][data-job="500"]'), HTMLButtonElement)).disabled).toBe(false);
+    expect(instance(one('[data-act="rerun-job"][data-job="500"]'), HTMLButtonElement).disabled).toBe(false);
   });
 
   test('checks that could not be read say so, and Retry reads them again', async () => {
@@ -139,7 +143,9 @@ describe('the poll while something runs', () => {
     open = running();
     const first = open.d.pollTimer;
     const { ctx } = open;
-    act(() => { prdAfterPaint(ctx); });
+    act(() => {
+      prdAfterPaint(ctx);
+    });
     expect(open.d.pollTimer).not.toBe(first);
     open.cleanup();
     expect(open.d.pollTimer).toBeNull();
@@ -202,17 +208,19 @@ describe('painting again', () => {
 
   test('a refresh paints with the pull request given when the list no longer has it', () => {
     open = openDetail();
-    (unchecked<{ items: unknown[] }>(open.data.open)).items = [];
+    unchecked<{ items: unknown[] }>(open.data.open).items = [];
     const paints = open.d.paint;
     const { ctx } = open;
-    act(() => { prdRefresh({ ...ctx, pr: listPr({ changedFiles: 6 }) }); });
+    act(() => {
+      prdRefresh({ ...ctx, pr: listPr({ changedFiles: 6 }) });
+    });
     expect(open.d.paint).toBe(paints + 1);
     expect(one('[data-tab="files"]').textContent).toContain('6');
   });
 });
 
 describe('what waited for the focus', () => {
-  test('nothing is done without the page\'s body or a repository', () => {
+  test("nothing is done without the page's body or a repository", () => {
     open = openDetail();
     const { project, state } = open;
     open.d.pending = true;
@@ -228,7 +236,7 @@ describe('what waited for the focus', () => {
   test('a repository that kept no detail has nothing to paint', () => {
     open = openDetail();
     const { project, state, data } = open;
-    (unchecked<{ detail?: unknown }>(data)).detail = undefined;
+    unchecked<{ detail?: unknown }>(data).detail = undefined;
     expect(() => prFlushPending(project, state)).not.toThrow();
     expect(data.listPending).toBe(false);
   });
@@ -253,7 +261,7 @@ describe('what waited for the focus', () => {
     data.detail.set(8, { ...d, pending: true, paint: 0 });
     data.detail.set(9, { ...d, pending: true, paint: 0 });
     data.detail.set(10, { ...d, pending: false, paint: 0 });
-    (unchecked<{ items: unknown[] }>(data.open)).items = [listPr(), listPr({ number: 9 }), listPr({ number: 10 })];
+    unchecked<{ items: unknown[] }>(data.open).items = [listPr(), listPr({ number: 9 }), listPr({ number: 10 })];
     const list = first(open.body, '#pr-list');
     const row9 = list.appendChild(document.createElement('div'));
     row9.className = 'pr-item';
@@ -261,7 +269,9 @@ describe('what waited for the focus', () => {
     const detail9 = row9.appendChild(document.createElement('div'));
     detail9.className = 'pr-detail';
     detail9.appendChild(document.createElement('textarea')).focus();
-    act(() => { prFlushPending(project, state); });
+    act(() => {
+      prFlushPending(project, state);
+    });
     expect(d.pending).toBe(false);
     expect(data.detail.get(8)?.pending).toBe(true);
     expect(data.detail.get(9)?.pending).toBe(true);

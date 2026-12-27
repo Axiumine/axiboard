@@ -10,12 +10,11 @@ import type { Plan, PlanGroup } from './plans-list';
 import type { PlanProject } from './page';
 
 /** The folder-with-arrow icon of the Adopt button. */
-const ADOPT_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M9 13h6"/><path d="m12 10 3 3-3 3"/></svg>';
+const ADOPT_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M9 13h6"/><path d="m12 10 3 3-3 3"/></svg>';
 
 /** What the tab shows: a message (with Clear filters or not), or the grouped plans. */
-export type PlansModel =
-  | { kind: 'empty'; text: string; clearFilters: boolean }
-  | { kind: 'list'; mode: string; groups: PlanGroup[] };
+export type PlansModel = { kind: 'empty'; text: string; clearFilters: boolean } | { kind: 'list'; mode: string; groups: PlanGroup[] };
 
 export interface PlansListProps {
   model: PlansModel;
@@ -43,7 +42,9 @@ function PlanItem({ plan, props }: { plan: Plan; props: PlansListProps }) {
         <div className="session-info">
           <div className="session-summary">{plan.title}</div>
           <div className="session-id">{plan.filename}</div>
-          <div className="session-meta" title={plan.projectPath || undefined}>{props.metaOf(plan)}</div>
+          <div className="session-meta" title={plan.projectPath || undefined}>
+            {props.metaOf(plan)}
+          </div>
         </div>
         {props.adoptTargets.length > 0 && (
           <div className="session-actions">
@@ -71,7 +72,9 @@ function Group({ stateKey, group, props }: { stateKey: string; group: PlanGroup;
         <span className="memory-file-count">{group.plans.length}</span>
       </div>
       <div className="project-sessions">
-        {group.plans.map(plan => <PlanItem key={planKey(plan)} plan={plan} props={props} />)}
+        {group.plans.map((plan) => (
+          <PlanItem key={planKey(plan)} plan={plan} props={props} />
+        ))}
       </div>
     </div>
   );
@@ -83,12 +86,22 @@ export function PlansList(props: PlansListProps) {
     return (
       <div className="plans-empty">
         {model.text}
-        {model.clearFilters && <button type="button" className="plans-clear-filters" onClick={() => props.onClearFilters()}>Clear filters</button>}
+        {model.clearFilters && (
+          <button type="button" className="plans-clear-filters" onClick={() => props.onClearFilters()}>
+            Clear filters
+          </button>
+        )}
       </div>
     );
   }
   if (model.mode === 'none') {
-    return <>{model.groups.flatMap(group => group.plans.map(plan => <PlanItem key={planKey(plan)} plan={plan} props={props} />))}</>;
+    return <>{model.groups.flatMap((group) => group.plans.map((plan) => <PlanItem key={planKey(plan)} plan={plan} props={props} />))}</>;
   }
-  return <>{model.groups.map(group => <Group key={`${model.mode}:${group.key}`} stateKey={`${model.mode}:${group.key}`} group={group} props={props} />)}</>;
+  return (
+    <>
+      {model.groups.map((group) => (
+        <Group key={`${model.mode}:${group.key}`} stateKey={`${model.mode}:${group.key}`} group={group} props={props} />
+      ))}
+    </>
+  );
 }

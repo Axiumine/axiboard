@@ -14,7 +14,10 @@ const closed = pr(2, { state: 'CLOSED' });
 const unknown = pr(3, { state: undefined, readAt: undefined });
 
 test('the first rule that holds: it asks, it works, a pull request is open, all are over, none of these', () => {
-  assert.deepEqual(NEXT_STEPS.map(([, label]) => label), ['Needs you', 'Working', 'In review', 'Done', 'Idle']);
+  assert.deepEqual(
+    NEXT_STEPS.map(([, label]) => label),
+    ['Needs you', 'Working', 'In review', 'Done', 'Idle'],
+  );
   assert.equal(nextStepOf('attention', [pr(4)]), 'attention');
   assert.equal(nextStepOf('working', [merged]), 'working');
   for (const now of ['ready', 'idle', 'stopped']) {

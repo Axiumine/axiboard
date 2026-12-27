@@ -9,7 +9,7 @@ import type { VoiceDetector } from './library';
 const RATE = 16_000;
 /** The voice detector answers for this many samples at a time. */
 const FRAME = 512;
-const samplesIn = (ms: number): number => ms * RATE / 1000;
+const samplesIn = (ms: number): number => (ms * RATE) / 1000;
 
 const VOICE = 0.5;
 /** The detector is sure of a voice a moment after it begins: without the audio before that, mistakes double. */
@@ -25,11 +25,16 @@ const LONGEST = samplesIn(50_000);
 const LEAST_VOICE = samplesIn(100);
 
 /** Where a voice begins and ends, in samples since the microphone was opened. */
-interface Stretch { from: number; to: number }
+interface Stretch {
+  from: number;
+  to: number;
+}
 
 const isVoice = ({ from, to }: Stretch): boolean => to - from >= LEAST_VOICE;
 
-export interface Piece extends Stretch { samples: Float32Array }
+export interface Piece extends Stretch {
+  samples: Float32Array;
+}
 
 interface PieceCutterDeps {
   detector: VoiceDetector;

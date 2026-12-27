@@ -10,9 +10,7 @@ const pairing = { desktopName: 'Mac', addresses: ['192.168.1.20'], port: 47100, 
 
 describe('saved computers and their ways in', () => {
   it('keep the access key, the Internet routes and the way chosen at pairing', () => {
-    const saved = desktopFromPairing(
-      { ...pairing, accessKey: 'key-1', routes: { cloudflare: 'wss://ax.example.com' } }, keyPair, hello, 'ax.example.com', 'cloudflare',
-    );
+    const saved = desktopFromPairing({ ...pairing, accessKey: 'key-1', routes: { cloudflare: 'wss://ax.example.com' } }, keyPair, hello, 'ax.example.com', 'cloudflare');
     expect(saved.accessKey).toBe('key-1');
     expect(saved.internet).toEqual({ cloudflare: 'wss://ax.example.com' });
     expect(saved.route).toBe('cloudflare');

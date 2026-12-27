@@ -8,10 +8,7 @@ import { publishPalette } from './CommandPalette';
 import { pageWindow } from '../../publish';
 
 /** The functions called by name: the shell, the terminal manager, tiles, grid, overview. */
-const CALLED_BY_NAME = [
-  'initCommandCatalog', 'updateCommandCatalogButton', 'sessionHasCommandCatalog',
-  'openCommandPalette', 'closeCommandPalette',
-] as const;
+const CALLED_BY_NAME = ['initCommandCatalog', 'updateCommandCatalogButton', 'sessionHasCommandCatalog', 'openCommandPalette', 'closeCommandPalette'] as const;
 
 export function installCommandsIsland(target: Record<string, unknown> = pageWindow()): void {
   const fns = commandsMain() as Record<string, unknown> | null;

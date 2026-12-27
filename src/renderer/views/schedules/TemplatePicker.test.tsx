@@ -46,12 +46,16 @@ afterEach(() => {
 const el = (id: string): HTMLElement => must(document.getElementById(id));
 const inp = (id: string): HTMLInputElement => instance(el(id), HTMLInputElement);
 const area = (): HTMLTextAreaElement => instance(el('sd-prompt'), HTMLTextAreaElement);
-const create = (): HTMLButtonElement => instance(must([...document.querySelectorAll('button')].find(b => b.textContent === 'Create')), HTMLButtonElement);
+const create = (): HTMLButtonElement => instance(must([...document.querySelectorAll('button')].find((b) => b.textContent === 'Create')), HTMLButtonElement);
 const every = (): string | undefined => document.querySelector<HTMLElement>('.sd-preset.selected[data-every]')?.dataset.every;
 const note = (): string => el('sd-template-note').textContent;
-const pick = (id: string): void => { fireEvent.change(el('sd-template'), { target: { value: id } }); };
-const type = (id: string, value: string): void => { fireEvent.change(el(id), { target: { value } }); };
-const template = (id: string) => must(TEMPLATES.find(t => t.id === id));
+const pick = (id: string): void => {
+  fireEvent.change(el('sd-template'), { target: { value: id } });
+};
+const type = (id: string, value: string): void => {
+  fireEvent.change(el(id), { target: { value } });
+};
+const template = (id: string) => must(TEMPLATES.find((t) => t.id === id));
 const settled = (): Promise<void> => vi.waitFor(() => expect(create().disabled).toBe(false));
 
 /** The dialog with its settings read, so that it can save. */
@@ -72,7 +76,7 @@ async function saved(): Promise<Record<string, unknown>> {
 test('a new task offers Blank and three templates, and nothing is filled or saved until one is chosen', async () => {
   await open();
   await vi.waitFor(() => el('sd-template'));
-  expect([...el('sd-template').querySelectorAll('option')].map(o => o.textContent)).toEqual(['Blank', 'Morning triage', 'Review pull requests', 'Look into failed checks']);
+  expect([...el('sd-template').querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Blank', 'Morning triage', 'Review pull requests', 'Look into failed checks']);
   expect(document.getElementById('sd-template-note')).toBeNull();
   expect(inp('sd-name').value).toBe('');
   expect(page.createSchedule).not.toHaveBeenCalled();
@@ -92,7 +96,11 @@ async function pickHeld(): Promise<(value: unknown) => void> {
   await open();
   await vi.waitFor(() => el('sd-template'));
   let answer: (value: unknown) => void = () => {};
-  page.testScheduleCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  page.testScheduleCheck.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
   pick('review');
   return answer;
 }
@@ -145,7 +153,7 @@ test('what the user wrote or set is never replaced; a field left empty is filled
   expect([inp('sd-name').value, area().value, inp('sd-on-commits').checked, inp('sd-on-pulls').checked]).toEqual(['Mine', 'My own words', true, true]);
 });
 
-test('the note says what the template asks only while the prompt is the template\'s', async () => {
+test("the note says what the template asks only while the prompt is the template's", async () => {
   page.getSetting.mockResolvedValue({ scheduleConditions: false });
   await open();
   await vi.waitFor(() => el('sd-template'));

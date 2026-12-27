@@ -4,13 +4,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const {
-  terminalBufferText,
-  restoredTerminalHistoryAnsi,
-  persistedTerminalRecord,
-  parsePersistedTerminalSessions,
-  forgetTerminalHistory,
-} = require(srcPaths.file('public/terminal-manager'));
+const { terminalBufferText, restoredTerminalHistoryAnsi, persistedTerminalRecord, parsePersistedTerminalSessions, forgetTerminalHistory } = require(srcPaths.file('public/terminal-manager'));
 
 function fakeBuffer(rows) {
   return {
@@ -27,22 +21,12 @@ function fakeBuffer(rows) {
 }
 
 test('terminal history keeps a bounded tail and joins wrapped rows', () => {
-  const buffer = fakeBuffer([
-    { text: 'discard me' },
-    { text: 'one' },
-    { text: ' continued', wrapped: true },
-    { text: 'two' },
-    { text: '' },
-  ]);
+  const buffer = fakeBuffer([{ text: 'discard me' }, { text: 'one' }, { text: ' continued', wrapped: true }, { text: 'two' }, { text: '' }]);
   assert.equal(terminalBufferText(buffer, 4, 1000), 'one continued\ntwo');
 });
 
 test('terminal history drops a partial first line when capped by characters', () => {
-  const buffer = fakeBuffer([
-    { text: 'first line' },
-    { text: 'second line' },
-    { text: 'third line' },
-  ]);
+  const buffer = fakeBuffer([{ text: 'first line' }, { text: 'second line' }, { text: 'third line' }]);
   assert.equal(terminalBufferText(buffer, 20, 18), 'third line');
 });
 
@@ -77,7 +61,7 @@ test('only valid raw terminals are restored, once per id', () => {
     { sessionId: 'missing-path', type: 'terminal' },
   ]);
   assert.deepEqual(
-    parsePersistedTerminalSessions(raw).map(session => [session.sessionId, session.projectPath]),
+    parsePersistedTerminalSessions(raw).map((session) => [session.sessionId, session.projectPath]),
     [['terminal-1', '/work/one']],
   );
   assert.deepEqual(parsePersistedTerminalSessions('{bad json'), []);
@@ -85,12 +69,17 @@ test('only valid raw terminals are restored, once per id', () => {
 
 test('forgetting terminal history removes only the closed or archived session', () => {
   const previousLocalStorage = global.localStorage;
-  const values = new Map([['terminalHistory.v1', JSON.stringify({
-    closed: { text: 'old output', savedAt: 1 },
-    retained: { text: 'keep me', savedAt: 2 },
-  })]]);
+  const values = new Map([
+    [
+      'terminalHistory.v1',
+      JSON.stringify({
+        closed: { text: 'old output', savedAt: 1 },
+        retained: { text: 'keep me', savedAt: 2 },
+      }),
+    ],
+  ]);
   global.localStorage = {
-    getItem: key => values.get(key) || null,
+    getItem: (key) => values.get(key) || null,
     setItem: (key, value) => values.set(key, value),
   };
   try {

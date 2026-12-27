@@ -156,3 +156,14 @@ export function launchIdOf({ harness }: ChosenCli, { startFresh }: StartOptions,
 export function asksTrust({ isClaudeSession }: ChosenCli, sessionOptions: Options): boolean {
   return isClaudeSession && !!sessionOptions?.addDirs && !sessionOptions.unattended;
 }
+
+/**
+ * Whether the trust of the project's attached folders is recorded again: another
+ * session or a schedule starts this one, so nobody answers Claude there. A
+ * session's start says so from main (remote-launch.ts), a schedule that came due
+ * from the window. A phone's start gets Claude's own question.
+ */
+export function renewsTrust({ isClaudeSession }: ChosenCli, { event }: LaunchRequest, sessionOptions: Options): boolean {
+  if (!isClaudeSession) return false;
+  return !!sessionOptions?.renewTrust || !!(event?.sender && sessionOptions?.unattended && sessionOptions.scheduleId);
+}

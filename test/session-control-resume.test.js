@@ -19,6 +19,7 @@ function setUp({ settings = {}, answer, ...given } = {}) {
   const carried = [];
   const launcher = {
     async launch(spec, trusted) {
+      assert.equal(trusted.renewTrust, true, 'a session asks: the trust of the attached folders is renewed');
       launches.push({ ...spec, launch: trusted.launch });
       const sessionId = spec.mode === 'resume' ? spec.sessionId : `fork-${launches.length}`;
       if (answer) return answer(sessionId);

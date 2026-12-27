@@ -29,11 +29,14 @@ function claudeConfigFiles({ claudeAccounts }: FolderTrustDeps): string[] {
     .map((entry) => entry.path);
 }
 
+/** recordTrust or renewTrust of claude-trust.ts. */
+type TrustWrite = (folders: string[], options: claudeTrust.TrustOptions) => Promise<claudeTrust.TrustResult>;
+
 /** Record the trust in every account's config. Never throws. */
-async function recordFolderTrust(deps: FolderTrustDeps, folders: string[]): Promise<void> {
+async function recordFolderTrust(deps: FolderTrustDeps, folders: string[], record: TrustWrite = claudeTrust.recordTrust): Promise<void> {
   const { log } = deps;
   for (const file of claudeConfigFiles(deps)) {
-    const result = await claudeTrust.recordTrust(folders, { file });
+    const result = await record(folders, { file });
     if ('error' in result) log.warn(`[trust] could not record Claude Code's trust: ${result.error}`);
     else if (result.keys.length) log.info(`[trust] Claude Code now trusts ${result.keys.join(', ')}`);
   }
@@ -63,16 +66,19 @@ async function askAndRecord(deps: FolderTrustDeps, win: BrowserWindow | null | u
   await recordFolderTrust(deps, untrusted);
 }
 
-export function createFolderTrust(deps: FolderTrustDeps) {
-  const { listProjectFolders, log } = deps;
-
-  function projectFolderPaths(projectId: string): string[] {
-    try {
-      return listProjectFolders(projectId).map((f) => f.path);
-    } catch {
-      return [];
-    }
+/** The paths of a project's attached folders; none when the database cannot be read. */
+function folderPaths({ listProjectFolders }: FolderTrustDeps, projectId: string): string[] {
+  try {
+    return listProjectFolders(projectId).map((f) => f.path);
+  } catch {
+    return [];
   }
+}
+
+export function createFolderTrust(deps: FolderTrustDeps) {
+  const { log } = deps;
+
+  const projectFolderPaths = (projectId: string): string[] => folderPaths(deps, projectId);
 
   function trustFolders(folders: (string | null | undefined)[] | null | undefined) {
     const list = [...new Set((folders || []).filter((f): f is string => Boolean(f)))];
@@ -103,5 +109,15 @@ export function createFolderTrust(deps: FolderTrustDeps) {
     return run;
   }
 
-  return { projectFolderPaths, trustFolders, trustingNewFolders, confirmFolderTrust, claudeConfigFiles: () => claudeConfigFiles(deps) };
+  /**
+   * Before a session that another one or a schedule starts: the trust of the
+   * folders attached to its project is recorded again (claude-trust.ts,
+   * renewTrust), as attaching them was the user's yes. Never blocks the launch.
+   */
+  async function renewFolderTrust(projectId: string | null): Promise<void> {
+    if (!projectId) return;
+    await recordFolderTrust(deps, projectFolderPaths(projectId), claudeTrust.renewTrust);
+  }
+
+  return { projectFolderPaths, trustFolders, trustingNewFolders, confirmFolderTrust, renewFolderTrust, claudeConfigFiles: () => claudeConfigFiles(deps) };
 }

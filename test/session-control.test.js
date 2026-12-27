@@ -35,7 +35,7 @@ test("start_session defaults to the caller's project and folder", async () => {
         initialPrompt: 'Task:\nDo the work',
         options: sessionConfig.resolveOptions('claude', SETTINGS, {}),
       },
-      trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: 'claude-1' } },
+      trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: 'claude-1' }, renewTrust: true },
     },
   ]);
   assert.deepEqual(value, {

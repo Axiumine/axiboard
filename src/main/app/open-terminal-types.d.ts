@@ -10,6 +10,7 @@ import type * as PathModule from 'path';
 import type { HcPty } from '../hc-engine';
 import type { SessionTools } from '../main-types';
 import type { PlanChoice } from '../opencode-tools';
+import type { StartupWatch } from './startup-watch';
 import type * as SessionLaunchModule from '../session-launch';
 import type * as ShellProfilesModule from '../shell-profiles';
 import type { TerminalActivity } from '../terminal-activity';
@@ -48,6 +49,8 @@ export interface LaunchOptions {
   customArgs?: unknown;
   preLaunchCmd?: unknown;
   unattended?: boolean;
+  /** Another session starts it (remote-launch.ts): the trust of the attached folders is recorded again. */
+  renewTrust?: boolean;
   mcpEmulation?: boolean;
   opencodeModel?: string;
   opencodeEffort?: string;
@@ -138,6 +141,8 @@ export interface LaunchedSession {
   pendingLaunch: { tag: string | null; forkFrom: string | null; projectPath: string; spawnedAt: number } | null;
   mcpServer: McpServer | null;
   _openedAt: number;
+  /** A Claude session is watched until its CLI has started (startup-watch.ts). */
+  _startup?: StartupWatch;
   tools: GivenTools['tools'] | null;
   launchedAs: string;
   realSessionId?: string;
@@ -195,6 +200,7 @@ export interface OpenTerminalDeps {
   getHarness(id: string): LaunchHarness;
   BrowserWindow: { fromWebContents(contents: unknown): { isDestroyed(): boolean } | null };
   confirmFolderTrust(win: unknown, dirs: string[]): Promise<unknown>;
+  renewFolderTrust(projectId: string | null): Promise<unknown>;
   effectiveShellProfileId(projectPath: string): string | null;
   resolveShell: typeof ShellProfilesModule.resolveShell;
   isWslShell: typeof ShellProfilesModule.isWslShell;

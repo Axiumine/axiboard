@@ -30,6 +30,7 @@ export interface LaunchHost {
   DEFAULT_HARNESS: string;
   getHarness: OpenTerminalDeps['getHarness'];
   confirmFolderTrust: OpenTerminalDeps['confirmFolderTrust'];
+  renewFolderTrust: OpenTerminalDeps['renewFolderTrust'];
   effectiveShellProfileId: OpenTerminalDeps['effectiveShellProfileId'];
   PROJECTS_DIR: string;
   endTools: OpenTerminalDeps['endTools'];

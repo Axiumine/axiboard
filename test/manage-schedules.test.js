@@ -209,7 +209,7 @@ test('run starts it now as a session of the squad of the caller, with its prompt
   assert.deepEqual([done.sessionId, done.folder, done.cli], ['started', APP, 'claude']);
   const [[request, extra]] = launches;
   assert.deepEqual([request.mode, request.projectPath, request.projectId, request.scheduleId, request.initialPrompt], ['new', APP, 'app', 's1', 'Task:\nSummarise.']);
-  assert.deepEqual([extra.launch.launchedBy, extra.launch.squadId], ['lead', 'squad']);
+  assert.deepEqual([extra.launch.launchedBy, extra.launch.squadId, extra.renewTrust], ['lead', 'squad', true]);
   assert.equal(row(done.changeId).op, 'run_schedule');
 });
 

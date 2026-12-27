@@ -453,3 +453,8 @@ test("Claude's status record says whether it waits for the user, and nothing abo
   for (const none of ['?', '', undefined, 'state=later:app=claude-code', 'state=blocked:app=opencode']) assert.equal(parse(none), null, String(none));
   assert.equal(claude.statusId('any'), null);
 });
+
+test("a title Claude Code sets itself says that it has started; a shell's title does not", () => {
+  for (const title of ['Claude Code', '✳ Claude Code', '✳ Fix the login form', '⠋ Claude Code']) assert.equal(claude.isOwnTitle(title), true, title);
+  for (const title of ['dev@host: ~/claude', 'npm ci', '', null]) assert.equal(claude.isOwnTitle(title), false, String(title));
+});

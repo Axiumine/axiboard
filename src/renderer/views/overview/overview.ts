@@ -141,7 +141,7 @@ import {
   onOverviewPageReady,
 } from './overview-open';
 import * as State from './overview-state';
-import { currentLaunchIndex, openTerminals, outer, own, panel, part, vars } from './overview-state';
+import { currentLaunchIndex, openTerminals, own, panel, part, vars, bindOverviewCalls, bindOverviewOuter } from './overview-state';
 import { buildPage, dropPage, startPage, stopPage, watchPage } from './overview-mount';
 import { layOutModel, rememberModel } from './overview-pages';
 import type { DrawnGroup, OverviewSession, TerminalEntry } from './overview-types';
@@ -254,7 +254,7 @@ const overviewOuter = {
   get wrapShowSession() { return wrapShowSession; },
 };
 export type OverviewOuter = typeof overviewOuter;
-Object.defineProperties(outer, Object.getOwnPropertyDescriptors(overviewOuter));
+bindOverviewOuter(overviewOuter);
 
 export function sessionOverviewUnavailable(): boolean {
   // A real window difference: the page opens in the main window only, never in a project window or a session window.
@@ -462,7 +462,7 @@ const functions = {
 };
 
 export type OverviewCalls = typeof functions;
-Object.assign(own, functions);
+bindOverviewCalls({ ...functions });
 
 /** The constants and the state object the classic script declared. */
 const constants = {

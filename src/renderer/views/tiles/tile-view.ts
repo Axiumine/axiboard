@@ -72,7 +72,7 @@ import { activeElementInPage } from '../sidebar/owner-document';
 import { registerKeys } from '../../app/keymap/keymap';
 import { mountTileTree, tileHasLeaf } from './tile-tree';
 import { renderTilePane } from './TilePane';
-import { own, shell } from './tile-own';
+import { own, bindTileCalls, bindTileShell } from './tile-own';
 import type { PaneHelpers, TilePage, TileShell } from './tile-own';
 import {
   TILE_DOTS_MS as DOTS_MS, TILE_ICONS as ICON_SET, TILE_KEY_DIRECTIONS as KEY_DIRECTIONS, isTileId as isPaneId, tileCurrentId, tileOpen,
@@ -112,7 +112,7 @@ export { focusTilePane, onTileProcessExited, rekeyTile } from './tile-events';
 
 const helpers = (): PaneHelpers => projectHelpers();
 
-Object.assign(shell, {
+bindTileShell({
   showSession: id => { showSession(id); },
   openSession: session => openSession(session),
   overviewOpen: () => isSessionOverviewOpen(),
@@ -425,7 +425,7 @@ function inProjectWindow(): boolean {
   try { return !!new URLSearchParams(location.search).get('projectWindow'); } catch { return false; }
 }
 
-Object.assign(own, {
+bindTileCalls({
   tileStore, tileCurrentId, mountTileTree, tileHasLeaf, tileViewBlocked, tileViewOnScreen, tileSessionOf,
   tileSessionName, runTileAction, tileSplitKindItems, tilePaneMenuItems, tilePaneFor, createTilePane,
   disposeTilePane, fillTilePane, paintTilePane, tilePaneStatus, tilePaneButtons, popOutTilePane, paintTilePaneState,

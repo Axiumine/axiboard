@@ -27,7 +27,7 @@ function shownSession(env: HelpersEnv, sessionId: string | null): { session: PSe
   return { session: env.sessionMap.get(sessionId) || entry?.session };
 }
 
-export function navigationHelpers(env: HelpersEnv, h: NavigationPeers) {
+export function navigationHelpers(env: HelpersEnv, h: () => NavigationPeers) {
   return {
     saveProjectsUi(): void { saveProjectsUi(env.projectsUi); },
 
@@ -35,13 +35,13 @@ export function navigationHelpers(env: HelpersEnv, h: NavigationPeers) {
 
     projectTab(projectOrId: ProjectOrId = env.projectsUi.selectedProjectId): string {
       const projectId = idOf(projectOrId);
-      return h.projectNavigation(projectId).tab;
+      return h().projectNavigation(projectId).tab;
     },
 
     setProjectTab(projectOrId: ProjectOrId, tab: string): void {
       const projectId = idOf(projectOrId);
       if (!projectId || !PROJECT_WORKSPACE_TABS.has(tab)) return;
-      h.projectNavigation(projectId).tab = tab;
+      h().projectNavigation(projectId).tab = tab;
       if (typeof env.noteScreen === 'function') env.noteScreen(); // the mouse's back button (nav-back.js)
     },
 
@@ -58,20 +58,20 @@ export function navigationHelpers(env: HelpersEnv, h: NavigationPeers) {
      * remembered, so the Session tab can bring it back.
      */
     rememberProjectOverview(projectOrId: ProjectOrId): void {
-      const state = h.projectNavigation(projectOrId);
+      const state = h().projectNavigation(projectOrId);
       if (state.tab === 'session') state.tab = 'overview';
     },
 
     rememberProjectSession(projectOrId: ProjectOrId, sessionId: string | null | undefined): void {
       if (!sessionId) return;
-      const state = h.projectNavigation(projectOrId);
+      const state = h().projectNavigation(projectOrId);
       state.tab = 'session';
       state.sessionId = sessionId;
     },
   };
 }
 
-export function sessionStateHelpers(env: HelpersEnv, h: SessionPeers) {
+export function sessionStateHelpers(env: HelpersEnv, h: () => SessionPeers) {
   return {
     /** Keep remembered sessions valid when a newly launched/forked CLI gets its real id. */
     rekeyProjectSessionState(oldId: string | null | undefined, newId: string | null | undefined): void {
@@ -96,8 +96,8 @@ export function sessionStateHelpers(env: HelpersEnv, h: SessionPeers) {
      * stopped session last shown by its messages (stopped-session.js) needs none.
      */
     projectTabSession(project: PProject): PSession | null {
-      const shown = shownSession(env, h.projectNavigation(project).sessionId);
-      if (!shown || h.projectForSession(shown.session)?.project.id !== project.id) return null;
+      const shown = shownSession(env, h().projectNavigation(project).sessionId);
+      if (!shown || h().projectForSession(shown.session)?.project.id !== project.id) return null;
       return present(shown.session, 'session');
     },
 

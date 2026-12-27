@@ -70,9 +70,17 @@ export const ovState: OverviewState = {
 };
 
 /** The functions the calls between them go through (overview.ts fills it): a test's world replaces one by assigning its name (testing/page-names). */
-export const own = {} as OverviewCalls;
+export let own: OverviewCalls;
 /** What overview.ts imports from the rest of the page, read when used (overview.ts fills it). */
-export const outer = {} as OverviewOuter;
+export let outer: OverviewOuter;
+
+/** overview.ts hands over `outer`, and then `own`, as it loads: nothing calls through them before. */
+export function bindOverviewOuter(page: OverviewOuter): void {
+  outer = page;
+}
+export function bindOverviewCalls(calls: OverviewCalls): void {
+  own = calls;
+}
 
 // The app's open terminals, pending starts and sessions (app/shell/state.ts), typed with the fields this page reads.
 export const openTerminals = (): Map<string, TerminalEntry> => outer.openSessions;

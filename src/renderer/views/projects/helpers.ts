@@ -77,7 +77,7 @@ interface Peers {
   sessionTabState(project: PProject): string;
 }
 
-function treeHelpers(env: HelpersEnv, h: Pick<Peers, 'findTreeProject'>) {
+function treeHelpers(env: HelpersEnv, h: () => Pick<Peers, 'findTreeProject'>) {
   return {
     // --- Tree helpers ---
 
@@ -95,7 +95,7 @@ function treeHelpers(env: HelpersEnv, h: Pick<Peers, 'findTreeProject'>) {
     },
 
     selectedProject(): PProject | null {
-      return h.findTreeProject(env.projectsUi.selectedProjectId);
+      return h().findTreeProject(env.projectsUi.selectedProjectId);
     },
 
     /**
@@ -119,7 +119,7 @@ function treeHelpers(env: HelpersEnv, h: Pick<Peers, 'findTreeProject'>) {
   };
 }
 
-function folderHelpers(env: HelpersEnv, h: Pick<Peers, 'findTreeProject' | 'isPathInside'>) {
+function folderHelpers(env: HelpersEnv, h: () => Pick<Peers, 'findTreeProject' | 'isPathInside'>) {
   return {
     pathBasename,
 
@@ -131,7 +131,7 @@ function folderHelpers(env: HelpersEnv, h: Pick<Peers, 'findTreeProject' | 'isPa
      */
     projectRootLabel(projectPath: string): string | null {
       for (const project of env.cachedProjectTreeAll?.projects || []) {
-        if (!h.isPathInside(projectPath, project.root)) continue;
+        if (!h().isPathInside(projectPath, project.root)) continue;
         if (projectPath === project.root) return project.name;
         return `${project.name} · ${projectPath.slice(project.root.length + 1)}`;
       }
@@ -156,11 +156,11 @@ function folderHelpers(env: HelpersEnv, h: Pick<Peers, 'findTreeProject' | 'isPa
     projectForSession(session: PSession | null | undefined): { project: PProject; byCwd: boolean } | null {
       if (!session) return null;
       if (session.projectId) {
-        const explicit = h.findTreeProject(session.projectId);
+        const explicit = h().findTreeProject(session.projectId);
         if (explicit) return { project: explicit, byCwd: false };
       }
       for (const project of env.cachedProjectTreeAll?.projects || []) {
-        if (h.isPathInside(session.projectPath, project.root)) return { project, byCwd: true };
+        if (h().isPathInside(session.projectPath, project.root)) return { project, byCwd: true };
       }
       return null;
     },
@@ -196,7 +196,7 @@ function treeEditHelpers(env: HelpersEnv) {
   };
 }
 
-function taskHelpers(env: HelpersEnv, h: Pick<Peers, 'pathBasename' | 'taskPseudoProject'>) {
+function taskHelpers(env: HelpersEnv, h: () => Pick<Peers, 'pathBasename' | 'taskPseudoProject'>) {
   return {
     /** The launch target a project's or track's New session button hands to the popover. */
     launchTargetFor(project: PProject, track: PTrack | null = null): LaunchTarget {
@@ -224,22 +224,22 @@ function taskHelpers(env: HelpersEnv, h: Pick<Peers, 'pathBasename' | 'taskPseud
       for (const p of unique) {
         const entry = env.tasksByPath.get(p);
         if (!entry) continue;
-        if (entry.error && !taskError) taskError = `${h.pathBasename(p)}: ${entry.error}`;
+        if (entry.error && !taskError) taskError = `${h().pathBasename(p)}: ${entry.error}`;
         if (entry.hasTaskFile) hasTaskFile = true;
         for (const task of entry.tasks || []) {
-          tasks.push({ ...task, projectPath: p, groupLabel: multi ? h.pathBasename(p) : null });
+          tasks.push({ ...task, projectPath: p, groupLabel: multi ? h().pathBasename(p) : null });
         }
       }
       return { id: project.id, projectPath: project.root, projectPaths: unique, tasks, taskError, hasTaskFile };
     },
 
     runningTasksFor(project: PProject): number {
-      return h.taskPseudoProject(project).tasks.filter((t) => (t.run)?.running).length;
+      return h().taskPseudoProject(project).tasks.filter((t) => (t.run)?.running).length;
     },
   };
 }
 
-function launchHelpers(env: HelpersEnv, h: Pick<Peers, 'launchTargetFor'>) {
+function launchHelpers(env: HelpersEnv, h: () => Pick<Peers, 'launchTargetFor'>) {
   return {
     /** The header's Schedules button: a count of the project's scheduled tasks, tinted while any is on. */
     scheduleButtonHtml(project: PProject, id: string, small = false): string {
@@ -251,7 +251,7 @@ function launchHelpers(env: HelpersEnv, h: Pick<Peers, 'launchTargetFor'>) {
 
     /** A track's +: straight to its CLI when it has one, else the shared Project View menu. */
     async launchFromTrack(project: PProject, track: PTrack | null, anchor: Element | null): Promise<void> {
-      const target = h.launchTargetFor(project, track);
+      const target = h().launchTargetFor(project, track);
       if (track?.cli) {
         const options = await env.resolveDefaultSessionOptions(target);
         options.runtime = track.cli;
@@ -263,7 +263,7 @@ function launchHelpers(env: HelpersEnv, h: Pick<Peers, 'launchTargetFor'>) {
   };
 }
 
-function identityHelpers(env: HelpersEnv, h: Pick<Peers, 'projectHue' | 'projectInitials' | 'markHtml'>) {
+function identityHelpers(env: HelpersEnv, h: () => Pick<Peers, 'projectHue' | 'projectInitials' | 'markHtml'>) {
   return {
     // --- Identity ---
 
@@ -288,9 +288,9 @@ function identityHelpers(env: HelpersEnv, h: Pick<Peers, 'projectHue' | 'project
       if (project.iconUrl) {
         return `<span class="proj-mark proj-mark--icon ${extraClass}" style="width:${size}px;height:${size}px;"><img src="${escapeAttr(project.iconUrl)}" alt="" draggable="false"></span>`;
       }
-      const hue = h.projectHue(project.id);
+      const hue = h().projectHue(project.id);
       const fontSize = Math.round(size * 0.4);
-      return `<span class="proj-mark ${extraClass}" style="width:${size}px;height:${size}px;font-size:${fontSize}px;background:hsla(${hue},70%,60%,0.18);color:hsl(${hue},80%,72%);">${escapeHtml(h.projectInitials(project.name))}</span>`;
+      return `<span class="proj-mark ${extraClass}" style="width:${size}px;height:${size}px;font-size:${fontSize}px;background:hsla(${hue},70%,60%,0.18);color:hsl(${hue},80%,72%);">${escapeHtml(h().projectInitials(project.name))}</span>`;
     },
 
     /**
@@ -298,12 +298,12 @@ function identityHelpers(env: HelpersEnv, h: Pick<Peers, 'projectHue' | 'project
      * a camera shows in its corner under the pointer.
      */
     markButtonHtml(project: PProject, size = 28): string {
-      return `<button type="button" class="proj-mark-btn" title="Change the project's icon" aria-label="Change the icon of ${escapeAttr(project.name)}">${h.markHtml(project, size)}<span class="proj-mark-camera" aria-hidden="true">${env.PICONS.camera(10)}</span></button>`;
+      return `<button type="button" class="proj-mark-btn" title="Change the project's icon" aria-label="Change the icon of ${escapeAttr(project.name)}">${h().markHtml(project, size)}<span class="proj-mark-camera" aria-hidden="true">${env.PICONS.camera(10)}</span></button>`;
     },
   };
 }
 
-function labelHelpers(env: HelpersEnv, h: Pick<Peers, 'projectHue' | 'trackColors'>) {
+function labelHelpers(env: HelpersEnv, h: () => Pick<Peers, 'projectHue' | 'trackColors'>) {
   return {
     // --- Icons ---
 
@@ -325,12 +325,12 @@ function labelHelpers(env: HelpersEnv, h: Pick<Peers, 'projectHue' | 'trackColor
     trackColors(project: TracksOf, track: PTrack | null | undefined): TrackColors {
       if (!track) return { fg: '#9090a8', bg: 'rgba(255,255,255,0.08)' };
       const index = Math.max(0, (project.tracks || []).findIndex((t) => t.id === track.id));
-      const hue = Math.round((h.projectHue(project.id) + 40 + index * 137.5) % 360);
+      const hue = Math.round((h().projectHue(project.id) + 40 + index * 137.5) % 360);
       return { fg: `hsl(${hue},78%,72%)`, bg: `hsla(${hue},70%,60%,0.16)` };
     },
 
     trackTagHtml(project: TracksOf, track: PTrack | null | undefined): string {
-      const c = h.trackColors(project, track);
+      const c = h().trackColors(project, track);
       return `<span class="pane-tag" style="color:${c.fg};background:${c.bg}">${escapeHtml(track ? track.name : 'General')}</span>`;
     },
 
@@ -391,7 +391,7 @@ function rowHelpers(env: HelpersEnv, rowViews: () => SessionRowViewsOf, hover: H
   };
 }
 
-function paintHelpers(env: HelpersEnv, h: Pick<Peers, 'groupState' | 'projectSessionsAll' | 'applyProjectDotState' | 'stateDot' | 'sessionTabState'>) {
+function paintHelpers(env: HelpersEnv, h: () => Pick<Peers, 'groupState' | 'projectSessionsAll' | 'applyProjectDotState' | 'stateDot' | 'sessionTabState'>) {
   return {
     /** A row's star: outlined, or filled in the session's own tint when pinned. */
     paintPaneStar(pin: HTMLElement, session: PSession): void {
@@ -412,13 +412,13 @@ function paintHelpers(env: HelpersEnv, h: Pick<Peers, 'groupState' | 'projectSes
       const projectViewer = viewer();
       const titleLine = projectViewer?.querySelector('.ws-title-status') || projectViewer?.querySelector('.ws-title-line');
       if (!titleLine) return;
-      const state = h.groupState(h.projectSessionsAll(project));
+      const state = h().groupState(h().projectSessionsAll(project));
       const dot = titleLine.querySelector<HTMLElement>('.proj-dot--lg');
       if (isReactOwned(titleLine)) { /* drawn by React */ } else if (!state) dot?.remove();
-      else if (dot) h.applyProjectDotState(dot, state);
-      else titleLine.insertAdjacentHTML('beforeend', h.stateDot(state, 'proj-dot--lg'));
+      else if (dot) h().applyProjectDotState(dot, state);
+      else titleLine.insertAdjacentHTML('beforeend', h().stateDot(state, 'proj-dot--lg'));
       const tabDot = present(projectViewer, 'project viewer').querySelector<HTMLElement>('.ws-tab[data-tab="session"] .proj-dot');
-      if (tabDot) h.applyProjectDotState(tabDot, h.sessionTabState(project));
+      if (tabDot) h().applyProjectDotState(tabDot, h().sessionTabState(project));
     },
   };
 }
@@ -432,10 +432,10 @@ export type ProjectHelpers =
 
 export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches = createSessionLaunches(env), hover: HoverPreview = createHoverPreview(env)): ProjectHelpers {
   let views: SessionRowViewsOf | null = null;
-  // Made on first use: they close over `h`, complete by then.
-  const rowViews = (): SessionRowViewsOf => (views ??= createSessionRowViews(env, h, launches, hover));
-  // The groups call each other through `h`, filled here.
-  const h = {} as ProjectHelpers;
+  // Made on first use: they close over `made`, complete by then.
+  const rowViews = (): SessionRowViewsOf => (views ??= createSessionRowViews(env, made, launches, hover));
+  // The groups call each other through `h()`, once all of them are made.
+  const h = (): ProjectHelpers => made;
   const made: ProjectHelpers = {
     ...navigationHelpers(env, h),
     ...sessionStateHelpers(env, h),
@@ -452,9 +452,8 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     ...statusHelpers(env, h),
     ...dotUpdateHelpers(env, h, batchListUpdates),
   };
-  Object.assign(h, made);
-  rowViewsOf.set(h, rowViews);
-  return h;
+  rowViewsOf.set(made, rowViews);
+  return made;
 }
 
 const rowViewsOf = new WeakMap<object, () => SessionRowViewsOf>();

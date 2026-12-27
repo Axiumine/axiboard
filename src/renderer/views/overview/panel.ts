@@ -73,7 +73,7 @@ import {
   overviewSearchIds, overviewSearchSummary, rerunOverviewSearch, runOverviewSearch, stopOverviewResults, syncOverviewResults,
 } from './panel-search';
 import {
-  OVP_MENU_FOLDERS, OVP_MENU_PROJECTS, OVP_MESSAGE_SEARCH_MIN, OVP_SEARCH_DEBOUNCE_MS, outer, own, ovPanel,
+  OVP_MENU_FOLDERS, OVP_MENU_PROJECTS, OVP_MESSAGE_SEARCH_MIN, OVP_SEARCH_DEBOUNCE_MS, own, ovPanel, bindPanelCalls, bindPanelOuter,
   overviewLeftOut as leftOut, overviewSearchKept as searchKept, search,
 } from './panel-state';
 import type { CachedFolder, OverviewSearch } from './panel-state';
@@ -133,7 +133,7 @@ const panelOuter = {
   get setOverviewPrefs() { return setOverviewPrefs; },
 };
 export type PanelOuter = typeof panelOuter;
-Object.defineProperties(outer, Object.getOwnPropertyDescriptors(panelOuter));
+bindPanelOuter(panelOuter);
 
 /** The search on the page now (the variable is reassigned, so others read it through this). */
 export const getOverviewSearch = (): OverviewSearch | null => search.current;
@@ -351,7 +351,7 @@ const functions = {
 };
 
 export type PanelCalls = typeof functions;
-Object.assign(own, functions);
+bindPanelCalls({ ...functions });
 
 /**
  * Whether this is a project window or a session window (session-overview.js:

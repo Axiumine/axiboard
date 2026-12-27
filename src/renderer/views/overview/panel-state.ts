@@ -71,6 +71,14 @@ export const ovPanel: PanelState = {
 };
 
 /** The functions the calls between them go through (panel.ts fills it): a test's world replaces one by assigning its name (testing/page-names). */
-export const own = {} as PanelCalls;
+export let own: PanelCalls;
 /** What panel.ts imports from the rest of the page, read when used (panel.ts fills it). */
-export const outer = {} as PanelOuter;
+export let outer: PanelOuter;
+
+/** panel.ts hands over `outer`, and then `own`, as it loads: nothing calls through them before. */
+export function bindPanelOuter(page: PanelOuter): void {
+  outer = page;
+}
+export function bindPanelCalls(calls: PanelCalls): void {
+  own = calls;
+}

@@ -174,7 +174,7 @@ export function searchScenes() {
   });
   beforeEach(() => {
     vi.useFakeTimers();
-    Object.assign(world, { calls: [], menus: [], apiAnswers: {}, confirmAnswer: true, sideViews: new Map() });
+    Object.assign(world, { calls: [], menus: [], apiAnswers: {}, confirmAnswer: true, sideViews: new Map<string, string>() });
     uiStore.clear();
     editors.clear();
   });

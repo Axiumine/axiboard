@@ -7,6 +7,7 @@ import * as SettingsModel from '../../../../shared/src/settings-model';
 import type { PatchSettingAnswer } from '../../../common/ipc/settings-answers';
 import type { FieldState } from './field-state';
 import type { Settings } from './SettingsForm';
+import { messageOf } from '../../../common/unknown-values';
 
 /** A field's control as the panel reads it: an input, a select or a textarea. */
 export type Control = HTMLElement & { type: string; value: string; checked: boolean; disabled: boolean };
@@ -63,7 +64,7 @@ function noteAnswer(s: Saving, key: string, slot: string, patch: Settings): void
 async function writeField(s: Saving, key: string, value: unknown, slot: string): Promise<void> {
   const patch = SettingsModel.changedPatch(key, value, s.saved[key]);
   if (!patch) return;
-  const res = await api().patchSetting(s.settingsKey, patch).catch((err: unknown): PatchSettingAnswer => ({ ok: false, error: (err as Error).message, settings: {} }));
+  const res = await api().patchSetting(s.settingsKey, patch).catch((err: unknown): PatchSettingAnswer => ({ ok: false, error: messageOf(err), settings: {} }));
   if (res && res.ok) {
     s.saved[key] = res.settings[key] ?? null;
     if (!showsValue(s, key, s.saved[key])) s.controls.write(key, s.saved[key]);

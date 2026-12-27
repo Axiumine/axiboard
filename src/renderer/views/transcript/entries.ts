@@ -251,7 +251,7 @@ function progressView(entry: JsonlEntry): EntryView | null {
   return { kind: 'meta', meta: { kind: 'bash', elapsed, output: output ? written(output) : null } };
 }
 
-type Message = { role: 'user' | 'assistant'; blocks: unknown[] };
+type Message = { role: 'user' | 'assistant'; blocks: JsonlBlock[] };
 
 const speaks = (entry: JsonlEntry, role: 'user' | 'assistant'): boolean => entry.type === role || (entry.type === 'message' && entry.role === role);
 
@@ -262,7 +262,7 @@ function messageIn(entry: JsonlEntry): Message | null {
   const content: unknown = entry.message?.content || entry.content;
   if (!content) return null;
   if (typeof content === 'string') return { role, blocks: [{ type: 'text', text: content }] };
-  return Array.isArray(content) ? { role, blocks: content } : null;
+  return Array.isArray(content) ? { role, blocks: content as JsonlBlock[] } : null;
 }
 
 /** A text block, its `text` trimmed. */
@@ -306,7 +306,7 @@ function messageView(entry: JsonlEntry, toolResultMap?: ToolResultMap | null, wa
   const message = messageIn(entry);
   if (!message) return null;
   // Detect local command execution across multiple text blocks and merge
-  const blocks = mergeLocalCommandBlocks(message.blocks as JsonlBlock[]);
+  const blocks = mergeLocalCommandBlocks(message.blocks);
   // User messages that are purely tool results get assistant styling
   const isToolResultOnly = message.role === 'user' && blocks.every(b => b.type === 'tool_result');
   const visual = isToolResultOnly ? 'assistant' : message.role;

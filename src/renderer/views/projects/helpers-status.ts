@@ -33,7 +33,7 @@ function must<T>(name: string, value: T | undefined): T {
   return value;
 }
 
-export function activityHelpers(env: HelpersEnv, h: Pick<StatePeers, 'sessionActivity' | 'projectTabSession'>) {
+export function activityHelpers(env: HelpersEnv, h: () => Pick<StatePeers, 'sessionActivity' | 'projectTabSession'>) {
   return {
     // --- Status ---
 
@@ -63,13 +63,13 @@ export function activityHelpers(env: HelpersEnv, h: Pick<StatePeers, 'sessionAct
 
     /** The dot on the Session tab: what the session it shows is doing. */
     sessionTabState(project: PProject): string {
-      const session = h.projectTabSession(project);
-      return session ? h.sessionActivity(session) : '';
+      const session = h().projectTabSession(project);
+      return session ? h().sessionActivity(session) : '';
     },
   };
 }
 
-export function statusHelpers(env: HelpersEnv, h: Pick<StatePeers, 'sessionActivity' | 'groupState' | 'projectSessionsAll'>) {
+export function statusHelpers(env: HelpersEnv, h: () => Pick<StatePeers, 'sessionActivity' | 'groupState' | 'projectSessionsAll'>) {
   return {
     /**
      * The dot on a project row. A project back from snooze shows violet ahead of
@@ -79,14 +79,14 @@ export function statusHelpers(env: HelpersEnv, h: Pick<StatePeers, 'sessionActiv
      */
     projectDotState(project: PProject): string {
       if (env.projectWokeAt(project, Date.now())) return 'woke';
-      return h.groupState(h.projectSessionsAll(project));
+      return h().groupState(h().projectSessionsAll(project));
     },
 
     /** The strongest state among these sessions: needs-you beats working beats unread. */
     groupState(sessions: PSession[]): string {
       let best = '';
       for (const s of sessions) {
-        const st = h.sessionActivity(s);
+        const st = h().sessionActivity(s);
         if (st === 'attention') return 'attention';
         if (st && (!best || GROUP_STATE_ORDER.indexOf(st) < GROUP_STATE_ORDER.indexOf(best))) best = st;
       }
@@ -107,17 +107,17 @@ export function statusHelpers(env: HelpersEnv, h: Pick<StatePeers, 'sessionActiv
 }
 
 /** Sets the dot of an element's own status, when it has one. */
-function applyState(h: DotPeers, el: Element, state: string): void {
+function applyState(h: () => DotPeers, el: Element, state: string): void {
   const dot = el.querySelector<HTMLElement>(':scope > .proj-dot, :scope > .proj-status > .proj-dot, :scope > .proj-side > .proj-status > .proj-dot, :scope > .tcard-h > .proj-dot');
   if (!dot) return;
-  h.applyProjectDotState(dot, state);
+  h().applyProjectDotState(dot, state);
 }
 
-function updateProjectRows(env: HelpersEnv, h: DotPeers): void {
+function updateProjectRows(env: HelpersEnv, h: () => DotPeers): void {
   queryAllInPage<HTMLElement>('.proj-row[data-project-id]').forEach((row) => {
-    const rowProject = h.findTreeProject(row.dataset.projectId);
+    const rowProject = h().findTreeProject(row.dataset.projectId);
     if (!rowProject) return;
-    const state = h.projectDotState(rowProject);
+    const state = h().projectDotState(rowProject);
     // A row of the React list takes its dot from the update below (syncProjectSide).
     if (!isReactOwned(row)) applyState(h, row, state);
     env.syncProjectSide(row, rowProject, state);
@@ -125,52 +125,52 @@ function updateProjectRows(env: HelpersEnv, h: DotPeers): void {
   });
 }
 
-function updateTrackCards(h: DotPeers): void {
+function updateTrackCards(h: () => DotPeers): void {
   document.querySelectorAll<HTMLElement>('.tcard[data-track-key]').forEach((el) => {
-    const cardProject = h.findTreeProject(el.dataset.projectId);
+    const cardProject = h().findTreeProject(el.dataset.projectId);
     if (!cardProject) return;
     const key = el.dataset.trackKey;
     const sessions = key === 'general' ? cardProject.sessions : (present(cardProject.tracks, 'tracks').find((t) => t.id === key)?.sessions || []);
-    applyState(h, el, h.groupState(sessions));
+    applyState(h, el, h().groupState(sessions));
   });
 }
 
-function updateSessionRows(env: HelpersEnv, h: DotPeers): void {
+function updateSessionRows(env: HelpersEnv, h: () => DotPeers): void {
   queryAllInPage<HTMLElement>('.pane-session[data-session-id], .tcard-session[data-session-id]').forEach((el) => {
     // A row of a React tree draws its dot and star again itself (bumpSessionRowStatus, below).
     if (isReactOwned(el)) return;
     const session = env.sessionMap.get(String(el.dataset.sessionId));
     // A pin from the phone, or from another row of the same session.
     const pin = el.querySelector<HTMLElement>('.pane-pin');
-    if (session && pin && pin.getAttribute('aria-pressed') !== String(!!session.starred)) h.paintPaneStar(pin, session);
+    if (session && pin && pin.getAttribute('aria-pressed') !== String(!!session.starred)) h().paintPaneStar(pin, session);
     const dot = el.querySelector('.session-status-dot');
     if (!session || !dot) return;
-    const state = h.sessionState(session);
+    const state = h().sessionState(session);
     dot.classList.toggle('running', state === 'running');
     dot.classList.toggle('needs-attention', state === 'attention');
   });
 }
 
 /** A session that starts needing input wakes its snoozed project; what else follows the sessions draws again. */
-function refreshFollowers(env: HelpersEnv, h: DotPeers): void {
+function refreshFollowers(env: HelpersEnv, h: () => DotPeers): void {
   // The Time and State groupings move a session between sections when it
   // starts or stops. Drawers whose rows did not change stay as they are.
   env.refreshProjectDrawers();
   // A session that starts needing input wakes its snoozed project, and a
   // snoozed project has no row while the shelf is closed, so the dots cannot
   // carry that change. Compare the snoozed set instead.
-  if (env.projectSnoozedKey(h.currentProjectTree()?.projects || []) !== env.projectsUi.snoozedKey) env.renderProjectList();
+  if (env.projectSnoozedKey(h().currentProjectTree()?.projects || []) !== env.projectsUi.snoozedKey) env.renderProjectList();
   // The Sessions tab's "Stop N running" and Add to split follow the sessions (sessions-tab.js).
   if (typeof env.refreshSessionsBar === 'function') env.refreshSessionsBar();
 }
 
 /** Roll running / attention up onto every project row, card and session row. `batch` renders the project list once for all its rows (list-render.ts). */
-export function dotUpdateHelpers(env: HelpersEnv, h: DotPeers, batch: (update: () => void) => void) {
+export function dotUpdateHelpers(env: HelpersEnv, h: () => DotPeers, batch: (update: () => void) => void) {
   return {
     /** Roll running / attention up onto every project row, card and session row. */
     updateProjectStatusDots(): void {
-      const project = h.selectedProject();
-      if (project) h.updateProjectHeaderStatus(project);
+      const project = h().selectedProject();
+      if (project) h().updateProjectHeaderStatus(project);
       batch(() => updateProjectRows(env, h));
       updateTrackCards(h);
       updateSessionRows(env, h);

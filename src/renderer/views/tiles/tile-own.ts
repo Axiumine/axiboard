@@ -51,7 +51,7 @@ export interface TileShell {
   stopSession: (id: string) => unknown;
 }
 
-export const shell = {} as TileShell;
+export let shell: TileShell;
 
 /**
  * This module's own functions: every call between them goes through `own`
@@ -110,4 +110,12 @@ export interface TilePage {
   onTileProcessExited: typeof onTileProcessExited;
 }
 
-export const own = {} as TilePage;
+export let own: TilePage;
+
+/** tile-view.ts hands over `shell`, and then `own`, as it loads: nothing calls through them before. */
+export function bindTileShell(page: TileShell): void {
+  shell = page;
+}
+export function bindTileCalls(calls: TilePage): void {
+  own = calls;
+}

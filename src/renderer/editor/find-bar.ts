@@ -100,7 +100,7 @@ export function goToFrom(s: BarState, pos: number) {
 }
 
 function replacementFor(s: BarState, match: DocumentMatch, text: string): string {
-  return documentReplacement(present(s.regex, 'search pattern'), { ...s.options, query: s.input.value }, text, match, s.replaceInput.value);
+  return documentReplacement(present(s.regex, 'search pattern'), { ...s.options, query: s.input.value }, { text, match }, s.replaceInput.value);
 }
 
 export function replaceOne(s: BarState) {

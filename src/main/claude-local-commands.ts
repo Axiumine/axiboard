@@ -384,23 +384,28 @@ export function claudeConfigFile(env: NodeJS.ProcessEnv, home: string): string {
   return path.join(env.CLAUDE_CONFIG_DIR || home, '.claude.json');
 }
 
-/**
- * Every command of the user's own for a Claude session, most specific first
- * where Claude Code says one replaces another. `cwd` is the session's folder,
- * `addDirs` the folders given with --add-dir.
- */
-export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = process.env, fsImpl = fs }: { cwd?: string | null; addDirs?: string[]; home?: string; env?: NodeJS.ProcessEnv; fsImpl?: FsImpl } = {}): LocalEntry[] {
-  const configDir = env.CLAUDE_CONFIG_DIR ? path.resolve(env.CLAUDE_CONFIG_DIR) : path.join(home, '.claude');
-  const configFile = claudeConfigFile(env, home);
-  // Where they come from, for the screen: ~/.claude, or another account's folder.
+/** Where one scan reads, and how it names what it finds on the screen. */
+interface ScanPlace {
+  configDir: string;
+  /** The configuration folder and its file as the screen shows them: ~/.claude, or another account's. */
+  shown: string;
+  shownFile: string;
+  dirs: string[];
+  addDirs: string[];
+  fsImpl: FsImpl;
+}
+
+function shownFolders(home: string, configDir: string, env: NodeJS.ProcessEnv): { shown: string; shownFile: string } {
   const homeRel = path.relative(home, configDir);
   const shown = homeRel && !homeRel.startsWith('..') && !path.isAbsolute(homeRel) ? `~/${homeRel.split(path.sep).join('/')}` : configDir;
   const shownFile = env.CLAUDE_CONFIG_DIR ? `${shown}/.claude.json` : '~/.claude.json';
-  const dirs = projectDirs(cwd, fsImpl);
-  const projectDir = dirs[0] || null;
+  return { shown, shownFile };
+}
 
+/** The skills of the user, the project and the added folders, personal over project. */
+function ownSkills({ configDir, shown, dirs, addDirs, fsImpl }: ScanPlace): LocalEntry[] {
+  const projectDir = dirs[0] || null;
   const skills: LocalEntry[] = [];
-  const commands: LocalEntry[] = [];
   // Personal over project (an enterprise folder is not read: it belongs to the organisation's setup).
   skills.push(...scanSkills(path.join(configDir, 'skills'), { source: 'user', origin: (n) => `${shown}/skills/${n}`, fsImpl }));
   for (const dir of dirs) {
@@ -414,14 +419,22 @@ export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = 
       entry._addedPrefix = prefix;
     }
   }
+  return skills;
+}
+
+/** The command files of the user, the project and the added folders. */
+function ownCommands({ configDir, shown, dirs, addDirs, fsImpl }: ScanPlace): LocalEntry[] {
+  const commands: LocalEntry[] = [];
   commands.push(...scanCommands(path.join(configDir, 'commands'), { source: 'user', origin: (f) => `${shown}/commands/${f}`, fsImpl }));
   for (const dir of [...dirs, ...addDirs]) {
     commands.push(...scanCommands(path.join(dir, '.claude', 'commands'), { source: 'project', origin: (f) => `${path.basename(dir)}/.claude/commands/${f}`, fsImpl }));
   }
+  return commands;
+}
 
-  const out: LocalEntry[] = [];
-  const taken = new Set<string>();
-  const take = (entry: LocalEntry | null): void => {
+/** Adds an entry to `out` unless there is no room or its name is taken already. */
+function takerOf(out: LocalEntry[], taken: Set<string>): (entry: LocalEntry | null) => void {
+  return (entry) => {
     if (!entry || out.length >= MAX_ENTRIES) return;
     let e: LocalEntry | null = entry;
     if (taken.has(e.name) && e._addedPrefix) {
@@ -433,15 +446,43 @@ export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = 
     taken.add(e.name);
     out.push(e);
   };
+}
+
+/** A synced skill as listed: under its short name only while no other command has it. */
+function syncedEntry(entry: LocalEntry, taken: Set<string>): LocalEntry {
+  return taken.has(entry.name) ? { ...entry, name: `anthropic-skills:${entry.name}`, command: `/anthropic-skills:${entry.name}`, id: `${entry.id}:synced` } : entry;
+}
+
+/** The synced skills and the plugins' entries, after the user's own. */
+function takeShared({ configDir, dirs, fsImpl }: ScanPlace, take: (entry: LocalEntry) => void, taken: Set<string>): void {
+  // Synced skills keep their short name only while no other command has it.
+  for (const entry of scanSkills(path.join(configDir, 'skills', 'synced'), { source: 'user', origin: () => 'claude.ai', fsImpl, skip: null })) {
+    take(syncedEntry(entry, taken));
+  }
+  // Plugin skills are namespaced, so they never clash.
+  for (const plugin of activePlugins({ configDir, projectDir: dirs[0] || null, fsImpl })) scanPlugin(plugin, fsImpl).forEach(take);
+}
+
+/**
+ * Every command of the user's own for a Claude session, most specific first
+ * where Claude Code says one replaces another. `cwd` is the session's folder,
+ * `addDirs` the folders given with --add-dir.
+ */
+export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = process.env, fsImpl = fs }: { cwd?: string | null; addDirs?: string[]; home?: string; env?: NodeJS.ProcessEnv; fsImpl?: FsImpl } = {}): LocalEntry[] {
+  const configDir = env.CLAUDE_CONFIG_DIR ? path.resolve(env.CLAUDE_CONFIG_DIR) : path.join(home, '.claude');
+  const configFile = claudeConfigFile(env, home);
+  const dirs = projectDirs(cwd, fsImpl);
+  const place: ScanPlace = { configDir, ...shownFolders(home, configDir, env), dirs, addDirs, fsImpl };
+  const skills = ownSkills(place);
+  const commands = ownCommands(place);
+
+  const out: LocalEntry[] = [];
+  const taken = new Set<string>();
+  const take = takerOf(out, taken);
   skills.forEach(take);
   // A skill wins over a command file of the same name.
   commands.forEach(take);
-  // Synced skills keep their short name only while no other command has it.
-  for (const entry of scanSkills(path.join(configDir, 'skills', 'synced'), { source: 'user', origin: () => 'claude.ai', fsImpl, skip: null })) {
-    take(taken.has(entry.name) ? { ...entry, name: `anthropic-skills:${entry.name}`, command: `/anthropic-skills:${entry.name}`, id: `${entry.id}:synced` } : entry);
-  }
-  // Plugin skills are namespaced, so they never clash.
-  for (const plugin of activePlugins({ configDir, projectDir, fsImpl })) scanPlugin(plugin, fsImpl).forEach(take);
-  for (const server of mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl })) if (out.length < MAX_ENTRIES) out.push(server);
+  takeShared(place, take, taken);
+  for (const server of mcpServers({ configFile, shownFile: place.shownFile, projectDirs: dirs, fsImpl })) if (out.length < MAX_ENTRIES) out.push(server);
   return out;
 }

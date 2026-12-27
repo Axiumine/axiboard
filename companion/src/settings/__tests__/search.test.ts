@@ -43,6 +43,7 @@ const global: GlobalSettingsInfo = {
     shellProfile: 'auto',
     visibleSessionCount: 5,
     sessionMaxAgeDays: 3,
+    sidebarMessageCount: true,
     navBackDepth: 20,
     terminalEngine: 'hc',
     projectsRoot: '',

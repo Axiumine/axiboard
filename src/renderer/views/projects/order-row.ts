@@ -67,6 +67,62 @@ export interface OrderRow {
   props: Record<string, unknown>;
 }
 
+/** Whether the pointer is over the lower half of the row. */
+function lowerHalf(e: ReactDragEvent<HTMLElement>): boolean {
+  const rect = e.currentTarget.getBoundingClientRect();
+  return e.clientY > rect.top + rect.height / 2;
+}
+
+/** The row dragged goes before or after this one, by the half it is dropped on. */
+function dropOnRow(e: ReactDragEvent<HTMLElement>, { group, id }: RowKey, onOrder: (ids: string[], group: string) => unknown): void {
+  const drag = dragOf(group);
+  if (!drag) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const { group: from, id: fromId } = drag;
+  const after = lowerHalf(e);
+  clearOrderDropMarks();
+  const ids = [...queryAllInPage<HTMLElement>('[data-order-group]')]
+    .filter(el => el.dataset.orderGroup === from)
+    .map(el => present(el.dataset.orderId, 'order id'));
+  const index = dropIndex(ids, fromId, id, after);
+  if (index !== null) onOrder(moveId(ids, fromId, index), from);
+}
+
+/** The attributes and drag handlers of the row `id` of `group`. */
+function orderRowProps(group: string, id: string, onOrder: (ids: string[], group: string) => unknown): Record<string, unknown> {
+  return {
+    'data-order-group': group,
+    'data-order-id': id,
+    draggable: 'true',
+    onDragStart(e: ReactDragEvent<HTMLElement>) {
+      setCurrentOrderDrag({ group, id });
+      e.dataTransfer.setData(ORDER_DRAG_TYPE, id);
+      e.dataTransfer.effectAllowed = 'move';
+      dragging = { group, id };
+      emit();
+    },
+    onDragEnd() {
+      setCurrentOrderDrag(null);
+      if (same(dragging, group, id)) { dragging = null; emit(); }
+      clearOrderDropMarks();
+    },
+    onDragOver(e: ReactDragEvent<HTMLElement>) {
+      if (!dragOf(group)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      clearOrderDropMarks(e.currentTarget);
+      const after = lowerHalf(e);
+      if (same(mark, group, id)?.after !== after) { mark = { group, id, after }; emit(); }
+    },
+    onDragLeave(e: ReactDragEvent<HTMLElement>) {
+      if (e.currentTarget.contains(nodeOf(e.relatedTarget))) return;
+      if (same(mark, group, id)) { mark = null; emit(); }
+    },
+    onDrop(e: ReactDragEvent<HTMLElement>) { dropOnRow(e, { group, id }, onOrder); },
+  };
+}
+
 /**
  * A row of `group` (null: not ordered) dragged among the rows of its group by its `id`. `onOrder`
  * gets the group's ids in their new order, read from the rows on screen.
@@ -74,54 +130,5 @@ export interface OrderRow {
 export function useOrderRow(group: string | null, id: string, onOrder: (ids: string[], group: string) => unknown): OrderRow {
   const marks = useSyncExternalStore(subscribe, () => (group ? marksOf(group, id) : ''));
   if (!group) return { marks: '', props: {} };
-  const lowerHalf = (e: ReactDragEvent<HTMLElement>): boolean => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    return e.clientY > rect.top + rect.height / 2;
-  };
-  return {
-    marks,
-    props: {
-      'data-order-group': group,
-      'data-order-id': id,
-      draggable: 'true',
-      onDragStart(e: ReactDragEvent<HTMLElement>) {
-        setCurrentOrderDrag({ group, id });
-        e.dataTransfer.setData(ORDER_DRAG_TYPE, id);
-        e.dataTransfer.effectAllowed = 'move';
-        dragging = { group, id };
-        emit();
-      },
-      onDragEnd() {
-        setCurrentOrderDrag(null);
-        if (same(dragging, group, id)) { dragging = null; emit(); }
-        clearOrderDropMarks();
-      },
-      onDragOver(e: ReactDragEvent<HTMLElement>) {
-        if (!dragOf(group)) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        clearOrderDropMarks(e.currentTarget);
-        const after = lowerHalf(e);
-        if (same(mark, group, id)?.after !== after) { mark = { group, id, after }; emit(); }
-      },
-      onDragLeave(e: ReactDragEvent<HTMLElement>) {
-        if (e.currentTarget.contains(nodeOf(e.relatedTarget))) return;
-        if (same(mark, group, id)) { mark = null; emit(); }
-      },
-      onDrop(e: ReactDragEvent<HTMLElement>) {
-        const drag = dragOf(group);
-        if (!drag) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const { group: from, id: fromId } = drag;
-        const after = lowerHalf(e);
-        clearOrderDropMarks();
-        const ids = [...queryAllInPage<HTMLElement>('[data-order-group]')]
-          .filter(el => el.dataset.orderGroup === from)
-          .map(el => present(el.dataset.orderId, 'order id'));
-        const index = dropIndex(ids, fromId, id, after);
-        if (index !== null) onOrder(moveId(ids, fromId, index), from);
-      },
-    },
-  };
+  return { marks, props: orderRowProps(group, id, onOrder) };
 }

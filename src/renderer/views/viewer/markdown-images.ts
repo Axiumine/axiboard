@@ -31,7 +31,8 @@ const MEDIA_TAG = /<(?:img|video|source)\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
 const SRC_ATTR = /(\s)(src|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
 
 function resolveSrcOfTag(tag: string, filePath: string): string {
-  return tag.replace(SRC_ATTR, (whole, space: string, name: string, double?: string, single?: string, bare?: string) => {
+  return tag.replace(SRC_ATTR, (whole, space: string, name: string, ...values: (string | undefined)[]) => {
+    const [double, single, bare] = values;
     // One of the three alternatives of SRC_ATTR matched, so one of them is a string.
     const written = String(double ?? single ?? bare).replace(/&amp;/g, '&');
     const resolved = resolveImageHref(written, filePath);

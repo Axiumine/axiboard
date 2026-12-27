@@ -271,7 +271,7 @@ function installWorktrees(context) {
 
   /** @type {import('./vm').WorktreeHelper[]} */
   const pure = [
-    'wtSortWorktrees', 'wtFilterMatches', 'wtMatches', 'wtVisibleRepositories', 'wtSessionsByWorktree',
+    'wtSortWorktrees', 'wtFilterMatches', 'wtMatches', 'wtSessionsByWorktree',
     'wtShortPath', 'wtGroupKey', 'wtGroupSelected', 'wtSelectionForGroup', 'wtShownGroups', 'wtTabRepos',
     'wtTabSelection', 'wtGroupColors', 'wtLabel', 'wtPlural',
   ];
@@ -279,6 +279,11 @@ function installWorktrees(context) {
   const wrapped = {
     // Pure helpers, under their legacy names.
     ...Object.fromEntries(pure.map(/** @returns {[string, Fn]} */ name => [name, list[name]])),
+    // The legacy signature: the filter and the running sessions are two arguments.
+    wtVisibleRepositories: (/** @type {unknown[]} */ ...args) => {
+      const [repositories, query, order, filter, running] = args;
+      return list.wtVisibleRepositories(repositories, query, order, { filter, running });
+    },
     wtRowPath: (/** @type {unknown} */ wt, /** @type {unknown} */ repo) => list.wtRowPath(wt, repo, homeDir()),
     wtRowMenuItems: menuOf(menus.wtRowMenuItems),
     wtRepoMenuItems: menuOf(menus.wtRepoMenuItems),
@@ -309,8 +314,8 @@ function installWorktrees(context) {
       repoTabs.gitRepoTabsHtml(list.wtTabRepos(state.repositories), list.wtTabSelection(state), { multi: true, colors: list.wtGroupColors(project, state) }),
     // The legacy groups the list paints: filtered and sorted, with the sessions running in each.
     wtGroups: (/** @type {import('./vm').WorktreesTabState} */ state) => list.wtVisibleRepositories(
-      list.wtShownGroups(state), state.query, state.settings?.sortOrder || 'default', state.filter,
-      list.wtSessionsByWorktree(state.repositories || []),
+      list.wtShownGroups(state), state.query, state.settings?.sortOrder || 'default',
+      { filter: state.filter, running: list.wtSessionsByWorktree(state.repositories || []) },
     ),
     wtPickRepository: (/** @type {{ id: unknown }} */ project, /** @type {unknown} */ anchor, /** @type {Fn} */ fn) =>
       menus.wtPickRepository(tabState(project.id), anchor, fn, homeDir()),

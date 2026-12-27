@@ -517,5 +517,42 @@
   "terminal/registry.ts": [
     "el",
     "openSessions"
+  ],
+  "views/sessions-tab/session-drag.ts": [
+    "tileDropRect",
+    "tileDropSide"
+  ],
+  "views/sessions-tab/tab-sessions.ts": [
+    "openSessions",
+    "sessionMap"
+  ],
+  "views/tiles/tile-events.ts": [
+    "pageGpu() terminalGpu"
+  ],
+  "views/tiles/tile-layout-view.ts": [
+    "pruneTiles",
+    "setTileRatio",
+    "tileIds"
+  ],
+  "views/tiles/tile-pane-life.ts": [
+    "ideLostSessions",
+    "sessionBusyState"
+  ],
+  "views/tiles/tile-pane-make.ts": [
+    "ICONS",
+    "showContextMenu"
+  ],
+  "views/tiles/tile-split.ts": [
+    "placeTile",
+    "removeTile",
+    "splitTile",
+    "tileIds",
+    "tileIsCards",
+    "tileIsSplit",
+    "tileNeighbor"
+  ],
+  "views/tiles/tile-state.ts": [
+    "openSessions",
+    "sessionMap"
   ]
 }

@@ -14,6 +14,7 @@ import type { QueryTable } from '../../../../shared/src/knowledge-model';
 import { editorGlobal } from '../../editor/factories';
 import type { EditorApi } from '../../app/page-vendors';
 import { present } from '../../../common/present';
+import type { KnSavedQuery } from '../../../common/ipc/knowledge-api';
 import { KnIcon } from './components';
 import { knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, useWhileDrawn, viewConnected } from './explore-common';
 import { knLoadOverview } from './overview';
@@ -100,6 +101,141 @@ export function QueryResults({ d, api, run }: { d: QueryView; api: QueryApi; run
   );
 }
 
+/** What the page's parts work on. */
+interface QueryPage {
+  project: KnProject;
+  folder: string;
+  d: QueryView;
+  state: KnTabState;
+  saved: KnSavedQuery[];
+  hostRef: KnowledgeViewProps['hostRef'];
+  full: (sync?: boolean) => void;
+}
+
+/** The example or the saved query a value of the list names ('e2', 's0'), or null for its title. */
+function pickedQuery(value: string, saved: KnSavedQuery[]) {
+  return value.startsWith('e') ? KnowledgeModel.CYPHER_EXAMPLES[Number(value.slice(1))] : value.startsWith('s') ? saved[Number(value.slice(1))] : null;
+}
+
+/** Keep the query under the name typed (the start of its text without one), over one of that name. */
+async function saveQuery({ project, d, state: s, saved, hostRef, full }: QueryPage): Promise<void> {
+  const name = hostRef.current?.querySelector<HTMLInputElement>('[data-kn-field="save-name"]')?.value.trim() || d.text.trim().slice(0, 40);
+  const next = saved.filter(q => q.name !== name).concat({ name, query: d.text });
+  const r = await knCall('setKnowledgeSettings', project.id, { savedQueries: next });
+  if (knToastError(r)) return;
+  if (s.status) s.status.settings = r.settings;
+  d.saving = false;
+  full();
+}
+
+/** Forget the saved query picked in the list. */
+async function forgetQuery({ project, d, state: s, saved, full }: QueryPage): Promise<void> {
+  if (!d.picked || !d.picked.startsWith('s')) return;
+  const next = saved.filter((_q, i) => `s${i}` !== d.picked);
+  const r = await knCall('setKnowledgeSettings', project.id, { savedQueries: next });
+  if (knToastError(r)) return;
+  if (s.status) s.status.settings = r.settings;
+  d.picked = null;
+  full();
+}
+
+/** Save the query under a name, or forget a saved one. */
+function SaveControls({ page, saving }: Readonly<{ page: QueryPage; saving: boolean }>) {
+  const { d, saved, hostRef, full } = page;
+  const startSave = () => {
+    d.saving = true;
+    full(true);
+    hostRef.current?.querySelector<HTMLInputElement>('[data-kn-field="save-name"]')?.focus();
+  };
+  if (saving) {
+    return (
+      <>
+        <input type="text" className="ws-input" data-kn-field="save-name" placeholder="Name of the query" aria-label="Name" />
+        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="save-ok" onClick={() => { void saveQuery(page); }}>Save</button>
+        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="save-cancel" onClick={() => { d.saving = false; full(); }}>Cancel</button>
+      </>
+    );
+  }
+  return (
+    <>
+      <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="save" onClick={startSave}><KnIcon name="plus" size={11} /><span>Save query</span></button>
+      {saved.length ? <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="forget" title="Forget the saved query picked in the list" onClick={() => { void forgetQuery(page); }}><KnIcon name="trash" size={11} /></button> : null}
+    </>
+  );
+}
+
+interface QueryBarProps {
+  page: QueryPage;
+  /** The graph and the saving as the page was written. */
+  graph: string;
+  saving: boolean;
+  setText: (text: string) => void;
+  run: () => Promise<void>;
+}
+
+/** The row above the query box: the examples and saved queries, the graph asked, saving, and Run. */
+function QueryBar({ page, graph, saving, setText, run }: Readonly<QueryBarProps>) {
+  const { d, saved, full } = page;
+  const onExample = (e: ChangeEvent<HTMLSelectElement>) => {
+    const v = e.currentTarget.value;
+    const q = pickedQuery(v, saved);
+    if (q) { setText(q.query); d.picked = v; }
+  };
+  return (
+    <div className="kn-search-options">
+      <select className="ws-select" data-kn-field="example" aria-label="Examples" onChange={onExample}>
+        <option value="">Examples…</option>
+        {KnowledgeModel.CYPHER_EXAMPLES.map((q, i) => <option value={`e${i}`} key={i}>{q.name}</option>)}
+        {saved.length ? <optgroup label="Saved">{saved.map((q, i) => <option value={`s${i}`} key={i}>{q.name}</option>)}</optgroup> : null}
+      </select>
+      <div className="kn-seg" role="tablist" aria-label="Graph">
+        <button type="button" className={`kn-seg-btn${graph === 'code' ? ' active' : ''}`} data-kn-graph="code" title="The code graph" onClick={() => { d.graph = 'code'; d.result = null; full(); }}>Code</button>
+        <button type="button" className={`kn-seg-btn${graph === 'missed' ? ' active' : ''}`} data-kn-graph="missed" title="The folders and files the index flagged (coverage gaps)" onClick={() => { d.graph = 'missed'; d.result = null; full(); }}>Gaps</button>
+      </div>
+      <span className="kn-spacer" />
+      <SaveControls page={page} saving={saving} />
+      <button type="button" className="ws-btn ws-btn--primary" data-kn-act="run" onClick={() => { void run(); }}><KnIcon name="play" size={12} /><span>Run</span></button>
+    </div>
+  );
+}
+
+/** The labels and edges of the graph as chips that write one at the caret. */
+function SchemaChips({ schema, insert }: Readonly<{ schema: NonNullable<KnOverviewData['schema']>; insert: (text: string) => () => void }>) {
+  return (
+    <div className="kn-chips kn-query-schema">
+      {schema.labels.slice(0, 18).map((x, i) => <button type="button" className="kn-chip" data-kn-insert={`:${x.label}`} key={`l${i}`} onClick={insert(`:${x.label}`)}>{x.label}</button>)}
+      {schema.edges.slice(0, 18).map((x, i) => <button type="button" className="kn-chip kn-chip--edge" data-kn-insert={`[:${x.type}]`} key={`e${i}`} onClick={insert(`[:${x.type}]`)}>{x.type}</button>)}
+    </div>
+  );
+}
+
+/** The schema chips need the Overview's schema: read it when the page has none, then draw again. */
+function useSchemaRead({ project, folder, d, state: s, hostRef, full }: QueryPage, schema: KnOverviewData['schema']): void {
+  useOnceAfterDraw(() => {
+    if (!schema) {
+      const data = knViewData<KnOverviewData>(s, 'overview', folder);
+      if (!data.loading && !data.schema) {
+        void knLoadOverview(project, folder, data, knFolderStatus(s, folder)?.index?.indexed_at || '').then(() => {
+          if (viewConnected(hostRef) && data.schema && !d.saving) full();
+        });
+      }
+    }
+  });
+}
+
+/** ⌘↵ in the query box runs the query (heard before the editor hears it). */
+function useRunKey(slot: RefObject<HTMLDivElement | null>, run: () => Promise<void>): void {
+  useLayoutEffect(() => {
+    const host = present(slot.current, 'query box');
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); void run(); }
+    };
+    host.addEventListener('keydown', onKey, true);
+    return () => { host.removeEventListener('keydown', onKey, true); };
+  // The page is drawn once: its `run` is the one of that draw.
+  }, []);
+}
+
 const QueryPageView = memo(function QueryPageView({ project, folder, state: s, hostRef, full }: KnowledgeViewProps & { full: (sync?: boolean) => void }) {
   const d = knQueryState(s, folder);
   const saved = s.status?.settings?.savedQueries || [];
@@ -110,6 +246,7 @@ const QueryPageView = memo(function QueryPageView({ project, folder, state: s, h
   const textarea = useRef<HTMLTextAreaElement | null>(null);
   const editor = useRef<KnEditor | null>(null);
   const api = useRef<QueryApi>({ paint: null });
+  const page: QueryPage = { project, folder, d, state: s, saved, hostRef, full };
 
   const setText = (text: string): void => {
     d.text = text;
@@ -126,100 +263,21 @@ const QueryPageView = memo(function QueryPageView({ project, folder, state: s, h
 
   // The editor is made once, when the page is drawn (not by an update of it).
   useQueryEditor(slot, editor, d, init.editable);
-  useOnceAfterDraw(() => {
-    // The schema chips need the Overview's schema: read it when the page has none.
-    if (!schema) {
-      const data = knViewData<KnOverviewData>(s, 'overview', folder);
-      if (!data.loading && !data.schema) {
-        void knLoadOverview(project, folder, data, knFolderStatus(s, folder)?.index?.indexed_at || '').then(() => {
-          if (viewConnected(hostRef) && data.schema && !d.saving) full();
-        });
-      }
-    }
-  });
-  useLayoutEffect(() => {
-    const host = present(slot.current, 'query box');
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); void run(); }
-    };
-    host.addEventListener('keydown', onKey, true);
-    return () => { host.removeEventListener('keydown', onKey, true); };
-  // The page is drawn once: its `run` is the one of that draw.
-  }, []);
+  useSchemaRead(page, schema);
+  useRunKey(slot, run);
 
-  const onExample = (e: ChangeEvent<HTMLSelectElement>) => {
-    const v = e.currentTarget.value;
-    const q = v.startsWith('e') ? KnowledgeModel.CYPHER_EXAMPLES[Number(v.slice(1))] : v.startsWith('s') ? saved[Number(v.slice(1))] : null;
-    if (q) { setText(q.query); d.picked = v; }
-  };
   const insert = (text: string) => () => {
     const ed = editor.current;
     if (ed) { ed.dispatch(ed.state.replaceSelection(text)); ed.focus(); d.text = ed.state.doc.toString(); } else setText(d.text + text);
   };
-  const startSave = () => {
-    d.saving = true;
-    full(true);
-    hostRef.current?.querySelector<HTMLInputElement>('[data-kn-field="save-name"]')?.focus();
-  };
-  const saveOk = async () => {
-    const name = hostRef.current?.querySelector<HTMLInputElement>('[data-kn-field="save-name"]')?.value.trim() || d.text.trim().slice(0, 40);
-    const next = saved.filter(q => q.name !== name).concat({ name, query: d.text });
-    const r = await knCall('setKnowledgeSettings', project.id, { savedQueries: next });
-    if (knToastError(r)) return;
-    if (s.status) s.status.settings = r.settings;
-    d.saving = false;
-    full();
-  };
-  const forget = async () => {
-    if (!d.picked || !d.picked.startsWith('s')) return;
-    const next = saved.filter((_q, i) => `s${i}` !== d.picked);
-    const r = await knCall('setKnowledgeSettings', project.id, { savedQueries: next });
-    if (knToastError(r)) return;
-    if (s.status) s.status.settings = r.settings;
-    d.picked = null;
-    full();
-  };
 
   return (
     <div className="kn-page">
-      <div className="kn-search-options">
-        <select className="ws-select" data-kn-field="example" aria-label="Examples" onChange={onExample}>
-          <option value="">Examples…</option>
-          {KnowledgeModel.CYPHER_EXAMPLES.map((q, i) => <option value={`e${i}`} key={i}>{q.name}</option>)}
-          {saved.length ? <optgroup label="Saved">{saved.map((q, i) => <option value={`s${i}`} key={i}>{q.name}</option>)}</optgroup> : null}
-        </select>
-        <div className="kn-seg" role="tablist" aria-label="Graph">
-          <button type="button" className={`kn-seg-btn${init.graph === 'code' ? ' active' : ''}`} data-kn-graph="code" title="The code graph" onClick={() => { d.graph = 'code'; d.result = null; full(); }}>Code</button>
-          <button type="button" className={`kn-seg-btn${init.graph === 'missed' ? ' active' : ''}`} data-kn-graph="missed" title="The folders and files the index flagged (coverage gaps)" onClick={() => { d.graph = 'missed'; d.result = null; full(); }}>Gaps</button>
-        </div>
-        <span className="kn-spacer" />
-        {init.saving
-          ? (
-            <>
-              <input type="text" className="ws-input" data-kn-field="save-name" placeholder="Name of the query" aria-label="Name" />
-              <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="save-ok" onClick={() => { void saveOk(); }}>Save</button>
-              <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="save-cancel" onClick={() => { d.saving = false; full(); }}>Cancel</button>
-            </>
-          )
-          : (
-            <>
-              <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="save" onClick={startSave}><KnIcon name="plus" size={11} /><span>Save query</span></button>
-              {saved.length ? <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="forget" title="Forget the saved query picked in the list" onClick={() => { void forget(); }}><KnIcon name="trash" size={11} /></button> : null}
-            </>
-          )}
-        <button type="button" className="ws-btn ws-btn--primary" data-kn-act="run" onClick={() => { void run(); }}><KnIcon name="play" size={12} /><span>Run</span></button>
-      </div>
+      <QueryBar page={page} graph={init.graph} saving={init.saving} setText={setText} run={run} />
       <div className="kn-query-editor" data-kn-editor="" ref={slot}>
         {init.editable ? null : <textarea className="ws-input mono kn-query-text" spellCheck={false} defaultValue={init.text} ref={textarea} onChange={(e) => { d.text = e.target.value; }} />}
       </div>
-      {schema
-        ? (
-          <div className="kn-chips kn-query-schema">
-            {schema.labels.slice(0, 18).map((x, i) => <button type="button" className="kn-chip" data-kn-insert={`:${x.label}`} key={`l${i}`} onClick={insert(`:${x.label}`)}>{x.label}</button>)}
-            {schema.edges.slice(0, 18).map((x, i) => <button type="button" className="kn-chip kn-chip--edge" data-kn-insert={`[:${x.type}]`} key={`e${i}`} onClick={insert(`[:${x.type}]`)}>{x.type}</button>)}
-          </div>
-        )
-        : null}
+      {schema ? <SchemaChips schema={schema} insert={insert} /> : null}
       <div data-kn-query-body=""><QueryResults d={d} api={api.current} run={run} /></div>
     </div>
   );

@@ -43,7 +43,10 @@ function factoryRows(project: ShellProject, kind: string, anchor: Element): Arra
   return [{ label: 'Build with the factory', icon: ICONS.sparkle(13), onClick: () => actOnFactory(project.id, { op: 'enqueue', keys: [key] }) }, { sep: true }];
 }
 
-export function showStartItemMenu(project: ShellProject, kind: string, itemText: string, prompt: string, anchor: Element): void {
+/** What a Start button starts a session on: the kind of its list, its text and the first prompt. */
+export interface StartItem { kind: string; itemText: string; prompt: string }
+
+export function showStartItemMenu(project: ShellProject, { kind, itemText, prompt }: StartItem, anchor: Element): void {
   const planItem = { file: kind, itemText };
   const items: Array<Record<string, unknown>> = [...factoryRows(project, kind, anchor), { head: 'Start a session on this' }, ...own.startItemRows(project, null, prompt, planItem)];
   const tracks = (project.tracks || []).filter(t => t.status !== 'done');

@@ -65,7 +65,7 @@ test('claims that are not a list, or are not claims, are no claims', (t) => {
 
 test('a claim released by an absolute path needs no folder', (t) => {
   const { store } = makeStore(t);
-  store.claim('sq', 'dev1', '/work', ['a.js', 'b.js'], 60);
+  store.claim('sq', 'dev1', { folder: '/work', paths: ['a.js', 'b.js'], minutes: 60 });
   assert.equal(store.release('sq', 'dev1', [path.resolve('/work/a.js')]), 1);
   assert.deepEqual(store.claims('sq').map((claim) => claim.path), [path.resolve('/work/b.js')]);
 });

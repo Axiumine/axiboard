@@ -258,7 +258,10 @@ async function afterStaging(store: GitTabStore, repo: GitRepo, item: Item | null
   }
 }
 
-export async function gitStageFiles(store: GitTabStore, repo: GitRepo, changes: GitChange[], stage: boolean, item: Item | null = null): Promise<void> {
+/** Stage or unstage, and the row the selection goes on from, when one asked. */
+export interface StageRequest { stage: boolean; item?: Item | null }
+
+export async function gitStageFiles(store: GitTabStore, repo: GitRepo, changes: GitChange[], { stage, item = null }: StageRequest): Promise<void> {
   const state = tabState(store.project.id);
   if (state.busy || !changes.length) return;
   setBusy(store, state, true);
@@ -269,7 +272,10 @@ export async function gitStageFiles(store: GitTabStore, repo: GitRepo, changes: 
   await afterStaging(store, repo, item, result);
 }
 
-export async function gitStageLines(store: GitTabStore, repo: GitRepo, item: Item, cached: DiffEntry, lines: number[]): Promise<void> {
+/** The lines picked in the diff that is on screen. */
+export interface PickedLines { cached: DiffEntry; lines: number[] }
+
+export async function gitStageLines(store: GitTabStore, repo: GitRepo, item: Item, { cached, lines }: PickedLines): Promise<void> {
   const state = tabState(store.project.id);
   if (state.busy || !lines.length) return;
   setBusy(store, state, true);
@@ -329,7 +335,7 @@ export async function gitIgnore(store: GitTabStore, repo: GitRepo, target: Chang
 interface MenuItem { label?: string; icon?: string; danger?: boolean; sep?: boolean; onClick?: () => void }
 
 /** The right-click menu of a file or folder row on one side of the list. */
-export function rowMenuItems(store: GitTabStore, repo: GitRepo, side: 'merge' | 'staged' | 'unstaged', target: ChangeTarget, icons: { plus: string; minus: string; discard: string }): MenuItem[] {
+export function rowMenuItems(store: GitTabStore, repo: GitRepo, { side, target }: { side: 'merge' | 'staged' | 'unstaged'; target: ChangeTarget }, icons: { plus: string; minus: string; discard: string }): MenuItem[] {
   const lists = gitSideLists(repo.changes);
   const inside = (lists[side] || []).filter(change => ChangeActions.inTarget(change.path, target));
   const items: MenuItem[] = [];
@@ -338,7 +344,7 @@ export function rowMenuItems(store: GitTabStore, repo: GitRepo, side: 'merge' | 
     items.push({
       label: side === 'staged' ? 'Unstage Changes' : side === 'merge' ? 'Stage (Mark as Resolved)' : 'Stage Changes',
       icon: stage ? icons.plus : icons.minus,
-      onClick: () => { void gitStageFiles(store, repo, inside, stage); },
+      onClick: () => { void gitStageFiles(store, repo, inside, { stage }); },
     });
   }
   if (side === 'unstaged' && gitCanDiscard() && canDiscardTarget(repo, target)) {

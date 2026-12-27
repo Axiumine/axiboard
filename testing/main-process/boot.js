@@ -111,7 +111,15 @@ const SPIED_PREFIX = /^(?:create|register|add|on|apply)[A-Z]\w*$/;
 const isSpied = (/** @type {string} */ name) => SPIED_NAMES.has(name) || SPIED_PREFIX.test(name);
 
 // The modules main.ts requires that create other modules' parts themselves (main.ts passes them its state).
-const REWIRED = ['app/session-alert-wiring', 'app/session-control-wiring', 'app/session-tools-server', 'ipc/attachments'];
+const REWIRED = [
+  'app/session-alert-wiring', 'app/session-control-wiring', 'app/session-tools-server', 'ipc/attachments',
+  'app/main-window', 'app/app-menu', 'app/lsp-wiring', 'app/app-ipc-wiring', 'app/files-wiring', 'app/opened-files-state',
+  'app/own-windows', 'app/page-tools-wiring', 'app/window-keeping', 'app/phone-files', 'app/phone-methods', 'app/cli-tools-wiring',
+  'app/data-boot', 'app/folder-trust', 'app/guarded', 'app/projects-ipc-wiring', 'app/repo-wiring', 'app/knowledge-wiring',
+  'app/process-usage-wiring', 'app/claude-accounts-wiring', 'app/settings-wiring',
+  'app/window-boot', 'app/activity-sweeps', 'app/alerts-boot', 'app/session-pty-boot', 'app/launch-boot', 'app/session-boot',
+  'app/watch-boot', 'app/lifecycle-boot', 'app/voice-boot', 'app/remote-boot', 'app/files-boot', 'app/owned-session',
+];
 
 /** @type {import('./types').World} */
 const world = { prepared: false, current: null, load: null, root: '', timers: [] };

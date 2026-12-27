@@ -76,7 +76,7 @@ function SessionButtons(props: Readonly<OverviewHeaderProps>) {
 }
 
 /** The children of `.ov-header`. */
-export function OverviewHeaderBar(props: OverviewHeaderProps) {
+export function OverviewHeaderBar(props: Readonly<OverviewHeaderProps>) {
   return (
     <>
       <span className="ov-title" hidden={props.titleHidden}>Session Overview</span>
@@ -133,7 +133,7 @@ export interface OverviewGroupHeaderProps {
 }
 
 /** The children of `.ov-group-header`: the arrow, the name and the number of sessions. */
-export function OverviewGroupHeader({ name, count }: OverviewGroupHeaderProps) {
+export function OverviewGroupHeader({ name, count }: Readonly<OverviewGroupHeaderProps>) {
   return (
     <>
       <span className="ov-group-arrow">&#9660;</span>
@@ -176,24 +176,17 @@ export interface OverviewCardHeaderProps {
   onMore: ButtonAction;
 }
 
-/** The children of a live card's `.ov-card-header`; the name, the chips and the dot's state are written into it by the page. */
-export function OverviewCardHeader(props: OverviewCardHeaderProps) {
-  const { commandsIcon, improve, icons } = props;
+/** The session's Commands palette and the prompt improver, when it has them. */
+function PromptButtons({ commandsIcon, improve, sessionId, onCommands, onImprove }: Readonly<OverviewCardHeaderProps>) {
   return (
     <>
-      <span className="grid-card-dot" />
-      <span className="grid-card-name" />
-      <span className="ov-chip ov-chip-folder" />
-      <span className="ov-chip ov-chip-project" />
-      <span className="ov-chip ov-chip-launch" />
-      <span className="ov-card-spacer" />
       {commandsIcon !== null && (
         <button
           type="button"
           className="grid-card-commands-btn"
           title="Commands"
           aria-label="Commands"
-          onClick={click(props.onCommands)}
+          onClick={click(onCommands)}
           dangerouslySetInnerHTML={{ __html: commandsIcon }}
         />
       )}
@@ -203,12 +196,20 @@ export function OverviewCardHeader(props: OverviewCardHeaderProps) {
           className="grid-card-improve-btn"
           title="Improve prompt"
           aria-label="Improve prompt"
-          data-session-id={props.sessionId}
+          data-session-id={sessionId}
           style={{ display: improve.visible ? '' : 'none' }}
-          onClick={click(props.onImprove)}
+          onClick={click(onImprove)}
           dangerouslySetInnerHTML={{ __html: improve.icon }}
         />
       )}
+    </>
+  );
+}
+
+/** Where the card goes: a window of its own, a split, the whole page. */
+function PlaceButtons(props: Readonly<OverviewCardHeaderProps>) {
+  return (
+    <>
       <button
         type="button"
         className="ov-btn ov-btn-window"
@@ -225,7 +226,7 @@ export function OverviewCardHeader(props: OverviewCardHeaderProps) {
         aria-label="Split"
         hidden={props.splitHidden}
         onClick={click(props.onSplit)}
-        dangerouslySetInnerHTML={{ __html: icons.split }}
+        dangerouslySetInnerHTML={{ __html: props.icons.split }}
       />
       <button
         type="button"
@@ -233,8 +234,25 @@ export function OverviewCardHeader(props: OverviewCardHeaderProps) {
         title="Maximize"
         aria-label="Maximize"
         onClick={click(props.onMaximize)}
-        dangerouslySetInnerHTML={{ __html: icons.maximize }}
+        dangerouslySetInnerHTML={{ __html: props.icons.maximize }}
       />
+    </>
+  );
+}
+
+/** The children of a live card's `.ov-card-header`; the name, the chips and the dot's state are written into it by the page. */
+export function OverviewCardHeader(props: Readonly<OverviewCardHeaderProps>) {
+  const { icons } = props;
+  return (
+    <>
+      <span className="grid-card-dot" />
+      <span className="grid-card-name" />
+      <span className="ov-chip ov-chip-folder" />
+      <span className="ov-chip ov-chip-project" />
+      <span className="ov-chip ov-chip-launch" />
+      <span className="ov-card-spacer" />
+      <PromptButtons {...props} />
+      <PlaceButtons {...props} />
       <button
         type="button"
         className="grid-card-stop-btn"

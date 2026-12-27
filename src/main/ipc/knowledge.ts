@@ -27,19 +27,19 @@ export interface KnowledgeDeps {
   log: { error(...args: unknown[]): void };
 }
 
-export function register(ipcMain: IpcMainLike, get: () => KnowledgeDeps): void {
-  // Like guarded(), and the error's code too ('not-indexed', 'cbm-missing', …) for the tab's states.
-  function knowledgeGuarded<A extends unknown[]>(fn: (...args: A) => unknown) {
-    return async (_event: unknown, ...args: A) => {
-      try { return await fn(...args); } catch (err) {
-        const { log } = get();
-        if (!fieldOf(err, 'code')) log.error('[knowledge]', err);
-        return { error: messageIn(err), code: fieldOf(err, 'code') || null };
-      }
-    };
+// Like guarded(), and the error's code too ('not-indexed', 'cbm-missing', …) for the tab's states.
+const guardedWith = (get: () => KnowledgeDeps) => <A extends unknown[]>(fn: (...args: A) => unknown) => async (_event: unknown, ...args: A) => {
+  try { return await fn(...args); } catch (err) {
+    const { log } = get();
+    if (!fieldOf(err, 'code')) log.error('[knowledge]', err);
+    return { error: messageIn(err), code: fieldOf(err, 'code') || null };
   }
-  const knPath = (value: unknown) => String(value || '');
-  const knObject = (value: unknown): { [key: string]: unknown } => (isObject(value) && !isList(value) ? value : {});
+};
+const knPath = (value: unknown) => String(value || '');
+const knObject = (value: unknown): { [key: string]: unknown } => (isObject(value) && !isList(value) ? value : {});
+
+export function register(ipcMain: IpcMainLike, get: () => KnowledgeDeps): void {
+  const knowledgeGuarded = guardedWith(get);
   ipcMain.handle('get-knowledge-status', knowledgeGuarded((id: unknown) => get().knowledge.status(id)));
   ipcMain.handle('get-knowledge-settings', knowledgeGuarded((id: unknown) => get().knowledge.getSettings(id)));
   ipcMain.handle('set-knowledge-settings', knowledgeGuarded((id: unknown, patch: unknown) => get().knowledge.setSettings(id, knObject(patch))));

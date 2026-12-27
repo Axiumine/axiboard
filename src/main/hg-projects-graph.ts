@@ -35,7 +35,10 @@ function readCalls({ onFolder }: GraphCallsDeps) {
     projectGitGraphCommitDetail: onFolder((dir, hash) => hgGraph.getGitGraphCommitDetail(dir, String(hash))),
     projectGitGraphCompareDetail: onFolder((dir, from, to) => hgGraph.getGitGraphCompareDetail(dir, String(from), stated(to) ?? undefined)),
     projectGitGraphFileAtRevision: onFolder((dir, rev, file) => hgGraph.getGitGraphFileAtRevision(dir, String(rev), String(file))),
-    projectGitGraphFileDiffBetween: onFolder((dir, from, to, file) => hgGraph.getGitGraphFileDiffBetween(dir, String(from), stated(to), String(file))),
+    projectGitGraphFileDiffBetween: onFolder((dir, range) => {
+      const { fromRev, toRevOrNull, filePath } = fieldsOf(range);
+      return hgGraph.getGitGraphFileDiffBetween(dir, String(fromRev), stated(toRevOrNull), String(filePath));
+    }),
     projectGitGraphUserDetails: onFolder((dir) => hgGraph.getGitGraphUserDetails(dir)),
     projectGitGraphRemotes: onFolder((dir) => hgGraph.getGitGraphRemotes(dir)),
     projectGitGraphTagDetails: onFolder((dir, tag) => hgGraph.getGitGraphTagDetails(dir, String(tag))),

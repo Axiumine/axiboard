@@ -66,7 +66,7 @@ export interface SessionsDeps {
   opencodeTools: { stop(sessionId: string, session: ActiveSession): Promise<StoppedAgent | null | undefined> | null };
   /** The Task Manager's way out of a process tree (process-monitor.ts). */
   processMonitor: { stopTree(pid: number, stop: () => unknown): Promise<{ ok: boolean; error?: string }> };
-  searchByType(type: unknown, query: unknown, limit: number, titleOnly: boolean): unknown;
+  searchByType(type: unknown, query: unknown, options: { limit: number; titleOnly: boolean }): unknown;
   sideQuestions(sessionId: string): SideQuestionEntry[];
   sessionAlerts: { noticesChanged(notices: unknown): void; refresh(): void };
   /** For a paired device alone (remote-api.ts): the window opens its sessions with open-terminal. */
@@ -124,7 +124,33 @@ function closeSession(ctx: SessionsDeps, session: ActiveSession): { ok: true } |
   });
 }
 
-export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
+// --- IPC: stop-session ---
+// The window's Stop and the stop_session tool. An OpenCode session's agent and
+// its subagents run in OpenCode's service, where closing the terminal does not
+// stop them: they are stopped there first (opencode-tools.js), and then the
+// terminal closes, as for any session, even when that stop is not confirmed.
+function stopSession(ctx: SessionsDeps, sessionId: string): object {
+  const { STOP_NOT_CONFIRMED, activeSessions, log, opencodeTools } = ctx;
+  const session = activeSessions.get(sessionId);
+  if (!session || session.exited) return { ok: false, error: 'not running' };
+  session.stopRequested = true;
+  const stopping = session.runtime === 'opencode' ? opencodeTools.stop(sessionId, session) : null;
+  if (!stopping) return closeSession(ctx, session);
+  const closeTerminal = () => { if (!session.exited) session.pty.kill(); };
+  return stopping.then((agent) => {
+    closeTerminal();
+    if (!agent) return { ok: true };
+    if (agent.stopped) return { ok: true, automations: agent.automations };
+    return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true, automations: agent.automations };
+  }, (err: unknown) => {
+    log.error('[opencode] could not stop a session through its service', err);
+    closeTerminal();
+    return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true };
+  });
+}
+
+/** The searches over the sessions, and the preview of each in a list. */
+function registerSearch(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // --- IPC: search ---
   ipcMain.handle('search-session-ids', (_event: unknown, query: unknown, sessionIds: unknown) => {
     const { dbModule } = ctx;
@@ -132,7 +158,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     return dbModule.searchSessionIds(query, sessionIds);
   });
 
-  ipcMain.handle('search', (_event: unknown, type: unknown, query: unknown, titleOnly: unknown) => ctx.searchByType(type, query, 50, !!titleOnly));
+  ipcMain.handle('search', (_event: unknown, type: unknown, query: unknown, titleOnly: unknown) => ctx.searchByType(type, query, { limit: 50, titleOnly: !!titleOnly }));
 
   ipcMain.handle('search-sessions', (_event: unknown, query: unknown, options: (MessageWindowOptions & { which?: unknown }) | null | undefined) => {
     if (typeof query !== 'string') return [];
@@ -150,43 +176,10 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     }
     return previews;
   });
+}
 
-  // --- IPC: get-active-sessions ---
-  ipcMain.handle('get-active-sessions', async () => {
-    const { activeSessions } = ctx;
-    await ctx.sessionsReady;
-    const active: string[] = [];
-    for (const [sessionId, session] of activeSessions) {
-      if (!session.exited) active.push(sessionId);
-    }
-    return active;
-  });
-
-  // --- IPC: stop-session ---
-  // The window's Stop and the stop_session tool. An OpenCode session's agent and
-  // its subagents run in OpenCode's service, where closing the terminal does not
-  // stop them: they are stopped there first (opencode-tools.js), and then the
-  // terminal closes, as for any session, even when that stop is not confirmed.
-  ipcMain.handle('stop-session', (_event: unknown, sessionId: string) => {
-    const { STOP_NOT_CONFIRMED, activeSessions, log, opencodeTools } = ctx;
-    const session = activeSessions.get(sessionId);
-    if (!session || session.exited) return { ok: false, error: 'not running' };
-    session.stopRequested = true;
-    const stopping = session.runtime === 'opencode' ? opencodeTools.stop(sessionId, session) : null;
-    if (!stopping) return closeSession(ctx, session);
-    const closeTerminal = () => { if (!session.exited) session.pty.kill(); };
-    return stopping.then((agent) => {
-      closeTerminal();
-      if (!agent) return { ok: true };
-      if (agent.stopped) return { ok: true, automations: agent.automations };
-      return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true, automations: agent.automations };
-    }, (err: unknown) => {
-      log.error('[opencode] could not stop a session through its service', err);
-      closeTerminal();
-      return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true };
-    });
-  });
-
+/** A session starred, moved among the pinned ones, or renamed. */
+function registerNaming(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // --- IPC: toggle-star ---
   ipcMain.handle('toggle-star', (_event: unknown, sessionId: string) => {
     const { notifyRendererProjectsChanged, toggleStar } = ctx;
@@ -219,7 +212,10 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     notifyRendererProjectsChanged('sessions');
     return { name: name || null };
   });
+}
 
+/** A session's transcript, whole, its end, or what came since or before. */
+function registerTranscripts(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // The transcripts are read on the transcript worker, so that a large one does not freeze the windows (transcript-reads.ts).
   ipcMain.handle('read-session-jsonl', (_event: unknown, sessionId: string) => readOf(ctx, sessionId, async (row) => ({ entries: await ctx.transcripts.entries(row) })));
 
@@ -248,12 +244,10 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // The `count` messages before the place a tail, or an earlier call, started at
   // (its `before`), with the tool calls between them.
   ipcMain.handle('read-session-before', (_event: unknown, sessionId: string, ...page: [before: number, count: number, maxBytes?: number]) => readOf(ctx, sessionId, (row) => ctx.transcripts.before(row, ...page)));
+}
 
-  // Busy, waiting-for-the-user and starting, for every live PTY at once.
-  ipcMain.handle('get-session-states', () => ctx.sessionStates(ctx.activeSessions));
-
-  registerSessionLaunches(ipcMain, ctx); // what a new session was started with (ipc/session-launches.ts)
-
+/** The notices of the sessions, and which one is in front. */
+function registerAlerts(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   ipcMain.on('session-notices', (_event: unknown, notices: unknown) => {
     const { sessionAlerts, sessionNotices } = ctx;
     sessionNotices.publish(notices);
@@ -266,6 +260,33 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     ctx.frontSessionId = typeof sessionId === 'string' ? sessionId : null;
     sessionAlerts.refresh();
   });
+}
+
+export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
+  registerSearch(ipcMain, ctx);
+
+  // --- IPC: get-active-sessions ---
+  ipcMain.handle('get-active-sessions', async () => {
+    const { activeSessions } = ctx;
+    await ctx.sessionsReady;
+    const active: string[] = [];
+    for (const [sessionId, session] of activeSessions) {
+      if (!session.exited) active.push(sessionId);
+    }
+    return active;
+  });
+
+  ipcMain.handle('stop-session', (_event: unknown, sessionId: string) => stopSession(ctx, sessionId));
+
+  registerNaming(ipcMain, ctx);
+  registerTranscripts(ipcMain, ctx);
+
+  // Busy, waiting-for-the-user and starting, for every live PTY at once.
+  ipcMain.handle('get-session-states', () => ctx.sessionStates(ctx.activeSessions));
+
+  registerSessionLaunches(ipcMain, ctx); // what a new session was started with (ipc/session-launches.ts)
+
+  registerAlerts(ipcMain, ctx);
 
   ipcMain.handle('launch-session', (_event: unknown, spec: object | null | undefined) => ctx.sessionLauncher.launch(spec || {}, { origin: 'phone' }));
 

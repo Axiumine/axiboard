@@ -225,7 +225,7 @@ describe('onExplorerKey', () => {
   const folder: { name: string; relativePath: string; type: string; viewable?: boolean } = { name: 'docs', relativePath: 'docs', type: 'directory' };
   const press = (key: string, init: KeyboardEventInit = {}, target: typeof entry | null = entry, extra: { row?: HTMLElement | null; activate?: () => unknown } = {}) => {
     const event = new KeyboardEvent('keydown', { key, cancelable: true, ...init });
-    world.tab.onExplorerKey(event, world.project, ROOT, target, extra.row ?? null, extra.activate ?? (() => undefined));
+    world.tab.onExplorerKey(event, { project: world.project, root: ROOT, entry: target }, extra.row ?? null, extra.activate ?? (() => undefined));
     return event;
   };
 

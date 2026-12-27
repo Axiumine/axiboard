@@ -140,6 +140,253 @@ export async function hasServerIn(service: Pick<HostService, 'request'>, folder:
   return hasServer(listed.body, name) || (configured.status === 200 && isConfigured(configured.body, name));
 }
 
+interface HostOptions {
+  service: HostService;
+  handleRpc: unknown; // createRpcHandler's, as the wiring hands it over
+  callerOf: (meta: unknown, folder: string) => unknown;
+  name: string;
+  WebSocket: typeof WebSocketClass;
+  realpath: (folder: string) => string;
+  timers: Timers;
+  log: Logger;
+}
+
+/** The connections to one state folder's service. */
+type Host = HostOptions & {
+  folders: Map<string, Entry>; // real folder → its connection
+  isClosed: boolean;
+};
+
+function realOf(host: Host, folder: string): string | null {
+  try {
+    return host.realpath(folder);
+  } catch {
+    return null;
+  }
+}
+
+const entryOf = (host: Host, folder: string): Entry | undefined => host.folders.get(folder) ?? host.folders.get(realOf(host, folder) ?? folder);
+const isGone = (host: Host, entry: Entry): boolean => host.folders.get(entry.folder) !== entry;
+const wait = (host: Host, ms: number): Promise<void> => new Promise<void>((resolve) => { host.timers.setTimeout(resolve, ms); });
+
+function settle(entry: Entry, value: boolean): void {
+  for (const resolve of entry.waiters) resolve(value);
+  entry.waiters.clear();
+}
+
+// --- Connecting ---
+
+/**
+ * The name for a folder: ours, unless its configuration already has a server
+ * with it, by either answer. Null when /api/mcp cannot tell; a configuration
+ * that cannot be read leaves /api/mcp's answer alone, as before.
+ */
+async function nameIn({ service, name }: Host, folder: string): Promise<string | null> {
+  const isTaken = await hasServerIn(service, folder, name);
+  if (isTaken === null) return null;
+  return isTaken ? `${name}${CONFIG_CLASH}` : name;
+}
+
+function retry(host: Host, entry: Entry, { slow = false }: { slow?: boolean } = {}): void {
+  entry.state = 'waiting';
+  const now = host.timers.now();
+  entry.lostAt ??= now;
+  let delay = FAST_RETRY_MS;
+  if (slow || now - entry.lostAt >= FAST_RETRIES_FOR_MS) {
+    delay = Math.min(SLOWEST_RETRY_MS, Math.max(2 * FAST_RETRY_MS, 2 * entry.delay));
+    entry.delay = delay;
+  }
+  entry.retryTimer = host.timers.setTimeout(() => connect(host, entry), delay);
+}
+
+async function connect(host: Host, entry: Entry): Promise<void> {
+  entry.state = 'connecting';
+  entry.retryTimer = null;
+  const found = await host.service.discover();
+  if (isGone(host, entry)) return;
+  if (!found.ok) return retry(host, entry);
+  const support = await host.service.supportsClientMcp();
+  if (isGone(host, entry)) return;
+  if (support === 'no') {
+    entry.state = 'unsupported';
+    settle(entry, false);
+    return;
+  }
+  if (support !== 'yes') return retry(host, entry);
+  const serverName = await nameIn(host, entry.folder);
+  if (isGone(host, entry)) return;
+  const target = serverName && host.service.socket(ROUTE, { 'location[directory]': entry.folder, name: serverName });
+  if (!target) return retry(host, entry);
+  let socket: WebSocketClass;
+  try {
+    socket = new host.WebSocket(target.url, socketOptions(target.headers));
+  } catch {
+    return retry(host, entry);
+  }
+  const link: Link = { socket, calls: new Map(), isOpen: false, servedAt: null };
+  entry.link = link;
+  entry.name = serverName;
+  socket.on('open', () => {
+    if (entry.link !== link) return;
+    link.isOpen = true;
+    entry.state = 'open';
+  });
+  socket.on('message', (data: unknown, isBinary: boolean) => onMessage(host, entry, link, { data, isBinary }));
+  socket.on('close', (code: number) => onClose(host, entry, { link, code }));
+  socket.on('error', () => {}); // its close follows, and its text may quote the request
+}
+
+function stopCalls(link: Link): void {
+  link.isOpen = false;
+  for (const controllers of link.calls.values()) for (const controller of controllers) controller.abort();
+  link.calls.clear();
+}
+
+function onClose(host: Host, entry: Entry, { link, code }: { link: Link; code: number }): void {
+  stopCalls(link);
+  if (entry.link !== link) return;
+  entry.link = null;
+  entry.isReady = false;
+  const isFailedAttach = code === 1011;
+  if (link.servedAt !== null && !isFailedAttach) {
+    entry.lostAt = null;
+    entry.delay = 0;
+  }
+  // The service could not attach the tools to the folder: no reason to hurry, and said once until it changes,
+  // or after a connection that worked. One that lists the tools and fails at once has not worked.
+  const hasWorked = link.servedAt !== null && host.timers.now() - link.servedAt >= WORKED_FOR_MS;
+  if (isFailedAttach && (entry.lastClose !== 1011 || hasWorked)) host.log.warn(`[opencode] the service could not attach Axiboard's tools in ${entry.folder}`);
+  entry.lastClose = code;
+  retry(host, entry, { slow: isFailedAttach });
+}
+
+// --- Messages ---
+
+function send(link: Link, message: unknown): void {
+  if (link.isOpen) link.socket.send(JSON.stringify(message));
+}
+
+function onMessage(host: Host, entry: Entry, link: Link, { data, isBinary }: { data: unknown; isBinary: boolean }): Promise<void> | void {
+  if (entry.link !== link) return;
+  const text = isBinary ? null : String(data);
+  if (text === null || Buffer.byteLength(text) > MAX_FRAME_BYTES) return send(link, INVALID_REQUEST);
+  let message: unknown;
+  try {
+    message = JSON.parse(text);
+  } catch {
+    return send(link, PARSE_ERROR);
+  }
+  const cancelled = cancelledRequest(message);
+  if (cancelled !== undefined) {
+    for (const controller of link.calls.get(cancelled) ?? []) controller.abort();
+    return undefined;
+  }
+  return answer(host, entry, { link, message });
+}
+
+/** Each call is this connection's: only a cancel on it, or its close, stops it. */
+async function answer(host: Host, entry: Entry, { link, message }: { link: Link; message: unknown }): Promise<void> {
+  const msg = fieldsOf(message);
+  const id = msg.id;
+  const controller = new AbortController();
+  const isCall = msg.method === 'tools/call' && isId(id);
+  if (isCall) {
+    const running = link.calls.get(id) ?? new Set<AbortController>();
+    link.calls.set(id, running.add(controller));
+  }
+  let reply: RpcReply | null | undefined;
+  try {
+    reply = await replyOf(host.handleRpc, message, { resolveCaller: () => host.callerOf(fieldsOf(msg.params)._meta, entry.folder), signal: controller.signal, folder: entry.folder });
+  } finally {
+    const controllers = link.calls.get(id);
+    controllers?.delete(controller);
+    if (controllers?.size === 0) link.calls.delete(id);
+  }
+  // MCP: a cancelled request gets no answer.
+  if (!reply || controller.signal.aborted) return;
+  send(link, reply);
+  if (msg.method === 'tools/list' && reply.result) {
+    link.servedAt ??= host.timers.now();
+    void toolsListed(host, entry, link);
+  }
+}
+
+/** Ready: the tools were listed, then the service answered for the folder, then a moment passed. */
+async function toolsListed(host: Host, entry: Entry, link: Link): Promise<void> {
+  if (entry.isReady || entry.isSettling) return;
+  entry.isSettling = true;
+  try {
+    for (;;) {
+      const { status } = await host.service.request('GET', '/api/mcp', { directory: entry.folder });
+      if (entry.link !== link || isGone(host, entry)) return;
+      await wait(host, SETTLE_MS);
+      if (entry.link !== link || isGone(host, entry)) return;
+      if (status > 0) break;
+    }
+    entry.isReady = true;
+    settle(entry, true);
+  } finally {
+    entry.isSettling = false;
+  }
+}
+
+// --- Folders ---
+
+function retain(host: Host, folder: string, launchId: unknown): string | null {
+  const real = realOf(host, folder);
+  if (!real || host.isClosed) return null;
+  let entry: Entry | undefined = host.folders.get(real);
+  if (!entry) {
+    entry = {
+      folder: real, holders: new Set(), state: 'new', link: null, name: null, isReady: false, isSettling: false,
+      waiters: new Set(), lostAt: null, delay: 0, lastClose: null, retryTimer: null, closeTimer: null,
+    };
+    host.folders.set(real, entry);
+  }
+  entry.holders.add(launchId);
+  if (entry.closeTimer) host.timers.clearTimeout(entry.closeTimer);
+  entry.closeTimer = null;
+  // A new session tries at once, also during a backoff, and asks again a service that had no route.
+  if (entry.state === 'waiting' && entry.retryTimer) host.timers.clearTimeout(entry.retryTimer);
+  if (['new', 'waiting', 'unsupported'].includes(entry.state)) {
+    entry.lostAt = null;
+    entry.delay = 0;
+    void connect(host, entry);
+  }
+  return real;
+}
+
+function shut(host: Host, entry: Entry): void {
+  if (isGone(host, entry)) return;
+  host.folders.delete(entry.folder);
+  for (const timer of [entry.retryTimer, entry.closeTimer]) if (timer) host.timers.clearTimeout(timer);
+  entry.state = 'closed';
+  settle(entry, false);
+  const { link } = entry;
+  entry.link = null;
+  if (!link) return;
+  stopCalls(link);
+  try { link.socket.close(1000); } catch {}
+}
+
+function release(host: Host, folder: string, launchId: unknown): void {
+  const entry = entryOf(host, folder);
+  if (!entry || !entry.holders.delete(launchId) || entry.holders.size > 0) return;
+  entry.closeTimer = host.timers.setTimeout(() => shut(host, entry), LINGER_MS);
+}
+
+function ready(host: Host, folder: string): Promise<boolean> {
+  const entry = entryOf(host, folder);
+  if (!entry || entry.state === 'unsupported') return Promise.resolve(false);
+  if (entry.isReady) return Promise.resolve(true);
+  return new Promise<boolean>((resolve) => { entry.waiters.add(resolve); });
+}
+
+function close(host: Host): void {
+  host.isClosed = true;
+  for (const entry of [...host.folders.values()]) shut(host, entry);
+}
+
 /**
  *   service      createOpencodeService's, for one state folder
  *   handleRpc    createRpcHandler's
@@ -153,243 +400,13 @@ export async function hasServerIn(service: Pick<HostService, 'request'>, folder:
  *   serverName(folder)         the name of its connection
  *   close()                    every connection, for good
  */
-export function createOpencodeMcpHost({ service, handleRpc, callerOf, name, WebSocket, realpath, timers, log }: {
-  service: HostService;
-  handleRpc: unknown; // createRpcHandler's, as the wiring hands it over
-  callerOf: (meta: unknown, folder: string) => unknown;
-  name: string;
-  WebSocket: typeof WebSocketClass;
-  realpath: (folder: string) => string;
-  timers: Timers;
-  log: Logger;
-}) {
-  const folders = new Map<string, Entry>(); // real folder → its connection
-  let isClosed = false;
-
-  const realOf = (folder: string): string | null => {
-    try { return realpath(folder); } catch { return null; }
+export function createOpencodeMcpHost(options: HostOptions) {
+  const host: Host = { ...options, folders: new Map(), isClosed: false };
+  return {
+    retain: (folder: string, launchId: unknown) => retain(host, folder, launchId),
+    release: (folder: string, launchId: unknown) => release(host, folder, launchId),
+    ready: (folder: string) => ready(host, folder),
+    serverName: (folder: string): string | null => entryOf(host, folder)?.name ?? null,
+    close: () => close(host),
   };
-  const entryOf = (folder: string): Entry | undefined => folders.get(folder) ?? folders.get(realOf(folder) ?? folder);
-  const isGone = (entry: Entry): boolean => folders.get(entry.folder) !== entry;
-  const wait = (ms: number): Promise<void> => new Promise<void>((resolve) => { timers.setTimeout(resolve, ms); });
-
-  function settle(entry: Entry, value: boolean): void {
-    for (const resolve of entry.waiters) resolve(value);
-    entry.waiters.clear();
-  }
-
-  // --- Connecting ---
-
-  /**
-   * The name for a folder: ours, unless its configuration already has a server
-   * with it, by either answer. Null when /api/mcp cannot tell; a configuration
-   * that cannot be read leaves /api/mcp's answer alone, as before.
-   */
-  async function nameIn(folder: string): Promise<string | null> {
-    const isTaken = await hasServerIn(service, folder, name);
-    if (isTaken === null) return null;
-    return isTaken ? `${name}${CONFIG_CLASH}` : name;
-  }
-
-  function retry(entry: Entry, { slow = false }: { slow?: boolean } = {}): void {
-    entry.state = 'waiting';
-    const now = timers.now();
-    entry.lostAt ??= now;
-    let delay = FAST_RETRY_MS;
-    if (slow || now - entry.lostAt >= FAST_RETRIES_FOR_MS) {
-      delay = Math.min(SLOWEST_RETRY_MS, Math.max(2 * FAST_RETRY_MS, 2 * entry.delay));
-      entry.delay = delay;
-    }
-    entry.retryTimer = timers.setTimeout(() => connect(entry), delay);
-  }
-
-  async function connect(entry: Entry): Promise<void> {
-    entry.state = 'connecting';
-    entry.retryTimer = null;
-    const found = await service.discover();
-    if (isGone(entry)) return;
-    if (!found.ok) return retry(entry);
-    const support = await service.supportsClientMcp();
-    if (isGone(entry)) return;
-    if (support === 'no') {
-      entry.state = 'unsupported';
-      settle(entry, false);
-      return;
-    }
-    if (support !== 'yes') return retry(entry);
-    const serverName = await nameIn(entry.folder);
-    if (isGone(entry)) return;
-    const target = serverName && service.socket(ROUTE, { 'location[directory]': entry.folder, name: serverName });
-    if (!target) return retry(entry);
-    let socket: WebSocketClass;
-    try {
-      socket = new WebSocket(target.url, socketOptions(target.headers));
-    } catch {
-      return retry(entry);
-    }
-    const link: Link = { socket, calls: new Map(), isOpen: false, servedAt: null };
-    entry.link = link;
-    entry.name = serverName;
-    socket.on('open', () => {
-      if (entry.link !== link) return;
-      link.isOpen = true;
-      entry.state = 'open';
-    });
-    socket.on('message', (data: unknown, isBinary: boolean) => onMessage(entry, link, data, isBinary));
-    socket.on('close', (code: number) => onClose(entry, link, code));
-    socket.on('error', () => {}); // its close follows, and its text may quote the request
-  }
-
-  function stopCalls(link: Link): void {
-    link.isOpen = false;
-    for (const controllers of link.calls.values()) for (const controller of controllers) controller.abort();
-    link.calls.clear();
-  }
-
-  function onClose(entry: Entry, link: Link, code: number): void {
-    stopCalls(link);
-    if (entry.link !== link) return;
-    entry.link = null;
-    entry.isReady = false;
-    const isFailedAttach = code === 1011;
-    if (link.servedAt !== null && !isFailedAttach) {
-      entry.lostAt = null;
-      entry.delay = 0;
-    }
-    // The service could not attach the tools to the folder: no reason to hurry, and said once until it changes,
-    // or after a connection that worked. One that lists the tools and fails at once has not worked.
-    const hasWorked = link.servedAt !== null && timers.now() - link.servedAt >= WORKED_FOR_MS;
-    if (isFailedAttach && (entry.lastClose !== 1011 || hasWorked)) log.warn(`[opencode] the service could not attach Axiboard's tools in ${entry.folder}`);
-    entry.lastClose = code;
-    retry(entry, { slow: isFailedAttach });
-  }
-
-  // --- Messages ---
-
-  function send(link: Link, message: unknown): void {
-    if (link.isOpen) link.socket.send(JSON.stringify(message));
-  }
-
-  function onMessage(entry: Entry, link: Link, data: unknown, isBinary: boolean): Promise<void> | void {
-    if (entry.link !== link) return;
-    const text = isBinary ? null : String(data);
-    if (text === null || Buffer.byteLength(text) > MAX_FRAME_BYTES) return send(link, INVALID_REQUEST);
-    let message: unknown;
-    try {
-      message = JSON.parse(text);
-    } catch {
-      return send(link, PARSE_ERROR);
-    }
-    const cancelled = cancelledRequest(message);
-    if (cancelled !== undefined) {
-      for (const controller of link.calls.get(cancelled) ?? []) controller.abort();
-      return undefined;
-    }
-    return answer(entry, link, message);
-  }
-
-  /** Each call is this connection's: only a cancel on it, or its close, stops it. */
-  async function answer(entry: Entry, link: Link, message: unknown): Promise<void> {
-    const msg = fieldsOf(message);
-    const id = msg.id;
-    const controller = new AbortController();
-    const isCall = msg.method === 'tools/call' && isId(id);
-    if (isCall) {
-      const running = link.calls.get(id) ?? new Set<AbortController>();
-      link.calls.set(id, running.add(controller));
-    }
-    let reply: RpcReply | null | undefined;
-    try {
-      reply = await replyOf(handleRpc, message, { resolveCaller: () => callerOf(fieldsOf(msg.params)._meta, entry.folder), signal: controller.signal, folder: entry.folder });
-    } finally {
-      const controllers = link.calls.get(id);
-      controllers?.delete(controller);
-      if (controllers?.size === 0) link.calls.delete(id);
-    }
-    // MCP: a cancelled request gets no answer.
-    if (!reply || controller.signal.aborted) return;
-    send(link, reply);
-    if (msg.method === 'tools/list' && reply.result) {
-      link.servedAt ??= timers.now();
-      void toolsListed(entry, link);
-    }
-  }
-
-  /** Ready: the tools were listed, then the service answered for the folder, then a moment passed. */
-  async function toolsListed(entry: Entry, link: Link): Promise<void> {
-    if (entry.isReady || entry.isSettling) return;
-    entry.isSettling = true;
-    try {
-      for (;;) {
-        const { status } = await service.request('GET', '/api/mcp', { directory: entry.folder });
-        if (entry.link !== link || isGone(entry)) return;
-        await wait(SETTLE_MS);
-        if (entry.link !== link || isGone(entry)) return;
-        if (status > 0) break;
-      }
-      entry.isReady = true;
-      settle(entry, true);
-    } finally {
-      entry.isSettling = false;
-    }
-  }
-
-  // --- Folders ---
-
-  function retain(folder: string, launchId: unknown): string | null {
-    const real = realOf(folder);
-    if (!real || isClosed) return null;
-    let entry: Entry | undefined = folders.get(real);
-    if (!entry) {
-      entry = {
-        folder: real, holders: new Set(), state: 'new', link: null, name: null, isReady: false, isSettling: false,
-        waiters: new Set(), lostAt: null, delay: 0, lastClose: null, retryTimer: null, closeTimer: null,
-      };
-      folders.set(real, entry);
-    }
-    entry.holders.add(launchId);
-    if (entry.closeTimer) timers.clearTimeout(entry.closeTimer);
-    entry.closeTimer = null;
-    // A new session tries at once, also during a backoff, and asks again a service that had no route.
-    if (entry.state === 'waiting' && entry.retryTimer) timers.clearTimeout(entry.retryTimer);
-    if (['new', 'waiting', 'unsupported'].includes(entry.state)) {
-      entry.lostAt = null;
-      entry.delay = 0;
-      void connect(entry);
-    }
-    return real;
-  }
-
-  function shut(entry: Entry): void {
-    if (isGone(entry)) return;
-    folders.delete(entry.folder);
-    for (const timer of [entry.retryTimer, entry.closeTimer]) if (timer) timers.clearTimeout(timer);
-    entry.state = 'closed';
-    settle(entry, false);
-    const { link } = entry;
-    entry.link = null;
-    if (!link) return;
-    stopCalls(link);
-    try { link.socket.close(1000); } catch {}
-  }
-
-  function release(folder: string, launchId: unknown): void {
-    const entry = entryOf(folder);
-    if (!entry || !entry.holders.delete(launchId) || entry.holders.size > 0) return;
-    entry.closeTimer = timers.setTimeout(() => shut(entry), LINGER_MS);
-  }
-
-  function ready(folder: string): Promise<boolean> {
-    const entry = entryOf(folder);
-    if (!entry || entry.state === 'unsupported') return Promise.resolve(false);
-    if (entry.isReady) return Promise.resolve(true);
-    return new Promise<boolean>((resolve) => { entry.waiters.add(resolve); });
-  }
-
-  function close(): void {
-    isClosed = true;
-    for (const entry of [...folders.values()]) shut(entry);
-  }
-
-  return { retain, release, ready, serverName: (folder: string): string | null => entryOf(folder)?.name ?? null, close };
 }

@@ -4,7 +4,7 @@
 // reconnected: it would only be sent once that is over, long after the agent
 // was told. From start to end: the real core (session-control.js), launcher,
 // project functions and harnesses, and open-terminal and spawnSessionPty cut
-// from main.js (with app/open-terminal.ts, which it requires) and run as written, over real temporary folders. Only the
+// from main.ts and its parts (with app/open-terminal.ts) and run as written, over real temporary folders. Only the
 // terminal itself, the database and what has nothing to do with a launch are
 // fakes. For herdr-core it is the real hc-engine.js over the fake core of
 // hc-engine.test.js.
@@ -27,24 +27,21 @@ const { getHarness, DEFAULT_HARNESS } = require(srcPaths.file('harnesses'));
 const { encodeProjectPath } = require(srcPaths.file('encode-project-path'));
 const hcEngine = require(srcPaths.file('hc-engine'));
 
-// { js: true }: the text as JavaScript a vm runs (a .ts file's types are spaces; srcPaths.code).
-function cutter(file, { js = false } = {}) {
-  const text = js ? srcPaths.code(file.slice(3)) : fs.readFileSync(file.startsWith('../') ? srcPaths.file(file.slice(3)) : path.join(__dirname, file), 'utf8');
-  return (from, to) => {
-    const start = text.indexOf(from);
-    const end = text.indexOf(to, start);
-    assert.ok(start >= 0 && end > start, `${file} has nothing from "${from}" to "${to}"`);
-    return text.slice(start, end);
-  };
+const startup = require('../testing/main-startup');
+const startupText = startup.startupCode(srcPaths);
+function cutMain(from, to) {
+  const start = startupText.indexOf(from);
+  const end = startupText.indexOf(to, start);
+  assert.ok(start >= 0 && end > start, `main.ts and its parts have nothing from "${from}" to "${to}"`);
+  return startupText.slice(start, end);
 }
-const cutMain = cutter('../main.ts', { js: true });
-// The handler, in app/open-terminal.ts; main.js's cut registers it.
-const openTerminalCode = cutter('../src/main/app/open-terminal.ts')("ipcMain.handle('open-terminal'", '\n}\n');
+// The start of a CLI, in app/open-terminal-cli.ts; the handler, in app/open-terminal.ts, is registered by main.js's cut.
+const openTerminalCode = fs.readFileSync(srcPaths.file('src/main/app/open-terminal-cli.ts'), 'utf8');
 const code = [
-  cutMain("// A session's PTY, in herdr-core or node-pty (app/open-terminal.ts)", '/**\n * Start herdr-core unless'),
-  // The launch's helpers, through the close of open-terminal's register call (app/open-terminal.ts).
-  cutMain("// The helpers open-terminal uses for a session's launch", "require('./app/open-terminal').register(ipcMain")
-    + cutMain("require('./app/open-terminal').register(ipcMain", '\n}));\n') + '\n}));\n',
+  cutMain("// A session's PTY, in herdr-core or node-pty (app/open-terminal.ts)", '\n  return {'),
+  // The launch's helpers, through the close of open-terminal's register call (app/launch-boot.ts).
+  cutMain("// The helpers open-terminal uses for a session's launch", '\n  return {'),
+  cutMain('registerOpenTerminal(ipcMain', '\n  }));\n') + '\n  }));\n',
 ].join('\n');
 
 /** Names main.js has that a launch here never uses: each fails as a missing one did, if it is used. */
@@ -116,6 +113,7 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
   };
 
   const context = vm.createContext({
+    ...startup.startupImports(srcPaths),
     sessionBegan: () => {},
     // The launch helpers are main.js's app/open-terminal-launch.ts.
     require: name => require(name.startsWith('.') ? srcPaths.fromMain(name) : name),
@@ -154,6 +152,7 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
     wireSessionPty: () => app.others.push('wired'),
     ...require(srcPaths.file('launched-settings')),
   });
+  context.state = context; // what changes while the app runs is read and written as main.ts's state
   vm.runInContext(code, context);
 
   app.launcher = createSessionLauncher({
@@ -227,13 +226,12 @@ test('nothing can run between the check and the start of the process', async (t)
 });
 
 test('in open-terminal the check comes after the last change of the options, right before the process starts', () => {
-  const check = openTerminalCode.indexOf('launchedSessionError(sessionOptions)');
+  const check = openTerminalCode.indexOf('deps.launchedSessionError(sessionOptions)');
   assert.ok(check > 0);
   assert.equal(openTerminalCode.split('launchedSessionError(').length, 2, 'it is asked once');
-  assert.ok(check > openTerminalCode.lastIndexOf('sessionOptions = '), 'the options do not change any more');
-  const start = openTerminalCode.indexOf('spawnSessionPty(', check);
-  assert.equal(start, openTerminalCode.lastIndexOf('spawnSessionPty('), 'the start of a CLI, not of a plain terminal');
-  assert.doesNotMatch(openTerminalCode.slice(check, start), /\bawait\b/);
+  assert.doesNotMatch(openTerminalCode, /sessionOptions = /, 'the options do not change any more');
+  assert.ok(openTerminalCode.indexOf('makeTools(launch, prepared, made);') < openTerminalCode.indexOf('spawnCli(launch, prepared, made) };'), 'the start of a CLI comes after it');
+  assert.doesNotMatch(openTerminalCode, /\bawait\b|\basync\b/);
 });
 
 // --- herdr-core ---

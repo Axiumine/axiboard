@@ -93,11 +93,11 @@ test('documentRegExp, findAllMatches, firstMatchAfter and nextMatchIndex work on
 
 test('documentReplacement expands groups at the match and keeps its case', () => {
   const regex = T.buildSearchRegExp({ query: '(\\w)b', isRegex: true, matchCase: true });
-  assert.equal(T.documentReplacement(regex, { isRegex: true }, 'xab', { from: 1, to: 3 }, '<$1>'), '<a>');
-  assert.equal(T.documentReplacement(regex, { isRegex: true }, 'xab', { from: 0, to: 2 }, '<$1>'), '<$1>', 'no match there: as typed');
-  assert.equal(T.documentReplacement(regex, {}, 'xab', { from: 1, to: 3 }, '<$1>'), '<$1>', 'a plain query');
-  assert.equal(T.documentReplacement(regex, {}, 'xab', { from: 1, to: 3 }, null), '');
-  assert.equal(T.documentReplacement(regex, { preserveCase: true }, 'XAB', { from: 1, to: 3 }, 'cd'), 'CD');
+  assert.equal(T.documentReplacement(regex, { isRegex: true }, { text: 'xab', match: { from: 1, to: 3 } }, '<$1>'), '<a>');
+  assert.equal(T.documentReplacement(regex, { isRegex: true }, { text: 'xab', match: { from: 0, to: 2 } }, '<$1>'), '<$1>', 'no match there: as typed');
+  assert.equal(T.documentReplacement(regex, {}, { text: 'xab', match: { from: 1, to: 3 } }, '<$1>'), '<$1>', 'a plain query');
+  assert.equal(T.documentReplacement(regex, {}, { text: 'xab', match: { from: 1, to: 3 } }, null), '');
+  assert.equal(T.documentReplacement(regex, { preserveCase: true }, { text: 'XAB', match: { from: 1, to: 3 } }, 'cd'), 'CD');
 });
 
 test('expandReplacement reads the escapes and the groups as VS Code does', () => {

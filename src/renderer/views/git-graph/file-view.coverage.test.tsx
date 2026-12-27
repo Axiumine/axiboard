@@ -87,7 +87,7 @@ test('a file is opened under the commit with what the list knows of it, marked a
   slot.id = 'gg-inline-diff-body';
   editor('createUnifiedMergeViewer', vi.fn());
   const state = stateOf({ detailsData: single({ files: [{ path: 'a.ts', oldPath: 'old.ts', status: 'renamed' }] }) });
-  const file = must(gitGraphOpenFileIn(project, state, body, REPO, 'a.ts'));
+  const file = must(gitGraphOpenFileIn(project, state, body, { repo: REPO, filePath: 'a.ts' }));
   expect(file).toMatchObject({ kind: 'diff', repoPath: REPO.path, path: 'a.ts', oldPath: 'old.ts', status: 'renamed', fromRev: 'h1^', toRev: 'h1', loading: true });
   expect(state.openFile).toBe(file);
   expect(state.lastViewedFilePath).toBe('a.ts');
@@ -96,27 +96,27 @@ test('a file is opened under the commit with what the list knows of it, marked a
   await flush();
   expect(file.loading).toBe(false);
   expect(file.result).toMatchObject({ ok: true });
-  expect(Reflect.get(window, 'createUnifiedMergeViewer')).toHaveBeenCalledWith(slot, 'a', 'b', 'a.ts', { readOnly: true });
+  expect(Reflect.get(window, 'createUnifiedMergeViewer')).toHaveBeenCalledWith(slot, 'a', 'b', { filename: 'a.ts', readOnly: true });
 });
 
 test('a file that cannot be opened says nothing when no record, repository, path or revision is there, or the record is still loading', () => {
   const body = document.createElement('div');
-  expect(gitGraphOpenFileIn(project, stateOf(), body, REPO, 'a.ts')).toBeNull();
-  expect(gitGraphOpenFileIn(project, stateOf({ detailsData: single() }), body, null, 'a.ts')).toBeNull();
-  expect(gitGraphOpenFileIn(project, stateOf({ detailsData: single() }), body, REPO, '')).toBeNull();
-  expect(gitGraphOpenFileIn(project, stateOf({ detailsData: single(), detailsLoading: true }), body, REPO, 'a.ts')).toBeNull();
-  expect(gitGraphOpenFileIn(project, stateOf({ detailsData: { mode: 'compare', toHash: '#uncommitted' } }), body, REPO, 'a.ts', 'revision')).toBeNull();
+  expect(gitGraphOpenFileIn(project, stateOf(), body, { repo: REPO, filePath: 'a.ts' })).toBeNull();
+  expect(gitGraphOpenFileIn(project, stateOf({ detailsData: single() }), body, { repo: null, filePath: 'a.ts' })).toBeNull();
+  expect(gitGraphOpenFileIn(project, stateOf({ detailsData: single() }), body, { repo: REPO, filePath: '' })).toBeNull();
+  expect(gitGraphOpenFileIn(project, stateOf({ detailsData: single(), detailsLoading: true }), body, { repo: REPO, filePath: 'a.ts' })).toBeNull();
+  expect(gitGraphOpenFileIn(project, stateOf({ detailsData: { mode: 'compare', toHash: '#uncommitted' } }), body, { repo: REPO, filePath: 'a.ts', kind: 'revision' })).toBeNull();
   expect(mocks.renderPanel).not.toHaveBeenCalled();
 });
 
 test('a file the list does not know is opened with no old name or status, and a failed read says why, or says it could not be loaded', async () => {
   const body = document.body.appendChild(document.createElement('div'));
   const state = stateOf({ detailsData: single({ files: undefined }) });
-  const bare = must(gitGraphOpenFileIn(project, state, body, REPO, 'x.ts'));
+  const bare = must(gitGraphOpenFileIn(project, state, body, { repo: REPO, filePath: 'x.ts' }));
   expect(bare).toMatchObject({ oldPath: null, status: null });
   for (const [answer, message] of [[{ ok: false, error: 'bad object' }, 'bad object'], [{ ok: false }, 'Could not load the file.'], [null, 'Could not load the file.']] as const) {
     Object.assign(pageDeps, { gitGraphCompareFileDiff: vi.fn(() => Promise.resolve(answer)) });
-    const file = must(gitGraphOpenFileIn(project, state, body, REPO, 'x.ts'));
+    const file = must(gitGraphOpenFileIn(project, state, body, { repo: REPO, filePath: 'x.ts' }));
     await flush();
     expect(file.error).toBe(message);
   }
@@ -129,19 +129,19 @@ test('an answer for a file that is no longer the open one, or for a tab that lef
   const mount = vi.fn();
   editor('createUnifiedMergeViewer', mount);
   const state = stateOf({ detailsData: single() });
-  const first = must(gitGraphOpenFileIn(project, state, body, REPO, 'a.ts'));
+  const first = must(gitGraphOpenFileIn(project, state, body, { repo: REPO, filePath: 'a.ts' }));
   state.openFile = null;
   await flush();
   expect(first.result).toMatchObject({ ok: true });
   expect(mount).not.toHaveBeenCalled();
-  const second = must(gitGraphOpenFileIn(project, state, body, REPO, 'b.ts'));
+  const second = must(gitGraphOpenFileIn(project, state, body, { repo: REPO, filePath: 'b.ts' }));
   body.remove();
   await flush();
   expect(second.loading).toBe(false);
   expect(mount).not.toHaveBeenCalled();
   const noSlot = document.createElement('div');
   document.body.appendChild(noSlot);
-  gitGraphOpenFileIn(project, state, noSlot, REPO, 'c.ts');
+  gitGraphOpenFileIn(project, state, noSlot, { repo: REPO, filePath: 'c.ts' });
   await flush();
   expect(mount).not.toHaveBeenCalled();
 });
@@ -150,7 +150,7 @@ test('the content of a file is asked at its revision, or as both sides of its di
   await gitGraphFetchFileView('p1', fileOf({ kind: 'revision', toRev: 'h9' }));
   expect(pageDeps.gitGraphCompareCall).toHaveBeenCalledWith('getGitGraphFileAtRevision', 'p1', REPO.path, 'h9', 'a.ts');
   await gitGraphFetchFileView('p1', fileOf({ oldPath: 'old.ts' }));
-  expect(pageDeps.gitGraphCompareFileDiff).toHaveBeenCalledWith({ projectId: 'p1', repoPath: REPO.path }, 'h1^', 'h1', 'a.ts', 'old.ts');
+  expect(pageDeps.gitGraphCompareFileDiff).toHaveBeenCalledWith({ projectId: 'p1', repoPath: REPO.path }, { fromRev: 'h1^', toRev: 'h1', path: 'a.ts', oldPath: 'old.ts' });
 });
 
 test('the viewer of a file is the read-only one at a revision, a diff otherwise, one with the other when it lacks the first, and none with no editor', () => {
@@ -161,9 +161,9 @@ test('the viewer of a file is the read-only one at a revision, a diff otherwise,
   expect(gitGraphCreateFileViewer(host, fileOf())).toBeNull();
   editor('createUnifiedMergeViewer', merge);
   expect(gitGraphCreateFileViewer(host, fileOf({ kind: 'revision', result: null }))).toBe('merge');
-  expect(merge).toHaveBeenLastCalledWith(host, '', '', 'a.ts', { readOnly: true });
+  expect(merge).toHaveBeenLastCalledWith(host, '', '', { filename: 'a.ts', readOnly: true });
   expect(gitGraphCreateFileViewer(host, fileOf({ result: null }))).toBe('merge');
-  expect(merge).toHaveBeenLastCalledWith(host, '', '', 'a.ts', { readOnly: true });
+  expect(merge).toHaveBeenLastCalledWith(host, '', '', { filename: 'a.ts', readOnly: true });
   editor('createReadOnlyViewer', readOnly);
   expect(gitGraphCreateFileViewer(host, fileOf({ kind: 'revision', result: { content: 'x' } }))).toBe('ro');
   expect(readOnly).toHaveBeenCalledWith(host, 'x', 'a.ts');

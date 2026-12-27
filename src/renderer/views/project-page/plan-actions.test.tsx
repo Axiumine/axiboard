@@ -59,7 +59,7 @@ describe('applyAndReload', () => {
 
 describe('deleteEntry and undoDelete', () => {
   test('a deleted entry is kept for Undo, with the tab it was on', async () => {
-    await deleteEntry(project, state, 'a', 'first', 'plan');
+    await deleteEntry(project, state, { id: 'a', text: 'first', tab: 'plan' });
     expect(mocks.changePlan).toHaveBeenCalledWith(project, [{ op: 'delete', id: 'a' }]);
     expect(state.undo).toEqual({ id: 'a', text: 'first', tab: 'plan' });
     expect(own.reloadPlanAndRender).toHaveBeenCalledWith(project, state);
@@ -67,7 +67,7 @@ describe('deleteEntry and undoDelete', () => {
 
   test('a refused deletion is reported and nothing is kept', async () => {
     mocks.changePlan.mockResolvedValue('gone');
-    await deleteEntry(project, state, 'a', 'first', 'plan');
+    await deleteEntry(project, state, { id: 'a', text: 'first', tab: 'plan' });
     expect(mocks.alert).toHaveBeenCalledWith('gone');
     expect(state.undo).toBeUndefined();
     expect(own.reloadPlanAndRender).not.toHaveBeenCalled();

@@ -29,12 +29,16 @@ const wheel = (target: Element, init: WheelEventInit): WheelEvent => {
 };
 
 beforeEach(() => {
+  // A button's flash ends on a timer: left for later, it draws after the test's page is gone (window is not defined).
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
   alerts.length = 0;
   localStorage.clear();
   world = installPanelWorld();
 });
 
 afterEach(() => {
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
   removePanelWorld();
   document.body.replaceChildren();
   vi.restoreAllMocks();

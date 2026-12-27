@@ -67,63 +67,103 @@ function CardSessionRow({ project, session, archived = false }: { project: Shell
 /** The heading's buttons keep their own jobs: a click on one is not a click on the heading. */
 const fromButton = (e: MouseEvent): boolean => !!present(elementOf(e.target), 'click target').closest('button');
 
-function TrackCardParts({ model, onToggle, onArchived }: TrackCardPartsProps): ReactElement {
+/** A finished track's chevron, the state dot, the name, where it works and, folded, how many sessions it has. */
+function CardTitle({ model }: Readonly<{ model: TrackCardModel }>): ReactElement {
   const painter = usePainter();
-  const { project, track, key, sessions, done, collapsed, shown, archived, archivedOpen, cwdLabel, stateDotHtml, color } = model;
-  const more = sessions.length - shown;
+  const { track, sessions, done, collapsed, cwdLabel, stateDotHtml, color } = model;
   return (
     <>
-      <div
-        className={`tcard-h${done ? ' tcard-h--toggle' : ''}`}
-        onClick={done ? (e) => { if (!fromButton(e)) onToggle(); } : undefined}
-      >
-        {done ? <span className="tcard-chevron"><Icon svg={collapsed ? PICONS.chevronRight(10) : PICONS.chevronDown(10)} /></span> : null}
-        {htmlElements(stateDotHtml)}
-        <span className="tcard-name" style={painter.style({ color })}>{track ? track.name : 'General'}{done ? <span className="project-done-chip">done</span> : null}</span>
-        <span className="tcard-meta mono">{track ? cwdLabel : 'sessions not in a track'}</span>
-        {collapsed && sessions.length ? <span className="tcard-meta">{`${sessions.length} session${sessions.length === 1 ? '' : 's'}`}</span> : null}
-        <span className="ws-flex"></span>
-        {track?.cli ? <span className={`ws-chip ws-chip--cli ${track.cli}`} title={harnessLabel(track.cli)}>{htmlElements(harnessIcon(track.cli, 12))}</span> : null}
-        <button type="button" className="ws-ghost ws-ghost--sm tcard-new" onClick={(e) => { void call.launchFromTrack(project, track, e.currentTarget); }}>
-          <Icon svg={PICONS.plus(11)} />
-          <span>New session</span>
+      {done ? <span className="tcard-chevron"><Icon svg={collapsed ? PICONS.chevronRight(10) : PICONS.chevronDown(10)} /></span> : null}
+      {htmlElements(stateDotHtml)}
+      <span className="tcard-name" style={painter.style({ color })}>{track ? track.name : 'General'}{done ? <span className="project-done-chip">done</span> : null}</span>
+      <span className="tcard-meta mono">{track ? cwdLabel : 'sessions not in a track'}</span>
+      {collapsed && sessions.length ? <span className="tcard-meta">{`${sessions.length} session${sessions.length === 1 ? '' : 's'}`}</span> : null}
+    </>
+  );
+}
+
+/** The CLI chip, New session and the track's menu. */
+function CardButtons({ model }: Readonly<{ model: TrackCardModel }>): ReactElement {
+  const { project, track } = model;
+  return (
+    <>
+      {track?.cli ? <span className={`ws-chip ws-chip--cli ${track.cli}`} title={harnessLabel(track.cli)}>{htmlElements(harnessIcon(track.cli, 12))}</span> : null}
+      <button type="button" className="ws-ghost ws-ghost--sm tcard-new" onClick={(e) => { void call.launchFromTrack(project, track, e.currentTarget); }}>
+        <Icon svg={PICONS.plus(11)} />
+        <span>New session</span>
+      </button>
+      {track ? (
+        <button
+          type="button"
+          className="tcard-more"
+          title="Track menu"
+          onClick={(e) => { e.stopPropagation(); call.showContextMenu(call.trackMenuItems(project, track), { anchor: e.currentTarget }); }}
+        >
+          <Icon svg={PICONS.dots(13)} />
         </button>
-        {track ? (
-          <button
-            type="button"
-            className="tcard-more"
-            title="Track menu"
-            onClick={(e) => { e.stopPropagation(); call.showContextMenu(call.trackMenuItems(project, track), { anchor: e.currentTarget }); }}
-          >
-            <Icon svg={PICONS.dots(13)} />
-          </button>
-        ) : null}
-      </div>
-      {collapsed ? null : (
-        <>
-          {sessions.slice(0, shown).map(s => <CardSessionRow key={s.sessionId} project={project} session={s} />)}
-          {sessions.length ? null : <div className="tcard-empty">{track ? 'No sessions yet.' : 'Nothing here. Sessions started from the header land here.'}</div>}
-          {more > 0 || archived.length ? (
-            // Nothing left to show in the foot once New session moved up to the head.
-            <div className="tcard-f">
-              {more > 0 ? <button type="button" className="ws-ghost ws-ghost--muted tcard-more-sessions" onClick={() => own.showTrackInDrawer(project, key)}>{`+ ${more} more`}</button> : null}
-              <span className="ws-flex"></span>
-              {archived.length ? (
-                // Archived sessions of this track sit under the foot, closed until asked for.
-                <button type="button" className={`ws-ghost ws-ghost--muted tcard-archived${archivedOpen ? ' open' : ''}`} onClick={onArchived}>
-                  <Icon svg={PICONS.archive(11)} />
-                  <span>{`${archived.length} archived`}</span>
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-          {archived.length && archivedOpen ? (
-            <div className="tcard-archived-list">
-              {archived.map(s => <CardSessionRow key={s.sessionId} project={project} session={s} archived />)}
-            </div>
-          ) : null}
-        </>
-      )}
+      ) : null}
+    </>
+  );
+}
+
+function CardHead({ model, onToggle }: Readonly<Pick<TrackCardPartsProps, 'model' | 'onToggle'>>): ReactElement {
+  const { done } = model;
+  return (
+    <div
+      className={`tcard-h${done ? ' tcard-h--toggle' : ''}`}
+      onClick={done ? (e) => { if (!fromButton(e)) onToggle(); } : undefined}
+    >
+      <CardTitle model={model} />
+      <span className="ws-flex"></span>
+      <CardButtons model={model} />
+    </div>
+  );
+}
+
+/** "+ N more" and the archived toggle, under the session rows. */
+function CardFoot({ model, onArchived }: Readonly<Pick<TrackCardPartsProps, 'model' | 'onArchived'>>): ReactElement {
+  const { project, key, sessions, shown, archived, archivedOpen } = model;
+  const more = sessions.length - shown;
+  return (
+    <div className="tcard-f">
+      {more > 0 ? <button type="button" className="ws-ghost ws-ghost--muted tcard-more-sessions" onClick={() => own.showTrackInDrawer(project, key)}>{`+ ${more} more`}</button> : null}
+      <span className="ws-flex"></span>
+      {archived.length ? (
+        // Archived sessions of this track sit under the foot, closed until asked for.
+        <button type="button" className={`ws-ghost ws-ghost--muted tcard-archived${archivedOpen ? ' open' : ''}`} onClick={onArchived}>
+          <Icon svg={PICONS.archive(11)} />
+          <span>{`${archived.length} archived`}</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** What an open card shows: its session rows, the foot and the archived list. */
+function CardBody({ model, onArchived }: Readonly<Pick<TrackCardPartsProps, 'model' | 'onArchived'>>): ReactElement {
+  const { project, track, sessions, shown, archived, archivedOpen } = model;
+  return (
+    <>
+      {sessions.slice(0, shown).map(s => <CardSessionRow key={s.sessionId} project={project} session={s} />)}
+      {sessions.length ? null : <div className="tcard-empty">{track ? 'No sessions yet.' : 'Nothing here. Sessions started from the header land here.'}</div>}
+      {sessions.length > shown || archived.length ? (
+        // Nothing left to show in the foot once New session moved up to the head.
+        <CardFoot model={model} onArchived={onArchived} />
+      ) : null}
+      {archived.length && archivedOpen ? (
+        <div className="tcard-archived-list">
+          {archived.map(s => <CardSessionRow key={s.sessionId} project={project} session={s} archived />)}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function TrackCardParts({ model, onToggle, onArchived }: TrackCardPartsProps): ReactElement {
+  return (
+    <>
+      <CardHead model={model} onToggle={onToggle} />
+      {model.collapsed ? null : <CardBody model={model} onArchived={onArchived} />}
     </>
   );
 }

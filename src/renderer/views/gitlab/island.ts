@@ -34,7 +34,7 @@ export function installGitlabIsland(): void {
     repoPaths: project => prRepoPaths(prProject(project)),
     loadRepositories: (project, holder) => prLoadRepositories(prProject(project), prHolder(holder)),
     openHere: (url, title) => { openWebPagePanel({ url, title }); },
-    startMenu: (project, kind, item, anchor) => showStartItemMenu(menuProject(project), kind, item.itemText, item.prompt, anchor),
+    startMenu: (project, kind, item, anchor) => showStartItemMenu(menuProject(project), { kind, itemText: item.itemText, prompt: item.prompt }, anchor),
     SessionBadge: ({ links, kind, text }) => createElement(LinkedBadge, { data: planOf(links), kind, text }),
     gitDiffLines: (diff, options) => gitDiffLines(diff, options),
   } satisfies Partial<typeof pageDeps>);

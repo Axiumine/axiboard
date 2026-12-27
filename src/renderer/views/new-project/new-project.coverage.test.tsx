@@ -240,6 +240,27 @@ describe('Create', () => {
     expect(c.errorDisplay).toBe('block');
   });
 
+  test('a failure that says nothing is still a failure: a throw with no message, an empty or missing error', async () => {
+    const c = new NewProjectController({ name: 'Shop' });
+    c.onClose = vi.fn();
+    await c.open();
+    const silent: Api['createProject'][] = [
+      () => Promise.reject(new Error('')),
+      () => Promise.resolve({ error: '' }),
+      () => Promise.resolve({ error: undefined }),
+    ];
+    for (const createProject of silent) {
+      setApi(baseApi({ createProject }));
+      c.showError('');
+      await c.create();
+      expect(c.error).toBe('Could not create the project.');
+      expect(c.createDisabled).toBe(false);
+    }
+    expect(c.closed).toBe(false);
+    expect(mocks.loadProjects).not.toHaveBeenCalled();
+    expect(mocks.setProjectTab).not.toHaveBeenCalled();
+  });
+
   test('no name asks for one; while folders are searched nothing is sent; a worktree names its own branch unless shared', async () => {
     const create = vi.fn(() => Promise.resolve({ project: { id: 'p1' } }));
     setApi(baseApi({ createProject: create, getFolderGitStatus: () => Promise.resolve({ git: true, branch: 'main' }), listEnvFiles: () => Promise.resolve({ files: ['.env'], defaults: ['.env'] }) }));

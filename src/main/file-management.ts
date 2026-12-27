@@ -40,6 +40,24 @@ export interface ManageResult {
   cancelled?: boolean;
 }
 
+/** What manageProjectEntry is asked to do with the entry. */
+export interface ManageRequest {
+  action: string;
+  newName: string | undefined;
+}
+
+/** The entry to paste: a path relative to a project folder. */
+export interface PasteSource {
+  projectPath: string;
+  relativePath: string;
+}
+
+/** The folder to paste into: '' is the project folder itself. */
+export interface PasteTarget {
+  projectPath: string;
+  folderRelative: string;
+}
+
 export interface TrashChange {
   action: 'trash';
   projectPath: string;
@@ -82,7 +100,7 @@ function sameEntry(a: fs.Stats, b: fs.Stats): boolean {
   return a.ino === b.ino && a.dev === b.dev && a.birthtimeMs === b.birthtimeMs;
 }
 
-export async function manageProjectEntry(projectPath: string, relativePath: string, action: string, newName: string | undefined, { shell, confirmTrash }: ManageDeps): Promise<ManageResult> {
+export async function manageProjectEntry(projectPath: string, relativePath: string, { action, newName }: ManageRequest, { shell, confirmTrash }: ManageDeps): Promise<ManageResult> {
   const { filePath, stat } = resolveManagedEntry(projectPath, relativePath);
   const result: ManageResult = { action, projectPath, relativePath, filePath };
   if (action === 'reveal') {
@@ -264,16 +282,16 @@ export async function duplicateProjectEntry(projectPath: string, relativePath: s
  * anything. The answer has the old and new paths, for open editors. The work
  * does not stop the app, and two pastes into one folder run one after the other.
  */
-export async function pasteProjectEntry(sourceProjectPath: string, sourceRelative: string, targetProjectPath: string, targetFolderRelative: string, mode: string): Promise<ManageResult & { newProjectPath: string }> {
+export async function pasteProjectEntry(from: PasteSource, to: PasteTarget, mode: string): Promise<ManageResult & { newProjectPath: string }> {
   if (mode !== 'copy' && mode !== 'move') throw new Error('Unknown paste mode');
-  const source = resolveManagedEntry(sourceProjectPath, sourceRelative);
-  const { root, folder } = resolveTargetFolder(targetProjectPath, targetFolderRelative);
+  const source = resolveManagedEntry(from.projectPath, from.relativePath);
+  const { root, folder } = resolveTargetFolder(to.projectPath, to.folderRelative);
   const name = path.basename(source.filePath);
   const realSource = source.stat.isSymbolicLink() ? source.filePath : fs.realpathSync(source.filePath);
   if (source.stat.isDirectory() && (folder === realSource || folder.startsWith(realSource + path.sep))) {
     throw new Error('A folder cannot be pasted inside itself');
   }
-  const result: ManageResult & { newProjectPath: string } = { action: mode, projectPath: sourceProjectPath, relativePath: sourceRelative, filePath: source.filePath, newProjectPath: targetProjectPath };
+  const result: ManageResult & { newProjectPath: string } = { action: mode, projectPath: from.projectPath, relativePath: from.relativePath, filePath: source.filePath, newProjectPath: to.projectPath };
   return inOrder(folder, async () => {
     let newFilePath = path.join(folder, name);
     if (mode === 'move') {

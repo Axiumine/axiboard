@@ -155,19 +155,19 @@ function nextMatchIndex(matches: DocumentMatch[], from: number, to: number, dire
 }
 
 /**
- * What replaces `match` ({ from, to }) of `text`: `replace` with the groups of
+ * What replaces `at.match` ({ from, to }) of `at.text`: `replace` with the groups of
  * the regular expression `regex` matched there ($1, \u …), in the match's case
  * when `options.preserveCase`.
  */
-function documentReplacement(regex: RegExp, options: SearchOptions, text: string, match: DocumentMatch, replace: string): string {
+function documentReplacement(regex: RegExp, options: SearchOptions, at: { text: string; match: DocumentMatch }, replace: string): string {
   let replacement = String(replace ?? '');
   if (options.isRegex) {
     const sticky = new RegExp(regex.source, `${regex.flags.replace('g', '')}y`);
-    sticky.lastIndex = match.from;
-    const m = sticky.exec(text);
+    sticky.lastIndex = at.match.from;
+    const m = sticky.exec(at.text);
     if (m) replacement = expandReplacement(replacement, m);
   }
-  return options.preserveCase ? preserveCase(text.slice(match.from, match.to), replacement) : replacement;
+  return options.preserveCase ? preserveCase(at.text.slice(at.match.from, at.match.to), replacement) : replacement;
 }
 
 const GROUP_TOKEN = /^\$(\$|&|`|'|\d{1,2}|<([^>]*)>)/;

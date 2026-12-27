@@ -29,7 +29,7 @@ import type { Search } from './search';
 import {
   PR_STATUS_LETTERS, picons, prFileRows, prNeedsTextDiff, prPlural, setPrFileView, prFileView,
 } from './tab';
-import type { Answer, FilesEntry, PrFile, TextDiff } from './tab';
+import type { Answer, FilesEntry, PrFile, PrFileRow, TextDiff } from './tab';
 
 /** What the view gives the files besides the files. */
 export type FilesLive = {
@@ -131,7 +131,10 @@ type RowProps = {
   live?: FilesLive;
 };
 
-function FileRow({ index, file, depth, tree, openPaths, viewed, search, live }: RowProps): ReactElement {
+type FileDiff = { open: boolean; painted: boolean; toggle: () => void; retry: () => void };
+
+/** Whether a file shows its diff, and the reading of one GitHub gave no patch for. */
+function useFileDiff(file: PrFile, openPaths: Set<string>, live: FilesLive | undefined): FileDiff {
   const [open, setOpen] = useState(() => openPaths.has(file.path));
   // The diff stays in its slot, hidden, once it was painted.
   const [painted, setPainted] = useState(open);
@@ -171,12 +174,27 @@ function FileRow({ index, file, depth, tree, openPaths, viewed, search, live }: 
     askDiff();
     setPainted(true);
   };
-  const retryDiff = (): void => {
+  const retry = (): void => {
     file.textDiff = null;
     askDiff();
     paintAgain();
   };
+  return { open, painted, toggle, retry };
+}
 
+type FileButtonProps = Readonly<{
+  index: number;
+  file: PrFile;
+  depth: number;
+  tree: boolean;
+  open: boolean;
+  seen: string | null | undefined;
+  search: Search | null;
+  onClick: (() => void) | undefined;
+}>;
+
+/** A file's line: its status, name, folder (in the list) and changed lines. A click opens its diff. */
+function FileButton({ index, file, depth, tree, open, seen, search, onClick }: FileButtonProps): ReactElement {
   const name = pageDeps.pathBasename(file.path) || file.path;
   const slash = file.path.lastIndexOf('/');
   const dir = slash > 0 ? file.path.slice(0, slash) : '';
@@ -188,10 +206,8 @@ function FileRow({ index, file, depth, tree, openPaths, viewed, search, live }: 
   const where = tree ? '' : mark(dir);
   const hit = searching && prFileHit(file.path, search);
   const byPattern = hit && search.terms.some(t => t.kind === 'glob' && prGlobMatches(t, file.path));
-  // A pull request's files (not a commit's) can be marked as viewed, as on GitHub.
-  const seen = viewed ? viewed[file.path] : null;
-  const button = (
-    <button type="button" className={`pr-file${tree ? ' tree' : ''}${open ? ' open' : ''}${seen === 'VIEWED' ? ' is-viewed' : ''}${hit ? ' is-hit' : ''}`} data-file={index} aria-expanded={open} style={{ '--depth': depth }} title={title} onClick={live ? toggle : undefined}>
+  return (
+    <button type="button" className={`pr-file${tree ? ' tree' : ''}${open ? ' open' : ''}${seen === 'VIEWED' ? ' is-viewed' : ''}${hit ? ' is-hit' : ''}`} data-file={index} aria-expanded={open} style={{ '--depth': depth }} title={title} onClick={onClick}>
       <span className="pr-chevron">{icon('chevronRight', 10)}</span>
       <span className={`git-file-code ${file.status ?? ''}`}>{PR_STATUS_LETTERS[file.status || ''] || 'M'}</span>
       <Icon svg={fileIcon} />
@@ -200,6 +216,13 @@ function FileRow({ index, file, depth, tree, openPaths, viewed, search, live }: 
       <span className="pr-stats mono"><span className="pr-add">{`+${file.insertions || 0}`}</span> <span className="pr-del">{`−${file.deletions || 0}`}</span></span>
     </button>
   );
+}
+
+function FileRow({ index, file, depth, tree, openPaths, viewed, search, live }: RowProps): ReactElement {
+  const { open, painted, toggle, retry } = useFileDiff(file, openPaths, live);
+  // A pull request's files (not a commit's) can be marked as viewed, as on GitHub.
+  const seen = viewed ? viewed[file.path] : null;
+  const button = <FileButton index={index} file={file} depth={depth} tree={tree} open={open} seen={seen} search={search} onClick={live ? toggle : undefined} />;
   const box = viewed ? (
     <label className={`pr-viewed${seen === 'DISMISSED' ? ' is-dismissed' : ''}`} title={seen === 'DISMISSED' ? 'Changed since you viewed it' : 'Mark as viewed'}>
       <input type="checkbox" data-viewed={index} defaultChecked={seen === 'VIEWED'} onChange={live ? e => live.onViewed?.(file, e.target.checked) : undefined} />
@@ -209,12 +232,87 @@ function FileRow({ index, file, depth, tree, openPaths, viewed, search, live }: 
   return (
     <>
       {box ? <div className="pr-file-line">{button}{box}</div> : button}
-      <div className="pr-file-diff" data-diff={index} hidden={!open}>{painted ? <PrPatch file={file} onRetry={live ? retryDiff : undefined} /> : null}</div>
+      <div className="pr-file-diff" data-diff={index} hidden={!open}>{painted ? <PrPatch file={file} onRetry={live ? retry : undefined} /> : null}</div>
     </>
   );
 }
 
 // --- The files ---
+
+type FolderRowProps = Readonly<{
+  row: Extract<PrFileRow, { kind: 'folder' }>;
+  name: ReactElement | string;
+  closedFolders: Set<string>;
+  live: FilesLive | undefined;
+}>;
+
+/** A folder of the tree: a click closes it, or opens it again. */
+function FolderRow({ row, name, closedFolders, live }: FolderRowProps): ReactElement {
+  return (
+    <button
+      type="button"
+      className="pr-folder"
+      data-folder={row.key}
+      aria-expanded={!row.collapsed}
+      style={{ '--depth': row.depth }}
+      title={row.key}
+      onClick={live ? () => {
+        if (closedFolders.has(row.key)) closedFolders.delete(row.key); else closedFolders.add(row.key);
+        live.repaint();
+      } : undefined}
+    >
+      <span className="pr-chevron">{icon('chevronRight', 10)}</span>
+      <span className="pr-folder-icon">{icon('folder', 12)}</span>
+      <span className="pr-folder-name mono">{name}</span>
+      <span className="pr-folder-count">{row.count}</span>
+    </button>
+  );
+}
+
+type FilesHeadProps = Readonly<{
+  files: PrFile[];
+  truncated: FilesEntry['truncated'];
+  view: string;
+  open: Set<string>;
+  closedFolders: Set<string>;
+  viewed: Record<string, string> | null;
+  live: FilesLive | undefined;
+}>;
+
+/** The line over the files: how many changed and by how much, how many are viewed, and their tools. */
+function FilesHead({ files, truncated, view, open, closedFolders, viewed, live }: FilesHeadProps): ReactElement {
+  const insertions = files.reduce((n, f) => n + (f.insertions || 0), 0);
+  const deletions = files.reduce((n, f) => n + (f.deletions || 0), 0);
+  const viewedCount = viewed ? files.filter(f => viewed[f.path] === 'VIEWED').length : 0;
+  return (
+    <div className="pr-files-head">
+      <span>{`${prPlural(files.length, 'file')} changed`}</span>
+      <span className="pr-stats mono"><span className="pr-add">{`+${insertions}`}</span> <span className="pr-del">{`−${deletions}`}</span></span>
+      {truncated ? <span className="pr-files-note">GitHub lists the first 3000 files.</span> : null}
+      {viewed ? <span className="pr-viewed-count">{`${viewedCount} of ${files.length} viewed`}</span> : null}
+      <FilesTools
+        view={view}
+        onExpandAll={live ? () => {
+          // Expand all opens every folder and every diff.
+          closedFolders.clear();
+          for (const file of files) open.add(file.path);
+          live.repaint();
+        } : undefined}
+        onCollapseAll={live ? () => {
+          // Collapse all closes the diffs and leaves the folders as they are, so the files stay in sight.
+          open.clear();
+          live.repaint();
+        } : undefined}
+        onView={live ? (next) => {
+          if (next === prFileView()) return;
+          setPrFileView(next);
+          // One choice for every pull request: the other open ones change too.
+          live.onView();
+        } : undefined}
+      />
+    </div>
+  );
+}
 
 /**
  * A pull request's changed files, as a tree or a list. Every diff starts
@@ -233,68 +331,19 @@ export function PrFiles({ entry, open = NO_PATHS, view = 'tree', closedFolders =
   }
   const files = entry.files || [];
   if (!files.length) return <div className="pr-files-empty">No files changed.</div>;
-  const insertions = files.reduce((n, f) => n + (f.insertions || 0), 0);
-  const deletions = files.reduce((n, f) => n + (f.deletions || 0), 0);
   const tree = view === 'tree';
   // The search's words marked in the names, a file a pattern found marked whole.
   const searching = !!(search && search.terms && search.terms.length);
   const mark = (text: string): ReactElement | string => (searching ? <Marked text={text} search={search} /> : text);
   const rows = prFileRows(files, view, closedFolders).map((row) => {
-    if (row.kind === 'folder') {
-      return (
-        <button
-          key={`folder:${row.key}`}
-          type="button"
-          className="pr-folder"
-          data-folder={row.key}
-          aria-expanded={!row.collapsed}
-          style={{ '--depth': row.depth }}
-          title={row.key}
-          onClick={live ? () => {
-            if (closedFolders.has(row.key)) closedFolders.delete(row.key); else closedFolders.add(row.key);
-            live.repaint();
-          } : undefined}
-        >
-          <span className="pr-chevron">{icon('chevronRight', 10)}</span>
-          <span className="pr-folder-icon">{icon('folder', 12)}</span>
-          <span className="pr-folder-name mono">{mark(row.name)}</span>
-          <span className="pr-folder-count">{row.count}</span>
-        </button>
-      );
-    }
+    if (row.kind === 'folder') return <FolderRow key={`folder:${row.key}`} row={row} name={mark(row.name)} closedFolders={closedFolders} live={live} />;
     const index = row.file.index;
     // A file starts over at a paint (its diff opens as the view keeps it).
     return <FileRow key={`file:${index}:${stamp}`} index={index} file={files[index]} depth={row.depth} tree={tree} openPaths={open} viewed={viewed} search={search} live={live} />;
   });
-  const viewedCount = viewed ? files.filter(f => viewed[f.path] === 'VIEWED').length : 0;
   return (
     <>
-      <div className="pr-files-head">
-        <span>{`${prPlural(files.length, 'file')} changed`}</span>
-        <span className="pr-stats mono"><span className="pr-add">{`+${insertions}`}</span> <span className="pr-del">{`−${deletions}`}</span></span>
-        {entry.truncated ? <span className="pr-files-note">GitHub lists the first 3000 files.</span> : null}
-        {viewed ? <span className="pr-viewed-count">{`${viewedCount} of ${files.length} viewed`}</span> : null}
-        <FilesTools
-          view={view}
-          onExpandAll={live ? () => {
-            // Expand all opens every folder and every diff.
-            closedFolders.clear();
-            for (const file of files) open.add(file.path);
-            live.repaint();
-          } : undefined}
-          onCollapseAll={live ? () => {
-            // Collapse all closes the diffs and leaves the folders as they are, so the files stay in sight.
-            open.clear();
-            live.repaint();
-          } : undefined}
-          onView={live ? (next) => {
-            if (next === prFileView()) return;
-            setPrFileView(next);
-            // One choice for every pull request: the other open ones change too.
-            live.onView();
-          } : undefined}
-        />
-      </div>
+      <FilesHead files={files} truncated={entry.truncated} view={view} open={open} closedFolders={closedFolders} viewed={viewed} live={live} />
       <div className={`pr-files${tree ? ' is-tree' : ''}`}>{rows}</div>
     </>
   );

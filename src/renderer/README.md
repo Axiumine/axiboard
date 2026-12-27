@@ -70,7 +70,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 | `session-shortcuts` | document, bubble | both | `app/shell/tabs.ts` at boot | ⇧⌘G (Session Overview), ⇧⌘[ ], ⌘Arrows (session navigation; arrows left to text fields; skipped when xterm set `_handled`) |
 | `app-shortcuts` | document, bubble | both | `app/shortcuts/install.ts` at boot, after the shell | the commands of Settings › Shortcuts that no other binding has: ⌘N, ⇧⌘J, ⇧⌘P (the command palette, `views/project-files/quick-open.tsx`), and those the user sets |
 | `command-palette` | document, bubble | this | `views/commands/CommandPalette.tsx` | ⇧⌘K |
-| `viewer-find` | document, bubble | this | `views/viewer/viewer-panel.ts` | the shown viewer's find keys |
+| `viewer-find` | document, bubble | this | `views/viewer/viewer-panels.ts` | the shown viewer's find keys |
 | `save-page-off` | document, bubble | this | `views/viewer/viewer-toolbar.tsx` | ⌘S (blocks Chromium's Save Page) |
 | `prompt-improver` | document, bubble | this | `views/prompt-improver/PromptImproverMain.tsx` | the improver's keys |
 | `files-search` | document, capture | this | `views/project-files/search-island.ts` | the Files tab's search |
@@ -85,7 +85,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 
 ⌘ is Ctrl outside macOS. "this" bindings are not heard in the detached sidebar's window.
 
-**Escape.** Every dialog and menu listens for Escape itself (the `ui/` primitives and the views' dialogs), so every open dialog hears it: two open dialogs both close. That is the intended behaviour. The KeymapService's `pushEscapeLayer` (only the top layer hears Escape) exists but is not used: do not adopt it for one dialog alone. Views that listen only while shown (`views/overview/overview.ts`, `views/overview/dock.ts`, `views/sessions-tab/sessions-tab.ts`, `views/git-graph/keyboard.ts`) add and remove their listeners with the view.
+**Escape.** Every dialog and menu listens for Escape itself (the `ui/` primitives and the views' dialogs), so every open dialog hears it: two open dialogs both close. That is the intended behaviour. The KeymapService's `pushEscapeLayer` (only the top layer hears Escape) exists but is not used: do not adopt it for one dialog alone. Views that listen only while shown (`views/overview/overview.ts`, `views/overview/dock.ts`, `views/sessions-tab/view-popover.ts`, `views/git-graph/keyboard.ts`) add and remove their listeners with the view.
 
 ## Overlays and the detached sidebar
 

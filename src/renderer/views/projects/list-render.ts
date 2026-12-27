@@ -88,95 +88,112 @@ export function renderDetached(element: ReactElement, { rawColors = false }: { r
   return node;
 }
 
+/** While searching: the projects found, each with the sessions listed under it; else null. */
+function searchFound(projects: PProject[]): Map<string, PSession[]> | null {
+  // A chevron click only overrides the search's own choice while it runs.
+  if (E.searchMatchIds === null) E.projectsUi.searchDrawerOverride.clear();
+  if (E.searchMatchIds === null) return null;
+  const results = E.projectSearchResults(projects, {
+    query: E.searchInput.value || '',
+    matchIds: E.searchMatchIds,
+    excludedProjects: E.searchExcluded.projects,
+    excludedSessions: E.searchExcluded.sessions,
+    sessionsOf: E.projectSessionsAll,
+    isRunning: E.isSessionRunning,
+  });
+  return new Map(results.map((r): [string, PSession[]] => [r.project.id, r.sessions]));
+}
+
+/** The list as it is being worked out: its model, the search's matches and the sessions it shows. */
+interface Draft {
+  readonly model: ListModel;
+  readonly found: Map<string, PSession[]> | null;
+  /** What the search shows, for the bar's count and Stop: only rendered rows. */
+  readonly shown: PSession[];
+}
+
+// A row, then its drawer when open, then (while searching) the sessions found in it. The drawer
+// keeps the content of its last refresh until refreshProjectDrawers fills it.
+function appendProject({ model, found, shown }: Draft, project: PProject, { ordered = false } = {}): void {
+  const { entries } = model;
+  // The Starred section is ordered by dragging its rows, outside a search (which shows only some).
+  model.rows.set(project.id, projectRowData(project, { ordered: ordered && !found }));
+  entries.push({ kind: 'row', id: project.id });
+  if (projectDrawerOpen(project)) entries.push({ kind: 'drawer', id: project.id });
+  if (!found) return;
+  for (const session of present(found.get(project.id), 'matches')) {
+    const key = `proj-search-${project.id}-${session.sessionId}`;
+    model.searchRows.set(key, createElement(SearchSessionRow, { key, project, session }));
+    entries.push({ kind: 'search', key });
+    shown.push(session);
+  }
+}
+
+/** A section that always shows its projects (nothing when it has none). */
+function appendOpenSection(draft: Draft, { id, text, ordered = false }: { id: string; text: string; ordered?: boolean }, projects: PProject[]): void {
+  if (!projects.length) return;
+  draft.model.entries.push({ kind: 'section', id, className: 'proj-section', text, toggle: false });
+  for (const project of projects) appendProject(draft, project, { ordered });
+}
+
+/** A section that folds: its heading counts the projects, shown when it is open. */
+function appendFoldingSection(draft: Draft, { id, label, open }: { id: string; label: string; open: boolean }, projects: PProject[]): void {
+  if (!projects.length) return;
+  draft.model.entries.push({ kind: 'section', id, className: 'proj-section proj-section--toggle' + (open ? ' open' : ''), text: `${label} · ${projects.length}`, toggle: true });
+  if (open) for (const project of projects) appendProject(draft, project);
+}
+
+/** The Starred and Active sections, then the Snoozed and Done ones, which fold. */
+function appendSections(draft: Draft, projects: PProject[]): void {
+  const { starred, active, snoozed, done } = projectListGroups(projects, { isSnoozed: E.isProjectSnoozed, sortTime: projectSortTime });
+
+  if (!projects.length) {
+    draft.model.entries.push({ kind: 'empty', text: E.searchMatchIds !== null ? 'No project matches.' : 'No projects yet. A project is a folder that holds a brief, a plan, and the sessions that work on it.' });
+  }
+
+  appendOpenSection(draft, { id: 'proj-sec-starred', text: 'Starred', ordered: true }, starred);
+  appendOpenSection(draft, { id: 'proj-sec-active', text: 'Active' }, active);
+  appendFoldingSection(draft, { id: 'proj-sec-snoozed', label: 'Snoozed', open: E.projectsUi.snoozedOpen }, snoozed);
+  appendFoldingSection(draft, { id: 'proj-sec-done', label: 'Done', open: E.projectsUi.doneOpen }, done);
+}
+
+/** Sessions no project claims, under one row at the foot, by folder. */
+function appendOtherSessions({ model, found, shown }: Draft): void {
+  const { entries } = model;
+  const otherGroups = sessionsWithoutProject();
+  const otherCount = otherGroups.reduce((n, group) => n + group.sessions.length, 0);
+  if (!otherCount) return;
+  const open = otherSessionsOpen();
+  entries.push({ kind: 'section', id: 'proj-sec-other', className: 'proj-section proj-section--toggle proj-section--other' + (open ? ' open' : ''), text: `No project · ${otherCount}`, toggle: true, other: true, open });
+  if (!open) return;
+  entries.push({ kind: 'other-drawer' });
+  // A search lists every match under it, so they count as shown too.
+  if (found) for (const group of otherGroups) shown.push(...group.sessions);
+}
+
+/** A closed drawer's content goes: it is drawn afresh when it opens again. */
+function dropClosedDrawers({ entries, drawers }: ListModel): void {
+  const open = new Set(entries.flatMap((entry: ListEntry) => (entry.kind === 'drawer' ? [entry.id] : entry.kind === 'other-drawer' ? ['other'] : [])));
+  for (const key of [...drawers.keys()]) if (!open.has(key)) drawers.delete(key);
+}
+
 export function renderProjectList(): void {
   const projectsContent = E.projectsContent;
   if (!projectsContent) return;
   const tree = E.currentProjectTree();
   let projects: PProject[] = tree?.projects || [];
 
-  // While searching: the projects found, each with the sessions listed under it.
-  let found: Map<string, PSession[]> | null = null;
-  // A chevron click only overrides the search's own choice while it runs.
-  if (E.searchMatchIds === null) E.projectsUi.searchDrawerOverride.clear();
-  if (E.searchMatchIds !== null) {
-    const results = E.projectSearchResults(projects, {
-      query: E.searchInput.value || '',
-      matchIds: E.searchMatchIds,
-      excludedProjects: E.searchExcluded.projects,
-      excludedSessions: E.searchExcluded.sessions,
-      sessionsOf: E.projectSessionsAll,
-      isRunning: E.isSessionRunning,
-    });
-    const matches = new Map(results.map((r): [string, PSession[]] => [r.project.id, r.sessions]));
-    found = matches;
-    projects = projects.filter(p => matches.has(p.id));
-  }
+  const found = searchFound(projects);
+  if (found) projects = projects.filter(p => found.has(p.id));
   const before = models.get(projectsContent);
   const model: ListModel = { entries: [], rows: new Map(), drawers: before?.drawers ?? new Map(), searchRows: new Map() };
-  const { entries } = model;
-  // What the search shows, for the bar's count and Stop: only rendered rows.
-  const shown: PSession[] = [];
-  // A row, then its drawer when open, then (while searching) the sessions found in it. The drawer
-  // keeps the content of its last refresh until refreshProjectDrawers fills it (below).
-  const appendProject = (project: PProject, { ordered = false } = {}): void => {
-    // The Starred section is ordered by dragging its rows, outside a search (which shows only some).
-    model.rows.set(project.id, projectRowData(project, { ordered: ordered && !found }));
-    entries.push({ kind: 'row', id: project.id });
-    if (projectDrawerOpen(project)) entries.push({ kind: 'drawer', id: project.id });
-    if (!found) return;
-    for (const session of present(found.get(project.id), 'matches')) {
-      const key = `proj-search-${project.id}-${session.sessionId}`;
-      model.searchRows.set(key, createElement(SearchSessionRow, { key, project, session }));
-      entries.push({ kind: 'search', key });
-      shown.push(session);
-    }
-  };
+  const draft: Draft = { model, found, shown: [] };
+  model.entries.push({ kind: 'toolbar' });
+  appendSections(draft, projects);
+  appendOtherSessions(draft);
 
-  entries.push({ kind: 'toolbar' });
-
-  const { starred, active, snoozed, done } = projectListGroups(projects, { isSnoozed: E.isProjectSnoozed, sortTime: projectSortTime });
-
-  if (!projects.length) {
-    entries.push({ kind: 'empty', text: E.searchMatchIds !== null ? 'No project matches.' : 'No projects yet. A project is a folder that holds a brief, a plan, and the sessions that work on it.' });
-  }
-
-  if (starred.length) {
-    entries.push({ kind: 'section', id: 'proj-sec-starred', className: 'proj-section', text: 'Starred', toggle: false });
-    for (const project of starred) appendProject(project, { ordered: true });
-  }
-
-  if (active.length) {
-    entries.push({ kind: 'section', id: 'proj-sec-active', className: 'proj-section', text: 'Active', toggle: false });
-    for (const project of active) appendProject(project);
-  }
-
-  if (snoozed.length) {
-    entries.push({ kind: 'section', id: 'proj-sec-snoozed', className: 'proj-section proj-section--toggle' + (E.projectsUi.snoozedOpen ? ' open' : ''), text: `Snoozed · ${snoozed.length}`, toggle: true });
-    if (E.projectsUi.snoozedOpen) for (const project of snoozed) appendProject(project);
-  }
-
-  if (done.length) {
-    entries.push({ kind: 'section', id: 'proj-sec-done', className: 'proj-section proj-section--toggle' + (E.projectsUi.doneOpen ? ' open' : ''), text: `Done · ${done.length}`, toggle: true });
-    if (E.projectsUi.doneOpen) for (const project of done) appendProject(project);
-  }
-
-  // Sessions no project claims, under one row at the foot, by folder.
-  const otherGroups = sessionsWithoutProject();
-  const otherCount = otherGroups.reduce((n, group) => n + group.sessions.length, 0);
-  if (otherCount) {
-    const open = otherSessionsOpen();
-    entries.push({ kind: 'section', id: 'proj-sec-other', className: 'proj-section proj-section--toggle proj-section--other' + (open ? ' open' : ''), text: `No project · ${otherCount}`, toggle: true, other: true, open });
-    if (open) {
-      entries.push({ kind: 'other-drawer' });
-      // A search lists every match under it, so they count as shown too.
-      if (found) for (const group of otherGroups) shown.push(...group.sessions);
-    }
-  }
-
-  E.projectsUi.searchShown = shown;
-  // A closed drawer's content goes: it is drawn afresh when it opens again.
-  const open = new Set(entries.flatMap((entry: ListEntry) => (entry.kind === 'drawer' ? [entry.id] : entry.kind === 'other-drawer' ? ['other'] : [])));
-  for (const key of [...model.drawers.keys()]) if (!open.has(key)) model.drawers.delete(key);
+  E.projectsUi.searchShown = draft.shown;
+  dropClosedDrawers(model);
   resetOrderRowMarks(group => group === 'starred');
   commitList(projectsContent, model);
   refreshProjectDrawers();

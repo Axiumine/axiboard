@@ -28,6 +28,14 @@ function bringForward(win: BrowserWindow): void {
   win.focus();
 }
 
+/** The editor reloads the file when it changes on disk (viewer-panel.js). */
+function fileChangedSink(windows: ReadonlySet<BrowserWindow>): (channel: string, args: unknown[]) => void {
+  return (channel, args) => {
+    if (channel !== 'file-changed') return;
+    for (const win of windows) if (!win.isDestroyed()) win.webContents.send(channel, ...args);
+  };
+}
+
 export function createFileWindow(
   ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown },
   addSink: (sink: (channel: string, args: unknown[]) => void) => unknown,
@@ -41,11 +49,7 @@ export function createFileWindow(
   // opened again at the next start; they close with the main window.
   const viewerFileWindows = new Set<BrowserWindow>();
 
-  // The editor reloads the file when it changes on disk (viewer-panel.js).
-  addSink((channel: string, args: unknown[]) => {
-    if (channel !== 'file-changed') return;
-    for (const win of viewerFileWindows) if (!win.isDestroyed()) win.webContents.send(channel, ...args);
-  });
+  addSink(fileChangedSink(viewerFileWindows));
 
   // The file each window shows, for a file opened again from the system.
   const fileOf = new Map<BrowserWindow, string>();

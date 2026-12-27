@@ -12,6 +12,8 @@
 // checksums file, and lets that binary install itself where CBM's own
 // installer puts it (`install --skip-config`): the new binary moves running
 // processes over and swaps the file safely, and writes no agent configuration.
+// It does add that folder to the PATH of the user's shell (its startup file; on
+// Windows, the user's PATH), as CBM's own installer does: no option leaves that out.
 // CBM_VERSION is checked before every release, like HC_VERSION and GH_VERSION.
 
 import childProcess from 'node:child_process';
@@ -276,13 +278,16 @@ function createCbmLocate(options: Omit<Parameters<typeof createKeptLocate>[0], '
 const OS_NAMES: Record<string, string> = { darwin: 'darwin', linux: 'linux', win32: 'windows' };
 const ARCH_NAMES: Record<string, string> = { x64: 'amd64', arm64: 'arm64' };
 
-/** The release asset for a platform: codebase-memory-mcp-darwin-arm64.tar.gz, …-windows-amd64.zip. Null when CBM ships none. */
+/** The release asset for a platform: codebase-memory-mcp-darwin-arm64.tar.gz, …-linux-amd64-portable.tar.gz, …-windows-amd64.zip. Null when CBM ships none. */
 function assetFor(platform: string = process.platform, arch: string = process.arch) {
   const osName = OS_NAMES[platform];
   const archName = ARCH_NAMES[arch];
   if (!osName || !archName) return null;
   const ext = platform === 'win32' ? 'zip' : 'tar.gz';
-  return { name: `codebase-memory-mcp-${osName}-${archName}.${ext}`, exe: exeName(platform) };
+  // CBM's plain Linux build needs the glibc of the newest systems (2.43 for 0.13.0 on x64); the portable
+  // one is linked statically, and is the one CBM's own install.sh takes.
+  const build = platform === 'linux' ? '-portable' : '';
+  return { name: `codebase-memory-mcp-${osName}-${archName}${build}.${ext}`, exe: exeName(platform) };
 }
 
 /** The SHA-256 the checksums file gives `asset`, or null. */
@@ -330,6 +335,64 @@ function tarCommand(platform: string = process.platform) {
   return 'tar';
 }
 
+/** CBM's installer refuses a folder that its group or anyone can write to, as a umask of 002 makes them. */
+function dropSharedWrite(dir: string) {
+  const { mode } = fs.statSync(dir);
+  if (mode & 0o022) fs.chmodSync(dir, mode & 0o7755);
+}
+
+/** The release asset of this platform; throws when CBM ships none. */
+function neededAsset(platform: string, arch: string) {
+  const asset = assetFor(platform, arch);
+  if (!asset) throw new Error(`codebase-memory-mcp has no build for ${platform}-${arch}`);
+  return asset;
+}
+
+/** The archive of `asset` in the release of `version`, checked against the release's checksums file. */
+async function verifiedArchive(version: string, asset: string, fetchImpl: FetchFn, onStep: (step: string) => void): Promise<Buffer> {
+  onStep('download');
+  const sums = (await fetchBuffer(`${RELEASES}/v${version}/checksums.txt`, fetchImpl, 30_000)).toString('utf8');
+  const want = checksumFor(sums, asset);
+  if (!want) throw new Error(`codebase-memory-mcp ${version} lists no ${asset}`);
+  const archive = await fetchBuffer(`${RELEASES}/v${version}/${asset}`, fetchImpl);
+  onStep('verify');
+  const sha = crypto.createHash('sha256').update(archive).digest('hex');
+  if (sha !== want) throw new Error(`codebase-memory-mcp ${version}: the download does not match its checksum`);
+  return archive;
+}
+
+/** The binary of a checked archive, unpacked into `tmp`, once it reports the version asked for. */
+async function unpackedBinary(tmp: string, asset: { name: string; exe: string }, archive: Buffer, { version, platform, runFile }: { version: string; platform: string; runFile: RunFile }): Promise<string> {
+  const file = path.join(tmp, asset.name);
+  fs.writeFileSync(file, archive);
+  const unpacked = path.join(tmp, 'x');
+  fs.mkdirSync(unpacked);
+  await runFile(tarCommand(platform), ['-xf', file, '-C', unpacked]);
+  dropSharedWrite(unpacked);
+  const candidate = path.join(unpacked, asset.exe);
+  const stat = fs.lstatSync(candidate, { throwIfNoEntry: false });
+  if (!stat || !stat.isFile()) throw new Error(`codebase-memory-mcp ${version}: the archive has no ${asset.exe}`);
+  fs.chmodSync(candidate, 0o755);
+  if (platform === 'darwin') {
+    // What CBM's install.sh does: an ad-hoc signature, so macOS runs it.
+    await runFile('codesign', ['--sign', '-', '--force', candidate]).catch(() => {});
+  }
+  const { stdout } = await runFile(candidate, ['--version'], { timeout: 20000 });
+  const got = parseVersion(stdout);
+  if (!got || got.join('.') !== version) throw new Error(`codebase-memory-mcp ${version}: the download reports ${String(stdout).trim() || 'no version'}`);
+  return candidate;
+}
+
+/** Lets the binary install itself into `installDir`; resolves to where it is then. */
+async function installInto(candidate: string, installDir: string, exe: string, runFile: RunFile): Promise<string> {
+  fs.mkdirSync(installDir, { recursive: true });
+  dropSharedWrite(installDir);
+  await runFile(candidate, ['install', '-y', '--force', `--dir=${installDir}`, '--skip-config']);
+  const dest = path.join(installDir, exe);
+  if (!fs.existsSync(dest)) throw new Error(`codebase-memory-mcp did not install into ${installDir}`);
+  return dest;
+}
+
 /**
  * Download CBM `version`, check it, and let it install itself into
  * `installDir` without touching any agent's configuration. Resolves to the
@@ -354,40 +417,13 @@ async function downloadCbm({
   tmpRoot?: string;
   onStep?: (step: string) => void;
 } = {}) {
-  const asset = assetFor(platform, arch);
-  if (!asset) throw new Error(`codebase-memory-mcp has no build for ${platform}-${arch}`);
-  onStep('download');
-  const sums = (await fetchBuffer(`${RELEASES}/v${version}/checksums.txt`, fetchImpl, 30_000)).toString('utf8');
-  const want = checksumFor(sums, asset.name);
-  if (!want) throw new Error(`codebase-memory-mcp ${version} lists no ${asset.name}`);
-  const archive = await fetchBuffer(`${RELEASES}/v${version}/${asset.name}`, fetchImpl);
-  onStep('verify');
-  const sha = crypto.createHash('sha256').update(archive).digest('hex');
-  if (sha !== want) throw new Error(`codebase-memory-mcp ${version}: the download does not match its checksum`);
+  const asset = neededAsset(platform, arch);
+  const archive = await verifiedArchive(version, asset.name, fetchImpl, onStep);
   const tmp = fs.mkdtempSync(path.join(tmpRoot, 'cbm-'));
   try {
-    const file = path.join(tmp, asset.name);
-    fs.writeFileSync(file, archive);
-    const unpacked = path.join(tmp, 'x');
-    fs.mkdirSync(unpacked);
-    await runFile(tarCommand(platform), ['-xf', file, '-C', unpacked]);
-    const candidate = path.join(unpacked, asset.exe);
-    const stat = fs.lstatSync(candidate, { throwIfNoEntry: false });
-    if (!stat || !stat.isFile()) throw new Error(`codebase-memory-mcp ${version}: the archive has no ${asset.exe}`);
-    fs.chmodSync(candidate, 0o755);
-    if (platform === 'darwin') {
-      // What CBM's install.sh does: an ad-hoc signature, so macOS runs it.
-      await runFile('codesign', ['--sign', '-', '--force', candidate]).catch(() => {});
-    }
-    const { stdout } = await runFile(candidate, ['--version'], { timeout: 20000 });
-    const got = parseVersion(stdout);
-    if (!got || got.join('.') !== version) throw new Error(`codebase-memory-mcp ${version}: the download reports ${String(stdout).trim() || 'no version'}`);
+    const candidate = await unpackedBinary(tmp, asset, archive, { version, platform, runFile });
     onStep('install');
-    fs.mkdirSync(installDir, { recursive: true });
-    await runFile(candidate, ['install', '-y', '--force', `--dir=${installDir}`, '--skip-config']);
-    const dest = path.join(installDir, asset.exe);
-    if (!fs.existsSync(dest)) throw new Error(`codebase-memory-mcp did not install into ${installDir}`);
-    return { path: dest, version };
+    return { path: await installInto(candidate, installDir, asset.exe, runFile), version };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

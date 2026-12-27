@@ -47,6 +47,13 @@ export interface SquadClaim {
   until: string;
 }
 
+/** `paths`, from `folder`, to be claimed for `minutes`. */
+interface ClaimRequest {
+  folder: string;
+  paths: string[];
+  minutes: number;
+}
+
 export interface SquadMember {
   name: unknown;
   cli?: unknown;
@@ -63,7 +70,7 @@ export interface SquadStore {
   writeStory(squadId: string, members: SquadMember[]): string;
   setStatus(squadId: string, name: string, fields: Partial<Record<StatusKey, unknown>>): SquadStatus | null;
   statusOf(squadId: string, name: string): SquadStatus | null;
-  claim(squadId: string, name: string, folder: string, paths: string[], minutes: number): { conflicts: SquadClaim[] };
+  claim(squadId: string, name: string, wanted: ClaimRequest): { conflicts: SquadClaim[] };
   release(squadId: string, name: string, paths: string[] | null, folder?: string | null): number;
   claims(squadId: string): SquadClaim[];
 }
@@ -79,16 +86,22 @@ const numbered = (number: number): string => String(number).padStart(4, '0');
 // What goes in a cell of a Markdown table stays in that cell.
 const cell = (value: unknown): string => (value === null || value === undefined || value === '' ? '—' : String(value).replace(/\s+/g, ' ').replace(/\|/g, '\\|'));
 
-/** `now()` gives the time of a message, in milliseconds. */
-export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: () => number }): SquadStore {
+function checked(name: string): string {
+  if (!NAME.test(String(name))) throw new Error('not a name in a squad');
+  return name;
+}
+
+/** A file written whole: whoever reads it never sees half of it. */
+function writeWhole(file: string, text: string): void {
+  const temporary = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temporary, text, { mode: 0o600 });
+  fs.renameSync(temporary, file);
+}
+
+function squadFolders(dir: string) {
   function squadDir(squadId: string): string {
     if (!SQUAD_ID.test(String(squadId))) throw new Error('not a squad id');
     return path.join(dir, squadId);
-  }
-
-  function checked(name: string): string {
-    if (!NAME.test(String(name))) throw new Error('not a name in a squad');
-    return name;
   }
 
   /** A folder of the squad, made when it is not there yet. */
@@ -98,13 +111,28 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
     return full;
   }
 
-  /** A file written whole: whoever reads it never sees half of it. */
-  function writeWhole(file: string, text: string): void {
-    const temporary = `${file}.${process.pid}.tmp`;
-    fs.writeFileSync(temporary, text, { mode: 0o600 });
-    fs.renameSync(temporary, file);
-  }
+  return { squadDir, folder };
+}
 
+type Folders = ReturnType<typeof squadFolders>;
+
+// --- Messages ---
+
+function readMessage({ number, file }: MessageFile): SquadMessage {
+  const text = fs.readFileSync(file, 'utf8');
+  const end = text.indexOf('\n\n');
+  const fields: Record<string, string> = {};
+  for (const line of (end < 0 ? text : text.slice(0, end)).split('\n')) {
+    const colon = line.indexOf(': ');
+    if (colon > 0) fields[line.slice(0, colon)] = line.slice(colon + 2);
+  }
+  return {
+    number, from: fields.From ?? null, to: fields.To ?? null, subject: fields.Subject ?? '', at: fields.At ?? null,
+    body: end < 0 ? '' : text.slice(end + 2),
+  };
+}
+
+function messageLog({ squadDir, folder }: Folders, now: () => number) {
   /** The squad's messages as { number, file }, in order. */
   function messageFiles(squadId: string): MessageFile[] {
     const messagesDir = path.join(squadDir(squadId), 'messages');
@@ -120,20 +148,6 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
       .sort((a, b) => a.number - b.number);
   }
 
-  function readMessage({ number, file }: MessageFile): SquadMessage {
-    const text = fs.readFileSync(file, 'utf8');
-    const end = text.indexOf('\n\n');
-    const fields: Record<string, string> = {};
-    for (const line of (end < 0 ? text : text.slice(0, end)).split('\n')) {
-      const colon = line.indexOf(': ');
-      if (colon > 0) fields[line.slice(0, colon)] = line.slice(colon + 2);
-    }
-    return {
-      number, from: fields.From ?? null, to: fields.To ?? null, subject: fields.Subject ?? '', at: fields.At ?? null,
-      body: end < 0 ? '' : text.slice(end + 2),
-    };
-  }
-
   /** Store a message under the next number: { number, file }. */
   function post({ squadId, from, to, subject, body }: { squadId: string; from: string; to: string; subject: string; body: string }): { number: number; file: string } {
     checked(from);
@@ -147,6 +161,11 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
     return { number, file };
   }
 
+  return { messageFiles, post };
+}
+
+/** How far each member has read. */
+function reading({ squadDir, folder }: Folders, messageFiles: (squadId: string) => MessageFile[]) {
   function cursorFile(squadId: string, name: string): string {
     return path.join(squadDir(squadId), 'cursors', checked(name));
   }
@@ -168,7 +187,7 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
    * [{ number, from, to, subject, at, body }]. They are read from then on,
    * unless `peek`.
    */
-  function unread(squadId: string, name: string, { peek = false }: { peek?: boolean } = {}): SquadMessage[] {
+  return function unread(squadId: string, name: string, { peek = false }: { peek?: boolean } = {}): SquadMessage[] {
     const after = readCursor(squadId, name);
     const newer = messageFiles(squadId).filter(entry => entry.number > after);
     const messages = newer.map(readMessage).filter(message => message.to === name || (message.to === ALL && message.from !== name));
@@ -177,10 +196,12 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
       writeWhole(cursorFile(squadId, name), String(Math.max(...newer.map(entry => entry.number))));
     }
     return messages;
-  }
+  };
+}
 
-  // --- Status (design 9) ---
+// --- Status (design 9) ---
 
+function statusBoard({ squadDir, folder }: Folders, now: () => number) {
   function statusFile(squadId: string, name: string): string {
     return path.join(squadDir(squadId), 'status', `${checked(name)}.md`);
   }
@@ -223,43 +244,48 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
     return statusOf(squadId, name);
   }
 
-  // --- Claimed files (design 9) ---
+  return { statusOf, setStatus };
+}
 
-  /** A path as claims have it: absolute from `folder`, with a / at the end for a folder. */
-  function claimPath(folder: string, given: string): string {
-    const resolved = path.resolve(folder, given);
-    return /[\\/]$/.test(given) && !resolved.endsWith(path.sep) ? resolved + path.sep : resolved;
+// --- Claimed files (design 9) ---
+
+/** A path as claims have it: absolute from `folder`, with a / at the end for a folder. */
+function claimPath(folder: string, given: string): string {
+  const resolved = path.resolve(folder, given);
+  return /[\\/]$/.test(given) && !resolved.endsWith(path.sep) ? resolved + path.sep : resolved;
+}
+
+const isFolder = (claimed: string): boolean => claimed.endsWith(path.sep);
+/** Does a claim of a folder take in this path: what is under it, or itself written without its /? */
+const takesIn = (folderPath: string, other: string): boolean => other.startsWith(folderPath) || other === folderPath.slice(0, -1);
+const meet = (a: string, b: string): boolean => a === b || (isFolder(a) && takesIn(a, b)) || (isFolder(b) && takesIn(b, a));
+
+/** All the claims of the file, those over too: [{ path, by, until }]. */
+function readClaims(file: string): SquadClaim[] {
+  let text: string;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (codeOf(err) === 'ENOENT') return [];
+    throw err;
   }
+  const list: unknown = JSON.parse(text);
+  return Array.isArray(list) ? (list as SquadClaim[]).filter(claim => typeof claim?.path === 'string' && typeof claim.by === 'string' && typeof claim.until === 'string') : [];
+}
 
-  const isFolder = (claimed: string): boolean => claimed.endsWith(path.sep);
-  /** Does a claim of a folder take in this path: what is under it, or itself written without its /? */
-  const takesIn = (folderPath: string, other: string): boolean => other.startsWith(folderPath) || other === folderPath.slice(0, -1);
-  const meet = (a: string, b: string): boolean => a === b || (isFolder(a) && takesIn(a, b)) || (isFolder(b) && takesIn(b, a));
-
-  /** All the claims, those over too: [{ path, by, until }]. */
-  function readClaims(squadId: string): SquadClaim[] {
-    let text: string;
-    try {
-      text = fs.readFileSync(path.join(squadDir(squadId), 'claims.json'), 'utf8');
-    } catch (err) {
-      if (codeOf(err) === 'ENOENT') return [];
-      throw err;
-    }
-    const list: unknown = JSON.parse(text);
-    return Array.isArray(list) ? (list as SquadClaim[]).filter(claim => typeof claim?.path === 'string' && typeof claim.by === 'string' && typeof claim.until === 'string') : [];
-  }
-
+function claimBook({ squadDir, folder: makeFolder }: Folders, now: () => number) {
+  const claimsFile = (squadId: string): string => path.join(squadDir(squadId), 'claims.json');
   const isOn = (claim: SquadClaim): boolean => Date.parse(claim.until) > now();
 
   /** Keep only the claims that are not over. */
   function saveClaims(squadId: string, list: SquadClaim[]): void {
-    folder(squadId);
-    writeWhole(path.join(squadDir(squadId), 'claims.json'), `${JSON.stringify(list.filter(isOn), null, 2)}\n`);
+    makeFolder(squadId);
+    writeWhole(claimsFile(squadId), `${JSON.stringify(list.filter(isOn), null, 2)}\n`);
   }
 
   /** The claims that are not over, in the order they were made: [{ path, by, until }]. */
   function claims(squadId: string): SquadClaim[] {
-    return readClaims(squadId).filter(isOn).map(({ path: claimed, by, until }) => ({ path: claimed, by, until }));
+    return readClaims(claimsFile(squadId)).filter(isOn).map(({ path: claimed, by, until }) => ({ path: claimed, by, until }));
   }
 
   /**
@@ -267,7 +293,7 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
    * crew; the claims of others that it meets are { conflicts: [{ path, by, until }] }.
    * A path claimed again takes the new time.
    */
-  function claim(squadId: string, name: string, folder: string, paths: string[], minutes: number): { conflicts: SquadClaim[] } {
+  function claim(squadId: string, name: string, { folder, paths, minutes }: ClaimRequest): { conflicts: SquadClaim[] } {
     checked(name);
     const wanted = [...new Set(paths.map(given => claimPath(folder, given)))];
     const list = claims(squadId);
@@ -288,35 +314,60 @@ export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: (
     return list.length - kept.length;
   }
 
+  return { claims, claim, release };
+}
+
+// --- The story ---
+
+/** What story.md tells. */
+interface Story {
+  members: SquadMember[];
+  statuses: [string, SquadStatus][];
+  held: SquadClaim[];
+  messages: SquadMessage[];
+}
+
+function storyText({ members, statuses, held, messages }: Story): string {
+  const lines = [
+    '# Squad messages', '',
+    '| Name | CLI | Project | State |', '|---|---|---|---|',
+    ...members.map(member => `| ${[member.name, member.cli, member.project, member.state].map(cell).join(' | ')} |`), '',
+  ];
+  if (statuses.length) {
+    lines.push('## Status', '');
+    for (const [name, status] of statuses) {
+      lines.push(`### ${name}`, '', ...STATUS_FIELDS.filter(([key]) => status[key]).map(([key, label]) => `${label}: ${status[key]}`), `At: ${status.at}`, '');
+    }
+  }
+  if (held.length) {
+    lines.push('## Claimed files', '', '| Path | By | Until |', '|---|---|---|', ...held.map(one => `| ${[one.path, one.by, one.until].map(cell).join(' | ')} |`), '');
+  }
+  lines.push('## Messages', '');
+  if (!messages.length) lines.push('None yet.', '');
+  for (const message of messages) {
+    lines.push(`### ${numbered(message.number)} · ${message.from} → ${message.to}: ${message.subject}`, '', `At: ${message.at}`, '', message.body, '');
+  }
+  return lines.join('\n');
+}
+
+/** `now()` gives the time of a message, in milliseconds. */
+export function createSquadStore({ dir, now = Date.now }: { dir: string; now?: () => number }): SquadStore {
+  const folders = squadFolders(dir);
+  const { messageFiles, post } = messageLog(folders, now);
+  const unread = reading(folders, messageFiles);
+  const { statusOf, setStatus } = statusBoard(folders, now);
+  const { claims, claim, release } = claimBook(folders, now);
+
   /** story.md, written again: its members ({ name, cli, project, state }), what they do, the claims and every message. Returns the file. */
   function writeStory(squadId: string, members: SquadMember[]): string {
     const messages = messageFiles(squadId).map(readMessage);
-    const lines = [
-      '# Squad messages', '',
-      '| Name | CLI | Project | State |', '|---|---|---|---|',
-      ...members.map(member => `| ${[member.name, member.cli, member.project, member.state].map(cell).join(' | ')} |`), '',
-    ];
     // A name that cannot be a file's has no status.
     const statuses = members.filter(member => NAME.test(String(member.name)))
       .map((member): [string, SquadStatus | null] => [String(member.name), statusOf(squadId, String(member.name))])
       .filter((entry): entry is [string, SquadStatus] => entry[1] !== null && Boolean(entry[1]));
-    if (statuses.length) {
-      lines.push('## Status', '');
-      for (const [name, status] of statuses) {
-        lines.push(`### ${name}`, '', ...STATUS_FIELDS.filter(([key]) => status[key]).map(([key, label]) => `${label}: ${status[key]}`), `At: ${status.at}`, '');
-      }
-    }
-    const held = claims(squadId);
-    if (held.length) {
-      lines.push('## Claimed files', '', '| Path | By | Until |', '|---|---|---|', ...held.map(one => `| ${[one.path, one.by, one.until].map(cell).join(' | ')} |`), '');
-    }
-    lines.push('## Messages', '');
-    if (!messages.length) lines.push('None yet.', '');
-    for (const message of messages) {
-      lines.push(`### ${numbered(message.number)} · ${message.from} → ${message.to}: ${message.subject}`, '', `At: ${message.at}`, '', message.body, '');
-    }
-    const file = path.join(folder(squadId), 'story.md');
-    writeWhole(file, lines.join('\n'));
+    const text = storyText({ members, statuses, held: claims(squadId), messages });
+    const file = path.join(folders.folder(squadId), 'story.md');
+    writeWhole(file, text);
     return file;
   }
 

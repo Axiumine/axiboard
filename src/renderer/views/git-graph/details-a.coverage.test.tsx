@@ -89,7 +89,7 @@ test('opening a commit shows it loading, reads it, and keeps its files, asking f
   await flush();
   expect(mocks.api).toHaveBeenCalledWith('getGitGraphCommitDetail', 'p1', SHOP.path, 'h1');
   expect(state.detailsData).toMatchObject({ mode: 'single', hash: 'h1', commit, files: [{ path: 'a.ts' }] });
-  expect(mocks.queueAvatar).toHaveBeenCalledWith(project, state, host, 'a@x.org', SHOP.path);
+  expect(mocks.queueAvatar).toHaveBeenCalledWith(expect.objectContaining({ project, state, body: host }), 'a@x.org', SHOP.path);
   mocks.api.mockResolvedValue({ ok: true, commit: { hash: 'h2' } });
   gitGraphOpenDetails(project, state, host, { hash: 'h2' });
   await flush();
@@ -125,18 +125,18 @@ test('a row of one of several repositories is read in its own repository, with t
 test('a comparison is read from the older commit to the newer, with the working tree as null on either side', async () => {
   const state = stateOf();
   mocks.api.mockResolvedValue({ ok: true, files: [{ path: 'a.ts' }] });
-  gitGraphOpenComparison(project, state, body(), 'aaa', 'bbb');
+  gitGraphOpenComparison(project, state, body(), { fromHash: 'aaa', toHash: 'bbb' });
   await flush();
   expect(mocks.api).toHaveBeenLastCalledWith('getGitGraphCompareDetail', 'p1', SHOP.path, 'aaa', 'bbb');
   expect(state.detailsData).toMatchObject({ mode: 'compare', files: [{ path: 'a.ts' }] });
-  gitGraphOpenComparison(project, state, body(), 'aaa', '#uncommitted');
+  gitGraphOpenComparison(project, state, body(), { fromHash: 'aaa', toHash: '#uncommitted' });
   await flush();
   expect(mocks.api).toHaveBeenLastCalledWith('getGitGraphCompareDetail', 'p1', SHOP.path, 'aaa', null);
-  gitGraphOpenComparison(project, state, body(), '#uncommitted', 'bbb');
+  gitGraphOpenComparison(project, state, body(), { fromHash: '#uncommitted', toHash: 'bbb' });
   await flush();
   expect(mocks.api).toHaveBeenLastCalledWith('getGitGraphCompareDetail', 'p1', SHOP.path, 'bbb', null);
   mocks.api.mockResolvedValue({ ok: true });
-  gitGraphOpenComparison(project, state, body(), 'aaa', 'bbb');
+  gitGraphOpenComparison(project, state, body(), { fromHash: 'aaa', toHash: 'bbb' });
   await flush();
   expect(state.detailsData).toMatchObject({ files: [] });
 });
@@ -145,14 +145,14 @@ test('a comparison that cannot be read says why, one that is stale is dropped, a
   const state = stateOf({ repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path] });
   for (const [answer, message] of [[{ ok: false, error: 'no common ancestor' }, 'no common ancestor'], [undefined, 'Could not load comparison.']] as const) {
     mocks.api.mockResolvedValue(answer);
-    gitGraphOpenComparison(project, state, body(), 'aaa', 'bbb');
+    gitGraphOpenComparison(project, state, body(), { fromHash: 'aaa', toHash: 'bbb' });
     await flush();
     expect(state.detailsData?.error).toBe(message);
   }
   const gates: ((value: unknown) => void)[] = [];
   mocks.api.mockImplementation(() => new Promise((resolve) => { gates.push(resolve); }));
-  gitGraphOpenComparison(project, state, body(), 'aaa', 'bbb');
-  gitGraphOpenComparison(project, state, body(), `r1:${'a'.repeat(40)}`, `r1:${'b'.repeat(40)}`);
+  gitGraphOpenComparison(project, state, body(), { fromHash: 'aaa', toHash: 'bbb' });
+  gitGraphOpenComparison(project, state, body(), { fromHash: `r1:${'a'.repeat(40)}`, toHash: `r1:${'b'.repeat(40)}` });
   for (const release of gates) release({ ok: true, files: [] });
   await flush();
   expect(state.detailsData).toMatchObject({ repoPath: API.path });
@@ -301,14 +301,14 @@ test('closing the record clears what depends on it, empties a docked host and pu
 test('a file opened from the record goes through the file view, and so does the file at a revision', () => {
   const host = body();
   const state = stateOf();
-  gitGraphOpenFileDiff(project, state, host, SHOP, 'a.ts');
-  expect(mocks.openFileIn).toHaveBeenLastCalledWith(project, state, host, SHOP, 'a.ts', 'diff');
-  gitGraphOpenFileDiff(project, state, host, SHOP, 'a.ts', { forceWorkingTree: true });
-  expect(mocks.openFileIn).toHaveBeenLastCalledWith(project, state, host, SHOP, 'a.ts', 'working');
-  gitGraphViewFileAtRevision(project, state, host, SHOP, { path: 'b.ts' });
-  expect(mocks.openFileIn).toHaveBeenLastCalledWith(project, state, host, SHOP, 'b.ts', 'revision');
-  gitGraphViewFileAtRevision(project, state, host, SHOP, null);
-  expect(mocks.openFileIn).toHaveBeenLastCalledWith(project, state, host, SHOP, null, 'revision');
+  gitGraphOpenFileDiff(project, state, host, { repo: SHOP, filePath: 'a.ts' });
+  expect(mocks.openFileIn).toHaveBeenLastCalledWith(project, state, host, { repo: SHOP, filePath: 'a.ts', kind: 'diff' });
+  gitGraphOpenFileDiff(project, state, host, { repo: SHOP, filePath: 'a.ts', forceWorkingTree: true });
+  expect(mocks.openFileIn).toHaveBeenLastCalledWith(project, state, host, { repo: SHOP, filePath: 'a.ts', kind: 'working' });
+  gitGraphViewFileAtRevision(project, state, host, { repo: SHOP, file: { path: 'b.ts' } });
+  expect(mocks.openFileIn).toHaveBeenLastCalledWith(project, state, host, { repo: SHOP, filePath: 'b.ts', kind: 'revision' });
+  gitGraphViewFileAtRevision(project, state, host, { repo: SHOP, file: null });
+  expect(mocks.openFileIn).toHaveBeenLastCalledWith(project, state, host, { repo: SHOP, filePath: null, kind: 'revision' });
 });
 
 test('a subject is linked at the matches of the Issue Regex only when it is set and valid, and a body is escaped, linked and made markdown on request', () => {

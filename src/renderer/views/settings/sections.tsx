@@ -12,6 +12,7 @@ import * as ImproverModel from '../../../../shared/src/prompt-improver-model';
 import { editorGlobal } from '../../editor/factories';
 import { knInstallAgents } from '../knowledge/agents';
 import { TemplateEditor } from './TemplateEditor';
+import { knShowConfigValues } from './knowledge-config';
 import type { ImproverInfoAnswer, ImproverSavedAnswer, ImproverSettingsAnswer, KnowledgeBinaryAnswer } from '../../../common/ipc/settings-answers';
 import { present } from '../../../common/present';
 import { isList, isRecord } from '../../../common/unknown-values';
@@ -185,26 +186,7 @@ export class KnowledgeStore extends Store<KnowledgeSnap> {
   }
 }
 
-/** One of CBM's settings into its control. */
-function knShowValue(input: HTMLInputElement, values: Record<string, string>): void {
-  input.onblur = null;
-  const key = String(input.dataset.knKey);
-  if (input.type === 'checkbox') input.checked = values[key] === 'true';
-  else if (key === 'ui_port') input.value = values[key] || '9749';
-  else input.value = values[key] ?? '';
-}
-
-/**
- * Put CBM's settings as read (`values`) into the section's controls, all but a
- * field being typed in (`focused`), which keeps what is typed until it is left.
- * A switch or a choice follows even with the focus: it is not being typed in.
- */
-export function knShowConfigValues(el: Pick<Element, 'querySelectorAll'>, values: Record<string, string>, focused: Element | null): void {
-  el.querySelectorAll<HTMLInputElement>('[data-kn-key]').forEach(input => {
-    if (input === focused && input.type === 'text') input.onblur = () => knShowValue(input, values);
-    else knShowValue(input, values);
-  });
-}
+export { knShowConfigValues } from './knowledge-config';
 
 const knowledgeStores = new WeakMap<object, KnowledgeStore>();
 
@@ -235,6 +217,57 @@ export function KnControl({ fieldKey, value, keys, onChange }: { fieldKey: strin
   return <input type="text" className="settings-input settings-input-compact kn-config-input" id={id} data-kn-key={fieldKey} defaultValue={value ?? ''} placeholder={kind === 'limit' ? 'off' : undefined} spellCheck={false} ref={ref} />;
 }
 
+/** What the section says about the program found, or that there is none, as HTML. */
+function knProgramHelp(bin: Binary): string {
+  const found = bin.found;
+  const sourceText = (SettingsModel.KNOWLEDGE_SOURCE_LABELS as Record<string, string>)[found?.source || ''] || '';
+  return found
+    ? `${esc(found.version)}, ${esc(sourceText)}${found.ok ? '' : ` · <span class="kn-error-text">too old: ${esc(bin.minimum)} or later</span>`}${bin.updateAvailable ? ` · ${esc(bin.latest)} is out` : ''}<br><span class="kn-mono">${esc(found.path)}</span>`
+    : `Not found. The Node Knowledge tab can download ${esc(bin.pinned || '')} into <span class="kn-mono">${esc(bin.installDir || '')}</span>.`;
+}
+
+/** The program CBM runs as, with the buttons that choose it, go back to the default or download it. */
+function KnBinaryField({ store, bin }: Readonly<{ store: KnowledgeStore; bin: Binary }>) {
+  const found = bin.found;
+  const rerender = () => { void store.render(); };
+  return (
+    <KnField label="codebase-memory-mcp" help={knProgramHelp(bin)}>
+      <button className="settings-check-updates-btn" data-kn-act="pick" onClick={async () => { const r = maybe(await kapi().knowledgePickBinary()); if (!r?.canceled) rerender(); }}>Choose…</button>
+      {found?.source === 'settings' ? <button className="settings-check-updates-btn" data-kn-act="default" onClick={async () => { await kapi().setKnowledgeGlobal({ binaryPath: '' }); rerender(); }}>Use the default</button> : null}
+      {!found && bin.canDownload ? <button className="settings-check-updates-btn" data-kn-act="download" onClick={async (e) => {
+        const button = e.currentTarget;
+        button.disabled = true;
+        store.say('Downloading…');
+        const r = maybe(await kapi().knowledgeDownloadBinary());
+        if (r?.error) { store.say(r.error, true); button.disabled = false; return; }
+        rerender();
+      }}>Download</button> : null}
+    </KnField>
+  );
+}
+
+type OwnSettingsProps = Readonly<{
+  values: Record<string, string>;
+  keys: Record<string, unknown>;
+  change: (el: HTMLInputElement | HTMLSelectElement) => void;
+}>;
+
+/** codebase-memory-mcp's own settings, and its web view's. */
+function KnOwnSettings({ values, keys, change }: OwnSettingsProps) {
+  return (
+    <>
+      <div className="settings-description kn-settings-note">codebase-memory-mcp's own settings: every CBM process reads them, your agents' sessions too. Each one saves as it changes; the watcher and Lens ones apply when CBM's daemon next starts.</div>
+      {SettingsModel.KNOWLEDGE_CONFIG_FIELDS.filter(f => f.key in keys).map(field => (
+        <KnField key={field.key} label={field.label} help={esc(field.help)}><KnControl fieldKey={field.key} value={values[field.key]} keys={keys} onChange={change} /></KnField>
+      ))}
+      <KnField label="Lens" help={'codebase-memory-mcp\'s own web view of the graph, shown in the Node Knowledge tab. <span class="kn-error-text">No login</span>: any program on this computer can open it and, through it, read every index or start and delete one. It listens on 127.0.0.1 only; never publish its port through a tunnel.'}>
+        <KnControl fieldKey="ui_enabled" value={values.ui_enabled} keys={keys} onChange={change} />
+        <input type="text" className="settings-input settings-input-compact kn-config-input" data-kn-key="ui_port" defaultValue={values.ui_port || '9749'} aria-label="Port" title="Port" ref={onNativeChange<HTMLInputElement>(change)} />
+      </KnField>
+    </>
+  );
+}
+
 export function KnowledgeSection({ store }: { store: KnowledgeStore }): React.ReactElement {
   const snap = React.useSyncExternalStore(store.subscribe, store.get);
   const ref = React.useCallback((el: HTMLDivElement | null) => { if (el) store.el = el; }, [store]);
@@ -245,26 +278,10 @@ export function KnowledgeSection({ store }: { store: KnowledgeStore }): React.Re
   } else if (snap.kind === 'drawn') {
     const { bin, values, keys } = snap;
     const found = bin.found;
-    const sourceText = (SettingsModel.KNOWLEDGE_SOURCE_LABELS as Record<string, string>)[found?.source || ''] || '';
-    const program = found
-      ? `${esc(found.version)}, ${esc(sourceText)}${found.ok ? '' : ` · <span class="kn-error-text">too old: ${esc(bin.minimum)} or later</span>`}${bin.updateAvailable ? ` · ${esc(bin.latest)} is out` : ''}<br><span class="kn-mono">${esc(found.path)}</span>`
-      : `Not found. The Node Knowledge tab can download ${esc(bin.pinned || '')} into <span class="kn-mono">${esc(bin.installDir || '')}</span>.`;
-    const rerender = () => { void store.render(); };
     content = (
       <React.Fragment key={store.seq}>
         <div className="settings-section-title">Node Knowledge</div>
-        <KnField label="codebase-memory-mcp" help={program}>
-          <button className="settings-check-updates-btn" data-kn-act="pick" onClick={async () => { const r = maybe(await kapi().knowledgePickBinary()); if (!r?.canceled) rerender(); }}>Choose…</button>
-          {found?.source === 'settings' ? <button className="settings-check-updates-btn" data-kn-act="default" onClick={async () => { await kapi().setKnowledgeGlobal({ binaryPath: '' }); rerender(); }}>Use the default</button> : null}
-          {!found && bin.canDownload ? <button className="settings-check-updates-btn" data-kn-act="download" onClick={async (e) => {
-            const button = e.currentTarget;
-            button.disabled = true;
-            store.say('Downloading…');
-            const r = maybe(await kapi().knowledgeDownloadBinary());
-            if (r?.error) { store.say(r.error, true); button.disabled = false; return; }
-            rerender();
-          }}>Download</button> : null}
-        </KnField>
+        <KnBinaryField store={store} bin={bin} />
         {found?.ok ? (
           <KnField label="Your agents" help={'codebase-memory-mcp\'s installer registers it with every coding agent on this computer (Claude Code, Codex and many more), with its skill, hooks and graph agents. You see what it would change before it runs.'}>
             <button className="settings-check-updates-btn" data-kn-act="agents" onClick={() => {
@@ -272,18 +289,7 @@ export function KnowledgeSection({ store }: { store: KnowledgeStore }): React.Re
             }}>Set up…</button>
           </KnField>
         ) : null}
-        {values ? (
-          <>
-            <div className="settings-description kn-settings-note">codebase-memory-mcp's own settings: every CBM process reads them, your agents' sessions too. Each one saves as it changes; the watcher and Lens ones apply when CBM's daemon next starts.</div>
-            {SettingsModel.KNOWLEDGE_CONFIG_FIELDS.filter(f => f.key in keys).map(field => (
-              <KnField key={field.key} label={field.label} help={esc(field.help)}><KnControl fieldKey={field.key} value={values[field.key]} keys={keys} onChange={change} /></KnField>
-            ))}
-            <KnField label="Lens" help={'codebase-memory-mcp\'s own web view of the graph, shown in the Node Knowledge tab. <span class="kn-error-text">No login</span>: any program on this computer can open it and, through it, read every index or start and delete one. It listens on 127.0.0.1 only; never publish its port through a tunnel.'}>
-              <KnControl fieldKey="ui_enabled" value={values.ui_enabled} keys={keys} onChange={change} />
-              <input type="text" className="settings-input settings-input-compact kn-config-input" data-kn-key="ui_port" defaultValue={values.ui_port || '9749'} aria-label="Port" title="Port" ref={onNativeChange<HTMLInputElement>(change)} />
-            </KnField>
-          </>
-        ) : null}
+        {values ? <KnOwnSettings values={values} keys={keys} change={change} /> : null}
         <div className="settings-description kn-settings-saved" data-kn-saved=""></div>
       </React.Fragment>
     );
@@ -379,6 +385,20 @@ function PiField({ label, help, wide, children }: { label: string; help: string;
   );
 }
 
+/** A model for each CLI. */
+function PiModels({ models, save }: Readonly<{ models: ImproverSettingsAnswer['models']; save: (changes: object) => Promise<void> }>) {
+  return (
+    <PiField label="Models" wide help={'A model for each CLI, as the CLI names it (for example sonnet, gpt-5, opencode/big-pickle). Empty: the CLI\'s default.'}>
+      <div className="pi-models">
+        {['claude', 'codex', 'opencode'].map((cli) => (
+          <label className="pi-model" key={cli}><span>{ImproverModel.cliLabel(cli)}</span>
+            <input type="text" className="settings-input settings-input-compact" data-pi-model={cli} defaultValue={models[cli] ?? ''} placeholder="CLI's default" spellCheck={false} ref={onNativeChange<HTMLInputElement>((el) => { void save({ models: { [cli]: el.value.trim() } }); })} /></label>
+        ))}
+      </div>
+    </PiField>
+  );
+}
+
 function ImproverContent({ store, info }: { store: ImproverStore; info: PiInfo }) {
   const s = info.settings;
   const clis = info.clis || [];
@@ -410,14 +430,7 @@ function ImproverContent({ store, info }: { store: ImproverStore; info: PiInfo }
       <PiField label="Last turns" help="How many messages of the conversation go with the prompt (0 to 20).">
         <input type="number" className="settings-input settings-input-compact" data-pi="recentTurns" min="0" max="20" defaultValue={String(s.recentTurns)} ref={onPi} />
       </PiField>
-      <PiField label="Models" wide help={'A model for each CLI, as the CLI names it (for example sonnet, gpt-5, opencode/big-pickle). Empty: the CLI\'s default.'}>
-        <div className="pi-models">
-          {['claude', 'codex', 'opencode'].map((cli) => (
-            <label className="pi-model" key={cli}><span>{ImproverModel.cliLabel(cli)}</span>
-              <input type="text" className="settings-input settings-input-compact" data-pi-model={cli} defaultValue={s.models[cli] ?? ''} placeholder="CLI's default" spellCheck={false} ref={onNativeChange<HTMLInputElement>((el) => { void redrawUnlessSaved({ models: { [cli]: el.value.trim() } }); })} /></label>
-          ))}
-        </div>
-      </PiField>
+      <PiModels models={s.models} save={redrawUnlessSaved} />
       <PiField label="Time limit" help="Seconds before a run is stopped (20 to 600).">
         <input type="number" className="settings-input settings-input-compact" data-pi="timeoutSec" min="20" max="600" defaultValue={String(s.timeoutSec)} ref={onPi} />
       </PiField>

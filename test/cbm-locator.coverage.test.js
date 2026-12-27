@@ -117,7 +117,7 @@ function playing({ exe = 'codebase-memory-mcp', unpack = 'file', version = 'code
 }
 
 const download = (options) => cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: path.join(tmp(), 'bin'), tmpRoot: tmp(), ...options });
-const ASSET = 'codebase-memory-mcp-linux-amd64.tar.gz';
+const ASSET = 'codebase-memory-mcp-linux-amd64-portable.tar.gz';
 
 test('downloadCbm: a platform CBM has no build for, a checksums file that cannot be fetched or does not list the asset', async () => {
   await assert.rejects(download({ platform: 'freebsd', arch: 'x64' }), /codebase-memory-mcp has no build for freebsd-x64/);
@@ -141,6 +141,23 @@ test('downloadCbm: an install that leaves no binary behind is an error, and the 
   const tmpRoot = tmp();
   await assert.rejects(download({ tmpRoot, fetchImpl: serving('0.12.1', ASSET, Buffer.from('x')), runFile: playing({ install: false }) }), /codebase-memory-mcp did not install into /);
   assert.deepEqual(fs.readdirSync(tmpRoot), []);
+});
+
+test('downloadCbm leaves CBM\'s installer no folder that its group can write to', { skip: process.platform === 'win32' && 'POSIX modes' }, async () => {
+  const installDir = path.join(tmp(), 'bin');
+  fs.mkdirSync(installDir);
+  fs.chmodSync(installDir, 0o770);
+  const play = playing();
+  const modes = [];
+  const runFile = async (file, args) => {
+    if (args[0] === 'install') modes.push(fs.statSync(path.dirname(file)).mode & 0o022, fs.statSync(installDir).mode & 0o777);
+    const out = await play(file, args);
+    // As a umask of 002 leaves the folder the archive is unpacked in.
+    if (args[0] === '-xf') fs.chmodSync(args[3], 0o770);
+    return out;
+  };
+  await download({ installDir, fetchImpl: serving('0.12.1', ASSET, Buffer.from('x')), runFile });
+  assert.deepEqual(modes, [0, 0o750]);
 });
 
 test('downloadCbm on Windows unpacks with the tar of System32, under SystemRoot or C:\\Windows', async () => {

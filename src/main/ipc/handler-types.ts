@@ -23,6 +23,9 @@ export interface Dialogs {
   showSaveDialog(window: Parent, options: SaveDialogOptions): Promise<SaveDialogReturnValue>;
 }
 
+/** How a save answers the page. */
+export type Saved = { ok: true } | { ok: false; error: string | undefined };
+
 /** A listener as ipcMain takes it; the event comes first. */
 export type Listener = (...args: never[]) => unknown;
 

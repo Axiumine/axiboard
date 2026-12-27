@@ -40,18 +40,18 @@ test('the timeline lists the commits of a file newest first and follows a rename
   assert.equal(timeline.entries[0].authorName, 'Ada');
 
   const [rename, change, add] = timeline.entries;
-  const changed = await getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', change.hash, change.path, change.oldPath);
+  const changed = await getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', change.hash, { repoPath: change.path, oldPath: change.oldPath });
   assert.deepEqual([changed.oldContent, changed.newContent], ['one\n', 'one\ntwo\n']);
-  const renamed = await getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', rename.hash, rename.path, rename.oldPath);
+  const renamed = await getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', rename.hash, { repoPath: rename.path, oldPath: rename.oldPath });
   assert.deepEqual([renamed.oldContent, renamed.newContent], ['one\ntwo\n', 'one\ntwo\n']);
-  const first = await getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', add.hash, add.path, add.oldPath);
+  const first = await getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', add.hash, { repoPath: add.path, oldPath: add.oldPath });
   assert.deepEqual([first.oldContent, first.newContent], ['', 'one\n']);
   const working = await getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', null);
   assert.deepEqual([working.oldContent, working.newContent], ['one\ntwo\n', 'one\ntwo\nthree\n']);
   assert.equal((await getFileAtCommit(path.join(dir, 'app'), 'new.txt', add.hash, add.path)).content, 'one\n');
 
-  await assert.rejects(getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', '--output=x', 'app/new.txt'), /Invalid commit/);
-  await assert.rejects(getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', add.hash, '../outside'), /outside/);
+  await assert.rejects(getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', '--output=x', { repoPath: 'app/new.txt' }), /Invalid commit/);
+  await assert.rejects(getFileTimelineDiff(path.join(dir, 'app'), 'new.txt', add.hash, { repoPath: '../outside' }), /outside/);
   await assert.rejects(getFileTimeline(path.join(dir, 'app'), '../outside.txt'));
 });
 

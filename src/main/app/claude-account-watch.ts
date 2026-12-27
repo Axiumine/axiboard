@@ -47,33 +47,35 @@ const TRIES_MS = [1500, 1500, 2000, 3000, 5000, 8000, 10000];
 // A command in front of it (a sign-in, a vault) may wait for the user: looked at now and then, until it ends.
 const LATER_MS = 30000;
 
-export function createAccountWatch(get: () => AccountWatchDeps) {
-  const idOf = (session: AccountSession): string | null => {
-    if (session.realSessionId) return session.realSessionId;
-    for (const [id, other] of get().activeSessions) if (other === session) return id;
-    return null;
-  };
+/** The id a session goes by: its real one, or the key it is kept under. */
+function idOf(get: () => AccountWatchDeps, session: AccountSession): string | null {
+  if (session.realSessionId) return session.realSessionId;
+  for (const [id, other] of get().activeSessions) if (other === session) return id;
+  return null;
+}
 
-  function settle(session: AccountSession, id: string, added: boolean): void {
-    const { accounts, encodeProjectPath, transcriptsIn, emit, accountAdded, log } = get();
-    session.claudeAccount = id;
-    if (session.projectPath) {
-      accounts.noteUsed(session.projectPath, id);
-      // Its transcript is in that account's folder: a change of its id is looked for there (session-transitions.ts).
-      const folder = accounts.folderKey(id, encodeProjectPath(session.projectPath));
-      if (session.projectFolder !== folder) {
-        session.projectFolder = folder;
-        session.knownJsonlFiles = transcriptsIn(folder);
-      }
+/** The account is known: kept on the session and its project, and the window told. */
+function settle(get: () => AccountWatchDeps, session: AccountSession, id: string, added: boolean): void {
+  const { accounts, encodeProjectPath, transcriptsIn, emit, accountAdded, log } = get();
+  session.claudeAccount = id;
+  if (session.projectPath) {
+    accounts.noteUsed(session.projectPath, id);
+    // Its transcript is in that account's folder: a change of its id is looked for there (session-transitions.ts).
+    const folder = accounts.folderKey(id, encodeProjectPath(session.projectPath));
+    if (session.projectFolder !== folder) {
+      session.projectFolder = folder;
+      session.knownJsonlFiles = transcriptsIn(folder);
     }
-    const sessionId = idOf(session);
-    if (added) {
-      log.info(`[claude-account] a new account: ${accounts.label(id)}`);
-      accountAdded(id);
-    }
-    if (sessionId) emit('claude-accounts-changed', sessionId);
   }
+  const sessionId = idOf(get, session);
+  if (added) {
+    log.info(`[claude-account] a new account: ${accounts.label(id)}`);
+    accountAdded(id);
+  }
+  if (sessionId) emit('claude-accounts-changed', sessionId);
+}
 
+export function createAccountWatch(get: () => AccountWatchDeps) {
   /** Find out the account of a session that has just started, or was picked up. */
   function watch(session: AccountSession): void {
     const { DEFAULT_HARNESS, platform } = get();
@@ -87,10 +89,10 @@ export function createAccountWatch(get: () => AccountWatchDeps) {
         if (session.exited) return;
         if (dir !== undefined) {
           const { id, added } = accounts.remember(dir);
-          settle(session, id, added);
+          settle(get, session, id, added);
         } else if (platform !== 'win32') next();
         // It cannot be read: the account it was started for, or the app's own.
-        else settle(session, session.launchAccount || accounts.fallback(), false);
+        else settle(get, session, session.launchAccount || accounts.fallback(), false);
       } catch (err) {
         log.error('[claude-account]', messageIn(err));
       }

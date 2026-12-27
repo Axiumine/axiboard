@@ -197,16 +197,16 @@ describe('avatars', () => {
       const state = makeState();
       const body = document.createElement('div');
       document.body.appendChild(body);
-      gitGraphQueueAvatarFetch(project, state, body, ' A@X.org ', '/w/b');
-      gitGraphQueueAvatarFetch(project, state, body, 'a@x.org', '/w/b');
+      gitGraphQueueAvatarFetch({ project, state, body }, ' A@X.org ', '/w/b');
+      gitGraphQueueAvatarFetch({ project, state, body }, 'a@x.org', '/w/b');
       expect(fetched).toHaveBeenCalledTimes(1);
       expect(fetched).toHaveBeenCalledWith('p1', '/w/b', ' A@X.org ');
       await settle();
       expect(state.avatarCache.get('a@x.org')).toBe('https://img.example/a.png');
       expect(state.avatarPending.has('a@x.org')).toBe(false);
-      gitGraphQueueAvatarFetch(project, state, body, 'a@x.org');
+      gitGraphQueueAvatarFetch({ project, state, body }, 'a@x.org');
       expect(fetched).toHaveBeenCalledTimes(1);
-      gitGraphQueueAvatarFetch(project, state, body, 'c@x.org');
+      gitGraphQueueAvatarFetch({ project, state, body }, 'c@x.org');
       expect(fetched).toHaveBeenLastCalledWith('p1', '/w/a', 'c@x.org');
       body.remove();
     });
@@ -215,11 +215,11 @@ describe('avatars', () => {
       const state = makeState();
       fetched.mockResolvedValueOnce({ ok: false, url: 'x' }).mockResolvedValueOnce(undefined).mockResolvedValueOnce({ ok: true });
       const body = document.createElement('div');
-      gitGraphQueueAvatarFetch(project, state, body, 'a@x.org');
-      gitGraphQueueAvatarFetch(project, state, body, 'b@x.org');
+      gitGraphQueueAvatarFetch({ project, state, body }, 'a@x.org');
+      gitGraphQueueAvatarFetch({ project, state, body }, 'b@x.org');
       document.body.appendChild(body);
       vi.spyOn(Data, 'gitGraphStillActive').mockReturnValue(false);
-      gitGraphQueueAvatarFetch(project, state, body, 'c@x.org');
+      gitGraphQueueAvatarFetch({ project, state, body }, 'c@x.org');
       await settle();
       expect([...state.avatarCache]).toEqual([['a@x.org', null], ['b@x.org', null], ['c@x.org', null]]);
       body.remove();
@@ -228,15 +228,15 @@ describe('avatars', () => {
     test('no address, no cache or no repository to ask through: nothing is asked', () => {
       const state = makeState();
       const body = document.createElement('div');
-      gitGraphQueueAvatarFetch(project, state, body, '');
+      gitGraphQueueAvatarFetch({ project, state, body }, '');
       Reflect.set(state, 'avatarCache', undefined);
       Reflect.set(state, 'avatarPending', undefined);
-      gitGraphQueueAvatarFetch(project, state, body, 'a@x.org', '/w/gone');
+      gitGraphQueueAvatarFetch({ project, state, body }, 'a@x.org', '/w/gone');
       expect(state.avatarCache).toEqual(new Map());
       expect(state.avatarPending).toEqual(new Set());
       expect(fetched).not.toHaveBeenCalled();
       state.repositories = null;
-      gitGraphQueueAvatarFetch(project, state, body, 'a@x.org');
+      gitGraphQueueAvatarFetch({ project, state, body }, 'a@x.org');
       expect(fetched).not.toHaveBeenCalled();
     });
   });
@@ -275,7 +275,7 @@ describe('a click on a row', () => {
 
   test('opens the record of the row and selects it', () => {
     state.compareHash = 'x';
-    gitGraphHandleRowClick(project, state, body, el('mid2'), click());
+    gitGraphHandleRowClick({ project, state, body }, el('mid2'), click());
     expect(state.selectedHash).toBe('mid2');
     expect(state.compareHash).toBeNull();
     expect(Details.gitGraphOpenDetails).toHaveBeenCalledWith(project, state, body, state.rows[1]);
@@ -283,7 +283,7 @@ describe('a click on a row', () => {
 
   test('a click on the open record closes it, and one on a comparison does not', () => {
     state.detailsData = { mode: 'single', hash: 'mid2' };
-    gitGraphHandleRowClick(project, state, body, el('mid2'), click());
+    gitGraphHandleRowClick({ project, state, body }, el('mid2'), click());
     expect(Details.gitGraphCloseDetails).toHaveBeenCalledTimes(1);
     expect(Details.gitGraphOpenDetails).not.toHaveBeenCalled();
     expect(gitGraphIsOpenRecord(state, 'mid2')).toBe(true);
@@ -295,19 +295,19 @@ describe('a click on a row', () => {
   });
 
   test('a row without a hash, or the second click of a double click, does nothing', () => {
-    gitGraphHandleRowClick(project, state, body, el(), click());
-    gitGraphHandleRowClick(project, state, body, el('mid2'), click({ detail: 2 }));
-    gitGraphHandleRowClick(project, state, body, el('mid2'), new MouseEvent('click', { detail: 0 }));
+    gitGraphHandleRowClick({ project, state, body }, el(), click());
+    gitGraphHandleRowClick({ project, state, body }, el('mid2'), click({ detail: 2 }));
+    gitGraphHandleRowClick({ project, state, body }, el('mid2'), new MouseEvent('click', { detail: 0 }));
     expect(Details.gitGraphOpenDetails).toHaveBeenCalledTimes(1);
   });
 
   test('with Ctrl or Cmd it compares with the commit that is open, else it opens the row as a click', () => {
     state.selectedHash = 'new1';
-    gitGraphHandleRowClick(project, state, body, el('old3'), click({ ctrlKey: true }));
+    gitGraphHandleRowClick({ project, state, body }, el('old3'), click({ ctrlKey: true }));
     expect(pageDeps.gitGraphShowComparePopup).toHaveBeenCalledTimes(1);
     expect(Details.gitGraphOpenDetails).not.toHaveBeenCalled();
     state.selectedHash = 'old3';
-    gitGraphHandleRowClick(project, state, body, el('old3'), click({ metaKey: true }));
+    gitGraphHandleRowClick({ project, state, body }, el('old3'), click({ metaKey: true }));
     expect(pageDeps.gitGraphShowComparePopup).toHaveBeenCalledTimes(1);
     expect(Details.gitGraphOpenDetails).toHaveBeenCalledTimes(1);
   });

@@ -250,10 +250,10 @@ test('a replacement in a document: groups, case changes and Preserve Case', () =
   const text = 'let fooBar = FOO_BAR;';
   const regex = textSearch.documentRegExp({ query: '(foo)(bar)', isRegex: true });
   const match = { from: 4, to: 10 };
-  assert.equal(textSearch.documentReplacement(regex, { isRegex: true }, text, match, '\\u$2$1'), 'Barfoo');
+  assert.equal(textSearch.documentReplacement(regex, { isRegex: true }, { text, match }, '\\u$2$1'), 'Barfoo');
   const plain = textSearch.documentRegExp({ query: 'foobar' });
-  assert.equal(textSearch.documentReplacement(plain, { preserveCase: true }, text, match, 'bazQux'), 'bazQux');
-  assert.equal(textSearch.documentReplacement(plain, { preserveCase: true }, 'FOOBAR', { from: 0, to: 6 }, 'bazqux'), 'BAZQUX');
+  assert.equal(textSearch.documentReplacement(plain, { preserveCase: true }, { text, match }, 'bazQux'), 'bazQux');
+  assert.equal(textSearch.documentReplacement(plain, { preserveCase: true }, { text: 'FOOBAR', match: { from: 0, to: 6 } }, 'bazqux'), 'BAZQUX');
 });
 
 test('replacementFor keeps the match\'s case with preserveCase (the Files tab\'s Search & Replace)', () => {

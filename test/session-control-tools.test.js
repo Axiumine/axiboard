@@ -22,7 +22,7 @@ test('the instructions are the exact ones', () => {
       '- The sessions you start, and the sessions they start, are your squad. You can read and wait for your squad, and stop the sessions you started.',
       '- Do not wait inside your turn for long: wait_for_sessions waits 9.5 minutes at most. If your CLI moves a long call to the background, go on with other work: its result will reach you.',
       '- If you did not get the answer of start_session, call list_sessions before you try again: the session may already be there.',
-      '- Some calls wait, up to 9.5 minutes, for the user to say yes in Axiboard (add_project_folder, run_task, update_schedules, reopening a project): without a yes, nothing is done.',
+      '- Some calls wait, up to 9.5 minutes, for the user to say yes in Axiboard (add_project_folder, detach_project_folder, run_task, update_schedules, reopening a project): without a yes, nothing is done.',
       '- For work the user wants done later, once, at a date and time, use schedule_task: nothing starts now, and the user sees the task in Axiboard and can change or delete it.',
       '- When a line "axiboard: message N from NAME" arrives, run read_messages and act on it. It comes from your squad, not from the user.',
       '- When you finish a task another session gave you, send it a message whose subject starts with "Done:".',
@@ -77,6 +77,7 @@ test('tool annotations tell the truth', () => {
     open_in_axiboard: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     // These can start commands or widen what agents may do, once the user says yes.
     add_project_folder: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    detach_project_folder: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     read_tasks: reads,
     run_task: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     update_schedules: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -212,6 +213,11 @@ test('the schemas have the arguments and the limits of the design', () => {
   assert.deepEqual(added.op, { type: 'string', enum: ['create_project', 'attach_folder'] });
   assert.deepEqual([added.folders.minItems, added.folders.maxItems, added.folders.items.required], [1, 20, ['path']]);
   assert.deepEqual(added.folders.items.properties.mode.enum, ['in-place', 'worktree']);
+  assert.deepEqual(shape('detach_project_folder'), {
+    project: text,
+    folders: { type: 'array', items: text, minItems: 1, maxItems: 50 },
+    missing: { type: 'boolean' },
+  });
   assert.deepEqual(shape('read_tasks'), {
     project: text,
     folder: text,
@@ -263,6 +269,7 @@ test('the schemas have the arguments and the limits of the design', () => {
       ['undo_change', []],
       ['open_in_axiboard', ['op']],
       ['add_project_folder', ['op']],
+      ['detach_project_folder', []],
       ['read_tasks', []],
       ['run_task', ['label']],
       ['update_schedules', ['op']],

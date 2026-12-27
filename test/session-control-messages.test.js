@@ -208,7 +208,7 @@ test('tools() are the tools of session-control-tools.js, and each one can be cal
   args.update_project = { op: 'set', name: 'Renamed' };
   args.open_in_axiboard = { op: 'project_tab', tab: 'plan' };
   // Those that ask the user first are called with their answers in manage-*.test.js.
-  for (const { name } of TOOLS.filter((t) => !['add_project_folder', 'read_tasks', 'run_task', 'update_schedules'].includes(t.name))) assert.equal((await app.call('lead', name, args[name])).ok, true, name);
+  for (const { name } of TOOLS.filter((t) => !['add_project_folder', 'detach_project_folder', 'read_tasks', 'run_task', 'update_schedules'].includes(t.name))) assert.equal((await app.call('lead', name, args[name])).ok, true, name);
 });
 
 test('an unknown tool and wrong arguments are refused', async () => {

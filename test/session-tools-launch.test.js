@@ -66,7 +66,7 @@ inApp('every Claude or Codex session gets the tools, and what it gets works', as
         assert.equal(app.started.length, count + 1, label);
         const cli = world.runCli(app.started.at(-1));
         checkServers({ cli, runtime, graph, url, label });
-        assert.equal((await world.ask(cli, 'tools/list')).tools.length, 32, label);
+        assert.equal((await world.ask(cli, 'tools/list')).tools.length, 33, label);
         assert.deepEqual(
           (await world.use(cli, 'list_projects')).map((project) => project.id),
           ['p1'],

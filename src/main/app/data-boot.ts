@@ -41,18 +41,17 @@ export interface DataBootDeps {
   PLANS_DIR: string;
   claudePlanDirs: () => string[];
   allHarnesses: () => { id: string }[];
-  /** What the session cache reads and writes of the database, as main.ts hands it over. */
-  cacheDb: Parameters<SessionCache['init']>[0]['db'];
   /** The activity index, made after this, reads as the indexer goes. */
   onActivity: (progress: { read: number; left: number }) => void;
 }
 
 /** Session cache (session-cache.ts), with the indexer that fills it. */
-function bootSessionCache({ SessionIndexer, sessionCache, cacheDb, claudeAccounts, activeSessions, log, PROJECTS_DIR, onActivity }: DataBootDeps): InstanceOfIndexer {
+function bootSessionCache({ SessionIndexer, sessionCache, dbModule, claudeAccounts, activeSessions, log, PROJECTS_DIR, onActivity }: DataBootDeps): InstanceOfIndexer {
   const sessionIndexer: InstanceOfIndexer = new SessionIndexer({
     projectsDir: PROJECTS_DIR,
     onStatus: (text, type) => sessionCache.sendStatus(text, type),
-    onChanged: () => sessionCache.notifyRendererProjectsChanged('sessions'), onError: err => log.error('[indexer]', err),
+    onChanged: () => sessionCache.notifyRendererProjectsChanged('sessions'),
+    onError: (err) => log.error('[indexer]', err),
     onActivity,
   });
   sessionCache.init({
@@ -61,7 +60,7 @@ function bootSessionCache({ SessionIndexer, sessionCache, cacheDb, claudeAccount
     claudeRoots: () => claudeAccounts.projectsRoots().map(({ root }) => root),
     activeSessions,
     log,
-    db: cacheDb,
+    db: dbModule, // what it reads and writes of the database is all there under its own names
   });
   return sessionIndexer;
 }
@@ -70,9 +69,7 @@ function bootSessionCache({ SessionIndexer, sessionCache, cacheDb, claudeAccount
 function bootGitServices({ dbModule, log, emit }: DataBootDeps): void {
   // Mirrors db.js's own DATA_DIR resolution (AXIBOARD_DATA_DIR override,
   // else ~/.axiboard) without depending on db.js's internals.
-  const dataDir = process.env.AXIBOARD_DATA_DIR
-    ? path.resolve(process.env.AXIBOARD_DATA_DIR)
-    : path.join(os.homedir(), '.axiboard');
+  const dataDir = process.env.AXIBOARD_DATA_DIR ? path.resolve(process.env.AXIBOARD_DATA_DIR) : path.join(os.homedir(), '.axiboard');
   gitGraphAvatars.init({
     dataDir: path.join(dataDir, 'git-graph-avatars'),
     log,
@@ -85,7 +82,11 @@ function bootPlans({ projects, activeSessions, log, emit }: DataBootDeps): void 
   // Up to 1.4 a project's plan was plan.md, plan-tracker.md and todos.md in its
   // folder. Move each project's into the database once (plan-migration.ts, with
   // a backup), before the briefs below get the rules of the plan tools.
-  try { projects.migrateAllPlans(); } catch (err) { log.error('[projects] plan move failed:', reasonOf(err)); }
+  try {
+    projects.migrateAllPlans();
+  } catch (err) {
+    log.error('[projects] plan move failed:', reasonOf(err));
+  }
   // An upgrade can change the working rules in the brief. Bring every project's
   // managed blocks up to date once at startup; unchanged files are not written.
   projects.syncAllProjectBriefs().catch((err: unknown) => log.error('[projects] brief sync failed:', reasonOf(err)));
@@ -103,9 +104,9 @@ export function bootData(deps: DataBootDeps) {
     log,
     buildProjectsFromCache: sessionCache.buildProjectsFromCache,
     notifyRendererProjectsChanged: sessionCache.notifyRendererProjectsChanged,
-    isHarnessId: (id) => allHarnesses().some(h => h.id === id),
+    isHarnessId: (id) => allHarnesses().some((h) => h.id === id),
     plansDir: PLANS_DIR,
-    isClaudeAccount: id => claudeAccounts.has(id),
+    isClaudeAccount: (id) => claudeAccounts.has(id),
     claudePlanDirs: () => claudePlanDirs(),
   });
   bootGitServices(deps);

@@ -164,7 +164,7 @@ function stopWindowSessions<S extends ClosingSession>({ activeSessions, stoppedS
 }
 
 /** What goes with the main window when it closes. */
-export function mainWindowClosed<S extends ClosingSession>(deps: MainWindowDeps<S>): void {
+function mainWindowClosed<S extends ClosingSession>(deps: MainWindowDeps<S>): void {
   stopWindowSessions(deps);
   deps.taskManager.shutdown();
   // They close with the main window, and open again with the next one.

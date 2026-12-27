@@ -28,10 +28,7 @@ import type { MaintenanceApi } from './maintenance-api';
 import type { MergeQueueApi } from './merge-queue-api';
 import type { NotificationsApi } from './notifications-api';
 import type { OverviewApi } from './overview-api';
-import type {
-  EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer,
-  ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
-} from './p3-answers';
+import type { EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer, ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply } from './p3-answers';
 import type { PlanData } from './plan-api';
 import type { ScreenControlApi } from './screen-control-api';
 import type { SentApi } from './sent-api';
@@ -45,98 +42,68 @@ import type { AgentFiles, OpenedFiles } from '../../../shared/src/files-sections
 import type { TerminalFileTarget } from './terminal-answers';
 import type { AddedFilesAnswer, DraftAnswer, McpDiffData, OpenedFilesAnswer } from './files-answers';
 import type { ImproverInfoAnswer, ImproverSavedAnswer, ImproverSettingsAnswer, KnowledgeBinaryAnswer, KnowledgeConfigAnswer, LicenseDocument, PatchSettingAnswer, TerminalEngineAnswer } from './settings-answers';
+import type {
+  FileReadAnswer,
+  FileSaveAnswer,
+  FileEntryAnswer,
+  DirListingAnswer,
+  TimelineAnswer,
+  FileDiffAnswer,
+  FileAtCommitAnswer,
+  OpenWithAnswer,
+  SearchFilesAnswer,
+  ReplaceFilesAnswer,
+  OpenTerminalAnswer,
+  ProjectRowAnswer,
+  StopAnswer,
+  CodexModelAnswer,
+  ImproverState,
+  ApplyRequest,
+  ProjectTreeAnswer,
+  SaveAnswer,
+  LspOpenAnswer,
+  DefinitionAnswer,
+  PlacesAnswer,
+  UsageCountsAnswer,
+  SessionStateAnswer,
+} from './window-answers';
 
 export type Unsubscribe = () => void; // what every on* returns: removes the listener it added
 export type { FoundReposAnswer, GitGraphActionAnswer } from './forge-api';
-
-/** A file read for a viewer or the Files tab: `content` is its text, or what the viewer of its kind takes. */
-export interface FileReadAnswer { ok?: boolean; error?: string; content?: unknown; filePath?: string; code?: string; missing?: boolean; version?: string }
-
-/** What a save answers; `content` is what a project brief holds once written. */
-export interface FileSaveAnswer { ok?: boolean; error?: string; code?: string; version?: string; content?: unknown }
-
-/** What an action on a file or folder of a tree answers. */
-export interface FileEntryAnswer {
-  ok?: boolean; error?: string; cancelled?: boolean; action?: string; relativePath?: string; removed?: string[];
-  failed?: { rel: string; error: string }[]; changes?: FileEntryAnswer[]; projectPath?: string; newProjectPath?: string; newRelativePath?: string;
-  filePath?: string; newFilePath?: string;
-}
-
-/** One entry of a folder's listing. */
-export interface DirEntryAnswer { name: string; relativePath: string; type: string; viewable?: boolean }
-export type DirListingAnswer = { ok: true; entries: DirEntryAnswer[] } | { ok?: false; error?: string };
-
-/** One commit of a file's Timeline (and the uncommitted changes, with no hash). */
-export interface TimelineEntryAnswer {
-  hash: string | null; shortHash?: string; subject: string; authorName?: string; authorEmail?: string; date?: number; path?: string; oldPath?: string;
-}
-export interface TimelineAnswer { ok?: boolean; error?: string; repoRoot?: string | null; uncommitted?: boolean; entries?: TimelineEntryAnswer[] }
-export type FileDiffAnswer = { ok: true; oldContent: string; newContent: string; error?: undefined } | { ok?: false; error?: string };
-export type FileAtCommitAnswer = { ok: true; content: string; error?: undefined } | { ok?: false; error?: string };
-
-/** What opening a file in an application answers: the application picked, when one was. */
-export type OpenWithAnswer = { ok?: boolean; error?: string; appPath?: undefined } | { ok?: boolean; error?: string; appPath: string; appName: string };
-
-/** One match of a search across a folder's files. */
-export interface SearchMatchAnswer { line: number; column: number; length: number; text: string; before: string; after: string }
-export interface SearchFileAnswer { path: string; matches: SearchMatchAnswer[] }
-export interface SearchFilesAnswer { ok?: boolean; files?: SearchFileAnswer[]; limitHit?: boolean; timedOut?: boolean; cancelled?: boolean; error?: string }
-export interface ReplaceFilesAnswer { ok?: boolean; error?: string; replaced?: number; files?: number; skipped?: { path: string; reason: string }[]; timedOut?: boolean }
-
-/** What open-terminal answers: `reattached` when the session already ran and its screen is replayed. */
-export interface OpenTerminalAnswer { ok?: boolean; error?: string; reattached?: boolean; mcpActive?: unknown; ideLost?: unknown }
-
-/** A session row of the project lists, and the folders and projects that hold them. */
-export interface SessionRowAnswer { sessionId: string; [key: string]: unknown }
-export interface ProjectRowAnswer { projectPath: string; sessions: SessionRowAnswer[]; [key: string]: unknown }
-
-/** What stopping a session, a task or one of their processes answers. */
-export type StopAnswer = { ok?: boolean; error?: string } | null;
-
-/** One entry of the codex model catalog getCodexModels() answers. */
-export interface CodexModelAnswer { slug: string; label?: string; visible?: boolean; efforts?: string[] }
-
-/** A CLI's input box as read from its terminal. */
-export type PromptRead = { text: string; confident: boolean; reason?: string | null };
-
-/** What the Improve prompt window holds, as the main window hands it to a window of its own. */
-export type ImproverState = {
-  sessionId: string; cli: string; title?: string; folder?: string; read: PromptRead; original: string;
-  improved?: string | null; mode?: string; engine?: string; ms?: number;
-};
-
-/** What a window of its own asks the main window to put into the session. */
-export type ApplyRequest = { sessionId: string; cli: string; how: string; readText: string; readConfident: boolean; text: string };
-export interface ProjectTreeAnswer { projects: { id: string; name: string; root: string; sessions: SessionRowAnswer[]; [key: string]: unknown }[] }
-
-/** What a save answers: `code` CHANGED when the file on disk is not the version read, `version` that of the file now. */
-export type SaveAnswer = { ok?: boolean; error?: string; code?: string; version?: string } | null | undefined;
-
-/** What lsp-open answers: a session to join, or why there is none (`unavailable`). */
-export type LspOpenAnswer =
-  | { unavailable?: undefined; sessionId: string; rootUri: string; languageId: string; timeout?: number; state?: string; message?: string; label?: string; projectId?: string; install?: string; error?: string }
-  | ({ unavailable: string } & { [K in 'label' | 'message' | 'error' | 'install' | 'command' | 'projectId']?: string | undefined });
-
-/** What the code graph answers to editor-find-definition. */
-export interface DefinitionAnswer { error?: string; message?: string; locations: { file: string; line: number; column?: number; name?: string; label?: string }[] }
-
-/** What the code graph answers to editor-find-usages and editor-find-relatives: 1-based lines and columns; `more` when there are others. */
-export interface PlacesAnswer { error?: string; message?: string; more?: boolean; locations?: { file: string; line: number; column: number; name: string; label: string; text: string }[] }
-
-/** What it answers to editor-usage-counts: how many symbols use, and implement, each symbol of the file. */
-export interface UsageCountsAnswer { error?: string; message?: string; symbols?: { name: string; line: number; users: number; implementers: number }[] }
-
-/** A session main runs, as get-session-states describes it. */
-export interface SessionStateAnswer {
-  sessionId: string; exited?: boolean; type?: string; projectPath?: string; projectId?: string | null; trackId?: string | null; runtime?: string; busy?: boolean; subagents?: unknown; context?: ContextUsage; quiet?: SessionQuiet;
-}
+export type {
+  FileReadAnswer,
+  FileSaveAnswer,
+  FileEntryAnswer,
+  DirEntryAnswer,
+  DirListingAnswer,
+  TimelineEntryAnswer,
+  TimelineAnswer,
+  FileDiffAnswer,
+  FileAtCommitAnswer,
+  OpenWithAnswer,
+  SearchMatchAnswer,
+  SearchFileAnswer,
+  SearchFilesAnswer,
+  ReplaceFilesAnswer,
+  OpenTerminalAnswer,
+  SessionRowAnswer,
+  ProjectRowAnswer,
+  StopAnswer,
+  CodexModelAnswer,
+  PromptRead,
+  ImproverState,
+  ApplyRequest,
+  ProjectTreeAnswer,
+  SaveAnswer,
+  LspOpenAnswer,
+  DefinitionAnswer,
+  PlacesAnswer,
+  UsageCountsAnswer,
+  SessionStateAnswer,
+} from './window-answers';
 
 /** What a session window asks the main window to run: the folder or the session it starts, then the options of the start. */
-export type SessionWindowArgs = [
-  subject?: { projectPath: string; sessionId?: string; [key: string]: unknown } | null,
-  options?: Record<string, unknown> | null,
-  how?: Record<string, unknown> | null,
-];
+export type SessionWindowArgs = [subject?: { projectPath: string; sessionId?: string; [key: string]: unknown } | null, options?: Record<string, unknown> | null, how?: Record<string, unknown> | null];
 
 export interface LicenseDocumentsApi {
   list(): Promise<LicenseDocument[]>;
@@ -145,7 +112,33 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, ExternalAppsApi, FactoryApi, ForgeApi, HandoffApi, InstallationApi, ListeningApi, LocalModelApi, MaintenanceApi, MergeQueueApi, NotificationsApi, OverviewApi, ScreenControlApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi, VoiceApi, VoicePlanApi {
+export interface WindowApi
+  extends
+    ActivityApi,
+    AgentSetupApi,
+    CommandsApi,
+    ConfirmationsApi,
+    ExternalAppsApi,
+    FactoryApi,
+    ForgeApi,
+    HandoffApi,
+    InstallationApi,
+    ListeningApi,
+    LocalModelApi,
+    MaintenanceApi,
+    MergeQueueApi,
+    NotificationsApi,
+    OverviewApi,
+    ScreenControlApi,
+    SentApi,
+    SessionChangesApi,
+    SessionLaterApi,
+    SessionPullRequestsApi,
+    ShortcutsApi,
+    UntitledApi,
+    UpdaterApi,
+    VoiceApi,
+    VoicePlanApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;
@@ -180,7 +173,8 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   getProcessUsage(): Promise<unknown>;
   getDiskFolderChildren(dir?: unknown, force?: unknown, limit?: unknown): Promise<unknown>;
   getGraphUsage(force?: unknown): Promise<unknown>;
-  deleteGraphs(state?: unknown, names?: unknown): Promise<unknown>; reindexGraph(name?: unknown): Promise<unknown>;
+  deleteGraphs(state?: unknown, names?: unknown): Promise<unknown>;
+  reindexGraph(name?: unknown): Promise<unknown>;
   stopOwner(owner?: unknown): Promise<StopAnswer>;
   killOwnedProcess(owner?: unknown, pid?: unknown, force?: unknown): Promise<StopAnswer>;
   forceStopOwner(owner?: unknown): Promise<StopAnswer>;
@@ -259,7 +253,7 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   /** `startedAt`: only the run that started then; `code` is 'other-run' when it is no longer the one that runs. */
   stopTask(projectPath?: unknown, label?: unknown, startedAt?: number): Promise<{ ok?: boolean; error?: string; code?: string }>;
   stopAllTasks(projectPath?: unknown): Promise<unknown>;
-  restartTask(projectPath?: unknown, label?: unknown, startedAt?: number): Promise<TaskRun & { code?: string } | null>;
+  restartTask(projectPath?: unknown, label?: unknown, startedAt?: number): Promise<(TaskRun & { code?: string }) | null>;
   browseFolder(lastAdded?: unknown): Promise<string | null | undefined>;
   browseFolders(lastAdded?: unknown): Promise<string[] | null | undefined>;
   addProject(projectPath?: unknown): Promise<{ error?: string; projectPath?: string }>;
@@ -485,6 +479,13 @@ export type RefreshStatsAnswer = { stats?: Stats | null; statsError?: string; us
 export type SessionReadAnswer = Omit<SessionRead, 'entries'> & { entries?: unknown[] };
 
 /** The environment files of a folder, and those a new worktree copies unless told otherwise. */
-export interface EnvFilesAnswer { files?: string[]; defaults?: string[] }
+export interface EnvFilesAnswer {
+  files?: string[];
+  defaults?: string[];
+}
 
-export interface CreateProjectAnswer { error?: string; project?: { id?: string }; errors?: string[] }
+export interface CreateProjectAnswer {
+  error?: string;
+  project?: { id?: string };
+  errors?: string[];
+}

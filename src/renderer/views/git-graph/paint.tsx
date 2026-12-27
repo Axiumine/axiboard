@@ -102,7 +102,7 @@ export function GitGraphLoading() {
  * measured once the rows are on screen), --gg-details-max three quarters of
  * the table's height. Scrolling near its end loads more commits.
  */
-export function GitGraphTableWrap({ project, state, multi }: { project: GgProject; state: GgState; multi: boolean; repoWidth?: number | null }) {
+export function GitGraphTableWrap({ project, state, multi }: { project: GgProject; state: GgState; multi: boolean }) {
   const ctx = useGgDraw();
   const draw = ctx ? ctx.draw : 0;
   useGitGraphTopic(state, 'checks');

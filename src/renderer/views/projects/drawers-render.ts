@@ -44,7 +44,7 @@ export function buildProjectDrawer(project: PProject, { rawColors = false }: { r
 let drawerRev = 0;
 /** What a project's drawer shows now (a new element: the drawer renders it afresh). */
 function projectDrawerContent(project: PProject): ReactElement {
-  return createElement(SessionPaneList, { project, rev: ++drawerRev });
+  return createElement(SessionPaneList, { project });
 }
 
 /** Puts `content` in the rendered list's drawer `key` (a project id or 'other'); false when the list has no such drawer. */
@@ -235,5 +235,5 @@ export function wireGroupSelect(): void {
  * drawer keeps the whole list during a search too.
  */
 export function buildSessionPaneList(project: PProject): HTMLElement {
-  return renderDetached(createElement(SessionPaneList, { project, rev: ++drawerRev }));
+  return renderDetached(createElement(SessionPaneList, { project }));
 }

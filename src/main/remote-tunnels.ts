@@ -159,11 +159,12 @@ function ngrokConfig(configDir: string): string {
 /** What a complaint of ngrok's says, and whether it turned the authtoken down. */
 function ngrokError(err: unknown): ParseResult {
   const text = String(err).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const first = present(text[0], 'what an error says');
+  // A complaint of blank lines says nothing, and is no reason to stop reading the agent.
+  const first = text[0] ?? '';
   const code = text.find((l) => /^ERR_NGROK_\d+$/.test(l));
   // ERR_NGROK_10x: the authtoken itself; trying again with it is pointless.
   const refused = /^authentication failed/i.test(first) || /^ERR_NGROK_10\d$/.test(code || '');
-  return { error: code && first !== code ? `${first} (${code})` : first, refused };
+  return { error: code && first !== code ? `${first} (${code})` : first || null, refused };
 }
 
 function ngrokLine(line: string): ParseResult | null {

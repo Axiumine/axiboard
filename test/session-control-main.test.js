@@ -5,7 +5,7 @@
 // to its port and its tokens; then, under Electron because db.js needs it, the
 // core over the real database and modules, with every tool used over HTTP.
 const srcPaths = require('../testing/paths');
-const { opened, test, within, PORT, soon, createStore, loadApp } = require('./helpers/session-control-main-app');
+const { opened, lastServer, test, within, PORT, soon, createStore, loadApp } = require('./helpers/session-control-main-app');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const net = require('node:net');
@@ -15,13 +15,8 @@ const { emit } = require(srcPaths.file('broadcast'));
 const { createControlTokens } = require(srcPaths.file('session-control-tokens'));
 const { createMcpHttpServer } = require(srcPaths.file('session-control-mcp'));
 
-/** Nothing listens on a port: a connection is refused, and does not just get no answer. */
-async function assertNothingListens(port) {
-  const socket = net.connect(port, '127.0.0.1');
-  try {
-    await assert.rejects(within(once(socket, 'connect'), 'a connection is refused'), { code: 'ECONNREFUSED' });
-  } finally { socket.destroy(); }
-}
+// That a server stopped is asked of the server itself, not of its port: a port that is let go belongs to whoever asks
+// for one next, and other test files and other runners ask at any moment on the same computer.
 
 const portOf = app => Number(new URL(app.url()).port);
 
@@ -80,8 +75,10 @@ test('on the same port again, nothing is saved or deleted, and the tokens still 
   const first = await loadApp(t).launch();
   const port = portOf(first);
   const token = first.tokens.issue('s1');
+  const server = lastServer();
+  assert.deepEqual([server.listening, server.address().port], [true, port]);
   assert.equal(first.quit(), false);
-  await assertNothingListens(port);
+  assert.equal(server.listening, false);
 
   const second = await loadApp(t, { store: first.store }).launch();
   assert.equal(portOf(second), port);
@@ -196,9 +193,10 @@ test('a server whose old tokens cannot be deleted, or whose port cannot be saved
     const saved = hasPort ? await takenPort() : undefined;
     const store = createStore(saved);
     let listened = null;
+    let opening = null; // the HTTP server, taken while it still listens
     const makeServer = (deps) => {
       const server = createMcpHttpServer(deps);
-      return { ...server, start: async (port) => { listened = await server.start(port); return listened; } };
+      return { ...server, start: async (port) => { listened = await server.start(port); opening = lastServer(); return listened; } };
     };
     const app = await loadApp(t, { store, makeServer, fails }).launch();
     const what = JSON.stringify([Object.keys(fails), hasPort]);
@@ -207,16 +205,18 @@ test('a server whose old tokens cannot be deleted, or whose port cannot be saved
     assert.deepEqual([...store.settings], hasPort ? [[PORT, saved]] : [], what);
     assert.deepEqual(app.errors.map(entry => entry.at(-1)), [cause], what);
     assert.ok(listened > 0);
-    await assertNothingListens(listened);
+    assert.equal(opening.listening, false, what);
   }
 });
 
 test('a quit stops the server for good', async (t) => {
   const app = await loadApp(t).launch();
   const port = portOf(app);
+  const server = lastServer();
+  assert.deepEqual([server.listening, server.address().port], [true, port]);
   assert.equal(app.quit(), false);
   assert.equal(app.url(), '');
-  await assertNothingListens(port);
+  assert.equal(server.listening, false);
   const steps = [...app.steps];
   assert.equal(steps.at(-1), 'stop');
   assert.equal(app.quit(), false, 'it may come again');

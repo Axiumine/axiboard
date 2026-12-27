@@ -44,6 +44,9 @@ const test = (name, fn) => plainTest(name, { timeout: 60_000 }, (t) => {
   return fn(t);
 });
 
+/** The HTTP server opened last: the one of the tools, once the app has started it. */
+const lastServer = () => [...opened].findLast((server) => server instanceof http.Server);
+
 /** A promise that rejects when it takes too long. */
 function within(promise, what) {
   let timer = null;
@@ -228,4 +231,4 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
   });
 }
 
-module.exports = { LIMIT, opened, test, within, DESKTOP, main, cut, PORT, soon, createStore, loadApp };
+module.exports = { LIMIT, opened, lastServer, test, within, DESKTOP, main, cut, PORT, soon, createStore, loadApp };

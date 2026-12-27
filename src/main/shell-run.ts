@@ -81,6 +81,20 @@ function commandOf({ binary, args, typed, launch }: ShellRun): { shell: string; 
   return { shell, argv: shellArgs(shell, before + cmd, extraArgs) };
 }
 
+/** What a run writes on its two streams, as it comes, up to MAX_OUTPUT each. */
+function collected(child: PipedChild, onStdout: ShellRun['onStdout']): { stdout: string; stderr: string } {
+  const output = { stdout: '', stderr: '' };
+  child.stdout.on('data', (d: Buffer | string) => {
+    const text = String(d);
+    if (output.stdout.length < MAX_OUTPUT) output.stdout += text;
+    if (onStdout) onStdout(text);
+  });
+  child.stderr.on('data', (d: Buffer | string) => {
+    if (output.stderr.length < MAX_OUTPUT) output.stderr += String(d);
+  });
+  return output;
+}
+
 /**
  * Runs `binary args` through the user's shell like a session's command:
  * `<shell> -l -i -c "<env files> exec <binary> <args>"`, the input on stdin.
@@ -94,7 +108,11 @@ export function runThroughShell(spec: ShellRun, { spawn = spawnProcess, platform
     let started: ChildProcess;
     try {
       started = spawn(shell, argv, {
-        cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: platform !== 'win32', windowsHide: true,
+        cwd,
+        env,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        detached: platform !== 'win32',
+        windowsHide: true,
       });
     } catch (err) {
       resolve({ code: -1, stdout: '', stderr: messageOf(err), timedOut: false, cancelled: false });
@@ -102,8 +120,6 @@ export function runThroughShell(spec: ShellRun, { spawn = spawnProcess, platform
     }
     if (started.pid) hear?.(started.pid);
     const child = narrowed(started, isPiped, 'a child process with three pipes');
-    let stdout = '';
-    let stderr = '';
     let timedOut = false;
     let cancelled = false;
     let done = false;
@@ -117,21 +133,19 @@ export function runThroughShell(spec: ShellRun, { spawn = spawnProcess, platform
     };
     const timer = timeoutMs !== undefined && timeoutMs > 0 ? setTimeout(() => kill('timeout'), timeoutMs) : null;
     if (onKill) onKill(() => kill('cancel'));
-    child.stdout.on('data', (d: Buffer | string) => {
-      const text = String(d);
-      if (stdout.length < MAX_OUTPUT) stdout += text;
-      if (onStdout) onStdout(text);
-    });
-    child.stderr.on('data', (d: Buffer | string) => { if (stderr.length < MAX_OUTPUT) stderr += String(d); });
+    const output = collected(child, onStdout);
     child.stdin.on('error', () => {}); // the CLI may exit before reading it all
     const finish = (code: number): void => {
       if (done) return;
       done = true;
       if (timer) clearTimeout(timer);
       ending?.cancel();
-      resolve({ code, stdout, stderr, timedOut, cancelled });
+      resolve({ code, ...output, timedOut, cancelled });
     };
-    child.on('error', (err: Error) => { stderr += `\n${err.message}`; finish(-1); });
+    child.on('error', (err: Error) => {
+      output.stderr += `\n${err.message}`;
+      finish(-1);
+    });
     child.on('close', (code: number | null) => finish(code == null ? -1 : code));
     child.stdin.end(stdin || '');
   });

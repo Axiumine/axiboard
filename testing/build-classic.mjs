@@ -71,7 +71,7 @@ const GLOBALS = {
 const PARTS = {
   'knowledge-model': ['knowledge-symbols', 'knowledge-choices', 'knowledge-trace', 'knowledge-compare', 'knowledge-text'],
   'actions-model': ['text-of', 'actions-tables', 'actions-logs', 'actions-dispatch', 'actions-graph', 'actions-pages'],
-  'app-theme-data': ['app-theme-data-builtin', 'app-theme-data-community', 'app-theme-data-community-more', 'app-theme-licenses'],
+  'app-theme-data': ['app-theme-data-builtin', 'app-theme-data-builtin-colors', 'app-theme-data-community', 'app-theme-data-community-catppuccin', 'app-theme-data-community-more', 'app-theme-data-community-ayu', 'app-theme-licenses'],
   'settings-model': ['text-of', 'settings-search'],
   'app-themes': ['app-themes-color', 'app-themes-base', 'app-themes-palettes'],
 };

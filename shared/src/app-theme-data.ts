@@ -7,16 +7,16 @@
 // with the apps in LICENSE_NOTICES. Data only. Shared with the phone app
 // (@axiboard/shared): no DOM, no Node.
 import { BUILTIN_THEMES } from './app-theme-data-builtin';
+import { BUILTIN_COLOR_THEMES } from './app-theme-data-builtin-colors';
 import { COMMUNITY_THEMES } from './app-theme-data-community';
+import { CATPPUCCIN_THEMES } from './app-theme-data-community-catppuccin';
 import { MORE_COMMUNITY_THEMES } from './app-theme-data-community-more';
+import { AYU_THEMES } from './app-theme-data-community-ayu';
 import { LICENSE_NOTICES } from './app-theme-licenses';
 import type { ThemeData } from './app-theme-data-types';
 
-const THEMES: ThemeData[] = [...BUILTIN_THEMES, ...COMMUNITY_THEMES, ...MORE_COMMUNITY_THEMES];
+const THEMES: ThemeData[] = [...BUILTIN_THEMES, ...BUILTIN_COLOR_THEMES, ...COMMUNITY_THEMES, ...CATPPUCCIN_THEMES, ...MORE_COMMUNITY_THEMES, ...AYU_THEMES];
 
 export type { ThemeData } from './app-theme-data-types';
 
-export {
-  THEMES,
-  LICENSE_NOTICES,
-};
+export { THEMES, LICENSE_NOTICES };

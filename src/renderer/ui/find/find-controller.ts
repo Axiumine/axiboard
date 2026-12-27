@@ -61,8 +61,22 @@ export function findCountText(state: Pick<FindState, 'shown' | 'query' | 'error'
   return active >= 0 ? `${active + 1} of ${label}` : `${label} found`;
 }
 
-export function createFindController(engine: FindEngine, { delay = 0, historyKind = 'find' }: FindControllerOptions = {}): FindController {
-  let state: FindState = {
+/** What a find bar keeps between calls. */
+interface Bar {
+  readonly engine: FindEngine;
+  /** Wait this long (ms) after typing before searching; 0 searches at once. */
+  readonly delay: number;
+  readonly historyKind: string;
+  state: FindState;
+  readonly listeners: Set<() => void>;
+  timer: ReturnType<typeof setTimeout> | null;
+  historyAt: number;
+  /** Whether the engine has marks to take away (it is not asked to clear what it never marked). */
+  marked: boolean;
+}
+
+function newBar(engine: FindEngine, delay: number, historyKind: string): Bar {
+  const state: FindState = {
     shown: false,
     query: '',
     options: { matchCase: false, wholeWord: false, isRegex: false },
@@ -70,112 +84,121 @@ export function createFindController(engine: FindEngine, { delay = 0, historyKin
     error: '',
     focusToken: 0,
   };
-  const listeners = new Set<() => void>();
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  let historyAt = -1;
-  // Whether the engine has marks to take away (it is not asked to clear what it never marked).
-  let marked = false;
+  return { engine, delay, historyKind, state, listeners: new Set(), timer: null, historyAt: -1, marked: false };
+}
 
-  const set = (patch: Partial<FindState>) => {
-    state = { ...state, ...patch };
-    for (const listener of [...listeners]) listener();
-  };
+function update(bar: Bar, patch: Partial<FindState>): void {
+  bar.state = { ...bar.state, ...patch };
+  for (const listener of [...bar.listeners]) listener();
+}
 
-  const stopTimer = () => {
-    if (timer !== null) clearTimeout(timer);
-    timer = null;
-  };
+function stopTimer(bar: Bar): void {
+  if (bar.timer !== null) clearTimeout(bar.timer);
+  bar.timer = null;
+}
 
-  function unmark() {
-    if (marked) engine.search(null);
-    marked = false;
+function unmark(bar: Bar): void {
+  if (bar.marked) bar.engine.search(null);
+  bar.marked = false;
+}
+
+/** Search for what is typed, with the options. */
+function run(bar: Bar): void {
+  stopTimer(bar);
+  if (!bar.state.shown) return;
+  const { query, options } = bar.state;
+  if (!query) {
+    unmark(bar);
+    update(bar, { status: NO_MATCHES, error: '' });
+    return;
   }
-
-  /** Search for what is typed, with the options. */
-  function run() {
-    stopTimer();
-    if (!state.shown) return;
-    const { query, options } = state;
-    if (!query) {
-      unmark();
-      set({ status: NO_MATCHES, error: '' });
-      return;
-    }
-    try {
-      // Checked without Match Whole Word, so the message shows the pattern as typed.
-      buildSearchRegExp({ query, isRegex: options.isRegex, matchCase: options.matchCase });
-    } catch (err) {
-      unmark();
-      set({ status: NO_MATCHES, error: messageOf(err) });
-      return;
-    }
-    marked = true;
-    const status = engine.search({ query, ...options });
-    set({ status, error: '' });
+  try {
+    // Checked without Match Whole Word, so the message shows the pattern as typed.
+    buildSearchRegExp({ query, isRegex: options.isRegex, matchCase: options.matchCase });
+  } catch (err) {
+    unmark(bar);
+    update(bar, { status: NO_MATCHES, error: messageOf(err) });
+    return;
   }
+  bar.marked = true;
+  const status = bar.engine.search({ query, ...options });
+  update(bar, { status, error: '' });
+}
 
+function openBar(bar: Bar, seed: boolean): void {
+  const wasOpen = bar.state.shown;
+  const seeded = seed ? bar.engine.seed() : '';
+  bar.historyAt = -1;
+  update(bar, { shown: true, query: seeded || bar.state.query, focusToken: bar.state.focusToken + 1 });
+  if (!wasOpen || seeded) run(bar);
+}
+
+function closeBar(bar: Bar, focus: boolean): void {
+  if (!bar.state.shown) return;
+  pushHistory(bar.historyKind, bar.state.query);
+  stopTimer(bar);
+  unmark(bar);
+  update(bar, { shown: false, status: NO_MATCHES, error: '' });
+  if (focus) bar.engine.restoreFocus();
+}
+
+function typeQuery(bar: Bar, text: string): void {
+  bar.historyAt = -1;
+  update(bar, { query: text });
+  stopTimer(bar);
+  if (bar.delay > 0 && text) bar.timer = setTimeout(() => run(bar), bar.delay);
+  else run(bar);
+}
+
+function stepMatch(bar: Bar, direction: 1 | -1): void {
+  // Enter while the typing's search waits: that search, on its first match.
+  if (bar.timer !== null) {
+    run(bar);
+    if (direction > 0) { pushHistory(bar.historyKind, bar.state.query); return; }
+  }
+  if (!bar.state.shown || !bar.state.query || bar.state.error) return;
+  update(bar, { status: bar.engine.step(direction) });
+  pushHistory(bar.historyKind, bar.state.query);
+}
+
+function browseEntries(bar: Bar, direction: 1 | -1): void {
+  const list = readHistory(bar.historyKind);
+  if (!list.length) return;
+  let at = bar.historyAt < 0 ? list.length : bar.historyAt;
+  at = Math.max(0, Math.min(list.length, at + direction));
+  bar.historyAt = at;
+  update(bar, { query: at === list.length ? '' : list[at] });
+  run(bar);
+}
+
+export function createFindController(engine: FindEngine, { delay = 0, historyKind = 'find' }: FindControllerOptions = {}): FindController {
+  const bar = newBar(engine, delay, historyKind);
   const stopChanges = engine.onChange?.((status) => {
-    if (state.shown && state.query && !state.error) set({ status });
+    if (bar.state.shown && bar.state.query && !bar.state.error) update(bar, { status });
   });
 
   return {
-    getState: () => state,
+    getState: () => bar.state,
     subscribe(listener) {
-      listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      bar.listeners.add(listener);
+      return () => { bar.listeners.delete(listener); };
     },
-    open({ seed = true } = {}) {
-      const wasOpen = state.shown;
-      const seeded = seed ? engine.seed() : '';
-      historyAt = -1;
-      set({ shown: true, query: seeded || state.query, focusToken: state.focusToken + 1 });
-      if (!wasOpen || seeded) run();
-    },
-    close({ focus = true } = {}) {
-      if (!state.shown) return;
-      pushHistory(historyKind, state.query);
-      stopTimer();
-      unmark();
-      set({ shown: false, status: NO_MATCHES, error: '' });
-      if (focus) engine.restoreFocus();
-    },
-    isOpen: () => state.shown,
-    focus() { set({ focusToken: state.focusToken + 1 }); },
-    setQuery(text) {
-      historyAt = -1;
-      set({ query: text });
-      stopTimer();
-      if (delay > 0 && text) timer = setTimeout(run, delay);
-      else run();
-    },
+    open: ({ seed = true } = {}) => openBar(bar, seed),
+    close: ({ focus = true } = {}) => closeBar(bar, focus),
+    isOpen: () => bar.state.shown,
+    focus() { update(bar, { focusToken: bar.state.focusToken + 1 }); },
+    setQuery: (text) => typeQuery(bar, text),
     toggle(option) {
-      set({ options: { ...state.options, [option]: !state.options[option] } });
-      run();
+      update(bar, { options: { ...bar.state.options, [option]: !bar.state.options[option] } });
+      run(bar);
     },
-    step(direction) {
-      // Enter while the typing's search waits: that search, on its first match.
-      if (timer !== null) {
-        run();
-        if (direction > 0) { pushHistory(historyKind, state.query); return; }
-      }
-      if (!state.shown || !state.query || state.error) return;
-      set({ status: engine.step(direction) });
-      pushHistory(historyKind, state.query);
-    },
-    refresh() { if (state.shown) run(); },
-    browseHistory(direction) {
-      const list = readHistory(historyKind);
-      if (!list.length) return;
-      let at = historyAt < 0 ? list.length : historyAt;
-      at = Math.max(0, Math.min(list.length, at + direction));
-      historyAt = at;
-      set({ query: at === list.length ? '' : list[at] });
-      run();
-    },
+    step: (direction) => stepMatch(bar, direction),
+    refresh() { if (bar.state.shown) run(bar); },
+    browseHistory: (direction) => browseEntries(bar, direction),
     dispose() {
-      stopTimer();
+      stopTimer(bar);
       stopChanges?.();
-      listeners.clear();
+      bar.listeners.clear();
     },
   };
 }

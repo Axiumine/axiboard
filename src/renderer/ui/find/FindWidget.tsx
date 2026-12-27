@@ -11,10 +11,10 @@
 // (Alt+C, Alt+W, Alt+R elsewhere) the options; Up and Down the history;
 // Cmd/Ctrl+F selects what is typed.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, RefObject } from 'react';
 import { Icon } from '../Icon';
 import { findCountText } from './find-controller';
-import type { FindController } from './find-controller';
+import type { FindController, FindState } from './find-controller';
 import type { FindOption } from './find-engine';
 import { FIND_OPTION_ICONS } from './find-icons';
 
@@ -27,6 +27,80 @@ const OPTIONS: { option: FindOption; label: string; mac: string; other: string }
 ];
 
 const OPTION_KEYS: Record<string, FindOption> = { KeyC: 'matchCase', KeyW: 'wholeWord', KeyR: 'isRegex' };
+
+/** Alt+C, Alt+W and Alt+R (⌥⌘C… on macOS) take this chord. */
+const isOptionChord = (e: KeyboardEvent, mac: boolean) => (mac ? (e.altKey && e.metaKey && !e.ctrlKey) : (e.altKey && !e.ctrlKey && !e.metaKey));
+
+/** F3, and on macOS Cmd+G: the next match, or with Shift the previous one. */
+const isStepKey = (e: KeyboardEvent, mac: boolean) => (mac && e.metaKey && !e.ctrlKey && !e.altKey && e.code === 'KeyG') || e.key === 'F3';
+
+/** Cmd+F (Ctrl+F elsewhere): the field takes the focus. */
+const isFocusKey = (e: KeyboardEvent, mac: boolean) => (mac ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f';
+
+/** A key anywhere on the bar; false when it is not one of the bar's. */
+function runBarKey(e: KeyboardEvent, controller: FindController, mac: boolean): boolean {
+  const optKey = isOptionChord(e, mac);
+  if (e.key === 'Escape') controller.close();
+  else if (optKey && OPTION_KEYS[e.code]) controller.toggle(OPTION_KEYS[e.code]);
+  else if (isStepKey(e, mac)) controller.step(e.shiftKey ? -1 : 1);
+  else if (isFocusKey(e, mac)) controller.focus();
+  else return false;
+  return true;
+}
+
+/** A key of the field alone: Enter, and Up and Down for the history. */
+function runFieldKey(e: KeyboardEvent, controller: FindController): boolean {
+  if (e.altKey || e.ctrlKey || e.metaKey) return false;
+  if (e.key === 'Enter') controller.step(e.shiftKey ? -1 : 1);
+  else if (e.key === 'ArrowUp' && !e.shiftKey) controller.browseHistory(-1);
+  else if (e.key === 'ArrowDown' && !e.shiftKey) controller.browseHistory(1);
+  else return false;
+  return true;
+}
+
+/** Match Case, Match Whole Word and Use Regular Expression. */
+function OptionButtons({ controller, options, mac }: Readonly<{ controller: FindController; options: Readonly<Record<FindOption, boolean>>; mac: boolean }>) {
+  return OPTIONS.map(({ option, label: name, mac: macKeys, other }) => (
+    <button
+      key={option}
+      type="button"
+      className={'cm-find-opt' + (options[option] ? ' on' : '')}
+      data-opt={option}
+      title={`${name} (${mac ? macKeys : other})`}
+      aria-label={name}
+      aria-pressed={options[option]}
+      // The focus stays in the field, as in VS Code.
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => controller.toggle(option)}
+    >
+      <Icon svg={FIND_OPTION_ICONS[option]} />
+    </button>
+  ));
+}
+
+/** The field of what to find. */
+function FindField({ inputRef, controller, state, label }: Readonly<{
+  inputRef: RefObject<HTMLInputElement | null>;
+  controller: FindController;
+  state: FindState;
+  label: string;
+}>) {
+  return (
+    <input
+      ref={inputRef}
+      type="text"
+      className="terminal-search-input cm-find-input"
+      placeholder="Find"
+      aria-label={label}
+      aria-invalid={state.error ? true : undefined}
+      title="Find (↑↓ for history)"
+      spellCheck={false}
+      autoComplete="off"
+      value={state.query}
+      onChange={(e) => controller.setQuery(e.target.value)}
+    />
+  );
+}
 
 export function FindWidget({ controller, className, label = 'Find' }: {
   controller: FindController;
@@ -48,20 +122,8 @@ export function FindWidget({ controller, className, label = 'Find' }: {
   }, [state.focusToken, state.shown]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const mod = mac ? e.metaKey : e.ctrlKey;
-    const optKey = mac ? (e.altKey && e.metaKey && !e.ctrlKey) : (e.altKey && !e.ctrlKey && !e.metaKey);
     const inField = e.target === input.current;
-    let handled = true;
-    if (e.key === 'Escape') controller.close();
-    else if (optKey && OPTION_KEYS[e.code]) controller.toggle(OPTION_KEYS[e.code]);
-    else if (mac && e.metaKey && !e.ctrlKey && !e.altKey && e.code === 'KeyG') controller.step(e.shiftKey ? -1 : 1);
-    else if (e.key === 'F3') controller.step(e.shiftKey ? -1 : 1);
-    else if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f') controller.focus();
-    else if (inField && e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey) controller.step(e.shiftKey ? -1 : 1);
-    else if (inField && e.key === 'ArrowUp' && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) controller.browseHistory(-1);
-    else if (inField && e.key === 'ArrowDown' && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) controller.browseHistory(1);
-    else handled = false;
-    if (!handled) return;
+    if (!runBarKey(e, controller, mac) && !(inField && runFieldKey(e, controller))) return;
     e.preventDefault();
     e.stopPropagation();
   };
@@ -75,35 +137,8 @@ export function FindWidget({ controller, className, label = 'Find' }: {
       <div className="cm-find-rows">
         <div className="cm-find-row">
           <span className="cm-find-box">
-            <input
-              ref={input}
-              type="text"
-              className="terminal-search-input cm-find-input"
-              placeholder="Find"
-              aria-label={label}
-              aria-invalid={state.error ? true : undefined}
-              title="Find (↑↓ for history)"
-              spellCheck={false}
-              autoComplete="off"
-              value={state.query}
-              onChange={(e) => controller.setQuery(e.target.value)}
-            />
-            {OPTIONS.map(({ option, label: name, mac: m, other }) => (
-              <button
-                key={option}
-                type="button"
-                className={'cm-find-opt' + (state.options[option] ? ' on' : '')}
-                data-opt={option}
-                title={`${name} (${hint(m, other)})`}
-                aria-label={name}
-                aria-pressed={state.options[option]}
-                // The focus stays in the field, as in VS Code.
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => controller.toggle(option)}
-              >
-                <Icon svg={FIND_OPTION_ICONS[option]} />
-              </button>
-            ))}
+            <FindField inputRef={input} controller={controller} state={state} label={label} />
+            <OptionButtons controller={controller} options={state.options} mac={mac} />
           </span>
           <span className="terminal-search-count" aria-live="polite" title={state.error || undefined}>{findCountText(state)}</span>
           <button type="button" className="terminal-search-prev" title={`Previous Match (Shift+Enter, ${hint('⇧⌘G', 'Shift+F3')})`} aria-label="Previous Match" onMouseDown={(e) => e.preventDefault()} onClick={() => controller.step(-1)}>{'▲'}</button>

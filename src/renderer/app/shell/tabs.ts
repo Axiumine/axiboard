@@ -73,6 +73,223 @@ export function showStatsPage(): void {
 /** This module's functions by name, for the tests' page globals (testing/page-names/app/shell/install.ts, which adds the reveal); nothing publishes them in the app. */
 export const globals = { restoreTerminalArea, showStatsPage: showStatsPageNow };
 
+/** The sidebar's tab picked again: Sessions brings its page back; Projects and Stats, when a page covered theirs. */
+function reclickTab(tabName: string, pageHadUnderline: boolean): void {
+  // Already the sidebar's tab. Sessions: its page comes back over whatever
+  // covers it (a session's messages, a task's log, Settings), and one on
+  // screen stays as it is. Projects and Stats: their own page comes back
+  // over the Task Manager or Global settings. Plans and Files leave the
+  // main area as it is, as when they are picked from another tab.
+  if (tabName === 'sessions') showOverviewTab();
+  else if (pageHadUnderline) {
+    if (tabName === 'projects') showProjectHome();
+    else if (tabName === 'stats') showStatsPageNow();
+  }
+}
+
+/** Clear search on tab switch. */
+function clearTabSearch(): void {
+  el<HTMLInputElement>('searchInput').value = '';
+  el('searchBar').classList.remove('has-query');
+  app.searchMatchIds = null;
+  app.searchMatchProjectPaths = null;
+  resetSearchExclusions();
+  updateSearchActions();
+}
+
+/** Hide all sidebar content areas, before the picked tab shows its own. */
+function hideSidebarAreas(tabName: string): void {
+  el('sidebarContent').style.display = 'none';
+  el('projectsContent').style.display = 'none';
+  el('plansContent').style.display = 'none';
+  el('statsContent').style.display = 'none';
+  el('memoryContent').style.display = 'none';
+  if (el('filesFilters')) el('filesFilters').style.display = 'none';
+  if (el('plansFilters')) el('plansFilters').style.display = 'none';
+  el('sessionFilters').style.display = 'none';
+  byIdInPage('overview-panel')?.setAttribute('hidden', '');
+  el('searchBar').style.display = 'none';
+  // The grouping combo beside the field belongs to the Projects tab.
+  el('searchBar').classList.remove('with-group');
+  // So does the box at its foot that asks for a star (views/star).
+  const donateBar = el('donateBar') as HTMLElement | null;
+  if (donateBar) donateBar.hidden = tabName !== 'projects';
+}
+
+function showSessionsTab(): void {
+  showOverviewTab();
+  // Catch up on changes that happened while on another tab
+  if (app.projectsChangedWhileAway) {
+    app.projectsChangedWhileAway = false;
+    void loadProjects();
+  }
+}
+
+function showProjectsTab(): void {
+  el('searchBar').style.display = '';
+  el('searchBar').classList.add('with-group');
+  el<HTMLInputElement>('searchInput').placeholder = 'Search projects and sessions...';
+  el('projectsContent').style.display = '';
+  if (app.projectsChangedWhileAway) {
+    app.projectsChangedWhileAway = false;
+    loadProjects().then(() => showProjectHome());
+  } else {
+    renderProjectList();
+    showProjectHome();
+  }
+}
+
+function showPlansTab(): void {
+  el('searchBar').style.display = '';
+  el<HTMLInputElement>('searchInput').placeholder = 'Search plans...';
+  if (el('plansFilters')) el('plansFilters').style.display = '';
+  el('plansContent').style.display = '';
+  void loadPlans();
+}
+
+function showStatsTab(): void {
+  el('statsContent').style.display = '';
+  // Immediately show stats viewer in main area
+  showStatsPageNow();
+}
+
+/** The Files tab (files-view.js): agent files, opened and pinned files. */
+function showFilesTab(): void {
+  el('searchBar').style.display = '';
+  el<HTMLInputElement>('searchInput').placeholder = 'Search files...';
+  if (el('filesFilters')) el('filesFilters').style.display = '';
+  el('memoryContent').style.display = '';
+  void loadFiles();
+  restoreFilesEditor();
+}
+
+function showPickedTab(tabName: string): void {
+  if (tabName === 'sessions') showSessionsTab();
+  else if (tabName === 'projects') showProjectsTab();
+  else if (tabName === 'plans') showPlansTab();
+  else if (tabName === 'stats') showStatsTab();
+  else if (tabName === 'memory') showFilesTab();
+}
+
+function onTabClick(tab: HTMLElement): void {
+  const tabName = tab.dataset.tab;
+  // The Task Manager and Global settings share the tab styling but open a page instead.
+  if (!tabName) return;
+  // Any other tab of the strip takes the underline back from their page.
+  const pageHadUnderline = !!queryInPage('#sidebar-tabs .sidebar-tab.open.selected');
+  queryAllInPage('#sidebar-tabs .sidebar-tab.selected').forEach(t => t.classList.remove('selected'));
+  if (tabName === app.activeTab) {
+    reclickTab(tabName, pageHadUnderline);
+    return;
+  }
+  // Leaving the Projects tab takes its page and Session tab with it; so does
+  // leaving the Sessions tab, where a project's session opens on that tab too.
+  if (app.activeTab === 'projects' || app.activeTab === 'sessions') leaveProjectViews();
+  app.activeTab = tabName;
+  if (REMEMBERED_TABS.includes(tabName)) { try { localStorage.setItem(LAST_TAB_KEY, tabName); } catch {} }
+  queryAllInPage<HTMLElement>('.sidebar-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+
+  clearTabSearch();
+  hideSidebarAreas(tabName);
+  showPickedTab(tabName);
+}
+
+function wireSidebarToggle(): void {
+  const sidebar = pageElement('sidebar');
+  const collapseBtn = pageElement('sidebar-collapse-btn');
+  const expandBtn = pageElement('sidebar-expand-btn');
+
+  collapseBtn.addEventListener('click', () => sidebar.classList.add('collapsed'));
+  expandBtn.addEventListener('click', () => sidebar.classList.remove('collapsed'));
+}
+
+/** The drag is over: the handle and the pointer as before, the terminal refitted, the width saved. */
+function endSidebarResize(sidebar: HTMLElement, handle: HTMLElement): void {
+  handle.classList.remove('dragging');
+  document.body.style.cursor = '';
+  document.body.style.userSelect = '';
+  // Refit active terminal
+  const entry = !app.gridViewActive && app.activeSessionId ? openSessions.get(app.activeSessionId) : undefined;
+  if (entry) safeFit(entry);
+  // Save sidebar width to settings
+  const width = parseInt(sidebar.style.width);
+  if (width) {
+    window.api.getSetting('global').then(saved => {
+      const global = saved || {};
+      if (isRecord(global)) window.api.setSetting('global', Object.assign(global, { sidebarWidth: width }));
+    });
+  }
+}
+
+/** The narrowest sidebar still holds the whole tab strip (style.css #sidebar min-width): SIDEBAR_MIN_WIDTH (state.ts). */
+function wireSidebarResize(): void {
+  const sidebar = pageElement('sidebar');
+  const handle = pageElement('sidebar-resize-handle');
+  let dragging = false;
+
+  handle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    dragging = true;
+    handle.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  });
+
+  // Registered after the bridge existed, the drag has always been heard in the sidebar's window too.
+  listenOnBothWindows('window', 'mousemove', (e: MouseEvent) => {
+    if (!dragging) return;
+    // Never narrower than the tab strip: all seven tabs, the phone and the collapse button.
+    const width = Math.min(600, Math.max(SIDEBAR_MIN_WIDTH, e.clientX));
+    sidebar.style.width = width + 'px';
+  });
+
+  listenOnBothWindows('window', 'mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    endSidebarResize(sidebar, handle);
+  });
+}
+
+/** The Session Overview and session navigation. */
+function wireSessionShortcuts(): void {
+  // Global keyboard shortcuts (covers non-terminal focus)
+  // When a terminal is focused, xterm's customKeyEventHandler fires first and sets
+  // e._handled to prevent the document listener from double-firing the same action.
+  // Registered after the bridge existed: heard in the detached sidebar's window too.
+  registerKeys({ id: 'session-shortcuts', target: 'document', phase: 'bubble', windows: 'both', handler: (e) => {
+    if ((e as KeyboardEvent & { _handled?: boolean })._handled) return;
+    // Cmd/Ctrl+Shift+G, until the user changes it → the Session Overview
+    if (isShortcut('session-overview', e)) {
+      e.preventDefault();
+      toggleGridView();
+      return;
+    }
+    // Session navigation: Previous and Next session, Cmd+Arrow. Arrows typed
+    // into a text field or editor move its cursor instead.
+    if (isTextEditingTarget(elementOf(e.target)) && isSessionNavKey(e) && !sessionStep(e)) return;
+    handleSessionNavKey(e);
+  } });
+}
+
+/** Warm up xterm.js renderer so first terminal open is fast. */
+function warmUpTerminal(): void {
+  setTimeout(() => {
+    // R22a: becomes React in the next step.
+    const warmEl = document.createElement('div');
+    warmEl.style.cssText = 'position:absolute;left:-9999px;width:400px;height:200px;';
+    appendToPageBody(warmEl);
+    const warmTerm = new Terminal({ cols: 80, rows: 10 });
+    const warmFit = new FitAddon();
+    warmTerm.loadAddon(warmFit);
+    warmTerm.open(warmEl);
+    warmTerm.write(' ');
+    requestAnimationFrame(() => {
+      warmTerm.dispose();
+      warmEl.remove();
+    });
+  }, 100);
+}
+
 /**
  * Runs the statements of app.js's lines 1362-1598 that are not declarations,
  * in order: the sidebar tab clicks, initGridObservers, the sidebar toggle and
@@ -80,97 +297,7 @@ export const globals = { restoreTerminalArea, showStatsPage: showStatsPageNow };
  */
 export function startTabs(): void {
   queryAllInPage<HTMLElement>('.sidebar-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      const tabName = tab.dataset.tab;
-      // The Task Manager and Global settings share the tab styling but open a page instead.
-      if (!tabName) return;
-      // Any other tab of the strip takes the underline back from their page.
-      const pageHadUnderline = !!queryInPage('#sidebar-tabs .sidebar-tab.open.selected');
-      queryAllInPage('#sidebar-tabs .sidebar-tab.selected').forEach(t => t.classList.remove('selected'));
-      if (tabName === app.activeTab) {
-        // Already the sidebar's tab. Sessions: its page comes back over whatever
-        // covers it (a session's messages, a task's log, Settings), and one on
-        // screen stays as it is. Projects and Stats: their own page comes back
-        // over the Task Manager or Global settings. Plans and Files leave the
-        // main area as it is, as when they are picked from another tab.
-        if (tabName === 'sessions') showOverviewTab();
-        else if (pageHadUnderline) {
-          if (tabName === 'projects') showProjectHome();
-          else if (tabName === 'stats') showStatsPageNow();
-        }
-        return;
-      }
-      // Leaving the Projects tab takes its page and Session tab with it; so does
-      // leaving the Sessions tab, where a project's session opens on that tab too.
-      if (app.activeTab === 'projects' || app.activeTab === 'sessions') leaveProjectViews();
-      app.activeTab = tabName;
-      if (REMEMBERED_TABS.includes(tabName)) { try { localStorage.setItem(LAST_TAB_KEY, tabName); } catch {} }
-      queryAllInPage<HTMLElement>('.sidebar-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
-
-      // Clear search on tab switch
-      el<HTMLInputElement>('searchInput').value = '';
-      el('searchBar').classList.remove('has-query');
-      app.searchMatchIds = null;
-      app.searchMatchProjectPaths = null;
-      resetSearchExclusions();
-      updateSearchActions();
-
-      // Hide all sidebar content areas
-      el('sidebarContent').style.display = 'none';
-      el('projectsContent').style.display = 'none';
-      el('plansContent').style.display = 'none';
-      el('statsContent').style.display = 'none';
-      el('memoryContent').style.display = 'none';
-      if (el('filesFilters')) el('filesFilters').style.display = 'none';
-      if (el('plansFilters')) el('plansFilters').style.display = 'none';
-      el('sessionFilters').style.display = 'none';
-      byIdInPage('overview-panel')?.setAttribute('hidden', '');
-      el('searchBar').style.display = 'none';
-      // The grouping combo beside the field belongs to the Projects tab.
-      el('searchBar').classList.remove('with-group');
-      // So does the box at its foot that asks for a star (views/star).
-      const donateBar = el('donateBar') as HTMLElement | null;
-      if (donateBar) donateBar.hidden = tabName !== 'projects';
-
-      if (tabName === 'sessions') {
-        showOverviewTab();
-        // Catch up on changes that happened while on another tab
-        if (app.projectsChangedWhileAway) {
-          app.projectsChangedWhileAway = false;
-          void loadProjects();
-        }
-      } else if (tabName === 'projects') {
-        el('searchBar').style.display = '';
-        el('searchBar').classList.add('with-group');
-        el<HTMLInputElement>('searchInput').placeholder = 'Search projects and sessions...';
-        el('projectsContent').style.display = '';
-        if (app.projectsChangedWhileAway) {
-          app.projectsChangedWhileAway = false;
-          loadProjects().then(() => showProjectHome());
-        } else {
-          renderProjectList();
-          showProjectHome();
-        }
-      } else if (tabName === 'plans') {
-        el('searchBar').style.display = '';
-        el<HTMLInputElement>('searchInput').placeholder = 'Search plans...';
-        if (el('plansFilters')) el('plansFilters').style.display = '';
-        el('plansContent').style.display = '';
-        void loadPlans();
-      } else if (tabName === 'stats') {
-        el('statsContent').style.display = '';
-        // Immediately show stats viewer in main area
-        showStatsPageNow();
-      } else if (tabName === 'memory') {
-        // The Files tab (files-view.js): agent files, opened and pinned files.
-        el('searchBar').style.display = '';
-        el<HTMLInputElement>('searchInput').placeholder = 'Search files...';
-        if (el('filesFilters')) el('filesFilters').style.display = '';
-        el('memoryContent').style.display = '';
-        void loadFiles();
-        restoreFilesEditor();
-      }
-    });
+    tab.addEventListener('click', () => onTabClick(tab));
   });
 
   // Plans & viewer helpers → views/plans/controller.tsx
@@ -192,93 +319,11 @@ export function startTabs(): void {
 
 
   // --- Sidebar toggle ---
-  {
-    const sidebar = pageElement('sidebar');
-    const collapseBtn = pageElement('sidebar-collapse-btn');
-    const expandBtn = pageElement('sidebar-expand-btn');
-
-    collapseBtn.addEventListener('click', () => sidebar.classList.add('collapsed'));
-    expandBtn.addEventListener('click', () => sidebar.classList.remove('collapsed'));
-  }
-
+  wireSidebarToggle();
   // --- Sidebar resize ---
-  // The narrowest sidebar that still holds the whole tab strip (style.css #sidebar min-width): SIDEBAR_MIN_WIDTH (state.ts).
-  {
-    const sidebar = pageElement('sidebar');
-    const handle = pageElement('sidebar-resize-handle');
-    let dragging = false;
-
-    handle.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      dragging = true;
-      handle.classList.add('dragging');
-      document.body.style.cursor = 'col-resize';
-      document.body.style.userSelect = 'none';
-    });
-
-    // Registered after the bridge existed, the drag has always been heard in the sidebar's window too.
-    listenOnBothWindows('window', 'mousemove', (e: MouseEvent) => {
-      if (!dragging) return;
-      // Never narrower than the tab strip: all seven tabs, the phone and the collapse button.
-      const width = Math.min(600, Math.max(SIDEBAR_MIN_WIDTH, e.clientX));
-      sidebar.style.width = width + 'px';
-    });
-
-    listenOnBothWindows('window', 'mouseup', () => {
-      if (!dragging) return;
-      dragging = false;
-      handle.classList.remove('dragging');
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-      // Refit active terminal
-      const entry = !app.gridViewActive && app.activeSessionId ? openSessions.get(app.activeSessionId) : undefined;
-      if (entry) safeFit(entry);
-      // Save sidebar width to settings
-      const width = parseInt(sidebar.style.width);
-      if (width) {
-        window.api.getSetting('global').then(saved => {
-          const global = saved || {};
-          if (isRecord(global)) window.api.setSetting('global', Object.assign(global, { sidebarWidth: width }));
-        });
-      }
-    });
-  }
-
+  wireSidebarResize();
   // --- Keyboard shortcuts: the Session Overview, session navigation ---
-  {
-    // Global keyboard shortcuts (covers non-terminal focus)
-    // When a terminal is focused, xterm's customKeyEventHandler fires first and sets
-    // e._handled to prevent the document listener from double-firing the same action.
-    // Registered after the bridge existed: heard in the detached sidebar's window too.
-    registerKeys({ id: 'session-shortcuts', target: 'document', phase: 'bubble', windows: 'both', handler: (e) => {
-      if ((e as KeyboardEvent & { _handled?: boolean })._handled) return;
-      // Cmd/Ctrl+Shift+G, until the user changes it → the Session Overview
-      if (isShortcut('session-overview', e)) {
-        e.preventDefault();
-        toggleGridView();
-        return;
-      }
-      // Session navigation: Previous and Next session, Cmd+Arrow. Arrows typed
-      // into a text field or editor move its cursor instead.
-      if (isTextEditingTarget(elementOf(e.target)) && isSessionNavKey(e) && !sessionStep(e)) return;
-      handleSessionNavKey(e);
-    } });
-  }
+  wireSessionShortcuts();
 
-  // Warm up xterm.js renderer so first terminal open is fast
-  setTimeout(() => {
-    // R22a: becomes React in the next step.
-    const warmEl = document.createElement('div');
-    warmEl.style.cssText = 'position:absolute;left:-9999px;width:400px;height:200px;';
-    appendToPageBody(warmEl);
-    const warmTerm = new Terminal({ cols: 80, rows: 10 });
-    const warmFit = new FitAddon();
-    warmTerm.loadAddon(warmFit);
-    warmTerm.open(warmEl);
-    warmTerm.write(' ');
-    requestAnimationFrame(() => {
-      warmTerm.dispose();
-      warmEl.remove();
-    });
-  }, 100);
+  warmUpTerminal();
 }

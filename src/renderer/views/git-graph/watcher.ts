@@ -37,13 +37,13 @@ export function gitGraphEnsureWatcherBound(): void {
     api.onGitGraphRepoChanged((folderPath, info) => {
       // A History not on screen reads the change when it is next shown.
       for (const other of gitGraphTabState.values()) {
-        if (other.repositories && gitGraphShownRepos(other).some(r => r.path === folderPath)) other.stale = true;
+        if (other.repositories && gitGraphShownRepos(other).some((r) => r.path === folderPath)) other.stale = true;
       }
       const project = activeProject();
       if (!project || !gitGraphStillActive(project)) return;
       const state = gitGraphTabState.get(project.id);
       // Any repository shown counts; the others are left as they are.
-      if (!state || !gitGraphShownRepos(state).some(r => r.path === folderPath)) return;
+      if (!state || !gitGraphShownRepos(state).some((r) => r.path === folderPath)) return;
       const body = document.getElementById('git-workspace-view');
       if (!body) return;
       // Only the working tree moved: refresh the Uncommitted Changes row in
@@ -71,5 +71,26 @@ export function gitGraphEnsureWatcherBound(): void {
       // The bar's text redraws (GitGraphProgressBar), not the whole tab.
       gitGraphNotify(state, 'progress');
     });
+  }
+}
+
+// --- Changes made elsewhere in the app ---
+
+/** The index or HEAD moved in a project's repositories: read them again when the History is next shown. */
+export function gitGraphMarkStale(projectId: string): void {
+  const state = gitGraphTabState.get(projectId);
+  if (state && state.repositories) state.stale = true;
+}
+
+/** After a commit attempt (git-commit-dialog.js): read again now when the History is on screen. */
+export function gitGraphRefreshAfterCommit(projectId: string): void {
+  const state = gitGraphTabState.get(projectId);
+  if (!state || !state.repositories) return;
+  const project = pageDeps.selectedProject() ?? null;
+  const body = typeof document !== 'undefined' ? document.getElementById('git-workspace-view') : null;
+  if (body && project && project.id === projectId && gitGraphStillActive(project)) {
+    void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+  } else {
+    state.stale = true;
   }
 }

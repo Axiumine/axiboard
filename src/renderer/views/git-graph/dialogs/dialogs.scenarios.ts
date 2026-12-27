@@ -97,7 +97,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       void Promise.resolve(first).then(() => {
         const second = call(d, 'gitGraphShowCheckoutCommitDialog', ctx.params({ commitHash: 'def456' }));
         ctx.log.push(['second returned', second instanceof Promise]);
-        void Promise.resolve(second).then(result => ctx.log.push(['second result', result]));
+        void Promise.resolve(second).then((result) => ctx.log.push(['second result', result]));
       });
       return first;
     },
@@ -247,12 +247,19 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'keys-other-key': { open: show('gitGraphShowCreateBranchDialog', { commitHash: 'abc123' }), steps: [{ key: 'a' }, { key: 'Tab' }] },
   'scaffold-options': {
-    open: (d, ctx) => call(d, 'gitGraphOpenDialog', {
-      title: 'A <title>', bodyHtml: '<p>body</p><input id="f1"><textarea id="t1"></textarea>', primaryLabel: 'Go <1>', cancelLabel: 'Back', primaryDanger: true,
-      onSubmit: () => { ctx.log.push('submit'); },
-      onCancel: () => ctx.log.push('cancel'),
-      focusSelector: '#t1',
-    }),
+    open: (d, ctx) =>
+      call(d, 'gitGraphOpenDialog', {
+        title: 'A <title>',
+        bodyHtml: '<p>body</p><input id="f1"><textarea id="t1"></textarea>',
+        primaryLabel: 'Go <1>',
+        cancelLabel: 'Back',
+        primaryDanger: true,
+        onSubmit: () => {
+          ctx.log.push('submit');
+        },
+        onCancel: () => ctx.log.push('cancel'),
+        focusSelector: '#t1',
+      }),
     steps: [{ key: 'Enter', target: '#t1' }, { key: 'Enter', target: '#f1' }, { click: CANCEL }],
   },
   'scaffold-single-button': {
@@ -264,7 +271,16 @@ export const SCENARIOS: Record<string, Scenario> = {
     steps: [primary, { key: 'Enter' }, { key: 'Escape' }],
   },
   'scaffold-throws-error': {
-    open: (d, ctx) => call(d, 'gitGraphOpenDialog', { title: 'T', bodyHtml: '<input id="f1">', onSubmit: () => { ctx.log.push('submit'); throw new Error('boom'); }, onIdle: () => ctx.log.push('idle') }),
+    open: (d, ctx) =>
+      call(d, 'gitGraphOpenDialog', {
+        title: 'T',
+        bodyHtml: '<input id="f1">',
+        onSubmit: () => {
+          ctx.log.push('submit');
+          throw new Error('boom');
+        },
+        onIdle: () => ctx.log.push('idle'),
+      }),
     steps: [primary, primary],
   },
   'scaffold-throws-string': {
@@ -274,19 +290,38 @@ export const SCENARIOS: Record<string, Scenario> = {
   'scaffold-can-submit': {
     open: (d, ctx) => {
       let ok = false;
-      return call(d, 'gitGraphOpenDialog', { title: 'T', bodyHtml: '<input id="f1">', canSubmit: () => ok, onSubmit: () => { ctx.log.push('submit'); ok = false; }, onCancel: () => { ok = true; ctx.log.push('flip'); } });
+      return call(d, 'gitGraphOpenDialog', {
+        title: 'T',
+        bodyHtml: '<input id="f1">',
+        canSubmit: () => ok,
+        onSubmit: () => {
+          ctx.log.push('submit');
+          ok = false;
+        },
+        onCancel: () => {
+          ok = true;
+          ctx.log.push('flip');
+        },
+      });
     },
     steps: [primary, { key: 'Enter' }],
   },
   'scaffold-modifier-enter': {
     open: (d, ctx) => call(d, 'gitGraphOpenDialog', { title: 'T', bodyHtml: '<input id="f1">', modifierEnterOnly: true, onSubmit: () => ctx.log.push('submit') }),
-    steps: [{ key: 'Enter', target: '#f1' }, { key: 'Enter', target: '#f1', init: { metaKey: true } }],
+    steps: [
+      { key: 'Enter', target: '#f1' },
+      { key: 'Enter', target: '#f1', init: { metaKey: true } },
+    ],
   },
   'scaffold-busy-cancel': {
-    open: (d, ctx) => call(d, 'gitGraphOpenDialog', {
-      title: 'T', bodyHtml: '<input id="f1"><button id="b1" type="button">b</button>', onSubmit: () => new Promise(() => undefined),
-      onBusyCancel: () => ctx.log.push('busy-cancel'), onCancel: () => ctx.log.push('cancel'),
-    }),
+    open: (d, ctx) =>
+      call(d, 'gitGraphOpenDialog', {
+        title: 'T',
+        bodyHtml: '<input id="f1"><button id="b1" type="button">b</button>',
+        onSubmit: () => new Promise(() => undefined),
+        onBusyCancel: () => ctx.log.push('busy-cancel'),
+        onCancel: () => ctx.log.push('cancel'),
+      }),
     steps: [primary, { key: 'Escape' }, { click: CANCEL }],
   },
   'scaffold-handle': {
@@ -299,15 +334,27 @@ export const SCENARIOS: Record<string, Scenario> = {
     steps: [{ flush: true }],
   },
   'confirm-continue': {
-    open: (d, ctx) => { const p = Promise.resolve(call(d, 'gitGraphConfirmDestructive', 'Really <do> it?')); void p.then(v => ctx.log.push(['answer', v])); return p; },
+    open: (d, ctx) => {
+      const p = Promise.resolve(call(d, 'gitGraphConfirmDestructive', 'Really <do> it?'));
+      void p.then((v) => ctx.log.push(['answer', v]));
+      return p;
+    },
     steps: [{ confirm: true }],
   },
   'confirm-cancel': {
-    open: (d, ctx) => { const p = Promise.resolve(call(d, 'gitGraphConfirmDestructive', 'Really?')); void p.then(v => ctx.log.push(['answer', v])); return p; },
+    open: (d, ctx) => {
+      const p = Promise.resolve(call(d, 'gitGraphConfirmDestructive', 'Really?'));
+      void p.then((v) => ctx.log.push(['answer', v]));
+      return p;
+    },
     steps: [{ confirm: false }],
   },
   'confirm-escape': {
-    open: (d, ctx) => { const p = Promise.resolve(call(d, 'gitGraphConfirmDestructive', 'Really?')); void p.then(v => ctx.log.push(['answer', v])); return p; },
+    open: (d, ctx) => {
+      const p = Promise.resolve(call(d, 'gitGraphConfirmDestructive', 'Really?'));
+      void p.then((v) => ctx.log.push(['answer', v]));
+      return p;
+    },
     steps: [{ key: 'Escape' }],
   },
   'run-action-direct': {
@@ -332,27 +379,93 @@ export const SCENARIOS: Record<string, Scenario> = {
   'run-action-multi-empty': { open: (d, ctx) => call(d, 'gitGraphRunDialogActionMulti', ctx.params(), 'pushX', []) },
 };
 
-/** The pure helpers as input -> output tables. */
-export function helperTable(d: Dialogs): Record<string, unknown> {
-  const f = (name: string, ...args: unknown[]) => { try { return call(d, name, ...args); } catch (error) { return { threw: saidBy(error) }; } };
-  const refNames = ['', 'ok', 'feature/x', 'a\u0001b', 'a\u007fb', 'a..b', 'a//b', 'a b', 'a~b', 'a^b', 'a:b', 'a?b', 'a*b', 'a[b', 'a\\b', '/a', 'a/', '-a', 'a.', 'a.lock', '@', 'a@{b', 'a@b', 'v1.0.0'];
-  const remoteNames = ['', 'origin', '-x', 'a b', 'up_stream-2.x', 'a/b', 'é'];
+/** What the helpers that draw a field give. */
+function fieldTables(f: (name: string, ...args: unknown[]) => unknown) {
   return {
-    substituteSpaces: [['a b c', 'none'], ['a b c', 'hyphen'], ['a b c', 'underscore'], ['a b c', undefined], ['a b c', 'other'], ['', 'hyphen']].map(([t, m]) => [t, m, f('gitGraphSubstituteSpaces', t, m)]),
-    validateRefName: refNames.map(n => [n, f('gitGraphValidateRefName', n)]),
-    validateRemoteName: remoteNames.map(n => [n, f('gitGraphValidateRemoteName', n)]),
-    defaultsFor: [['addTag', undefined], ['addTag', { type: 'annotated' }], ['merge', { noFastForward: false, extra: 1 }], ['unknown', undefined], ['unknown', { x: 1 }], ['fetchRemote', null], ['pushBranch', {}]].map(([k, o]) => [k, o, f('gitGraphDefaultsFor', k, o)]),
-    defaults: d.GIT_GRAPH_DIALOG_DEFAULTS,
-    checkoutKey: [f('gitGraphCheckoutAlwaysAcceptKey', { projectId: 'p', folderPath: '/r' })],
-    guessIssueRegex: [undefined, [], ['x'], ['Fix #12'], ['PROJ-1 first'], ['ab-1', 'ABC-123 thing'], ['A1-2', 'x #3'], ['lower-1'], ['Z9-0']].map(s => [s, f('gitGraphGuessIssueRegex', s)]),
-    summarizeTrustFields: [undefined, null, {}, { customDisplayName: 'N' }, { issueLinking: {} }, { issueLinking: { regex: 'r' } }, { issueLinking: { url: 'u' } }, { issueLinking: { regex: 'r', url: 'u' } },
-      { pullRequestProvider: {} }, { pullRequestProvider: { kind: 'gitlab' } }, { pullRequestProvider: { name: 'N', kind: 'k' } },
-      { customDisplayName: 'D', issueLinking: { regex: 'r', url: 'u' }, pullRequestProvider: { kind: 'github' } }].map(s => [s, f('gitGraphSummarizeTrustFields', s)]),
-    diffUserDetails: [[undefined, ''], [null, ''], ['a', 'a'], ['a', ''], ['', 'b'], [undefined, 'b'], ['a', 'b'], [null, 'x']].map(([a, b]) => [a, b, f('gitGraphDiffUserDetailsField', a, b)]),
-    fieldText: [f('gitGraphFieldText', 'id1', 'La<b>el', 'va"l<ue', 'pl\'ace'), f('gitGraphFieldText', 'id2', 'L'), f('gitGraphFieldText', 'id3', 'L', null, undefined)],
+    fieldText: [f('gitGraphFieldText', 'id1', 'La<b>el', 'va"l<ue', "pl'ace"), f('gitGraphFieldText', 'id2', 'L'), f('gitGraphFieldText', 'id3', 'L', null, undefined)],
     fieldTextarea: [f('gitGraphFieldTextarea', 'id1', 'La<b>el', 'va<l>ue', 'pl"ace'), f('gitGraphFieldTextarea', 'id2', 'L')],
     fieldCheckbox: [f('gitGraphFieldCheckbox', 'c1', 'La<b>el', true, 'hint <h>'), f('gitGraphFieldCheckbox', 'c2', 'L', false), f('gitGraphFieldCheckbox', 'c3', 'L', undefined, '')],
-    fieldSelect: [f('gitGraphFieldSelect', 's1', 'L<', [{ value: 'a"b', label: 'A<' }, { value: 'c', label: 'C' }], 'c'), f('gitGraphFieldSelect', 's2', 'L', undefined, 'x'), f('gitGraphFieldSelect', 's3', 'L', [], undefined)],
+    fieldSelect: [
+      f(
+        'gitGraphFieldSelect',
+        's1',
+        'L<',
+        [
+          { value: 'a"b', label: 'A<' },
+          { value: 'c', label: 'C' },
+        ],
+        'c',
+      ),
+      f('gitGraphFieldSelect', 's2', 'L', undefined, 'x'),
+      f('gitGraphFieldSelect', 's3', 'L', [], undefined),
+    ],
     fieldRemoteList: [f('gitGraphFieldRemoteList', 'pre', [{ name: 'o<r>' }, { name: 'b' }], ['b']), f('gitGraphFieldRemoteList', 'pre', undefined, undefined), f('gitGraphFieldRemoteList', 'pre', [{ name: 'x' }], null)],
+  };
+}
+
+/** Names to validate, good and bad. */
+const refNames = ['', 'ok', 'feature/x', 'a\u0001b', 'a\u007fb', 'a..b', 'a//b', 'a b', 'a~b', 'a^b', 'a:b', 'a?b', 'a*b', 'a[b', 'a\\b', '/a', 'a/', '-a', 'a.', 'a.lock', '@', 'a@{b', 'a@b', 'v1.0.0'];
+const remoteNames = ['', 'origin', '-x', 'a b', 'up_stream-2.x', 'a/b', 'é'];
+
+/** Repository configs to sum up for the trust dialog. */
+const trustConfigs = [
+  undefined,
+  null,
+  {},
+  { customDisplayName: 'N' },
+  { issueLinking: {} },
+  { issueLinking: { regex: 'r' } },
+  { issueLinking: { url: 'u' } },
+  { issueLinking: { regex: 'r', url: 'u' } },
+  { pullRequestProvider: {} },
+  { pullRequestProvider: { kind: 'gitlab' } },
+  { pullRequestProvider: { name: 'N', kind: 'k' } },
+  { customDisplayName: 'D', issueLinking: { regex: 'r', url: 'u' }, pullRequestProvider: { kind: 'github' } },
+];
+
+/** The pure helpers as input -> output tables. */
+export function helperTable(d: Dialogs): Record<string, unknown> {
+  const f = (name: string, ...args: unknown[]) => {
+    try {
+      return call(d, name, ...args);
+    } catch (error) {
+      return { threw: saidBy(error) };
+    }
+  };
+  return {
+    substituteSpaces: [
+      ['a b c', 'none'],
+      ['a b c', 'hyphen'],
+      ['a b c', 'underscore'],
+      ['a b c', undefined],
+      ['a b c', 'other'],
+      ['', 'hyphen'],
+    ].map(([t, m]) => [t, m, f('gitGraphSubstituteSpaces', t, m)]),
+    validateRefName: refNames.map((n) => [n, f('gitGraphValidateRefName', n)]),
+    validateRemoteName: remoteNames.map((n) => [n, f('gitGraphValidateRemoteName', n)]),
+    defaultsFor: [
+      ['addTag', undefined],
+      ['addTag', { type: 'annotated' }],
+      ['merge', { noFastForward: false, extra: 1 }],
+      ['unknown', undefined],
+      ['unknown', { x: 1 }],
+      ['fetchRemote', null],
+      ['pushBranch', {}],
+    ].map(([k, o]) => [k, o, f('gitGraphDefaultsFor', k, o)]),
+    defaults: d.GIT_GRAPH_DIALOG_DEFAULTS,
+    checkoutKey: [f('gitGraphCheckoutAlwaysAcceptKey', { projectId: 'p', folderPath: '/r' })],
+    guessIssueRegex: [undefined, [], ['x'], ['Fix #12'], ['PROJ-1 first'], ['ab-1', 'ABC-123 thing'], ['A1-2', 'x #3'], ['lower-1'], ['Z9-0']].map((s) => [s, f('gitGraphGuessIssueRegex', s)]),
+    summarizeTrustFields: trustConfigs.map((s) => [s, f('gitGraphSummarizeTrustFields', s)]),
+    diffUserDetails: [
+      [undefined, ''],
+      [null, ''],
+      ['a', 'a'],
+      ['a', ''],
+      ['', 'b'],
+      [undefined, 'b'],
+      ['a', 'b'],
+      [null, 'x'],
+    ].map(([a, b]) => [a, b, f('gitGraphDiffUserDetailsField', a, b)]),
+    ...fieldTables(f),
   };
 }

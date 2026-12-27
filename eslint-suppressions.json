@@ -4596,10 +4596,10 @@
       "count": 1
     },
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 5
@@ -4608,7 +4608,7 @@
       "count": 2
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 7
+      "count": 5
     }
   },
   "src/renderer/views/git-graph/data.ts": {
@@ -4620,9 +4620,6 @@
     },
     "complexity": {
       "count": 3
-    },
-    "sonarjs/no-alphabetical-sort": {
-      "count": 2
     }
   },
   "src/renderer/views/git-graph/details.tsx": {
@@ -4642,7 +4639,7 @@
       "count": 1
     },
     "security/detect-non-literal-regexp": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/prefer-read-only-props": {
       "count": 12
@@ -4740,9 +4737,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 3
     },
-    "complexity": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 1
     }
@@ -4795,9 +4789,6 @@
     }
   },
   "src/renderer/views/git-graph/menus/menus.golden.test.tsx": {
-    "@typescript-eslint/no-redundant-type-constituents": {
-      "count": 1
-    },
     "@typescript-eslint/require-await": {
       "count": 2
     }
@@ -4821,9 +4812,6 @@
     "security/detect-unsafe-regex": {
       "count": 1
     },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 2
-    },
     "sonarjs/super-linear-regex": {
       "count": 1
     }
@@ -4844,11 +4832,8 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 2
     },
-    "complexity": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
-      "count": 8
+      "count": 6
     }
   },
   "src/renderer/views/git-graph/redraw.test.tsx": {
@@ -4928,22 +4913,13 @@
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
-    "@typescript-eslint/no-redundant-type-constituents": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 2
-    },
     "@typescript-eslint/require-await": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
-    "sonarjs/no-nested-conditional": {
+    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-nested-template-literals": {
@@ -4961,7 +4937,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 2
@@ -4995,7 +4971,7 @@
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/prefer-read-only-props": {
       "count": 4

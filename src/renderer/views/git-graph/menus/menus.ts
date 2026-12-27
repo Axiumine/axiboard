@@ -17,14 +17,12 @@ import type { GitGraphActionAnswer as ActionResult } from '../../../../common/ip
 import { pageDeps } from '../page-deps';
 import { pageApi } from '../shared/page-api';
 import { encoded, isMenuIcon } from './menu-values';
-import {
-  gitGraphIsBranchSelected, gitGraphIsHeadCommit, gitGraphIsCurrentBranchTip, gitGraphCommitDropVisible, gitGraphClosestAttr, gitGraphReadTargetAttrs,
-} from './menu-rules';
+import { gitGraphOpenExternal, gitGraphRunImmediateAction } from './menu-outside';
+import { gitGraphIsBranchSelected, gitGraphIsHeadCommit, gitGraphIsCurrentBranchTip, gitGraphCommitDropVisible, gitGraphClosestAttr, gitGraphReadTargetAttrs } from './menu-rules';
 import type { GgMenuItem, GgCommit, GgFile, GgTag, IssueLinking, PullRequestProvider, MenuCtx } from './menu-types';
 
-export {
-  gitGraphIsBranchSelected, gitGraphIsHeadCommit, gitGraphIsCurrentBranchTip, gitGraphCommitDropVisible, gitGraphClosestAttr, gitGraphReadTargetAttrs,
-};
+export { gitGraphIsBranchSelected, gitGraphIsHeadCommit, gitGraphIsCurrentBranchTip, gitGraphCommitDropVisible, gitGraphClosestAttr, gitGraphReadTargetAttrs };
+export { gitGraphOpenExternal, gitGraphRunImmediateAction };
 export type { GgFile, GgMenuItem, MenuCtx } from './menu-types';
 
 type Api = ReturnType<typeof pageApi>;
@@ -39,7 +37,10 @@ function dialog(name: DialogName, params: Record<string, unknown>): unknown {
 
 /** The fields every dialog takes, then its own. */
 const dialogParams = (ctx: MenuCtx, extra: Record<string, unknown>): Record<string, unknown> => ({
-  projectId: ctx.projectId, folderPath: ctx.folderPath, refresh: ctx.refresh, ...extra,
+  projectId: ctx.projectId,
+  folderPath: ctx.folderPath,
+  refresh: ctx.refresh,
+  ...extra,
 });
 
 /** The dialog's defaults a user set (GlobalPrefs.dialogDefaults). */
@@ -50,22 +51,6 @@ export function gitGraphCopyText(text: unknown): void {
   if (api && api.writeClipboard) api.writeClipboard(text == null ? '' : String(text));
 }
 
-export function gitGraphOpenExternal(url: string): void {
-  const api = pageApi();
-  if (api && api.openExternal) api.openExternal(url);
-}
-
-/** Runs a non-dialog ("immediate") whitelisted action, reports git's stderr, then refreshes. */
-export async function gitGraphRunImmediateAction(ctx: MenuCtx, actionId: string, params?: unknown): Promise<ActionResult | null> {
-  const api: Api = pageApi();
-  if (!(api && api.runGitGraphAction)) return null;
-  const result = await api.runGitGraphAction(ctx.projectId, ctx.folderPath, actionId, params);
-  if (!result || result.cancelled) return result || null;
-  if (result.error) { if (typeof ctx.onActionError === 'function') ctx.onActionError(result.error); return null; }
-  if (typeof ctx.refresh === 'function') ctx.refresh();
-  return result;
-}
-
 /**
  * "Create Archive" never sends a destination path itself — main.js shows the
  * real native Save dialog and only ever hands createArchive the path *that*
@@ -73,15 +58,15 @@ export async function gitGraphRunImmediateAction(ctx: MenuCtx, actionId: string,
  * at an arbitrary file. `suggestedName` is only a filename hint for the
  * dialog, not a path.
  */
-export async function gitGraphRunCreateArchive(
-  ctx: MenuCtx,
-  { ref, refType, remote, suggestedName }: Partial<Record<'ref' | 'remote' | 'suggestedName', string | undefined>> & { refType?: string },
-): Promise<ActionResult | null> {
+export async function gitGraphRunCreateArchive(ctx: MenuCtx, { ref, refType, remote, suggestedName }: Partial<Record<'ref' | 'remote' | 'suggestedName', string | undefined>> & { refType?: string }): Promise<ActionResult | null> {
   const api: Api = pageApi();
   if (!(api && api.saveGitGraphArchive)) return null;
   const result = await api.saveGitGraphArchive(ctx.projectId, ctx.folderPath, { ref, refType, remote, suggestedName });
   if (!result || result.cancelled) return result || null;
-  if (result.error) { if (typeof ctx.onActionError === 'function') ctx.onActionError(result.error); return null; }
+  if (result.error) {
+    if (typeof ctx.onActionError === 'function') ctx.onActionError(result.error);
+    return null;
+  }
   return result;
 }
 
@@ -109,13 +94,21 @@ export function gitGraphSuggestNextTagName(existingNames: readonly (string | nul
 export function gitGraphBuildIssueUrl(issueLinking: IssueLinking | null | undefined, text: string | null | undefined): string | null {
   if (!issueLinking || !issueLinking.regex || !issueLinking.url || !text) return null;
   let re: RegExp;
-  try { re = new RegExp(issueLinking.regex); } catch { return null; }
+  try {
+    re = new RegExp(issueLinking.regex);
+  } catch {
+    return null;
+  }
   const m = re.exec(text);
   if (!m) return null;
   return issueLinking.url.replace(/\$([1-8])/g, (_, n: string) => (m[Number(n)] != null ? m[Number(n)] : ''));
 }
 
-export interface RemoteInfo { host: string; owner: string; repo: string }
+export interface RemoteInfo {
+  host: string;
+  owner: string;
+  repo: string;
+}
 
 /** Best-effort {host, owner, repo} extraction from an https://, ssh://, or git@ remote URL. */
 export function gitGraphParseRemoteUrl(url: string | null | undefined): RemoteInfo | null {
@@ -148,10 +141,7 @@ export function gitGraphBuildPullRequestUrl(provider: PullRequestProvider | null
     return `https://bitbucket.org/${dst.owner}/${dst.repo}/pull-requests/new?source=${encoded(sourceBranch)}&dest=${encoded(destBranch)}`;
   }
   if (provider.kind === 'custom' && provider.templateUrl) {
-    const values = [
-      info.sourceRemoteName || '', src.owner || '', src.repo || '', sourceBranch || '',
-      info.destRemoteName || '', dst.owner || '', dst.repo || '', destBranch || '',
-    ];
+    const values = [info.sourceRemoteName || '', src.owner || '', src.repo || '', sourceBranch || '', info.destRemoteName || '', dst.owner || '', dst.repo || '', destBranch || ''];
     return provider.templateUrl.replace(/\$([1-8])/g, (_, n: string) => values[Number(n) - 1] || '');
   }
   return null;
@@ -162,12 +152,15 @@ export function gitGraphResolvePullRequestUrl(ctx: MenuCtx, branchName: string |
   if (!provider || !ctx.remotes || !ctx.remotes.length) return null;
   const remotes = ctx.remotes;
   const sourceRemoteName = provider.sourceRemote || remoteName || remotes[0].name;
-  const sourceRemote = remotes.find(r => r.name === sourceRemoteName) || remotes[0];
+  const sourceRemote = remotes.find((r) => r.name === sourceRemoteName) || remotes[0];
   const destRemoteName = provider.destRemote || sourceRemoteName;
-  const destRemote = remotes.find(r => r.name === destRemoteName) || sourceRemote;
+  const destRemote = remotes.find((r) => r.name === destRemoteName) || sourceRemote;
   return gitGraphBuildPullRequestUrl(provider, {
-    sourceRemoteUrl: sourceRemote.url, sourceRemoteName: sourceRemote.name, sourceBranch: branchName,
-    destRemoteUrl: destRemote.url, destRemoteName: destRemote.name,
+    sourceRemoteUrl: sourceRemote.url,
+    sourceRemoteName: sourceRemote.name,
+    sourceBranch: branchName,
+    destRemoteUrl: destRemote.url,
+    destRemoteName: destRemote.name,
     destBranch: provider.destBranch || ctx.defaultBranch || 'main',
   });
 }
@@ -213,11 +206,21 @@ export function gitGraphBuildCommitMenu(ctx: MenuCtx): GgMenuItem[] {
   if (!isCurrentBranchTip) {
     items.push(
       { id: 'merge', label: 'Merge into current branch…', icon: gitGraphMenuIcon('merge'), onClick: () => dialog('gitGraphShowMergeDialog', dialogParams(ctx, { currentBranch: ctx.head && ctx.head.branch, ref: commit.hash, refType: 'hash', refLabel: commit.shortHash, defaults: defaultsOf(ctx, 'merge') })) },
-      { id: 'rebase', label: 'Rebase current branch on this Commit…', icon: gitGraphMenuIcon('rebase'), onClick: () => dialog('gitGraphShowRebaseDialog', dialogParams(ctx, { currentBranch: ctx.head && ctx.head.branch, upstream: commit.hash, upstreamRefType: 'hash', upstreamLabel: commit.shortHash, defaults: defaultsOf(ctx, 'rebase') })) },
+      {
+        id: 'rebase',
+        label: 'Rebase current branch on this Commit…',
+        icon: gitGraphMenuIcon('rebase'),
+        onClick: () => dialog('gitGraphShowRebaseDialog', dialogParams(ctx, { currentBranch: ctx.head && ctx.head.branch, upstream: commit.hash, upstreamRefType: 'hash', upstreamLabel: commit.shortHash, defaults: defaultsOf(ctx, 'rebase') })),
+      },
     );
   }
   items.push(
-    { id: 'resetCurrentBranchToCommit', label: 'Reset current branch to this Commit…', icon: gitGraphMenuIcon('reset'), onClick: () => dialog('gitGraphShowResetToCommitDialog', dialogParams(ctx, { currentBranch: ctx.head && ctx.head.branch, commitHash: commit.hash, commitShortHash: commit.shortHash, defaults: defaultsOf(ctx, 'resetCurrentBranchToCommit') })) },
+    {
+      id: 'resetCurrentBranchToCommit',
+      label: 'Reset current branch to this Commit…',
+      icon: gitGraphMenuIcon('reset'),
+      onClick: () => dialog('gitGraphShowResetToCommitDialog', dialogParams(ctx, { currentBranch: ctx.head && ctx.head.branch, commitHash: commit.hash, commitShortHash: commit.shortHash, defaults: defaultsOf(ctx, 'resetCurrentBranchToCommit') })),
+    },
     { sep: true },
     ...knowledgeItems(ctx, 'commit', commit),
     { id: 'copyHash', label: 'Copy Commit Hash to Clipboard', onClick: () => gitGraphCopyText(commit.hash) },
@@ -249,12 +252,23 @@ export function gitGraphBuildLocalBranchMenu(ctx: MenuCtx): GgMenuItem[] {
   const items: GgMenuItem[] = [];
   if (!isCurrent) items.push({ id: 'checkout', label: 'Checkout Branch', onClick: () => gitGraphRunImmediateAction(ctx, 'checkoutBranchImmediate', { name: branch.name }) });
   items.push({ id: 'rename', label: 'Rename Branch…', onClick: () => dialog('gitGraphShowRenameBranchDialog', dialogParams(ctx, { oldName: branch.name })) });
-  if (!isCurrent) items.push({ id: 'delete', label: 'Delete Branch…', danger: true, onClick: () => dialog('gitGraphShowDeleteBranchDialog', dialogParams(ctx, { name: branch.name, remoteMatches: ((ctx.remoteBranchesByLocalName && ctx.remoteBranchesByLocalName[String(branch.name)]) || []).map(r => ({ name: r.remote })), defaults: defaultsOf(ctx, 'deleteBranch') })) });
+  if (!isCurrent)
+    items.push({
+      id: 'delete',
+      label: 'Delete Branch…',
+      danger: true,
+      onClick: () => dialog('gitGraphShowDeleteBranchDialog', dialogParams(ctx, { name: branch.name, remoteMatches: ((ctx.remoteBranchesByLocalName && ctx.remoteBranchesByLocalName[String(branch.name)]) || []).map((r) => ({ name: r.remote })), defaults: defaultsOf(ctx, 'deleteBranch') })),
+    });
   items.push({ sep: true });
   if (!isCurrent) {
     items.push(
       { id: 'merge', label: 'Merge into current branch…', icon: gitGraphMenuIcon('merge'), onClick: () => dialog('gitGraphShowMergeDialog', dialogParams(ctx, { currentBranch: ctx.head && ctx.head.branch, ref: branch.name, refType: 'branch', refLabel: branch.name, defaults: defaultsOf(ctx, 'merge') })) },
-      { id: 'rebase', label: 'Rebase current branch on Branch…', icon: gitGraphMenuIcon('rebase'), onClick: () => dialog('gitGraphShowRebaseDialog', dialogParams(ctx, { currentBranch: ctx.head && ctx.head.branch, upstream: branch.name, upstreamRefType: 'branch', upstreamLabel: branch.name, defaults: defaultsOf(ctx, 'rebase') })) },
+      {
+        id: 'rebase',
+        label: 'Rebase current branch on Branch…',
+        icon: gitGraphMenuIcon('rebase'),
+        onClick: () => dialog('gitGraphShowRebaseDialog', dialogParams(ctx, { currentBranch: ctx.head && ctx.head.branch, upstream: branch.name, upstreamRefType: 'branch', upstreamLabel: branch.name, defaults: defaultsOf(ctx, 'rebase') })),
+      },
     );
   }
   items.push({ id: 'push', label: 'Push Branch…', icon: gitGraphMenuIcon('push'), onClick: () => dialog('gitGraphShowPushBranchDialog', dialogParams(ctx, { name: branch.name, remotes: ctx.remotes, defaultRemote: ctx.defaultRemoteName, defaults: defaultsOf(ctx, 'pushBranch') })) });
@@ -277,7 +291,7 @@ export function gitGraphBuildRemoteBranchMenu(ctx: MenuCtx): GgMenuItem[] {
   const rb: Partial<NonNullable<MenuCtx['remoteBranch']>> = ctx.remoteBranch || {};
   const key = `${rb.remote}/${rb.name}`;
   const selected = gitGraphIsBranchSelected(ctx.selectedBranchKeys, key);
-  const localMatch = (ctx.localBranches || []).find(b => b.name === rb.name);
+  const localMatch = (ctx.localBranches || []).find((b) => b.name === rb.name);
   const fetchVisible = !!localMatch && !(ctx.head && ctx.head.branch === localMatch.name);
   const items: GgMenuItem[] = [
     { id: 'checkout', label: 'Checkout Branch…', onClick: () => dialog('gitGraphShowCheckoutRemoteBranchDialog', dialogParams(ctx, { remote: rb.remote, shortName: rb.name })) },
@@ -320,7 +334,9 @@ export async function gitGraphOpenTagDetails(ctx: MenuCtx, tag: Partial<GgTag>):
     try {
       const result = await api.getGitGraphTagDetails(ctx.projectId, ctx.folderPath, tag.name);
       if (result && result.ok && result.tag) full = Object.assign({}, tag, result.tag);
-    } catch { /* fall back to the thin tag object below */ }
+    } catch {
+      /* fall back to the thin tag object below */
+    }
   }
   return dialog('gitGraphShowTagDetailsDialog', { projectId: ctx.projectId, folderPath: ctx.folderPath, tag: full });
 }
@@ -371,12 +387,9 @@ export function gitGraphBuildFileMenu(ctx: MenuCtx): GgMenuItem[] {
   if (ctx.codeReview && !reviewed) items.push({ id: 'markAsReviewed', label: 'Mark as Reviewed', onClick: () => ctx.onMarkFileReviewed && ctx.onMarkFileReviewed(file.path, true) });
   if (ctx.codeReview && reviewed) items.push({ id: 'markAsReviewed', label: 'Mark as Not Reviewed', onClick: () => ctx.onMarkFileReviewed && ctx.onMarkFileReviewed(file.path, false) });
   items.push({ sep: true });
-  if (file.isHistoricalSingleCommit) items.push({ id: 'resetFileToRevision', label: 'Reset File to this Revision…', danger: true, onClick: () => dialog('gitGraphShowResetFileToRevisionDialog', dialogParams(ctx, { commitHash: file.revisionHash, commitShortHash: file.revisionShortHash, relativePath: file.relativePath || file.path })) });
-  items.push(
-    { sep: true },
-    { id: 'copyAbsolutePath', label: 'Copy Absolute File Path to Clipboard', onClick: () => gitGraphCopyText(file.absolutePath) },
-    { id: 'copyRelativePath', label: 'Copy Relative File Path to Clipboard', onClick: () => gitGraphCopyText(file.relativePath || file.path) },
-  );
+  if (file.isHistoricalSingleCommit)
+    items.push({ id: 'resetFileToRevision', label: 'Reset File to this Revision…', danger: true, onClick: () => dialog('gitGraphShowResetFileToRevisionDialog', dialogParams(ctx, { commitHash: file.revisionHash, commitShortHash: file.revisionShortHash, relativePath: file.relativePath || file.path })) });
+  items.push({ sep: true }, { id: 'copyAbsolutePath', label: 'Copy Absolute File Path to Clipboard', onClick: () => gitGraphCopyText(file.absolutePath) }, { id: 'copyRelativePath', label: 'Copy Relative File Path to Clipboard', onClick: () => gitGraphCopyText(file.relativePath || file.path) });
   return gitGraphApplyMenuVisibility(items, ctx, 'commitDetailsViewFile');
 }
 
@@ -392,15 +405,7 @@ export function gitGraphBuildColumnHeaderMenu(ctx: MenuCtx): GgMenuItem[] {
   // without depending on a PICONS.check glyph actually being registered yet.
   const toggle = (col: string, label: string): GgMenuItem => ({ label, icon: checkIcon(!!visibility[col]), checked: !!visibility[col], onClick: () => ctx.onColumnVisibilityChange && ctx.onColumnVisibilityChange(col, !visibility[col]) });
   const radio = (value: string, label: string): GgMenuItem => ({ label, icon: checkIcon(order === value), checked: order === value, onClick: () => ctx.onCommitsOrderChange && ctx.onCommitsOrderChange(value) });
-  return [
-    toggle('date', 'Date'),
-    toggle('author', 'Author'),
-    toggle('commit', 'Commit'),
-    { sep: true },
-    radio('date', 'Order: Date'),
-    radio('author-date', 'Order: Author Date'),
-    radio('topo', 'Order: Topological'),
-  ];
+  return [toggle('date', 'Date'), toggle('author', 'Author'), toggle('commit', 'Commit'), { sep: true }, radio('date', 'Order: Date'), radio('author-date', 'Order: Author Date'), radio('topo', 'Order: Topological')];
 }
 
 // --- Link element ---
@@ -420,7 +425,7 @@ export function gitGraphBuildLinkMenu(ctx: MenuCtx): GgMenuItem[] {
  */
 export function gitGraphApplyMenuVisibility(items: readonly GgMenuItem[], ctx: MenuCtx, category: string): GgMenuItem[] {
   const visibility = (ctx.contextMenuActionsVisibility && ctx.contextMenuActionsVisibility[category]) || {};
-  const kept = items.filter(item => !(item.id && visibility[item.id] === false));
+  const kept = items.filter((item) => !(item.id && visibility[item.id] === false));
   const collapsed: GgMenuItem[] = [];
   for (const item of kept) {
     if (item.sep && (!collapsed.length || collapsed[collapsed.length - 1].sep)) continue;
@@ -448,16 +453,26 @@ export function gitGraphMenuIcon(name: string, size?: number): string {
 export function gitGraphBuildMenuItems(el: Element | null | undefined, ctx: MenuCtx): GgMenuItem[] | null {
   const target = gitGraphReadTargetAttrs(el);
   switch (target.kind) {
-    case 'commit': return gitGraphBuildCommitMenu(ctx);
-    case 'uncommitted': return gitGraphBuildUncommittedMenu(ctx);
-    case 'branch': return target.refType === 'remote' ? gitGraphBuildRemoteBranchMenu(ctx) : gitGraphBuildLocalBranchMenu(ctx);
-    case 'remote-branch': return gitGraphBuildRemoteBranchMenu(ctx);
-    case 'tag': return gitGraphBuildTagMenu(ctx);
-    case 'stash': return gitGraphBuildStashMenu(ctx);
-    case 'file': return gitGraphBuildFileMenu(ctx);
-    case 'column-header': return gitGraphBuildColumnHeaderMenu(ctx);
-    case 'link': return gitGraphBuildLinkMenu(ctx);
-    default: return null;
+    case 'commit':
+      return gitGraphBuildCommitMenu(ctx);
+    case 'uncommitted':
+      return gitGraphBuildUncommittedMenu(ctx);
+    case 'branch':
+      return target.refType === 'remote' ? gitGraphBuildRemoteBranchMenu(ctx) : gitGraphBuildLocalBranchMenu(ctx);
+    case 'remote-branch':
+      return gitGraphBuildRemoteBranchMenu(ctx);
+    case 'tag':
+      return gitGraphBuildTagMenu(ctx);
+    case 'stash':
+      return gitGraphBuildStashMenu(ctx);
+    case 'file':
+      return gitGraphBuildFileMenu(ctx);
+    case 'column-header':
+      return gitGraphBuildColumnHeaderMenu(ctx);
+    case 'link':
+      return gitGraphBuildLinkMenu(ctx);
+    default:
+      return null;
   }
 }
 

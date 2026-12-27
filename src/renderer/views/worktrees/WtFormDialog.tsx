@@ -9,7 +9,7 @@
 // legacy, `html`); submit and onReady read it through ui.dialog; the shell around
 // it is React.
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { present } from '../../../common/present';
 import { mountIsland, unmountIsland } from '../../app/mount';
@@ -56,11 +56,8 @@ function errorOf(err: unknown): string {
 /** submit answered with a value to close with: undefined stands for a bare "done". */
 const gave = <T,>(result: WtSubmitResult<T>): result is T => result !== undefined;
 
-export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactElement {
-  const { title, html = '', body, confirm = 'Save', danger = false, wide = false } = props;
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
+/** What the buttons and the error line show, and the refs that hold what was set last, read before React draws it. */
+function useWtFormState(confirm: string) {
   const [error, setErrorText] = useState('');
   // As legacy: the confirm button's label and disabled flag are what was set last
   // (setConfirm while submitting shows its label over 'Working…').
@@ -70,10 +67,92 @@ export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactEle
   const busyRef = useRef(false);
   const labelRef = useRef(confirm);
   const confirmOffRef = useRef(false);
+  return {
+    shown: { error, label, confirmOff, busy },
+    set: { setErrorText, setLabelText, setConfirmOff, setBusy },
+    busyRef, labelRef, confirmOffRef,
+  };
+}
+
+type WtFormState = ReturnType<typeof useWtFormState>;
+
+/** Apply state changes and commit them at once, so the DOM shows them when the call returns (as legacy's direct writes). */
+type Now = (fn: () => void) => void;
+
+interface WtFormUiParts {
+  dialogRef: RefObject<HTMLDivElement | null>;
+  confirmRef: RefObject<HTMLButtonElement | null>;
+  state: WtFormState;
+  now: Now;
+}
+
+/** What onReady and submit are given. */
+function formUi({ dialogRef, confirmRef, state: { set, labelRef, confirmOffRef }, now }: WtFormUiParts): WtFormUi {
+  return {
+    get dialog() { return present(dialogRef.current, 'dialog'); },
+    get confirmBtn() { return present(confirmRef.current, 'confirm button'); },
+    setError(text) { now(() => set.setErrorText(text || '')); },
+    setConfirm(next, on = true) {
+      now(() => {
+        if (next) { labelRef.current = next; set.setLabelText(next); }
+        confirmOffRef.current = !on;
+        set.setConfirmOff(!on);
+      });
+    },
+  };
+}
+
+/** Close with what submit gave, unless it asks to stay open silently. */
+function closeWith<T>(result: WtSubmitResult<T>, finish: (value: T | true) => void): void {
+  if (result === false) return;
+  finish(gave<T>(result) ? result : true);
+}
+
+interface Confirm<T> {
+  state: WtFormState;
+  now: Now;
+  submit: () => WtSubmitResult<T> | Promise<WtSubmitResult<T>>;
+  finish: (value: T | true) => void;
+}
+
+/** Confirm: submit, then stay open with the error it answers, stay open silently, or close with what it gave. */
+async function confirmForm<T>({ state: { busyRef, labelRef, confirmOffRef, set }, now, submit, finish }: Confirm<T>): Promise<void> {
+  if (busyRef.current || confirmOffRef.current) return;
+  busyRef.current = true;
+  const saved = labelRef.current;
+  now(() => {
+    set.setErrorText('');
+    set.setBusy(true);
+    confirmOffRef.current = true;
+    set.setConfirmOff(true);
+    labelRef.current = 'Working…';
+    set.setLabelText('Working…');
+  });
+  let result: WtSubmitResult<T>;
+  try { result = await submit(); } catch (err) { result = { error: errorOf(err) }; }
+  busyRef.current = false;
+  const error = result && typeof result === 'object' && 'error' in result && result.error ? String(result.error) : '';
+  now(() => {
+    set.setBusy(false);
+    confirmOffRef.current = false;
+    set.setConfirmOff(false);
+    labelRef.current = saved;
+    set.setLabelText(saved);
+    if (error) set.setErrorText(error);
+  });
+  if (error) return;
+  closeWith<T>(result, finish);
+}
+
+/** The dialog's state and its two ways out: Cancel (and Escape) and confirm. */
+function useWtForm<T>(props: WtFormDialogProps<T>) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const state = useWtFormState(props.confirm ?? 'Save');
   // Inside the first layout effect React is committing: no flushSync there.
   const committing = useRef(false);
-  /** Apply state changes and commit them at once, so the DOM shows them when the call returns (as legacy's direct writes). */
-  const now = (fn: () => void): void => { if (committing.current) fn(); else flushSync(fn); };
+  const now: Now = (fn) => { if (committing.current) fn(); else flushSync(fn); };
   const finished = useRef(false);
   const ready = useRef(false);
   const latest = useRef(props);
@@ -84,19 +163,9 @@ export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactEle
     finished.current = true;
     latest.current.onFinish(value);
   };
+  const cancel = (): void => { if (!state.busyRef.current) finish(null); };
 
-  const ui: WtFormUi = {
-    get dialog() { return present(dialogRef.current, 'dialog'); },
-    get confirmBtn() { return present(confirmRef.current, 'confirm button'); },
-    setError(text) { now(() => setErrorText(text || '')); },
-    setConfirm(next, on = true) {
-      now(() => {
-        if (next) { labelRef.current = next; setLabelText(next); }
-        confirmOffRef.current = !on;
-        setConfirmOff(!on);
-      });
-    },
-  };
+  const ui = formUi({ dialogRef, confirmRef, state, now });
   const uiRef = useRef(ui);
   uiRef.current = ui;
 
@@ -104,7 +173,7 @@ export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactEle
   useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
     event.stopPropagation();
-    if (!busyRef.current) finish(null);
+    cancel();
   }, { capture: true });
 
   // onReady once the body is in the page, then focus the first field (or Cancel).
@@ -119,34 +188,14 @@ export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactEle
     }
   }, []);
 
-  const onConfirm = async (): Promise<void> => {
-    if (busyRef.current || confirmOffRef.current) return;
-    busyRef.current = true;
-    const saved = labelRef.current;
-    now(() => {
-      setErrorText('');
-      setBusy(true);
-      confirmOffRef.current = true;
-      setConfirmOff(true);
-      labelRef.current = 'Working…';
-      setLabelText('Working…');
-    });
-    let result: WtSubmitResult<T>;
-    try { result = await latest.current.submit(uiRef.current); } catch (err) { result = { error: errorOf(err) }; }
-    busyRef.current = false;
-    const error = result && typeof result === 'object' && 'error' in result && result.error ? String(result.error) : '';
-    now(() => {
-      setBusy(false);
-      confirmOffRef.current = false;
-      setConfirmOff(false);
-      labelRef.current = saved;
-      setLabelText(saved);
-      if (error) setErrorText(error);
-    });
-    if (error) return;
-    if (result === false) return;
-    finish(gave<T>(result) ? result : true);
-  };
+  const onConfirm = (): Promise<void> => confirmForm<T>({ state, now, submit: () => latest.current.submit(uiRef.current), finish });
+
+  return { dialogRef, confirmRef, cancelRef, ...state.shown, cancel, onConfirm };
+}
+
+export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactElement {
+  const { title, html = '', body, danger = false, wide = false } = props;
+  const { dialogRef, confirmRef, cancelRef, error, label, confirmOff, busy, cancel, onConfirm } = useWtForm(props);
 
   return (
     <div className="add-project-overlay">
@@ -155,7 +204,7 @@ export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactEle
         {body === undefined ? <div className="wt-dialog-body" dangerouslySetInnerHTML={{ __html: html }} /> : <div className="wt-dialog-body">{body}</div>}
         <div className="wt-dialog-error" hidden={!error}>{error}</div>
         <div className="add-project-actions">
-          <button ref={cancelRef} className="add-project-cancel-btn" type="button" disabled={busy} onClick={() => { if (!busyRef.current) finish(null); }}>Cancel</button>
+          <button ref={cancelRef} className="add-project-cancel-btn" type="button" disabled={busy} onClick={cancel}>Cancel</button>
           <button ref={confirmRef} className={`add-project-add-btn${danger ? ' wt-danger' : ''}`} type="button" disabled={confirmOff} onClick={() => { void onConfirm(); }}>
             {label}
           </button>

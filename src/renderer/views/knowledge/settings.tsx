@@ -12,7 +12,7 @@ import {
   knAttachedFolders, knCall, knConfirmDelete, knEditIgnore, knFolderLabel, knFolders, knFolderStatus, knIndex, knIndexAll, knPickBinary, knRedraw,
   knToastError,
 } from './state';
-import type { KnFolderStatus, KnSettings } from './state';
+import type { KnBinary, KnFolderStatus, KnProject, KnSettings, KnStatus, KnTabState } from './state';
 
 function KnSwitch({ id, on, onChange }: { id: string; on: boolean | undefined; onChange: (checked: boolean) => void }) {
   return (
@@ -24,6 +24,19 @@ function KnSwitch({ id, on, onChange }: { id: string; on: boolean | undefined; o
 
 const AGENT_NAMES: [string, string][] = [['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode']];
 
+/** What a row of the Agents card says: how that agent gets the graph. */
+function agentText({ id, name, how, enabled, isNever }: Readonly<{ id: string; name: string; how: string | undefined; enabled: boolean | undefined; isNever: boolean }>): string {
+  // OpenCode's goes into its shared service, for the folder, and needs its route (opencode-graph.js). A session
+  // with a server of its own never gets it: on Windows, or started with --server or --standalone (opencode-tools.js plan).
+  const given = id === 'opencode'
+    ? 'Axiboard adds the server to OpenCode\'s shared service, for the folder of each of this project\'s sessions that runs in it (not one started with --server or --standalone).'
+    : 'Axiboard gives this project\'s sessions the server on their command line.';
+  return how === 'global' ? `${name} has codebase-memory-mcp in its own config: every session sees the graph.`
+    : isNever ? `${name} has no codebase-memory-mcp of its own: on Windows, Axiboard does not add the server to its sessions.`
+    : how === 'session' ? `${name} has no codebase-memory-mcp of its own: ${enabled ? given : 'with the code graph on, Axiboard gives this project\'s sessions the server.'}${id === 'opencode' ? ' Needs OpenCode 2.4.1 or newer.' : ''}`
+    : 'Needs codebase-memory-mcp.';
+}
+
 /**
  * The Agents card's rows: how Claude Code, Codex and OpenCode get the graph,
  * 'global' (their own config), 'session' (Axiboard adds it) or none (no CBM).
@@ -33,16 +46,8 @@ export function KnAgentRows({ agents, enabled, platform = window.api?.platform }
     <>
       {AGENT_NAMES.map(([id, name]) => {
         const how = agents?.[id];
-        // OpenCode's goes into its shared service, for the folder, and needs its route (opencode-graph.js). A session
-        // with a server of its own never gets it: on Windows, or started with --server or --standalone (opencode-tools.js plan).
-        const given = id === 'opencode'
-          ? 'Axiboard adds the server to OpenCode\'s shared service, for the folder of each of this project\'s sessions that runs in it (not one started with --server or --standalone).'
-          : 'Axiboard gives this project\'s sessions the server on their command line.';
         const isNever = id === 'opencode' && how === 'session' && platform === 'win32';
-        const text = how === 'global' ? `${name} has codebase-memory-mcp in its own config: every session sees the graph.`
-          : isNever ? `${name} has no codebase-memory-mcp of its own: on Windows, Axiboard does not add the server to its sessions.`
-          : how === 'session' ? `${name} has no codebase-memory-mcp of its own: ${enabled ? given : 'with the code graph on, Axiboard gives this project\'s sessions the server.'}${id === 'opencode' ? ' Needs OpenCode 2.4.1 or newer.' : ''}`
-          : 'Needs codebase-memory-mcp.';
+        const text = agentText({ id, name, how, enabled, isNever });
         const label = how === 'global' ? 'Its own' : how === 'session' && !isNever ? 'Per session' : '—';
         return (
           <div className="ws-row" key={id}>
@@ -86,21 +91,14 @@ function KnSetFolder({ f, st, onShare, onIndex, onIgnore, onDelete }: {
   );
 }
 
-export function KnowledgeSettings({ project, state: s, body, hostRef }: KnowledgeViewProps) {
-  const status = s.status || {};
-  const settings: KnSettings = status.settings || {};
-  const bin = status.binary || {};
-  const found = bin.found;
-  const folders = knFolders(project);
-  const modeHint = (KnowledgeModel.INDEX_MODES.find(m => m.id === settings.mode) || KnowledgeModel.INDEX_MODES[0]).hint;
-  const sourceText = SOURCE_TEXT[String(found?.source)] || '';
+/** Save one setting of the code graph, and say so. */
+type SaveSetting = (patch: Record<string, unknown>) => Promise<void>;
 
-  const save = async (patch: Record<string, unknown>): Promise<void> => {
-    const r = await knCall('setKnowledgeSettings', project.id, patch);
-    if (knToastError(r)) return;
-    if (s.status) s.status.settings = r.settings;
-    pageDeps.flashSaved(hostRef.current?.querySelector<HTMLElement>('#kn-set-saved'));
-  };
+const selected = (e: ChangeEvent<HTMLSelectElement>): string => e.target.value;
+
+/** The code graph's own settings: on, refresh, how much to read, and the links between repositories. */
+function GraphSettings({ project, state: s, settings, save }: Readonly<{ project: KnProject; state: KnTabState; settings: KnSettings; save: SaveSetting }>) {
+  const modeHint = (KnowledgeModel.INDEX_MODES.find(m => m.id === settings.mode) || KnowledgeModel.INDEX_MODES[0]).hint;
   const link = async (e: MouseEvent<HTMLButtonElement>) => {
     const btn = e.currentTarget;
     btn.disabled = true;
@@ -110,39 +108,120 @@ export function KnowledgeSettings({ project, state: s, body, hostRef }: Knowledg
     s.stale = true;
     knRedraw(project);
   };
+  return (
+    <>
+      <div className="ws-sec"><span>Code graph</span><span className="ws-saved" id="kn-set-saved"><KnIcon name="check" size={11} /><span>Saved</span></span></div>
+      <div className="ws-card">
+        <div className="ws-row">
+          <div className="ws-row-k"><b>Use the code graph</b><span>On in new projects. Index the project folder and the attached folders (each one that joins it, and those without a graph when you turn this on), one graph each, with a folder inside another left out of the one around it, keep the graphs fresh as the repositories change, tell its agents about them (a Code graph section in CLAUDE.md and AGENTS.md), and give its Claude, Codex and OpenCode sessions the graph's tools. A worktree that joins the project gets a graph of its own, deleted when it leaves.</span></div>
+          <div className="ws-row-v"><KnSwitch id="kn-set-enabled" on={settings.enabled} onChange={(on) => { void save({ enabled: on }); }} /></div>
+        </div>
+        <div className="ws-row">
+          <div className="ws-row-k"><b>Refresh automatically</b><span>After a commit, a checkout or saved files, read the folder again (only what changed).</span></div>
+          <div className="ws-row-v"><KnSwitch id="kn-set-refresh" on={settings.autoRefresh} onChange={(on) => { void save({ autoRefresh: on }); }} /></div>
+        </div>
+        <div className="ws-row">
+          <div className="ws-row-k"><b>How much to read</b><span>{`${modeHint}.`}</span></div>
+          <div className="ws-row-v">
+            <select className="ws-select" id="kn-set-mode" defaultValue={settings.mode} onChange={(e) => { void save({ mode: selected(e) }).then(() => knRedraw(project)); }}>
+              {KnowledgeModel.INDEX_MODES.map(m => <KnOption key={m.id} value={m.id} label={m.label} selected={m.id === settings.mode} />)}
+            </select>
+          </div>
+        </div>
+        <div className="ws-row">
+          <div className="ws-row-k"><b>Link the repositories</b><span>Find the calls one folder makes into another (HTTP, gRPC, queues) after each index.</span></div>
+          <div className="ws-row-v">
+            <KnSwitch id="kn-set-cross" on={settings.crossRepo} onChange={(on) => { void save({ crossRepo: on }); }} />
+            <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="link" disabled={knAttachedFolders(project).length < 2} title={knAttachedFolders(project).length < 2 ? 'Needs two attached folders with a graph' : undefined} onClick={(e) => { void link(e); }}><KnIcon name="link" size={11} /><span>Link now</span></button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** The project's folders, and the graph of each. */
+function FolderSettings({ project, state: s, body, save }: Readonly<{ project: KnProject; state: KnTabState; body: HTMLElement; save: SaveSetting }>) {
+  const folders = knFolders(project);
+  return (
+    <>
+      <div className="ws-sec"><span>Folders</span>{folders.length > 1 ? <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--accent" data-kn-act="index-all" onClick={() => { void knIndexAll(project, body); }}><KnIcon name="play" size={11} /><span>Index every folder</span></button> : null}</div>
+      <div className="ws-card">
+        {folders.length
+          ? folders.map(f => (
+            <KnSetFolder
+              key={f.path}
+              f={f}
+              st={knFolderStatus(s, f.path) || { path: f.path }}
+              onShare={(on) => { void save({ share: { [f.path]: on } }); }}
+              onIndex={() => { void knIndex(project, f.path, body); }}
+              onIgnore={() => { void knEditIgnore(project, f.path); }}
+              onDelete={() => knConfirmDelete(project, f.path, body)}
+            />
+          ))
+          : <div className="ws-card-text muted">No folders attached.</div>}
+      </div>
+    </>
+  );
+}
+
+/** Which codebase-memory-mcp runs, and the choice of another. */
+function ProgramRow({ project, state: s, found }: Readonly<{ project: KnProject; state: KnTabState; found: KnBinary['found'] }>) {
+  const sourceText = SOURCE_TEXT[String(found?.source)] || '';
+  return (
+    <div className="ws-row">
+      <div className="ws-row-k"><b>Program</b><span>{found ? `${found.version}, ${sourceText}` : 'Not found'}</span></div>
+      <div className="ws-row-v">
+        {found ? <span className="mono ws-path ws-path--clip" title={found.path}>{found.path}</span> : null}
+        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="pick-binary" onClick={() => { void knPickBinary(project); }}>Choose…</button>
+        {found?.source === 'settings' ? <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="clear-binary" onClick={() => { void (async () => { await knCall('setKnowledgeGlobal', { binaryPath: '' }); s.stale = true; knRedraw(project); })(); }}>Use the default</button> : null}
+      </div>
+    </div>
+  );
+}
+
+/** The codebase-memory-mcp program: which one, a newer one, and the app's own session with it. */
+function ProgramSettings({ project, state: s, status }: Readonly<{ project: KnProject; state: KnTabState; status: KnStatus }>) {
+  const bin = status.binary || {};
   const releases = () => { void window.api.openExternal(bin.releasePage || 'https://github.com/DeusData/codebase-memory-mcp/releases'); };
   const restart = async () => { await knCall('knowledgeRestart'); s.stale = true; knRedraw(project); };
-  const selected = (e: ChangeEvent<HTMLSelectElement>): string => e.target.value;
+  return (
+    <>
+      <div className="ws-sec">codebase-memory-mcp</div>
+      <div className="ws-card">
+        <ProgramRow project={project} state={s} found={bin.found} />
+        {bin.updateAvailable
+          ? (
+            <div className="ws-row">
+              <div className="ws-row-k"><b>Update</b><span>{`${bin.latest} is out. Every CBM process on this computer must run the same version: update it where your agents get it, or here.`}</span></div>
+              <div className="ws-row-v"><button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="releases" onClick={releases}><KnIcon name="globe" size={11} /><span>Release notes</span></button></div>
+            </div>
+          )
+          : null}
+        <div className="ws-row">
+          <div className="ws-row-k"><b>Session</b><span>{status.client?.running ? 'Running' : status.client?.error ? status.client.error : 'Starts when the tab asks something'}</span></div>
+          <div className="ws-row-v"><button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="restart" onClick={() => { void restart(); }}><KnIcon name="refresh" size={11} /><span>Restart</span></button></div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function KnowledgeSettings({ project, state: s, body, hostRef }: KnowledgeViewProps) {
+  const status: KnStatus = s.status || {};
+  const settings: KnSettings = status.settings || {};
+
+  const save = async (patch: Record<string, unknown>): Promise<void> => {
+    const r = await knCall('setKnowledgeSettings', project.id, patch);
+    if (knToastError(r)) return;
+    if (s.status) s.status.settings = r.settings;
+    pageDeps.flashSaved(hostRef.current?.querySelector<HTMLElement>('#kn-set-saved'));
+  };
 
   return (
     <div className="kn-page">
       <div className="ws-settings ws-rows kn-settings">
-        <div className="ws-sec"><span>Code graph</span><span className="ws-saved" id="kn-set-saved"><KnIcon name="check" size={11} /><span>Saved</span></span></div>
-        <div className="ws-card">
-          <div className="ws-row">
-            <div className="ws-row-k"><b>Use the code graph</b><span>On in new projects. Index the project folder and the attached folders (each one that joins it, and those without a graph when you turn this on), one graph each, with a folder inside another left out of the one around it, keep the graphs fresh as the repositories change, tell its agents about them (a Code graph section in CLAUDE.md and AGENTS.md), and give its Claude, Codex and OpenCode sessions the graph's tools. A worktree that joins the project gets a graph of its own, deleted when it leaves.</span></div>
-            <div className="ws-row-v"><KnSwitch id="kn-set-enabled" on={settings.enabled} onChange={(on) => { void save({ enabled: on }); }} /></div>
-          </div>
-          <div className="ws-row">
-            <div className="ws-row-k"><b>Refresh automatically</b><span>After a commit, a checkout or saved files, read the folder again (only what changed).</span></div>
-            <div className="ws-row-v"><KnSwitch id="kn-set-refresh" on={settings.autoRefresh} onChange={(on) => { void save({ autoRefresh: on }); }} /></div>
-          </div>
-          <div className="ws-row">
-            <div className="ws-row-k"><b>How much to read</b><span>{`${modeHint}.`}</span></div>
-            <div className="ws-row-v">
-              <select className="ws-select" id="kn-set-mode" defaultValue={settings.mode} onChange={(e) => { void save({ mode: selected(e) }).then(() => knRedraw(project)); }}>
-                {KnowledgeModel.INDEX_MODES.map(m => <KnOption key={m.id} value={m.id} label={m.label} selected={m.id === settings.mode} />)}
-              </select>
-            </div>
-          </div>
-          <div className="ws-row">
-            <div className="ws-row-k"><b>Link the repositories</b><span>Find the calls one folder makes into another (HTTP, gRPC, queues) after each index.</span></div>
-            <div className="ws-row-v">
-              <KnSwitch id="kn-set-cross" on={settings.crossRepo} onChange={(on) => { void save({ crossRepo: on }); }} />
-              <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="link" disabled={knAttachedFolders(project).length < 2} title={knAttachedFolders(project).length < 2 ? 'Needs two attached folders with a graph' : undefined} onClick={(e) => { void link(e); }}><KnIcon name="link" size={11} /><span>Link now</span></button>
-            </div>
-          </div>
-        </div>
+        <GraphSettings project={project} state={s} settings={settings} save={save} />
 
         <div className="ws-sec">Agents</div>
         <div className="ws-card">
@@ -157,46 +236,8 @@ export function KnowledgeSettings({ project, state: s, body, hostRef }: Knowledg
           </div>
         </div>
 
-        <div className="ws-sec"><span>Folders</span>{folders.length > 1 ? <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--accent" data-kn-act="index-all" onClick={() => { void knIndexAll(project, body); }}><KnIcon name="play" size={11} /><span>Index every folder</span></button> : null}</div>
-        <div className="ws-card">
-          {folders.length
-            ? folders.map(f => (
-              <KnSetFolder
-                key={f.path}
-                f={f}
-                st={knFolderStatus(s, f.path) || { path: f.path }}
-                onShare={(on) => { void save({ share: { [f.path]: on } }); }}
-                onIndex={() => { void knIndex(project, f.path, body); }}
-                onIgnore={() => { void knEditIgnore(project, f.path); }}
-                onDelete={() => knConfirmDelete(project, f.path, body)}
-              />
-            ))
-            : <div className="ws-card-text muted">No folders attached.</div>}
-        </div>
-
-        <div className="ws-sec">codebase-memory-mcp</div>
-        <div className="ws-card">
-          <div className="ws-row">
-            <div className="ws-row-k"><b>Program</b><span>{found ? `${found.version}, ${sourceText}` : 'Not found'}</span></div>
-            <div className="ws-row-v">
-              {found ? <span className="mono ws-path ws-path--clip" title={found.path}>{found.path}</span> : null}
-              <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="pick-binary" onClick={() => { void knPickBinary(project); }}>Choose…</button>
-              {found?.source === 'settings' ? <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="clear-binary" onClick={() => { void (async () => { await knCall('setKnowledgeGlobal', { binaryPath: '' }); s.stale = true; knRedraw(project); })(); }}>Use the default</button> : null}
-            </div>
-          </div>
-          {bin.updateAvailable
-            ? (
-              <div className="ws-row">
-                <div className="ws-row-k"><b>Update</b><span>{`${bin.latest} is out. Every CBM process on this computer must run the same version: update it where your agents get it, or here.`}</span></div>
-                <div className="ws-row-v"><button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="releases" onClick={releases}><KnIcon name="globe" size={11} /><span>Release notes</span></button></div>
-              </div>
-            )
-            : null}
-          <div className="ws-row">
-            <div className="ws-row-k"><b>Session</b><span>{status.client?.running ? 'Running' : status.client?.error ? status.client.error : 'Starts when the tab asks something'}</span></div>
-            <div className="ws-row-v"><button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="restart" onClick={() => { void restart(); }}><KnIcon name="refresh" size={11} /><span>Restart</span></button></div>
-          </div>
-        </div>
+        <FolderSettings project={project} state={s} body={body} save={save} />
+        <ProgramSettings project={project} state={s} status={status} />
         <div className="ws-foot"><span className="ws-foot-note">Changes save as you make them. The graphs live in codebase-memory-mcp's own folder on this computer; your agents see the same ones.</span></div>
       </div>
     </div>

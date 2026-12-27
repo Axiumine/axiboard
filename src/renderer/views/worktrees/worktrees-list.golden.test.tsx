@@ -7,6 +7,7 @@
 // testing/golden/r7/__goldens__/worktrees-*.json, which the React output is
 // compared with (matchGolden), so they outlive the legacy file: without it
 // the test runs against the goldens alone.
+// The data is worktrees-list.golden.scenarios.ts.
 // Run: npx vitest run src/renderer/views/worktrees/worktrees-list
 /// <reference types="node" />
 process.env.TZ = 'UTC';
@@ -21,10 +22,12 @@ import { cleanDisplayName } from '../../ui/utils';
 import { PICONS, WT_ICONS } from './worktrees-icons';
 import * as twin from './worktrees-list';
 import { pageDeps } from './page-deps';
-import { pointPage, resetWorktreesPage, setPageSessions } from '../../../../testing/worktrees-page';
-import type {
-  LiveByPath, LiveSession, Worktree, WorktreeRepo, WorktreesProject, WorktreesState, WtEnv, WtNotice,
-} from './worktrees-list';
+import { pointPage, resetWorktreesPage } from '../../../../testing/worktrees-page';
+import type { LiveSession, Worktree, WorktreeRepo, WorktreesState } from './worktrees-list';
+import {
+  EXPORTS, NOW, HOME, SHOP, API, PKG, shopWorktrees, repoShop, repoApi, project, SESSIONS, setGlobals, allRepos, allWorktrees, ORDERS, FILTERS, QUERIES, ENVS, LIST_CASES, IDLE_CASES, NOTICES, shopApi, block, clone, norm, renderedHtml,
+} from './worktrees-list.golden.scenarios';
+import type { LegacyApi, FixtureSession } from './worktrees-list.golden.scenarios';
 import { golden } from '../../../../testing/golden-api';
 import { unchecked } from '../../../../testing/stand-in';
 
@@ -43,69 +46,7 @@ const hasLegacy = fs.existsSync(legacyOrClassic(LEGACY_DIR, 'project-worktrees-v
 
 // --- The legacy functions, loaded as classic scripts ---
 
-/** The legacy functions the test calls, with the shapes this view gives them. */
-interface LegacyApi {
-  wtListHtml(project: WorktreesProject, state: WorktreesState): string;
-  wtRowHtml(wt: Worktree, key: string, live: LiveSession[], repo: WorktreeRepo | null, order: string): string;
-  wtSortWorktrees(worktrees: Worktree[], order: string): Worktree[];
-  wtFilterMatches(wt: Worktree, filter: string, running: LiveByPath | null): boolean;
-  wtMatches(wt: Worktree, query: string): boolean;
-  wtVisibleRepositories(repos: WorktreeRepo[], query: string, order: string, filter: string, running: LiveByPath | null): { repo: WorktreeRepo; worktrees: Worktree[] }[];
-  wtSessionsByWorktree(repos: WorktreeRepo[]): LiveByPath;
-  wtBadgesHtml(wt: Worktree): string;
-  wtTimeHtml(wt: Worktree, order: string): string;
-  wtStatusHtml(wt: Worktree, live: LiveSession[] | undefined, order: string): string;
-  wtLiveButtonHtml(live: LiveSession[]): string;
-  wtSessionTitle(session: LiveSession): string;
-  wtSessionActivity(session: LiveSession): string;
-  wtSessionHint(session: LiveSession): string;
-  wtRunningSessionItems(live: LiveSession[]): { label: string; icon: string; hint: string }[];
-  wtRowPath(wt: Worktree, repo: WorktreeRepo | null): string;
-  wtCanShowChanges(wt: Worktree): boolean;
-  wtChangesButtonHtml(wt: Worktree): string;
-  wtShortPath(p: string): string;
-  wtNoticeHtml(notice: WtNotice | null): string;
-  wtSummaryText(repos: WorktreeRepo[]): string;
-  wtLabel(wt: Worktree): string;
-  wtPlural(n: number, word: string): string;
-  wtOpenLabel(): string;
-  wtOpenIcon(size: number): string;
-  wtShownGroups(state: WorktreesState): WorktreeRepo[];
-  wtGroupKey(group: WorktreeRepo): string;
-  wtGroupSelected(group: WorktreeRepo, paths: string[]): boolean;
-  wtTabRepos(groups: WorktreeRepo[]): unknown;
-  wtTabSelection(state: WorktreesState): unknown;
-  wtGroupColors(project: WorktreesProject, state: WorktreesState): Record<string, string>;
-  WT_SORT_ORDERS: [string, string][];
-  WT_FILTERS: [string, string, string][];
-  WT_START_OPTIONS: [string, string][];
-  WT_KIND_LABELS: Record<string, string>;
-  WT_KIND_HELP: Record<string, string>;
-  WT_ACTIVITY_LABELS: Record<string, string>;
-  WT_ACTIVITY_ORDER: string[];
-  PICONS: Record<string, (size?: number) => string>;
-  WT_ICONS: Record<string, (size?: number) => string>;
-  setHome(dir: string): void;
-}
-
 const read = (file: string) => fs.readFileSync(legacyOrClassic(LEGACY_DIR, file), 'utf8');
-
-/** From the first `start` up to and including the first `end` after it. */
-function block(source: string, start: string, end: string): string {
-  const from = source.indexOf(start);
-  if (from < 0) throw new Error(`${start} not found`);
-  const to = source.indexOf(end, from);
-  return source.slice(from, to + end.length);
-}
-
-const EXPORTS = [
-  'wtListHtml', 'wtRowHtml', 'wtSortWorktrees', 'wtFilterMatches', 'wtMatches', 'wtVisibleRepositories', 'wtSessionsByWorktree',
-  'wtBadgesHtml', 'wtTimeHtml', 'wtStatusHtml', 'wtLiveButtonHtml', 'wtSessionTitle', 'wtSessionActivity', 'wtSessionHint',
-  'wtRunningSessionItems', 'wtRowPath', 'wtCanShowChanges', 'wtChangesButtonHtml', 'wtShortPath', 'wtNoticeHtml', 'wtSummaryText',
-  'wtLabel', 'wtPlural', 'wtOpenLabel', 'wtOpenIcon', 'wtShownGroups', 'wtGroupKey', 'wtGroupSelected', 'wtTabRepos', 'wtTabSelection',
-  'wtGroupColors', 'WT_SORT_ORDERS', 'WT_FILTERS', 'WT_START_OPTIONS', 'WT_KIND_LABELS', 'WT_KIND_HELP', 'WT_ACTIVITY_LABELS',
-  'WT_ACTIVITY_ORDER', 'PICONS', 'WT_ICONS',
-];
 
 function loadLegacy(): LegacyApi {
   // The scripts that put themselves on window.
@@ -147,106 +88,11 @@ function installPage() {
   pointPage('cliIcon', (session, size) => `<i data-cli="${String(session.runtime)}" data-size="${size}"></i>`);
 }
 
-// --- Fixtures: made-up demo data ---
-
-const NOW = Date.UTC(2026, 0, 1, 15, 30);
-const ago = (minutes: number) => NOW - minutes * 60_000;
-
-const HOME = '/home/demo';
-const SHOP = `${HOME}/projects/shop`;
-const API = `${HOME}/projects/api`;
-const LIB = `${HOME}/projects/lib`;
-const PKG = `${HOME}/projects/mono/pkg`;
-
-function wt(fields: Partial<Worktree> & { path: string }): Worktree {
-  return { exists: true, attached: false, kind: 'classic', ...fields };
-}
-
-const shopWorktrees: Worktree[] = [
-  wt({ path: SHOP, branch: 'main', isMain: true, kind: 'main', attached: true, dirty: false, ahead: 0, behind: 0, modified: ago(30), created: ago(90_000) }),
-  wt({
-    path: `${SHOP}.worktrees/feat-cart`, attachedPath: `${HOME}/links/shop-feat`, branch: 'feat/cart', dirty: true, ahead: 2, behind: 1,
-    modified: ago(5), created: ago(3000), lastCommit: { time: ago(60), subject: 'Add cart <total> & "tax"' },
-  }),
-  wt({ path: `${SHOP}/.claude/worktrees/fix-login`, branch: 'fix-login', kind: 'claude', attached: true, dirty: false, ahead: 3, modified: ago(200), created: ago(2000) }),
-  wt({
-    path: `${HOME}/.codex/worktrees/ab12/shop`, branch: null, head: 'abcdef1234567890', detached: true, kind: 'codex', locked: true,
-    lockReason: 'in use by <ci> & "bot"', dirty: null, modified: null, created: ago(500), lastCommit: { time: ago(3000), subject: 'Wip' },
-  }),
-  wt({ path: `${SHOP}.worktrees/sa-1`, branch: 'sa/ten-days', kind: 'axiboard', attached: true, dirty: true, ahead: 0, behind: 0, modified: ago(20_000), created: ago(30_000) }),
-  wt({ path: `${SHOP}.worktrees/gone`, branch: 'old/gone', exists: false, prunableReason: 'gitdir file points to non-existent location', dirty: null }),
-  wt({ path: `${SHOP}.worktrees/locked-quiet`, branch: 'review-9', locked: true, dirty: false, modified: ago(70), created: ago(70) }),
-  wt({ path: `${HOME}/projects/shop.git`, bare: true, branch: null, kind: 'other' }),
-  wt({ path: '/srv/demo/elsewhere/shop-hotfix', branch: 'hotfix/it-2', kind: 'other', dirty: false, behind: 4, modified: ago(2 * 24 * 60), created: ago(5 * 24 * 60) }),
-  wt({ path: `${SHOP}.worktrees/Feat-10`, branch: 'feat/10', dirty: false, modified: ago(8), created: ago(9) }),
-  wt({ path: `${SHOP}.worktrees/feat-9`, branch: 'feat/9', dirty: false, modified: ago(8), created: ago(2000) }),
-];
-
-const repoShop: WorktreeRepo = { id: `${SHOP}/.git`, name: 'shop', mainPath: SHOP, attachedFolders: [SHOP], worktrees: shopWorktrees };
-const repoApi: WorktreeRepo = {
-  id: `${API}/.git`, name: 'api', mainPath: API, attachedFolders: [API],
-  worktrees: [
-    wt({ path: API, branch: 'main', isMain: true, kind: 'main', attached: true, dirty: true, ahead: 1, modified: ago(3), created: ago(10_000) }),
-    wt({ path: `${API}.worktrees/v2`, branch: 'v2', dirty: false, modified: ago(1500), created: ago(1400) }),
-  ],
-};
-const repoLibBroken: WorktreeRepo = { id: `${LIB}/.git`, name: 'lib', mainPath: `${LIB}.git`, attachedFolders: [LIB], worktrees: [], error: 'fatal: not a git <repository> & "more"' };
-const repoNested: WorktreeRepo = {
-  id: `${PKG}/.git`, name: 'pkg', mainPath: PKG, nested: true, attachedFolders: [],
-  worktrees: [wt({ path: PKG, branch: 'trunk', isMain: true, kind: 'main', dirty: false, modified: ago(100), created: ago(200) })],
-};
-
-const project: WorktreesProject = { folders: [{ path: SHOP }, { path: API }, { path: LIB }], root: `${HOME}/projects` };
-
-interface FixtureSession extends LiveSession {
-  runtime: string;
-  fixtureActivity?: string;
-}
-
-const SESSIONS: Record<string, FixtureSession> = {
-  s1: { sessionId: 's1', runtime: 'claude', projectPath: `${SHOP}.worktrees/feat-cart/src`, name: 'Fix <cart> total', modified: ago(2).toString(), fixtureActivity: 'attention' },
-  s2: { sessionId: 's2', runtime: 'codex', projectPath: SHOP, name: null, aiTitle: null, summary: 'Refactor checkout', modified: new Date(ago(120)).toISOString(), fixtureActivity: 'running' },
-  s3: { sessionId: 's3', runtime: 'claude', projectPath: `${SHOP}.worktrees/feat-cart`, name: null, aiTitle: 'Implement the following plan: Cart <b>totals</b>', created: new Date(ago(900)).toISOString(), fixtureActivity: 'ready' },
-  s4: { sessionId: 's4', runtime: 'opencode', projectPath: `${SHOP}/.claude/worktrees/fix-login`, name: 'Login', fixtureActivity: 'idle' },
-  s5: { sessionId: 's5', runtime: 'claude', projectPath: `${HOME}/links/shop-feat/pkg`, name: 'Through a symlink', modified: new Date(ago(3000)).toISOString() },
-  s6: { sessionId: 's6', runtime: 'claude', projectPath: null, name: 'No folder' },
-  s7: { sessionId: 's7', runtime: 'claude', projectPath: '/tmp/demo-elsewhere', name: 'Elsewhere' },
-  s8: { sessionId: 's8', runtime: 'claude', projectPath: API, name: '', summary: '', fixtureActivity: 'subagent' },
-  s9: { sessionId: 's9', runtime: 'claude', projectPath: SHOP, name: 'Not running', fixtureActivity: 'running' },
-};
-const ACTIVE = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 'ghost'];
-
-function setGlobals({ sessions = true, platform = 'darwin', changesApi = true, active = 's2' }: { sessions?: boolean; platform?: string; changesApi?: boolean; active?: string | null } = {}) {
-  if (sessions) {
-    Reflect.set(globalThis, 'activePtyIds', new Set(ACTIVE));
-    Reflect.set(globalThis, 'sessionMap', new Map(Object.entries(SESSIONS)));
-    setPageSessions({ active: new Set(ACTIVE), sessions: new Map(Object.entries(SESSIONS)), activeId: active });
-  } else {
-    Reflect.deleteProperty(globalThis, 'activePtyIds');
-    Reflect.deleteProperty(globalThis, 'sessionMap');
-    setPageSessions({ active: null, sessions: null, activeId: active });
-  }
-  Reflect.set(globalThis, 'activeSessionId', active);
-  Reflect.set(window, 'api', changesApi ? { platform, getWorktreeChanges: () => Promise.resolve({}) } : { platform });
-}
-
-// --- Plumbing ---
-
-const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-const norm = (node: Node) => golden.normalizeHtml(node, { inner: true });
-
 /** The legacy markup, normalized: put into a div of this document. */
 function normalizedString(html: string): string {
   const div = document.createElement('div');
   div.innerHTML = html;
   return norm(div);
-}
-
-function renderedHtml(element: React.ReactElement): string {
-  const { container, unmount } = render(element);
-  const out = norm(container);
-  unmount();
-  return out;
 }
 
 let legacy: LegacyApi | null = null;
@@ -287,12 +133,6 @@ const L = (): LegacyApi => {
   if (!legacy) throw new Error('the legacy view is not loaded');
   return legacy;
 };
-
-const allRepos = [repoShop, repoApi, repoLibBroken, repoNested];
-const allWorktrees = allRepos.flatMap(repo => repo.worktrees ?? []);
-const ORDERS = twin.WT_SORT_ORDERS.map(([key]) => key);
-const FILTERS = twin.WT_FILTERS.map(([key]) => key);
-const QUERIES = ['', 'feat', 'FEAT', ' feat ', 'shop', 'api', 'locked', 'missing', 'project', 'claude', 'abcdef', 'in use', 'zzz-nothing', 'main', '10', '.worktrees'];
 
 // --- Helpers ---
 
@@ -369,7 +209,9 @@ describe('pure helpers', () => {
       }
       return out;
     };
-    check('worktrees-visible', legacy ? () => run(L()) : null, () => run(twin));
+    // The twin takes the filter and the running sessions together.
+    const wtVisibleRepositories: LegacyApi['wtVisibleRepositories'] = (...[repos, query, order, filter, running]) => twin.wtVisibleRepositories(repos, query, order, { filter, running });
+    check('worktrees-visible', legacy ? () => run(L()) : null, () => run({ wtVisibleRepositories, wtSessionsByWorktree: twin.wtSessionsByWorktree }));
     expect(twin.wtVisibleRepositories(null, '', 'default')).toEqual([]);
   });
 
@@ -470,13 +312,6 @@ describe('pure helpers', () => {
 });
 
 // --- Markup ---
-
-const ENVS: [string, WtEnv, { platform?: string; changesApi?: boolean; home?: string }][] = [
-  ['default', {}, {}],
-  ['home', { homeDir: HOME }, { home: HOME }],
-  ['win', { homeDir: HOME, platform: 'win32' }, { platform: 'win32', home: HOME }],
-  ['nochanges', { hasChangesApi: false }, { changesApi: false }],
-];
 
 /** The legacy side of a case runs with the same machine as the twin's env. */
 function inMachine<T>(machine: { platform?: string; changesApi?: boolean; home?: string }, fn: () => T): T {
@@ -585,17 +420,7 @@ describe('rows', () => {
 });
 
 describe('notice', () => {
-  const notices: [string, WtNotice | null][] = [
-    ['none', null],
-    ['busy', { kind: 'busy', text: 'Creating <feat> worktree...' }],
-    ['info', { kind: 'info', text: 'Removed 2 worktrees & "left" one' }],
-    ['info output', { kind: 'info', text: 'Pruned', output: 'Removing worktrees/gone: gitdir <missing>\n& more' }],
-    ['error', { kind: 'error', text: 'git failed' }],
-    ['error output', { kind: 'error', text: 'git failed', output: "fatal: 'x' already exists\n  second line" }],
-    ['busy output', { kind: 'busy', text: 'Working', output: 'log' }],
-    ['empty output', { kind: 'error', text: 'Failed', output: '' }],
-  ];
-  test.each(notices)('%s', (name, notice) => {
+  test.each(NOTICES)('%s', (name, notice) => {
     const react = renderedHtml(<Notice notice={notice} />);
     const html = legacy ? normalizedString(L().wtNoticeHtml(clone(notice))) : react;
     expect(react).toBe(html);
@@ -605,43 +430,6 @@ describe('notice', () => {
 });
 
 // --- The list ---
-
-const shopApi = { selectedRepo: SHOP, selectedRepos: [SHOP, API] };
-const withSettings = (sortOrder?: string, collapsedGroups?: string[]) => ({ settings: { sortOrder, collapsedGroups } });
-
-const LIST_CASES: [string, WorktreesState, (typeof ENVS)[number]][] = [
-  ['no repositories', { repositories: [], query: '', filter: 'all' }, ENVS[0]],
-  ['repositories null', { repositories: null, query: '', filter: 'all' }, ENVS[0]],
-  ['one repository', { repositories: [repoShop], query: '', filter: 'all' }, ENVS[0]],
-  ['one repository home', { repositories: [repoShop], query: '', filter: 'all' }, ENVS[1]],
-  ['one repository no changes api', { repositories: [repoShop], query: '', filter: 'all' }, ENVS[3]],
-  ['no settings', { repositories: [repoShop], query: '', filter: 'all', settings: null }, ENVS[0]],
-  ...ORDERS.map((order): [string, WorktreesState, (typeof ENVS)[number]] => [`order ${order}`, { repositories: [repoShop], query: '', filter: 'all', ...withSettings(order) }, ENVS[1]]),
-  ...FILTERS.map((filter): [string, WorktreesState, (typeof ENVS)[number]] => [`filter ${filter}`, { repositories: [repoShop, repoApi], ...shopApi, query: '', filter }, ENVS[0]]),
-  ...QUERIES.map((query): [string, WorktreesState, (typeof ENVS)[number]] => [`query ${JSON.stringify(query)}`, { repositories: [repoShop, repoApi], ...shopApi, query, filter: 'all' }, ENVS[0]]),
-  ['query and filter', { repositories: [repoShop], query: 'feat', filter: 'claude' }, ENVS[0]],
-  ['query and filter with matches', { repositories: [repoShop], query: 'feat', filter: 'changes' }, ENVS[0]],
-  ['query <b> and filter', { repositories: [repoShop], query: '<b>"x"', filter: 'codex' }, ENVS[0]],
-  ['query <b> alone', { repositories: [repoShop], query: '<b>"x"', filter: 'all' }, ENVS[0]],
-  ['unknown filter', { repositories: [repoShop], query: 'zzz', filter: 'bogus' }, ENVS[0]],
-  ['several repositories', { repositories: allRepos, selectedRepo: SHOP, selectedRepos: [SHOP, API, `${PKG}/.git`, LIB], query: '', filter: 'all', ...withSettings('nameAsc') }, ENVS[1]],
-  ['several repositories, one shown', { repositories: allRepos, selectedRepo: API, selectedRepos: [API], query: '', filter: 'all' }, ENVS[0]],
-  ['several repositories, none selected', { repositories: allRepos, query: '', filter: 'all' }, ENVS[0]],
-  ['several repositories, nowhere', { repositories: allRepos, selectedRepo: '/nowhere', selectedRepos: ['/x'], query: '', filter: 'all' }, ENVS[0]],
-  ['error repository alone', { repositories: [repoLibBroken], query: '', filter: 'all' }, ENVS[0]],
-  ['error repository with another', { repositories: [repoLibBroken, repoApi], selectedRepo: LIB, selectedRepos: [LIB, API], query: '', filter: 'all' }, ENVS[0]],
-  ['error repository filtered', { repositories: [repoLibBroken, repoApi], selectedRepo: LIB, selectedRepos: [LIB, API], query: '', filter: 'locked' }, ENVS[0]],
-  ['collapsed', { repositories: [repoShop, repoApi], ...shopApi, query: '', filter: 'all', ...withSettings('default', [repoShop.id]) }, ENVS[0]],
-  ['collapsed but searching', { repositories: [repoShop, repoApi], ...shopApi, query: 'v2', filter: 'all', ...withSettings('default', [repoShop.id, repoApi.id]) }, ENVS[0]],
-  ['collapsed but filtering', { repositories: [repoShop, repoApi], ...shopApi, query: '', filter: 'changes', ...withSettings('default', [repoShop.id, repoApi.id]) }, ENVS[0]],
-  ['all collapsed', { repositories: [repoShop, repoApi], ...shopApi, query: '', filter: 'all', ...withSettings('default', [repoShop.id, repoApi.id]) }, ENVS[0]],
-  ['windows file manager', { repositories: [repoShop], query: '', filter: 'all' }, ENVS[2]],
-  ['query names a repository', { repositories: [repoShop, repoApi], ...shopApi, query: 'api', filter: 'unpushed' }, ENVS[0]],
-  ['repository without worktrees key', { repositories: [{ id: 'x/.git', name: 'bare', mainPath: '/home/demo/bare' }], query: '', filter: 'all' }, ENVS[0]],
-];
-
-/** Without a session source (no app shell) the list is the same but for the running buttons: a few cases show it. */
-const IDLE_CASES = ['no repositories', 'one repository', 'filter running', 'several repositories', 'order modifiedDesc'];
 
 describe('the whole list', () => {
   for (const withSessions of [true, false]) {

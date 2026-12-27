@@ -169,8 +169,7 @@ function createStart({
           isDestroyed: () => false, on: (name, fn) => { listeners[`window ${name}`] = fn; },
           webContents: { id: 1, isDestroyed: () => false, send: (...args) => app.sent.push(args) },
         };
-        const { mainWindowClosed } = require(P.file('src/main/app/main-window.ts')); // what the window's close does
-        context.mainWindow.on('closed', () => mainWindowClosed({ ...context, stoppedSessions: vm.runInContext('stoppedSessions', context), setMainWindow: win => { context.mainWindow = win; } }));
+        context.mainWindow.on('closed', () => context.mainWindowClosed({ ...context, stoppedSessions: vm.runInContext('stoppedSessions', context), setMainWindow: win => { context.mainWindow = win; } }));
       },
       sessionWindows: load('session-windows').createSessionWindows({
         getMainWindow: () => context.mainWindow, activeSessions: app.activeSessions, emit: broadcast.emit, log,
@@ -189,6 +188,10 @@ function createStart({
     });
     context.state = context; // what changes while the app runs is read and written as main.ts's state
     context.make = context; // and the factories main.ts hands to the session tools are these globals
+    // What the window's close does (app/main-window.ts), cut from the file and run as written: the module
+    // required here would be measured as tsx compiles it, over what the app's own scenarios measure of it.
+    const closing = P.code('src/main/app/main-window.ts');
+    vm.runInContext(closing.slice(closing.indexOf('function stopWindowSessions'), closing.indexOf('function holdOnClose')).replace('export function', 'function'), context);
     vm.runInContext(code, context);
     const read = name => vm.runInContext(name, context);
     // What main.js takes from its app/ modules is a const, not a property of the context.

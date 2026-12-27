@@ -198,9 +198,17 @@ void plainTest('a change of the rules saved by the panel or a phone reaches the 
     between('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'),
     between("// The command guard's rules, for the Claude sessions", '\n  return {'),
   ].join('\n'), context);
-  const patcher = require(srcPaths.file('src/main/app/settings-wiring.ts')).createPatcher({
-    ...context, guardRulesChanged: () => require('node:vm').runInContext('guardRulesChanged()', context), shellProfileIds: context.shellProfileIdChoices,
-    onHarnessesChanged() {}, lspManager: { stopAll() {} }, webContents: { getAllWebContents: () => [] }, emit() {},
+  // The patcher the panel and a phone save through, as app/settings-wiring.ts makes it.
+  const { settingsPatcher: patcher } = require(srcPaths.file('src/main/app/settings-wiring.ts')).createSettingsWiring({
+    ipcMain: { handle() {} }, state: {}, late: () => ({}), launchableHarnessIds: context.launchableHarnessIds,
+    harness: {
+      stopHarnessWatchers() {}, startHarnessWatchers() {}, restartProjectsWatcher() {}, reconcileCacheFromFilesystem() {},
+      notifyRendererProjectsChanged() {}, emit() {}, log: context.log,
+    },
+    patcher: {
+      ...context, guardRulesChanged: () => require('node:vm').runInContext('guardRulesChanged()', context), shellProfileIds: context.shellProfileIdChoices,
+      lspManager: { stopAll() {} }, webContents: { getAllWebContents: () => [] }, emit() {},
+    },
   });
   const patch = value => patcher.patch('global', value);
   const rules = path.join(dir, 'forbid.txt');

@@ -26,10 +26,8 @@ function bootTransitions({ PROJECTS_DIR, activeSessions, log, copySessionAssignm
 type Transitions = ReturnType<typeof bootTransitions>;
 type Pending = ReturnType<typeof createPendingLaunch>;
 
-function bootProjectsWatcher(host: WatchHost, { detectSessionTransitions }: Transitions, pending: () => Pending) {
+function bootProjectsWatcher(host: WatchHost, { detectSessionTransitions }: Transitions, { hasPendingLaunches, resolvePendingLaunches }: Pick<Pending, 'hasPendingLaunches' | 'resolvePendingLaunches'>) {
   const { PROJECTS_DIR, DEFAULT_HARNESS, harnessEnabled, claudeHarness, refreshFolder, notifyRendererProjectsChanged, claudeAccounts } = host;
-  const hasPendingLaunches = () => pending().hasPendingLaunches();
-  const resolvePendingLaunches = (candidates: string[]) => pending().resolvePendingLaunches(candidates);
   // --- fs.watch on projects directory ---
   let projectsWatchers: import('fs').FSWatcher[] = [];
 
@@ -83,7 +81,7 @@ function bootHarnessWatchers(host: WatchHost, { resolvePendingLaunches, pendingL
 
 export function bootWatching(host: WatchHost) {
   const transitions = bootTransitions(host);
-  const projectsWatching = bootProjectsWatcher(host, transitions, () => pending);
   const pending = bootPendingLaunches(host, transitions);
+  const projectsWatching = bootProjectsWatcher(host, transitions, pending);
   return { ...transitions, ...projectsWatching, ...pending, ...bootHarnessWatchers(host, pending) };
 }

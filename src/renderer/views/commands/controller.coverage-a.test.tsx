@@ -2,65 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Commands palette's controller (controller.ts), first part: the button in the terminal header, the session in
 // front, opening and closing the palette, a click outside, where it sits, and the pin.
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { CommandCatalog, CommandDoc } from '../../../../shared/src/command-catalog-model';
+import { describe, expect, test, vi } from 'vitest';
+import type { CommandCatalog } from '../../../../shared/src/command-catalog-model';
 import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { CommandPaletteController } from './controller';
-import type { PaletteHost, Session, TerminalEntry } from './controller';
 import { rectWith } from '../../../../testing/git-graph/kit';
+import { api, CATALOG, controllerWorld, host, make, ready, setMac, state } from '../../../../testing/commands-controller-kit';
 
-const entry = (over: Partial<CommandDoc> & { name: string }): CommandDoc => ({
-  id: `claude:slash:${over.name}`, cli: 'claude', kind: 'slash', command: `/${over.name}`, description: over.name, source: 'official-docs', ...over,
-});
-const CATALOG: CommandCatalog = {
-  cli: 'claude', target: 'agent', version: {}, docs: { origin: 'bundled' },
-  entries: [entry({ name: 'compact' }), entry({ name: 'exit' })],
-};
-
-type Api = {
-  getCommandCatalogClis: ReturnType<typeof vi.fn>;
-  getCommandCatalog: ReturnType<typeof vi.fn>;
-  openCommandsWindow: ReturnType<typeof vi.fn>;
-};
-let api: Api & { platform: string };
-let state: { active: string | null; open: Map<string, TerminalEntry>; sessions: Map<string, Session>; mac: boolean; inWindow: boolean };
-
-const host = (): PaletteHost => ({
-  inWindow: state.inWindow,
-  isMac: () => state.mac,
-  activeSessionId: () => state.active,
-  openSessions: () => state.open,
-  sessionMap: () => state.sessions,
-  attention: () => new Set(),
-  busy: () => new Map(),
-});
-const make = () => new CommandPaletteController(host());
-/** The platform of the host and of the page's shortcuts (window.api.platform) change together. */
-const setMac = (mac: boolean): void => { state.mac = mac; api.platform = mac ? 'darwin' : 'linux'; };
-/** A controller whose session in front is a Claude one, with the CLIs known. */
-async function ready() {
-  const controller = make();
-  await controller.loadClis();
-  return controller;
-}
-
-beforeEach(() => {
-  state = { active: 's1', open: new Map(), sessions: new Map([['s1', { sessionId: 's1', runtime: 'claude' }]]), mac: false, inWindow: false };
-  api = {
-    getCommandCatalogClis: vi.fn().mockResolvedValue(['claude', 'codex']),
-    getCommandCatalog: vi.fn().mockResolvedValue(CATALOG),
-    openCommandsWindow: vi.fn(),
-    platform: 'linux',
-  };
-  Object.assign(window, { api: api });
-  localStorage.clear();
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  document.body.replaceChildren();
-  Reflect.deleteProperty(window, 'api');
-});
+controllerWorld();
 
 describe('target, hasCatalog, state', () => {
   test('the session in front comes from the open terminal, else from the session map; none when unknown', () => {
@@ -99,7 +48,10 @@ describe('target, hasCatalog, state', () => {
 
   test('state: waiting for an answer, working, or idle', () => {
     const attention = new Set(['a']);
-    const busy = new Map([['b', true], ['c', false]]);
+    const busy = new Map([
+      ['b', true],
+      ['c', false],
+    ]);
     const controller = new CommandPaletteController({ ...host(), attention: () => attention, busy: () => busy });
     expect([controller.state('a'), controller.state('b'), controller.state('c'), controller.state('d')]).toEqual(['attention', 'busy', 'idle', 'idle']);
   });
@@ -122,7 +74,11 @@ describe('the button in the terminal header', () => {
   const header = (...ids: string[]) => {
     const controls = document.createElement('div');
     controls.id = 'terminal-header-controls';
-    for (const id of ids) { const el = document.createElement('span'); el.id = id; controls.append(el); }
+    for (const id of ids) {
+      const el = document.createElement('span');
+      el.id = id;
+      controls.append(el);
+    }
     document.body.append(controls);
     return controls;
   };
@@ -271,7 +227,11 @@ describe('open, close, toggle', () => {
   test('an answer for a palette that was closed or replaced meanwhile is dropped', async () => {
     const controller = await ready();
     let late: (catalog: CommandCatalog) => void = () => {};
-    api.getCommandCatalog.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.getCommandCatalog.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     const first = controller.open();
     controller.close();
     late(CATALOG);
@@ -284,7 +244,11 @@ describe('open, close, toggle', () => {
     const controller = await ready();
     await controller.open();
     expect(controller.palette?.pinned).toBe(true);
-    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('denied'); } });
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('denied');
+      },
+    });
     await controller.open();
     expect(controller.palette?.pinned).toBe(false);
     vi.stubGlobal('localStorage', undefined);
@@ -399,7 +363,13 @@ describe('the pin and the tools', () => {
     vi.stubGlobal('localStorage', undefined);
     controller.togglePin();
     expect(controller.palette?.pinned).toBe(true);
-    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new Error('full'); }, removeItem: () => {} });
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('full');
+      },
+      removeItem: () => {},
+    });
     controller.togglePin();
     controller.togglePin();
     expect(controller.palette?.pinned).toBe(true);
@@ -448,7 +418,7 @@ describe('the pin and the tools', () => {
     expect(controller.palette).toBeNull();
   });
 
-  test('a shell\'s palette names its CLI; a session no longer in front is read from the map; an unnamed one has no title', async () => {
+  test("a shell's palette names its CLI; a session no longer in front is read from the map; an unnamed one has no title", async () => {
     state.sessions.set('s1', { sessionId: 's1', type: 'terminal', aiTitle: 'AI title' });
     state.sessions.set('s2', { sessionId: 's2', runtime: 'claude' });
     api.getCommandCatalog.mockResolvedValue({ ...CATALOG, target: 'terminal', cli: 'codex' });

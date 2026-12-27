@@ -4261,7 +4261,7 @@
   },
   "src/renderer/views/commands/CommandPalette.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 8
+      "count": 7
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 3
@@ -4273,19 +4273,13 @@
       "count": 1
     },
     "complexity": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
+      "count": 2
     },
     "sonarjs/no-nested-template-literals": {
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 6
+      "count": 4
     }
   },
   "src/renderer/views/commands/commands.golden.test.tsx": {

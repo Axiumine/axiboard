@@ -359,11 +359,12 @@ function createSymbolPicker(parent: HTMLElement, view: EditorView): SymbolPicker
   const list = present(box.querySelector('.cm-symbol-list'), 'symbol list');
   const picker: Picker = { view, box, input, list, symbols: [], shown: [], active: 0, original: null };
 
+  const close: SymbolPicker['close'] = (options) => closePicker(picker, options);
   input.addEventListener('input', () => { picker.active = 0; render(picker); });
   input.addEventListener('keydown', (e: KeyboardEvent) => pickerKey(picker, e));
-  input.addEventListener('blur', () => setTimeout(() => { if (!box.contains(document.activeElement)) closePicker(picker, { focus: false, restore: false }); }, 0));
+  input.addEventListener('blur', () => setTimeout(() => { if (!box.contains(document.activeElement)) close({ focus: false, restore: false }); }, 0));
 
-  return { open: () => openPicker(picker), close: (options) => closePicker(picker, options), isOpen: () => box.style.display !== 'none' };
+  return { open: () => openPicker(picker), close, isOpen: () => box.style.display !== 'none' };
 }
 
 function openSymbolPicker(view: EditorView): boolean {

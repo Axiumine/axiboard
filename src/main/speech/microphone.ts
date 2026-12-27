@@ -45,8 +45,7 @@ export interface Microphone {
 
 const LARGEST_16_BIT = 32_768;
 
-const asNumbers = (samples: Float32Array | Int16Array): Float32Array =>
-  samples instanceof Float32Array ? samples : Float32Array.from(samples, (value) => value / LARGEST_16_BIT);
+const asNumbers = (samples: Float32Array | Int16Array): Float32Array => (samples instanceof Float32Array ? samples : Float32Array.from(samples, (value) => value / LARGEST_16_BIT));
 
 const SAMPLES_IN_A_MS = 16;
 /** Some minutes of audio, more than the longest sentence and the wait for its text. */
@@ -76,15 +75,19 @@ class SampleClock {
 
 type EngineStreams = Pick<EngineProcess, 'audio' | 'close' | 'drop'>;
 
-/** Open a microphone on the engine `start` gives a stream of; `onEvent` hears what it brings. */
-export function openMicrophone(engine: EngineStreams, start: (onEvent: (event: StreamEvent) => void) => Promise<number>, onEvent: (event: MicrophoneEvent) => void, now: () => number = Date.now): Microphone {
-  const clock = new SampleClock(now);
+/** What a microphone brings until it is over: each event told to `onEvent`, and the whole text, or why there is none. */
+function createHearing(clock: SampleClock, onEvent: (event: MicrophoneEvent) => void) {
   let isOver = false;
   let finish: (text: string) => void;
   let giveUp: (err: SpeechError) => void;
-  const outcome = new Promise<string>((resolve, reject) => { finish = resolve; giveUp = reject; });
+  const outcome = new Promise<string>((resolve, reject) => {
+    finish = resolve;
+    giveUp = reject;
+  });
   // Whoever only listens to the events is told there.
-  outcome.catch(() => { /* told by the `failed` event, and by close() */ });
+  outcome.catch(() => {
+    /* told by the `failed` event, and by close() */
+  });
 
   const fail = (err: SpeechError): void => {
     if (isOver) return;
@@ -95,32 +98,59 @@ export function openMicrophone(engine: EngineStreams, start: (onEvent: (event: S
   const hear = (event: StreamEvent): void => {
     if (isOver) return;
     switch (event.type) {
-      case 'closed': isOver = true; finish(event.text); break;
-      case 'failed': fail(new SpeechError('engine-failed', event.message)); break;
-      case 'voice': onEvent({ type: 'voice', speaking: event.speaking }); break;
+      case 'closed':
+        isOver = true;
+        finish(event.text);
+        break;
+      case 'failed':
+        fail(new SpeechError('engine-failed', event.message));
+        break;
+      case 'voice':
+        onEvent({ type: 'voice', speaking: event.speaking });
+        break;
       case 'opened':
-      case 'skipped': onEvent({ type: event.type }); break;
-      default: onEvent({ type: event.type, text: event.text, startedAt: clock.timeOf(event.from) });
+      case 'skipped':
+        onEvent({ type: event.type });
+        break;
+      default:
+        onEvent({ type: event.type, text: event.text, startedAt: clock.timeOf(event.from) });
     }
   };
+  return { outcome, fail, hear };
+}
+
+/** Open a microphone on the engine `start` gives a stream of; `onEvent` hears what it brings. */
+export function openMicrophone(engine: EngineStreams, start: (onEvent: (event: StreamEvent) => void) => Promise<number>, onEvent: (event: MicrophoneEvent) => void, now: () => number = Date.now): Microphone {
+  const clock = new SampleClock(now);
+  const { outcome, fail, hear } = createHearing(clock, onEvent);
   const stream = start(hear).catch((err: unknown) => {
     fail(err instanceof SpeechError ? err : new SpeechError('engine-failed', messageOf(err)));
     return null;
   });
-  const whenOpen = (work: (id: number) => void): void => { void stream.then((id) => { if (id !== null) work(id); }); };
+  const whenOpen = (work: (id: number) => void): void => {
+    void stream.then((id) => {
+      if (id !== null) work(id);
+    });
+  };
 
   return {
     push: (samples) => {
       clock.heard(samples.length);
-      whenOpen((id) => { engine.audio(id, asNumbers(samples)); });
+      whenOpen((id) => {
+        engine.audio(id, asNumbers(samples));
+      });
     },
     close: () => {
-      whenOpen((id) => { engine.close(id); });
+      whenOpen((id) => {
+        engine.close(id);
+      });
       return outcome;
     },
     cancel: () => {
       fail(new SpeechError('cancelled', 'The dictation was cancelled'));
-      whenOpen((id) => { engine.drop(id); });
+      whenOpen((id) => {
+        engine.drop(id);
+      });
     },
   };
 }

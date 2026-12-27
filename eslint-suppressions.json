@@ -6696,15 +6696,6 @@
     }
   },
   "src/renderer/views/schedules/ScheduleDialog.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "react-hooks/exhaustive-deps": {
       "count": 2
     },

@@ -42,8 +42,7 @@ export interface SquadRequest {
 }
 
 const isMember = (value: unknown): value is SquadMember => isRecord(value) && typeof value.name === 'string' && typeof value.cli === 'string';
-const isPresets = (value: unknown): value is Record<string, SquadMember[]> =>
-  isRecord(value) && Object.values(value).every(members => isList(members) && members.every(isMember));
+const isPresets = (value: unknown): value is Record<string, SquadMember[]> => isRecord(value) && Object.values(value).every((members) => isList(members) && members.every(isMember));
 
 /** common/squad-presets.ts's presets (a UMD module: its module.exports is the default export). */
 const squadPresets = (): Record<string, SquadMember[]> => {
@@ -55,19 +54,26 @@ const launchClis = (): readonly string[] => DEFAULT_CLIS;
 
 /** A CLI for each member of a preset: its own, or the one in `chosen` for its name. */
 export function squadMembersHtml(presetId: string, chosen: Record<string, string> = {}): string {
-  return present(squadPresets()[presetId], 'squad preset').map(({ name, cli }) => {
-    const current = chosen[name] || cli;
-    const options = launchClis().map(id => `<option value="${escapeAttr(id)}"${id === current ? ' selected' : ''}>${escapeHtml(harnessLabel(id))}</option>`).join('');
-    return `<label><span>${escapeHtml(name)}</span><select class="settings-select" data-member="${escapeAttr(name)}">${options}</select></label>`;
-  }).join('');
+  return present(squadPresets()[presetId], 'squad preset')
+    .map(({ name, cli }) => {
+      const current = chosen[name] || cli;
+      const options = launchClis()
+        .map((id) => `<option value="${escapeAttr(id)}"${id === current ? ' selected' : ''}>${escapeHtml(harnessLabel(id))}</option>`)
+        .join('');
+      return `<label><span>${escapeHtml(name)}</span><select class="settings-select" data-member="${escapeAttr(name)}">${options}</select></label>`;
+    })
+    .join('');
 }
 
 /** The dialog's markup, as a string (the dialog itself is SquadDialog). */
 export function squadDialogHtml(project: SquadProject): string {
   const presets = Object.entries(squadPresets())
-    .map(([id, members]) => `<option value="${escapeAttr(id)}">${escapeHtml(`${id}: ${members.map(one => one.name).join(', ')}`)}</option>`).join('');
-  const tracks = (project.tracks || []).filter(track => track.status !== 'done')
-    .map(track => `<option value="${escapeAttr(track.id)}">${escapeHtml(track.name)}</option>`).join('');
+    .map(([id, members]) => `<option value="${escapeAttr(id)}">${escapeHtml(`${id}: ${members.map((one) => one.name).join(', ')}`)}</option>`)
+    .join('');
+  const tracks = (project.tracks || [])
+    .filter((track) => track.status !== 'done')
+    .map((track) => `<option value="${escapeAttr(track.id)}">${escapeHtml(track.name)}</option>`)
+    .join('');
   const field = (label: string, description: string, control: string, wide = false): string => `
     <div class="settings-field${wide ? ' settings-field-wide' : ''}">
       <div class="settings-field-info"><span class="settings-label">${label}</span><div class="settings-description">${description}</div></div>
@@ -75,14 +81,10 @@ export function squadDialogHtml(project: SquadProject): string {
     </div>`;
   return `
     <h3>New squad — ${escapeHtml(project.name)}</h3>
-    ${field('Preset', 'The lead splits the goal and gives the others their tasks; the reviewer reviews them.',
-      `<div class="settings-field-control"><select class="settings-select" id="sq-preset">${presets}</select></div>`)}
-    ${field('Goal', 'What the squad must do. Every session gets it in its first prompt.',
-      '<div class="settings-field-control"><textarea class="settings-input sd-prompt" id="sq-goal" rows="5" placeholder="What should the squad do?"></textarea></div>', true)}
-    ${field('Track', "Its sessions land here and start where the track's sessions start",
-      `<div class="settings-field-control"><select class="settings-select" id="sq-track"><option value="">General</option>${tracks}</select></div>`)}
-    ${field('CLI', 'For each session of the squad',
-      `<div class="settings-field-control sd-time-row" id="sq-members">${squadMembersHtml('pair')}</div>`, true)}
+    ${field('Preset', 'The lead splits the goal and gives the others their tasks; the reviewer reviews them.', `<div class="settings-field-control"><select class="settings-select" id="sq-preset">${presets}</select></div>`)}
+    ${field('Goal', 'What the squad must do. Every session gets it in its first prompt.', '<div class="settings-field-control"><textarea class="settings-input sd-prompt" id="sq-goal" rows="5" placeholder="What should the squad do?"></textarea></div>', true)}
+    ${field('Track', "Its sessions land here and start where the track's sessions start", `<div class="settings-field-control"><select class="settings-select" id="sq-track"><option value="">General</option>${tracks}</select></div>`)}
+    ${field('CLI', 'For each session of the squad', `<div class="settings-field-control sd-time-row" id="sq-members">${squadMembersHtml('pair')}</div>`, true)}
     <div class="sd-error" id="sq-error" hidden></div>
     <div class="new-session-actions">
       <span class="ws-flex"></span>
@@ -100,7 +102,11 @@ export function squadRequest(project: { id: string }, { presetId, goal, trackId,
 function MemberSelect({ member, current }: { member: string; current: string }): ReactElement {
   return (
     <select className="settings-select" data-member={member} defaultValue={current}>
-      {launchClis().map(id => <option key={id} value={id}>{harnessLabel(id)}</option>)}
+      {launchClis().map((id) => (
+        <option key={id} value={id}>
+          {harnessLabel(id)}
+        </option>
+      ))}
     </select>
   );
 }
@@ -113,9 +119,7 @@ interface SquadFields {
 }
 
 /** The CLI each member's select holds. */
-const chosenClis = (members: HTMLDivElement | null): Record<string, string> => Object.fromEntries(
-  [...present(members, 'members').querySelectorAll<HTMLSelectElement>('select[data-member]')].map(select => [String(select.dataset.member), select.value]),
-);
+const chosenClis = (members: HTMLDivElement | null): Record<string, string> => Object.fromEntries([...present(members, 'members').querySelectorAll<HTMLSelectElement>('select[data-member]')].map((select) => [String(select.dataset.member), select.value]));
 
 /** What the start of a squad changes in the dialog. */
 interface StartUi {
@@ -129,12 +133,20 @@ interface StartUi {
 async function startFrom(project: SquadProject, fields: SquadFields, ui: StartUi): Promise<void> {
   if (ui.busy.current) return;
   const goal = present(fields.goal.current, 'goal').value;
-  if (!goal.trim()) { ui.setError('Write the goal of the squad.'); return; }
+  if (!goal.trim()) {
+    ui.setError('Write the goal of the squad.');
+    return;
+  }
   ui.busy.current = true;
   ui.setBusy(true);
-  const result = await window.api.startSquad(squadRequest(project, {
-    presetId: ui.presetId, goal, trackId: present(fields.track.current, 'track').value, clis: chosenClis(fields.members.current),
-  }));
+  const result = await window.api.startSquad(
+    squadRequest(project, {
+      presetId: ui.presetId,
+      goal,
+      trackId: present(fields.track.current, 'track').value,
+      clis: chosenClis(fields.members.current),
+    }),
+  );
   // Sessions that started keep running: the dialog closes, and says what did not start.
   if (result?.sessions?.length || !result?.error) {
     ui.close();
@@ -172,7 +184,10 @@ function useSquadDialog(project: SquadProject, presetId: string, onClose: () => 
   // Stops the key listener (on this document and the sidebar window's).
   const stopKeys = useRef<(() => void) | null>(null);
   const keyHandler = useRef((e: KeyboardEvent): void => {
-    if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); }
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      closeRef.current();
+    }
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void startRef.current();
   });
 
@@ -180,7 +195,10 @@ function useSquadDialog(project: SquadProject, presetId: string, onClose: () => 
     const handler = keyHandler.current;
     stopKeys.current = listenOnBothWindows('document', 'keydown', handler);
     const timer = setTimeout(() => goalRef.current?.focus(), 0);
-    return () => { stopKeys.current?.(); clearTimeout(timer); };
+    return () => {
+      stopKeys.current?.();
+      clearTimeout(timer);
+    };
   }, []);
 
   return { error, busy, goalRef, trackRef, membersRef, start, close };
@@ -190,10 +208,15 @@ function useSquadDialog(project: SquadProject, presetId: string, onClose: () => 
 function presetRow(presets: Record<string, SquadMember[]>, presetId: string, onPick: (presetId: string) => void): ReactElement {
   return (
     <div className="settings-field">
-      <div className="settings-field-info"><span className="settings-label">Preset</span><div className="settings-description">The lead splits the goal and gives the others their tasks; the reviewer reviews them.</div></div>
+      <div className="settings-field-info">
+        <span className="settings-label">Preset</span>
+        <div className="settings-description">The lead splits the goal and gives the others their tasks; the reviewer reviews them.</div>
+      </div>
       <div className="settings-field-control">
-        <select className="settings-select" id="sq-preset" value={presetId} onChange={e => onPick(e.target.value)}>
-          {Object.entries(presets).map(([id, list]) => <option key={id} value={id}>{`${id}: ${list.map(one => one.name).join(', ')}`}</option>)}
+        <select className="settings-select" id="sq-preset" value={presetId} onChange={(e) => onPick(e.target.value)}>
+          {Object.entries(presets).map(([id, list]) => (
+            <option key={id} value={id}>{`${id}: ${list.map((one) => one.name).join(', ')}`}</option>
+          ))}
         </select>
       </div>
     </div>
@@ -205,19 +228,53 @@ function goalRows(project: SquadProject, goalRef: SquadFields['goal'], trackRef:
   return (
     <>
       <div className="settings-field settings-field-wide">
-        <div className="settings-field-info"><span className="settings-label">Goal</span><div className="settings-description">What the squad must do. Every session gets it in its first prompt.</div></div>
-        <div className="settings-field-control"><textarea ref={goalRef} className="settings-input sd-prompt" id="sq-goal" rows={5} placeholder="What should the squad do?"></textarea></div>
+        <div className="settings-field-info">
+          <span className="settings-label">Goal</span>
+          <div className="settings-description">What the squad must do. Every session gets it in its first prompt.</div>
+        </div>
+        <div className="settings-field-control">
+          <textarea ref={goalRef} className="settings-input sd-prompt" id="sq-goal" rows={5} placeholder="What should the squad do?"></textarea>
+        </div>
       </div>
       <div className="settings-field">
-        <div className="settings-field-info"><span className="settings-label">Track</span><div className="settings-description">Its sessions land here and start where the track's sessions start</div></div>
+        <div className="settings-field-info">
+          <span className="settings-label">Track</span>
+          <div className="settings-description">Its sessions land here and start where the track's sessions start</div>
+        </div>
         <div className="settings-field-control">
           <select ref={trackRef} className="settings-select" id="sq-track">
             <option value="">General</option>
-            {(project.tracks || []).filter(track => track.status !== 'done').map(track => <option key={track.id} value={track.id}>{track.name}</option>)}
+            {(project.tracks || [])
+              .filter((track) => track.status !== 'done')
+              .map((track) => (
+                <option key={track.id} value={track.id}>
+                  {track.name}
+                </option>
+              ))}
           </select>
         </div>
       </div>
     </>
+  );
+}
+
+/** The CLI of each session of the squad: the one chosen for its name, else the preset's. */
+function membersRow(list: SquadMember[], presetId: string, members: Record<string, string>, membersRef: SquadFields['members']): ReactElement {
+  return (
+    <div className="settings-field settings-field-wide">
+      <div className="settings-field-info">
+        <span className="settings-label">CLI</span>
+        <div className="settings-description">For each session of the squad</div>
+      </div>
+      <div ref={membersRef} className="settings-field-control sd-time-row" id="sq-members">
+        {list.map(({ name, cli }) => (
+          <label key={`${presetId}/${name}`}>
+            <span>{name}</span>
+            <MemberSelect member={name} current={members[name] || cli} />
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -239,19 +296,25 @@ function SquadDialog({ project, onClose }: { project: SquadProject; onClose: () 
         <h3>New squad — {project.name}</h3>
         {presetRow(presets, presetId, pickPreset)}
         {goalRows(project, d.goalRef, d.trackRef)}
-        <div className="settings-field settings-field-wide">
-          <div className="settings-field-info"><span className="settings-label">CLI</span><div className="settings-description">For each session of the squad</div></div>
-          <div ref={d.membersRef} className="settings-field-control sd-time-row" id="sq-members">
-            {(presets[presetId] as SquadMember[]).map(({ name, cli }) => (
-              <label key={`${presetId}/${name}`}><span>{name}</span><MemberSelect member={name} current={members[name] || cli} /></label>
-            ))}
-          </div>
+        {membersRow(presets[presetId] as SquadMember[], presetId, members, d.membersRef)}
+        <div className="sd-error" id="sq-error" hidden={d.error === null}>
+          {d.error ?? ''}
         </div>
-        <div className="sd-error" id="sq-error" hidden={d.error === null}>{d.error ?? ''}</div>
         <div className="new-session-actions">
           <span className="ws-flex"></span>
-          <button type="button" className="new-session-cancel-btn" onClick={d.close}>Cancel</button>
-          <button type="button" className="new-session-start-btn" disabled={d.busy} onClick={() => { void d.start(); }}>Start squad</button>
+          <button type="button" className="new-session-cancel-btn" onClick={d.close}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="new-session-start-btn"
+            disabled={d.busy}
+            onClick={() => {
+              void d.start();
+            }}
+          >
+            Start squad
+          </button>
         </div>
       </div>
     </div>

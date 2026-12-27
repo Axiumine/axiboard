@@ -78,8 +78,8 @@ export function focusAndSelect(el: HTMLElement): void {
   if (canSelect(el)) el.select();
 }
 
-export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
-  const { primaryLabel = 'OK', onSubmit, onCancel, focusSelector, modifierEnterOnly = false, canSubmit, onBusyCancel, onIdle } = options;
+/** The overlay and the dialog of `options`, put in the window the user is in. */
+function placeFormDialog(options: FormDialogOptions): { overlay: HTMLDivElement; dialog: HTMLDivElement } {
   const overlay = document.createElement('div');
   overlay.className = 'add-project-overlay gg-dialog-overlay';
   const dialog = document.createElement('div');
@@ -89,25 +89,31 @@ export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
   dialog.innerHTML = formDialogHtml(options);
   overlay.appendChild(dialog);
   placeOverlay(overlay, 'dialog');
+  return { overlay, dialog };
+}
 
-  let closed = false;
-  let busy = false;
-  function close() {
-    if (closed) return;
-    closed = true;
-    overlay.remove();
-    stopKeys();
-  }
-  function cancel() { if (busy) return; close(); if (onCancel) onCancel(); }
+const errorLine = (dialog: HTMLDivElement): HTMLElement => present(dialog.querySelector<HTMLElement>('.gg-dialog-error'), 'error line');
 
-  // While the primary action runs every field and button is disabled and the
-  // primary button spins; when it fails the dialog shows the error and is
-  // enabled again, so it can be retried.
-  const primaryBtn = present(dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), 'primary button');
+function showDialogError(dialog: HTMLDivElement, message: string): void {
+  const err = errorLine(dialog);
+  err.textContent = message;
+  err.hidden = false;
+}
+
+function hideDialogError(dialog: HTMLDivElement): void {
+  const err = errorLine(dialog);
+  err.textContent = '';
+  err.hidden = true;
+}
+
+/**
+ * While the primary action runs every field and button is disabled and the primary button spins; when it fails the
+ * dialog shows the error and is enabled again, so it can be retried.
+ */
+function busyToggle(dialog: HTMLDivElement, primaryBtn: HTMLButtonElement, primaryLabel: string, onBusyCancel: FormDialogOptions['onBusyCancel']): (on: boolean) => void {
   const primaryHtml = escapeHtml(primaryLabel);
   let disabledWhileBusy: (HTMLInputElement | HTMLButtonElement)[] = [];
-  function setBusy(on: boolean) {
-    busy = on;
+  return (on) => {
     dialog.setAttribute('aria-busy', on ? 'true' : 'false');
     if (on) {
       // An action that can be stopped (onBusyCancel) keeps its Cancel button.
@@ -120,27 +126,42 @@ export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
       disabledWhileBusy = [];
       primaryBtn.innerHTML = primaryHtml;
     }
-  }
-  async function submit() {
-    if (busy || closed || !onSubmit || (canSubmit && !canSubmit())) return;
-    hideError();
+  };
+}
+
+/** What an open dialog keeps: whether it closed, and whether its action runs. */
+interface DialogState {
+  closed: boolean;
+  busy: boolean;
+}
+
+/** The primary action: run once at a time, its failure shown in the dialog. */
+function submitter(state: DialogState, dialog: HTMLDivElement, options: FormDialogOptions, setBusy: (on: boolean) => void): () => Promise<void> {
+  const { onSubmit, canSubmit, onIdle } = options;
+  return async () => {
+    if (state.busy || state.closed || !onSubmit || (canSubmit && !canSubmit())) return;
+    hideDialogError(dialog);
     setBusy(true);
     try {
       await onSubmit();
     } catch (err) {
-      if (!closed) showError(saidOr(err, String(err)));
+      if (!state.closed) showDialogError(dialog, saidOr(err, String(err)));
     } finally {
-      if (!closed) {
+      if (!state.closed) {
         setBusy(false);
         if (onIdle) onIdle();
       }
     }
-  }
+  };
+}
 
-  function onKey(e: KeyboardEvent) {
-    if (closed) return;
+/** The dialog's keys: Escape and Enter. */
+function dialogKeys(state: DialogState, options: FormDialogOptions, cancel: () => void, submit: () => Promise<void>): (e: KeyboardEvent) => void {
+  const { modifierEnterOnly = false, onBusyCancel } = options;
+  return (e) => {
+    if (state.closed) return;
     // A confirmation opened by the running action answers its own keys.
-    if (busy) {
+    if (state.busy) {
       if (e.key === 'Escape' && onBusyCancel) { e.stopPropagation(); onBusyCancel(); }
       return;
     }
@@ -150,28 +171,38 @@ export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
       if (e.preventDefault) e.preventDefault();
       void submit();
     }
+  };
+}
+
+export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
+  const { primaryLabel = 'OK', onCancel, focusSelector, onBusyCancel } = options;
+  const { overlay, dialog } = placeFormDialog(options);
+
+  const state: DialogState = { closed: false, busy: false };
+  function close() {
+    if (state.closed) return;
+    state.closed = true;
+    overlay.remove();
+    stopKeys();
   }
-  const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
+  function cancel() { if (state.busy) return; close(); if (onCancel) onCancel(); }
+
+  const primaryBtn = present(dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), 'primary button');
+  const toggleFields = busyToggle(dialog, primaryBtn, primaryLabel, onBusyCancel);
+  const submit = submitter(state, dialog, options, (on) => {
+    state.busy = on;
+    toggleFields(on);
+  });
+  const stopKeys = listenOnBothWindows('document', 'keydown', dialogKeys(state, options, cancel, submit), { capture: true });
 
   const cancelBtn = dialog.querySelector<HTMLButtonElement>('.gg-dialog-cancel');
-  if (cancelBtn) cancelBtn.onclick = () => { if (busy && onBusyCancel) onBusyCancel(); else cancel(); };
+  if (cancelBtn) cancelBtn.onclick = () => { if (state.busy && onBusyCancel) onBusyCancel(); else cancel(); };
   primaryBtn.onclick = () => { void submit(); };
 
   const toFocus = dialog.querySelector<HTMLElement>(focusSelector || 'input,select,textarea');
   if (toFocus) focusAndSelect(toFocus);
 
-  function showError(message: string) {
-    const err = present(dialog.querySelector<HTMLElement>('.gg-dialog-error'), 'error line');
-    err.textContent = message;
-    err.hidden = false;
-  }
-  function hideError() {
-    const err = present(dialog.querySelector<HTMLElement>('.gg-dialog-error'), 'error line');
-    err.textContent = '';
-    err.hidden = true;
-  }
-
-  return { overlay, dialog, close, cancel, showError };
+  return { overlay, dialog, close, cancel, showError: (message) => showDialogError(dialog, message) };
 }
 
 /**

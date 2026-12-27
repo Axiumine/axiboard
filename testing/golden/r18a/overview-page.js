@@ -23,14 +23,9 @@
 // with (`log`). Sessions are real: an openSessions entry with a
 // .terminal-container element (a textarea.xterm-helper-textarea in it) and a
 // fake terminal, in #terminals, as createTerminalEntry leaves it.
-const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
 
-const DESKTOP = path.resolve(__dirname, '../../..');
-const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages'), { loadPage, sessionIds } = require('./page-helpers');
-const OVERVIEW_DIR = path.join(DESKTOP, 'src/renderer/views/overview');
+const { loadPage, sessionIds } = require('./page-helpers');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
 const PAGE = `<!doctype html><html><head></head><body>
@@ -56,74 +51,8 @@ const PAGE = `<!doctype html><html><head></head><body>
 SCRIPTS
 </body></html>`;
 
-/**
- * The scripts of the family (session-view-model.js, a copy from shared,
- * stays a legacy script): each is its legacy file while it exists, else the
- * converted module that stands for it.
- */
-const FAMILY = [
-  'session-overview.js', 'session-overview-closed.js', 'session-overview-groups.js', 'session-overview-pan.js',
-  'session-overview-model.js', 'session-overview-dock.js', 'session-overview-panel.js',
-];
-/** The R17 modules the Overview stands on: always converted. */
-const R17 = ['tile-layout-model.js', 'session-split.js', 'tile-view.js', 'grid-view.js'];
-
-/** @param {string} name */
-const legacyExists = name => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
-
-/**
- * What is the Overview family now: for each script, where it comes from.
- * @returns {Record<string, 'legacy' | 'converted' | 'typescript'>}
- */
-function sourcesOfFamily() {
-  const { LEGACY } = require('../../renderer-classic');
-  /** @type {Record<string, 'legacy' | 'converted' | 'typescript'>} */
-  const out = {};
-  for (const name of ['session-view-model.js', ...FAMILY]) {
-    out[name] = legacyExists(name) ? 'legacy' : LEGACY[name] ? 'converted' : 'typescript';
-  }
-  return out;
-}
-
-/** Whether the legacy session-overview.js is the script under test (phase A) or gone (phase B). */
-const legacyOverview = () => legacyExists('session-overview.js');
-
-/**
- * A TypeScript file of views/overview taken as a classic script, for a script
- * that was moved there but has no LEGACY entry (yet): its top-level
- * declarations stay globals, as they were. Looks for views/overview/<name>.ts
- * and <name without "session-overview-">.ts.
- * @param {string} name
- */
-function typescriptScript(name) {
-  const base = name.replace(/\.js$/, '');
-  const candidates = [base, base.replace(/^session-overview-?/, '') || 'index'].map(n => path.join(OVERVIEW_DIR, `${n}.ts`));
-  const file = candidates.find(f => fs.existsSync(f));
-  if (!file) throw new Error(`r18a overview page: no ${name} (legacy file, LEGACY entry or ${candidates.join(' / ')})`);
-  const { transformSync } = require('esbuild');
-  return transformSync(fs.readFileSync(file, 'utf8'), { loader: 'ts', target: 'es2022' }).code;
-}
-
-/** @param {string} code */
-const inline = code => `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`;
-
-/** The sessions' folders, projects and the clock the page runs on. */
-const PROJECTS = [
-  { id: 'p1', name: 'Alpha app', path: '/demo/alpha' },
-  { id: 'p2', name: 'Beta site', path: '/demo/beta' },
-];
-const FOLDERS = ['/demo/alpha', '/demo/beta', '/demo/alpha/.claude/worktrees/spike', '/demo/gamma'];
-/** 2025-12-31T12:00:00Z: a day before the fake clock's start. */
-const BASE_TIME = Date.UTC(2025, 11, 31, 12, 0, 0);
-
-/** @typedef {'running' | 'busy' | 'attention' | 'ready' | 'stopped' | 'closed'} SessionState */
-
-/**
- * The default state of session `i`: a mix, so every status shows in a list.
- * @param {number} i
- * @returns {SessionState}
- */
-const defaultState = i => { const /** @type {SessionState[]} */ states = ['running', 'busy', 'running', 'attention', 'stopped', 'ready']; return states[i % 6] ?? 'running'; };
+const { FAMILY, R17, legacyExists, sourcesOfFamily, legacyOverview, typescriptScript, inline, PROJECTS, FOLDERS, BASE_TIME, defaultState, svgHash } = require('./overview-page-setup');
+/** @typedef {import('./overview-page-setup').SessionState} SessionState */
 
 /**
  * @typedef {object} OverviewPageOptions
@@ -141,12 +70,6 @@ const defaultState = i => { const /** @type {SessionState[]} */ states = ['runni
  * @property {(html: string) => string} [pageHtml]  changes the page's markup before it is parsed (R18b: the buttons of #terminal-header-controls)
  * @property {Record<string, unknown>} [results]  canned window.api results
  */
-
-/** Hash of the normalized svg, so a drawing that changes shows, without its path data in the golden. @param {typeof import('../index')} golden @param {Element} node */
-function svgHash(golden, node) {
-  const text = golden.normalizeHtml(node, { whitespace: 'collapse' });
-  return crypto.createHash('sha1').update(text).digest('hex').slice(0, 8);
-}
 
 /**
  * The page.

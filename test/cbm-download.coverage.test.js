@@ -63,7 +63,7 @@ test('on macOS the new binary is signed before it is asked its version, and a si
 test('an archive that tar cannot open is an error with tar own words', async () => {
   const bytes = Buffer.from('this is not a tar archive');
   await assert.rejects(
-    cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: path.join(tmp(), 'bin'), tmpRoot: tmp(), fetchImpl: serving('codebase-memory-mcp-linux-amd64.tar.gz', bytes) }),
+    cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: path.join(tmp(), 'bin'), tmpRoot: tmp(), fetchImpl: serving('codebase-memory-mcp-linux-amd64-portable.tar.gz', bytes) }),
     error => /^Command failed: tar -xf .*: .+/.test(error.message.replace(/\n/g, ' ')),
   );
 });
@@ -71,7 +71,7 @@ test('an archive that tar cannot open is an error with tar own words', async () 
 test('a tar that cannot be started is an error with the reason of the system alone', async () => {
   process.env.PATH = tmp();
   await assert.rejects(
-    cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: path.join(tmp(), 'bin'), tmpRoot: tmp(), fetchImpl: serving('codebase-memory-mcp-linux-amd64.tar.gz', Buffer.from('x')) }),
+    cbm.downloadCbm({ version: '0.12.1', platform: 'linux', arch: 'x64', installDir: path.join(tmp(), 'bin'), tmpRoot: tmp(), fetchImpl: serving('codebase-memory-mcp-linux-amd64-portable.tar.gz', Buffer.from('x')) }),
     error => error.message === 'spawn tar ENOENT',
   );
 });

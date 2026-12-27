@@ -34,15 +34,23 @@ function Row({ entry: { id, title, about }, isPlaced, isStop, drag, onPick }: Ro
         title={isPlaced ? `${title} is in the Overview: show it` : `Add ${title}`}
         aria-label={isPlaced ? `${title}, in the Overview: show it` : `Add ${title}`}
         aria-description={about}
-        onPointerDown={(event) => { if (!isPlaced) drag.press(event, id, 'new'); }}
-        onClick={() => { if (!drag.isDragClick()) onPick(id, isPlaced); }}
+        onPointerDown={(event) => {
+          if (!isPlaced) drag.press(event, id, 'new');
+        }}
+        onClick={() => {
+          if (!drag.isDragClick()) onPick(id, isPlaced);
+        }}
       >
-        <span className="ov-e-kind"><Icon svg={KIND_ICONS[WIDGETS[id].shape]} /></span>
+        <span className="ov-e-kind">
+          <Icon svg={KIND_ICONS[WIDGETS[id].shape]} />
+        </span>
         <span className="ov-e-words">
           <span className="ov-e-name">{title}</span>
           <span className="ov-e-about">{about}</span>
         </span>
-        <span className="ov-e-mark"><Icon svg={isPlaced ? PICONS.check(14) : PICONS.plus(14)} /></span>
+        <span className="ov-e-mark">
+          <Icon svg={isPlaced ? PICONS.check(14) : PICONS.plus(14)} />
+        </span>
       </button>
     </li>
   );
@@ -53,11 +61,16 @@ const picksOf = (list: HTMLElement): HTMLElement[] => [...list.querySelectorAll<
 /** The widget a key goes to from the one at `at`: -1 for the search field over the first one. */
 function nextOf(key: string, at: number, count: number): number | null {
   switch (key) {
-    case 'ArrowDown': return Math.min(count - 1, at + 1);
-    case 'ArrowUp': return at - 1;
-    case 'Home': return 0;
-    case 'End': return count - 1;
-    default: return null;
+    case 'ArrowDown':
+      return Math.min(count - 1, at + 1);
+    case 'ArrowUp':
+      return at - 1;
+    case 'Home':
+      return 0;
+    case 'End':
+      return count - 1;
+    default:
+      return null;
   }
 }
 
@@ -84,16 +97,82 @@ function Search({ search, query, tab, count, onQuery, onTab, onDown }: SearchPro
   };
   return (
     <div className="ov-e-search">
-      <input ref={search} className="ws-input" type="search" placeholder="Search widgets" aria-label="Search widgets" value={query} onChange={(event) => { onQuery(event.target.value); }} onKeyDown={onKeyDown} />
+      <input
+        ref={search}
+        className="ws-input"
+        type="search"
+        placeholder="Search widgets"
+        aria-label="Search widgets"
+        value={query}
+        onChange={(event) => {
+          onQuery(event.target.value);
+        }}
+        onKeyDown={onKeyDown}
+      />
       <div className="ov-e-filter">
-        <select className="ws-select" aria-label="Tab" value={tab ?? ''} onChange={(event) => { onTab(TAB_NAMES.find(([key]) => key === event.target.value)?.[0] ?? null); }}>
+        <select
+          className="ws-select"
+          aria-label="Tab"
+          value={tab ?? ''}
+          onChange={(event) => {
+            onTab(TAB_NAMES.find(([key]) => key === event.target.value)?.[0] ?? null);
+          }}
+        >
           <option value="">All tabs</option>
-          {TAB_NAMES.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          {TAB_NAMES.map(([key, name]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
         </select>
         <span role="status">{count === 1 ? '1 widget' : `${count} widgets`}</span>
       </div>
     </div>
   );
+}
+
+type GroupsProps = Readonly<{
+  groups: readonly CatalogueGroup[];
+  placed: ReadonlySet<string>;
+  stopAt: string | undefined;
+  drag: DragHandle;
+  onPick: RowProps['onPick'];
+}>;
+
+function Groups({ groups, placed, stopAt, drag, onPick }: GroupsProps): ReactElement[] {
+  return groups.map(({ tab: key, name, entries }) => (
+    <section key={key} aria-label={name}>
+      <h4 className="ov-e-group">
+        {name}
+        <span>{entries.length}</span>
+      </h4>
+      <ul>
+        {entries.map((entry) => (
+          <Row key={entry.id} entry={entry} isPlaced={placed.has(entry.id)} isStop={entry.id === stopAt} drag={drag} onPick={onPick} />
+        ))}
+      </ul>
+    </section>
+  ));
+}
+
+/** The arrows of the list: from one widget to the next, and up into the search from the first one. */
+function arrowMoves(list: RefObject<HTMLDivElement | null>, search: RefObject<HTMLInputElement | null>, count: number) {
+  const goTo = (at: number): void => {
+    const pick = list.current && picksOf(list.current)[at];
+    if (pick) pick.focus();
+    else if (at < 0) search.current?.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    const at = nextOf(
+      event.key,
+      picksOf(event.currentTarget).findIndex((pick) => pick === event.target),
+      count,
+    );
+    if (at === null) return;
+    event.preventDefault();
+    goTo(at);
+  };
+  return { goTo, onKeyDown };
 }
 
 type CatalogueProps = Readonly<{
@@ -113,32 +192,34 @@ export function Catalogue({ placed, search, drag, onAdd, onShow }: CatalogueProp
   const [last, setLast] = useState<string>();
   const groups = useMemo(() => findWidgets(query, tab), [query, tab]);
   const ids = groups.flatMap(({ entries }) => entries.map(({ id }) => id));
-  const stopAt = ids.find(id => id === last) ?? ids[0];
+  const stopAt = ids.find((id) => id === last) ?? ids[0];
 
-  const goTo = (at: number): void => {
-    const pick = list.current && picksOf(list.current)[at];
-    if (pick) pick.focus();
-    else if (at < 0) search.current?.focus();
+  const { goTo, onKeyDown } = arrowMoves(list, search, ids.length);
+  const onPick = (id: string, isPlaced: boolean): void => {
+    (isPlaced ? onShow : onAdd)(id);
   };
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    const at = nextOf(event.key, picksOf(event.currentTarget).findIndex(pick => pick === event.target), ids.length);
-    if (at === null) return;
-    event.preventDefault();
-    goTo(at);
-  };
-  const onPick = (id: string, isPlaced: boolean): void => { (isPlaced ? onShow : onAdd)(id); };
   return (
     <section className={drag.held?.how === 'new' ? 'ov-e-catalogue is-away' : 'ov-e-catalogue'} aria-label="Catalogue of widgets">
-      <Search search={search} query={query} tab={tab} count={ids.length} onQuery={setQuery} onTab={setTab} onDown={() => { goTo(0); }} />
-      <div className="ov-e-list" ref={list} onKeyDown={onKeyDown} onFocus={(event) => { setLast(event.target.dataset['pick']); }}>
-        {groups.map(({ tab: key, name, entries }) => (
-          <section key={key} aria-label={name}>
-            <h4 className="ov-e-group">{name}<span>{entries.length}</span></h4>
-            <ul>
-              {entries.map(entry => <Row key={entry.id} entry={entry} isPlaced={placed.has(entry.id)} isStop={entry.id === stopAt} drag={drag} onPick={onPick} />)}
-            </ul>
-          </section>
-        ))}
+      <Search
+        search={search}
+        query={query}
+        tab={tab}
+        count={ids.length}
+        onQuery={setQuery}
+        onTab={setTab}
+        onDown={() => {
+          goTo(0);
+        }}
+      />
+      <div
+        className="ov-e-list"
+        ref={list}
+        onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          setLast(event.target.dataset['pick']);
+        }}
+      >
+        <Groups groups={groups} placed={placed} stopAt={stopAt} drag={drag} onPick={onPick} />
         {ids.length ? null : <p className="ov-e-none">No widget with these words.</p>}
       </div>
     </section>

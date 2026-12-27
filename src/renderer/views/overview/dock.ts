@@ -34,22 +34,16 @@
 import type { TileNode, TileRect } from '../tiles/tile-layout-model';
 import { dockBesideCards, parseTileDock, rekeyTileTree, removeTile, setTileRatio, splitTile, TILE_CARDS, tileIds, tileNeighbor } from '../tiles/tile-layout-model';
 import type { TilePaneElement } from '../tiles/tile-view';
-import {
-  createTilePane, disposeTilePane, isTileFocusKey, paintTilePaneHeader, runTileAction, TILE_DOTS_MS, TILE_ICONS,
-  TILE_KEY_DIRECTIONS, tileRectOf, tileSplitKindItems,
-} from '../tiles/tile-view';
+import { createTilePane, disposeTilePane, isTileFocusKey, paintTilePaneHeader, runTileAction, TILE_DOTS_MS, TILE_ICONS, TILE_KEY_DIRECTIONS, tileRectOf, tileSplitKindItems } from '../tiles/tile-view';
 import { claimTilePaneTerminal } from '../tiles/TilePane';
 import { mountTileTree } from '../tiles/tile-tree';
-import type { TileMount } from '../tiles/tile-tree';
 import { splitKindItems, splitSession } from '../split/session-split';
 import type { SplitKind, SplitMenuItem, SplitSourceSession } from '../split/session-split';
+import { ovDock } from './dock-state';
+import type { DockPage } from './dock-state';
 import { overviewPanel } from './panel';
 import { saveOverviewPrefs } from './session-overview-model';
-import {
-  ensureOverviewPrefs, isSessionOverviewOpen, overviewCardMenuItems, overviewFocus, overviewPrefsKey, overviewProjectScope,
-  ovState, refreshSessionOverview, scheduleOverviewRefresh, selectOverviewCard, sessionOverviewUnavailable,
-  toggleOverviewMaximize,
-} from './overview';
+import { ensureOverviewPrefs, isSessionOverviewOpen, overviewCardMenuItems, overviewFocus, overviewPrefsKey, overviewProjectScope, ovState, refreshSessionOverview, scheduleOverviewRefresh, selectOverviewCard, sessionOverviewUnavailable, toggleOverviewMaximize } from './overview';
 import { app, openSessions, projectWindow, sessionMap, sessionWindow } from '../../app/shell/state';
 import { fitAndScroll } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
@@ -58,6 +52,8 @@ import { present } from '../../../common/present';
 import { isObject } from '../../../common/unknown-values';
 import { elementOf } from '../../ui/event-target';
 import type { MenuEntry } from '../../ui/menu-model';
+
+export { ovDock };
 
 /** openSessions, read when called. */
 const dockOpen = () => openSessions;
@@ -68,55 +64,8 @@ function paneMenu(items: MenuEntry[]): MenuEntry[] {
   return items;
 }
 
-/** What the dock keeps while the overview page is open. */
-interface OverviewDock {
-  mount: TileMount | null; // mountTileTree's handle over .ov-body, while the page is open
-  cardsLeaf: HTMLElement | null; // the cards area's leaf: .ov-cards in a box of its own
-  tree: TileNode | null; // the tree drawn
-  panes: Map<string, TilePaneElement>; // docked session id -> its pane
-  zoomedId: string | null; // the docked pane that fills the body (Maximize)
-  observer: MutationObserver | null; // a terminal taken out of a pane (destroySession) draws the page again
-  timer: ReturnType<typeof setInterval> | 0; // the panes' dots and names follow their sessions
-}
-
 /** Stops the dock's key listener (on this window and the sidebar's), while the page is open. */
 let stopDockKeys: (() => void) | null = null;
-
-export const ovDock: OverviewDock = {
-  mount: null,
-  cardsLeaf: null,
-  tree: null,
-  panes: new Map(),
-  zoomedId: null,
-  observer: null,
-  timer: 0,
-};
-
-/**
- * This module's own functions: every call between them goes through `own`
- * (below), at call time, so a function a test replaced is the one that runs.
- */
-interface DockPage {
-  isOverviewDockId: typeof isOverviewDockId;
-  overviewDockValue: typeof overviewDockValue;
-  overviewDock: typeof overviewDock;
-  isOverviewDocked: typeof isOverviewDocked;
-  saveOverviewDock: typeof saveOverviewDock;
-  dockInOverview: typeof dockInOverview;
-  undockFromOverview: typeof undockFromOverview;
-  placeInOverviewDock: typeof placeInOverviewDock;
-  splitOverviewDockPane: typeof splitOverviewDockPane;
-  paintOverviewDock: typeof paintOverviewDock;
-  paintOverviewDockPanes: typeof paintOverviewDockPanes;
-  overviewDockLeaf: typeof overviewDockLeaf;
-  fillOverviewDockPane: typeof fillOverviewDockPane;
-  releaseOverviewDockPane: typeof releaseOverviewDockPane;
-  saveOverviewDockRatio: typeof saveOverviewDockRatio;
-  overviewDockPaneOf: typeof overviewDockPaneOf;
-  toggleOverviewDockZoom: typeof toggleOverviewDockZoom;
-  onOverviewDockKeydown: typeof onOverviewDockKeydown;
-  rekeyOverviewDock: typeof rekeyOverviewDock;
-}
 
 /** The dock's value in the page's prefs: a tree, or { projects: { id: tree } } in a project's Cards. */
 
@@ -133,7 +82,7 @@ export function overviewDockValue(): unknown {
   const projectId = overviewProjectScope();
   if (!projectId) return prefs.dock;
   const projects = isObject(prefs.dock) ? prefs.dock.projects : null;
-  return isObject(projects) ? projects[projectId] ?? null : null;
+  return isObject(projects) ? (projects[projectId] ?? null) : null;
 }
 
 /** The saved dock as it can be drawn; null when nothing is docked. */
@@ -195,11 +144,14 @@ function keepSplitResult(newId: unknown): void {
 
 /** Where a docked pane's split puts the new session: beside it, in the dock, in focus. */
 export function placeInOverviewDock(targetId: string, direction = 'auto'): (newId: unknown) => void {
-  return newId => {
+  return (newId) => {
     keepSplitResult(newId);
     const dock = own.overviewDock();
     // The pane it came from left meanwhile: the new session docks beside the cards.
-    if (!tileIds(dock).includes(targetId)) { own.dockInOverview(newId); return; }
+    if (!tileIds(dock).includes(targetId)) {
+      own.dockInOverview(newId);
+      return;
+    }
     if (!own.isOverviewDockId(newId) || tileIds(dock).includes(newId)) return;
     ovDock.zoomedId = null;
     own.saveOverviewDock(splitTile(dock, targetId, newId, { rect: tileRectOf(ovDock.panes.get(targetId)), direction }));
@@ -238,18 +190,29 @@ export function overviewSplitMenuItems(session: SplitSourceSession | null | unde
   const kinds = (start: (kind: SplitKind) => unknown): SplitMenuItem[] => splitKindItems(session, start);
   const items: SplitMenuItem[] = docked
     ? [
-      { label: 'Split', icon: icon('split'), submenu: kinds(kind => own.splitOverviewDockPane(id, 'auto', kind)) },
-      { label: 'Split right', icon: icon('splitRight'), submenu: kinds(kind => own.splitOverviewDockPane(id, 'right', kind)) },
-      { label: 'Split down', icon: icon('splitDown'), submenu: kinds(kind => own.splitOverviewDockPane(id, 'down', kind)) },
-    ]
+        { label: 'Split', icon: icon('split'), submenu: kinds((kind) => own.splitOverviewDockPane(id, 'auto', kind)) },
+        { label: 'Split right', icon: icon('splitRight'), submenu: kinds((kind) => own.splitOverviewDockPane(id, 'right', kind)) },
+        { label: 'Split down', icon: icon('splitDown'), submenu: kinds((kind) => own.splitOverviewDockPane(id, 'down', kind)) },
+      ]
     : [
-      { label: 'Split', icon: icon('split'), onClick: () => own.dockInOverview(id) },
-      {
-        label: 'New split session',
-        icon: ICONS.launchConfig(14),
-        submenu: kinds(kind => runTileAction('New split session', () => splitSession(id, { scope: 'overview', place: newId => { keepSplitResult(newId); own.dockInOverview(newId); }, kind }))),
-      },
-    ];
+        { label: 'Split', icon: icon('split'), onClick: () => own.dockInOverview(id) },
+        {
+          label: 'New split session',
+          icon: ICONS.launchConfig(14),
+          submenu: kinds((kind) =>
+            runTileAction('New split session', () =>
+              splitSession(id, {
+                scope: 'overview',
+                place: (newId) => {
+                  keepSplitResult(newId);
+                  own.dockInOverview(newId);
+                },
+                kind,
+              }),
+            ),
+          ),
+        },
+      ];
   return [...items, { sep: true }];
 }
 
@@ -262,8 +225,8 @@ export function mountOverviewDock(body: HTMLElement, cardsEl: HTMLElement): void
   leaf.appendChild(cardsEl);
   ovDock.cardsLeaf = leaf;
   ovDock.tree = TILE_CARDS;
-  ovDock.observer = new MutationObserver(records => {
-    if (records.some(r => [...r.removedNodes].some(n => elementOf(n)?.classList.contains('terminal-container')))) scheduleOverviewRefresh();
+  ovDock.observer = new MutationObserver((records) => {
+    if (records.some((r) => [...r.removedNodes].some((n) => elementOf(n)?.classList.contains('terminal-container')))) scheduleOverviewRefresh();
   });
   ovDock.mount = mountTileTree(body, TILE_CARDS, { renderLeaf: own.overviewDockLeaf, onRatio: own.saveOverviewDockRatio });
   stopDockKeys?.();
@@ -305,7 +268,10 @@ export function drawOverviewDock(): void {
   // Those moves are the page's own.
   ovDock.observer?.takeRecords();
   if (ids.length && !ovDock.timer) ovDock.timer = setInterval(own.paintOverviewDockPanes, TILE_DOTS_MS);
-  if (!ids.length && ovDock.timer) { clearInterval(ovDock.timer); ovDock.timer = 0; }
+  if (!ids.length && ovDock.timer) {
+    clearInterval(ovDock.timer);
+    ovDock.timer = 0;
+  }
 }
 
 /** The pane in focus (the session in focus, when docked) and Maximize: a pane, or the cards area around a maximized card. */
@@ -329,13 +295,13 @@ export function overviewDockLeaf(key: string): HTMLElement {
   const existing = ovDock.panes.get(key);
   if (existing) return existing;
   const pane = createTilePane(key, {
-    split: id => own.splitOverviewDockPane(id),
-    splitMenu: id => tileSplitKindItems(id, kind => own.splitOverviewDockPane(id, 'auto', kind)),
+    split: (id) => own.splitOverviewDockPane(id),
+    splitMenu: (id) => tileSplitKindItems(id, (kind) => own.splitOverviewDockPane(id, 'auto', kind)),
     maximize: own.toggleOverviewDockZoom,
     remove: own.undockFromOverview,
-    menu: id => paneMenu(overviewCardMenuItems(sessionMap().get(id) || openSessions.get(id)?.session)),
+    menu: (id) => paneMenu(overviewCardMenuItems(sessionMap().get(id) || openSessions.get(id)?.session)),
     focus: (id, { focusTerminal }) => selectOverviewCard(id, { focusTerminal }),
-    focused: id => app.activeSessionId === id,
+    focused: (id) => app.activeSessionId === id,
   });
   pane.classList.add('ov-dock-pane');
   ovDock.observer?.observe(present(pane.querySelector('.tile-pane-body'), 'pane body'), { childList: true });
@@ -448,23 +414,62 @@ function windowWithoutOverview(): boolean {
   try {
     const query = new URLSearchParams(location.search);
     return !!query.get('projectWindow') || !!query.get('sessionWindow');
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 const own: DockPage = {
-  isOverviewDockId, overviewDockValue, overviewDock, isOverviewDocked, saveOverviewDock, dockInOverview,
-  undockFromOverview, placeInOverviewDock, splitOverviewDockPane, paintOverviewDock, paintOverviewDockPanes,
-  overviewDockLeaf, fillOverviewDockPane, releaseOverviewDockPane, saveOverviewDockRatio, overviewDockPaneOf,
-  toggleOverviewDockZoom, onOverviewDockKeydown, rekeyOverviewDock,
+  isOverviewDockId,
+  overviewDockValue,
+  overviewDock,
+  isOverviewDocked,
+  saveOverviewDock,
+  dockInOverview,
+  undockFromOverview,
+  placeInOverviewDock,
+  splitOverviewDockPane,
+  paintOverviewDock,
+  paintOverviewDockPanes,
+  overviewDockLeaf,
+  fillOverviewDockPane,
+  releaseOverviewDockPane,
+  saveOverviewDockRatio,
+  overviewDockPaneOf,
+  toggleOverviewDockZoom,
+  onOverviewDockKeydown,
+  rekeyOverviewDock,
 };
 
 /** Every page global session-overview-dock.js declared (only in the tests' worlds: testing/page-names/views/overview/dock.ts). */
 export const overviewDockNames: Record<string, unknown> = {
-  ovDock, isOverviewDockId, overviewDockValue, overviewDock, isOverviewDocked, saveOverviewDock, dockInOverview,
-  undockFromOverview, placeInOverviewDock, splitOverviewDockPane, overviewDockMenuItems, overviewSplitMenuItems,
-  mountOverviewDock, unmountOverviewDock, pruneOverviewDock, drawOverviewDock, paintOverviewDock,
-  paintOverviewDockPanes, overviewDockLeaf, fillOverviewDockPane, releaseOverviewDockPane, saveOverviewDockRatio,
-  overviewDockPaneOf, overviewDockZoomedId, toggleOverviewDockZoom, onOverviewDockKeydown, rekeyOverviewDock,
+  ovDock,
+  isOverviewDockId,
+  overviewDockValue,
+  overviewDock,
+  isOverviewDocked,
+  saveOverviewDock,
+  dockInOverview,
+  undockFromOverview,
+  placeInOverviewDock,
+  splitOverviewDockPane,
+  overviewDockMenuItems,
+  overviewSplitMenuItems,
+  mountOverviewDock,
+  unmountOverviewDock,
+  pruneOverviewDock,
+  drawOverviewDock,
+  paintOverviewDock,
+  paintOverviewDockPanes,
+  overviewDockLeaf,
+  fillOverviewDockPane,
+  releaseOverviewDockPane,
+  saveOverviewDockRatio,
+  overviewDockPaneOf,
+  overviewDockZoomedId,
+  toggleOverviewDockZoom,
+  onOverviewDockKeydown,
+  rekeyOverviewDock,
 };
 
 /** What session-overview-dock.js did when it loaded: its window.api listeners. */
@@ -472,9 +477,13 @@ export function installOverviewDock(): void {
   if (typeof window === 'undefined' || !window.api || windowWithoutOverview()) return;
   // Registered before the shell's own listeners (app/shell/ipc.ts, started at boot): the dock is re-keyed at once,
   // and nothing is drawn until the shell has re-keyed the session too.
-  window.api.onSessionDetected?.((tempId, realId) => { if (!overviewUnavailable()) own.rekeyOverviewDock(tempId as string, realId); });
-  window.api.onSessionForked?.((oldId, newId) => { if (!overviewUnavailable()) own.rekeyOverviewDock(oldId as string, newId); });
-  window.api.onCliBusyState?.(sessionId => {
+  window.api.onSessionDetected?.((tempId, realId) => {
+    if (!overviewUnavailable()) own.rekeyOverviewDock(tempId as string, realId);
+  });
+  window.api.onSessionForked?.((oldId, newId) => {
+    if (!overviewUnavailable()) own.rekeyOverviewDock(oldId as string, newId);
+  });
+  window.api.onCliBusyState?.((sessionId) => {
     if (overviewUnavailable()) return;
     if (ovDock.panes.has(sessionId as string)) setTimeout(own.paintOverviewDockPanes, 0);
   });

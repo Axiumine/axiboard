@@ -36,17 +36,31 @@ const VISIBLE = 3;
 function Weekdays({ firstDay }: Readonly<{ firstDay: number }>): ReactElement {
   // 7 January 2024 was a Sunday.
   const names = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 7 + ((firstDay + i) % 7)).toLocaleDateString(undefined, { weekday: 'short' }));
-  return <div className="sc-weekdays">{names.map(name => <span key={name}>{name}</span>)}</div>;
+  return (
+    <div className="sc-weekdays">
+      {names.map((name) => (
+        <span key={name}>{name}</span>
+      ))}
+    </div>
+  );
 }
 
 function Head({ shown, go, onToday }: Readonly<{ shown: Month; go: (step: number) => void; onToday: () => void }>): ReactElement {
   return (
     <div className="sc-head">
-      <button type="button" className="sc-nav" id="sc-prev" aria-label="Previous month" onClick={() => go(-1)}>‹</button>
-      <strong className="sc-month" id="sc-month">{monthName(shown)}</strong>
-      <button type="button" className="sc-nav" id="sc-next" aria-label="Next month" onClick={() => go(1)}>›</button>
+      <button type="button" className="sc-nav" id="sc-prev" aria-label="Previous month" onClick={() => go(-1)}>
+        ‹
+      </button>
+      <strong className="sc-month" id="sc-month">
+        {monthName(shown)}
+      </strong>
+      <button type="button" className="sc-nav" id="sc-next" aria-label="Next month" onClick={() => go(1)}>
+        ›
+      </button>
       <span className="ws-flex"></span>
-      <button type="button" className="sc-today" id="sc-today" onClick={onToday}>Today</button>
+      <button type="button" className="sc-today" id="sc-today" onClick={onToday}>
+        Today
+      </button>
     </div>
   );
 }
@@ -54,13 +68,14 @@ function Head({ shown, go, onToday }: Readonly<{ shown: Month; go: (step: number
 function Grid({ days, chosen, choose }: Readonly<{ days: CalendarDay[]; chosen: number; choose: (start: number) => void }>): ReactElement {
   return (
     <div className="sc-grid" id="sc-grid">
-      {days.map(day => (
-        <button
-          key={day.key} type="button" data-day={day.key} onClick={() => choose(day.start)}
-          className={`sc-day${day.inMonth ? '' : ' sc-day--outside'}${day.today ? ' sc-day--today' : ''}${day.start === chosen ? ' sc-day--chosen' : ''}`}
-        >
+      {days.map((day) => (
+        <button key={day.key} type="button" data-day={day.key} onClick={() => choose(day.start)} className={`sc-day${day.inMonth ? '' : ' sc-day--outside'}${day.today ? ' sc-day--today' : ''}${day.start === chosen ? ' sc-day--chosen' : ''}`}>
           <span className="sc-num">{day.day}</span>
-          {day.runs.slice(0, VISIBLE).map(run => <span key={`${run.scheduleId}-${run.at}`} className={`sc-chip sc-chip--${run.state}`}>{run.name}</span>)}
+          {day.runs.slice(0, VISIBLE).map((run) => (
+            <span key={`${run.scheduleId}-${run.at}`} className={`sc-chip sc-chip--${run.state}`}>
+              {run.name}
+            </span>
+          ))}
           {day.runs.length > VISIBLE && <span className="sc-more">+{day.runs.length - VISIBLE} more</span>}
         </button>
       ))}
@@ -73,15 +88,25 @@ function DayPanel({ chosen, runs, open }: Readonly<{ chosen: number; runs: Calen
   return (
     <div className="sc-day-panel" id="sc-day-panel">
       <div className="sc-day-title">{new Date(chosen).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-      {runs.length > 0
-        ? runs.map(run => (
+      {runs.length > 0 ? (
+        runs.map((run) => (
           <button key={`${run.scheduleId}-${run.at}`} type="button" className={`sc-row sc-row--${run.state}`} onClick={() => open(run.scheduleId)}>
             <span className="sc-row-time">{runTime(run)}</span>
             <span className="sc-row-name">{run.name}</span>
             <span className="sc-row-state">{run.state}</span>
           </button>
         ))
-        : <div className="sc-empty">Nothing planned</div>}
+      ) : (
+        <div className="sc-empty">Nothing planned</div>
+      )}
+    </div>
+  );
+}
+
+function SkippedNote({ skipped }: Readonly<{ skipped: number }>): ReactElement {
+  return (
+    <div className="sc-note" id="sc-note">
+      {skipped === 1 ? '1 task is' : `${skipped} tasks are`} off or paused, and not shown.
     </div>
   );
 }
@@ -93,7 +118,10 @@ function ScheduleCalendar<T extends CalendarSchedule>({ schedules, title, skippe
   const days = useMemo(() => buildMonth(schedules, shown, firstDay, now()), [schedules, shown, firstDay, now]);
 
   useGlobalEvent('document', 'keydown', (event: Event) => {
-    if ('key' in event && event.key === 'Escape') { event.stopPropagation(); onClose(); }
+    if ('key' in event && event.key === 'Escape') {
+      event.stopPropagation();
+      onClose();
+    }
   });
 
   /** To a month: the day chosen is today when it is the month of today, else its first day. */
@@ -104,21 +132,28 @@ function ScheduleCalendar<T extends CalendarSchedule>({ schedules, title, skippe
   };
   const open = (id: string): void => {
     onClose();
-    onOpen(present(schedules.find(schedule => schedule.id === id), 'schedule'));
+    onOpen(
+      present(
+        schedules.find((schedule) => schedule.id === id),
+        'schedule',
+      ),
+    );
   };
 
   return (
     <div className="new-session-overlay">
       <div className="new-session-dialog schedule-calendar" role="dialog" aria-modal="true" aria-label="Scheduled tasks calendar">
         <h3>Scheduled tasks — {title}</h3>
-        <Head shown={shown} go={step => show(monthOf(new Date(shown.year, shown.month + step, 1).getTime()))} onToday={() => show(monthOf(now()))} />
+        <Head shown={shown} go={(step) => show(monthOf(new Date(shown.year, shown.month + step, 1).getTime()))} onToday={() => show(monthOf(now()))} />
         <Weekdays firstDay={firstDay} />
         <Grid days={days} chosen={chosen} choose={setChosen} />
-        <DayPanel chosen={chosen} runs={days.flatMap(day => (day.start === chosen ? day.runs : []))} open={open} />
-        {skipped > 0 && <div className="sc-note" id="sc-note">{skipped === 1 ? '1 task is' : `${skipped} tasks are`} off or paused, and not shown.</div>}
+        <DayPanel chosen={chosen} runs={days.flatMap((day) => (day.start === chosen ? day.runs : []))} open={open} />
+        {skipped > 0 && <SkippedNote skipped={skipped} />}
         <div className="new-session-actions">
           <span className="ws-flex"></span>
-          <button type="button" className="new-session-cancel-btn" onClick={onClose}>Close</button>
+          <button type="button" className="new-session-cancel-btn" onClick={onClose}>
+            Close
+          </button>
         </div>
       </div>
     </div>

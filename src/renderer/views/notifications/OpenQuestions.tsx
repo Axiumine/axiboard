@@ -22,7 +22,7 @@ function useQuestions(node: { current: HTMLElement | null }): { items: readonly 
     if (reading.current) return;
     reading.current = true;
     try {
-      setItems(await optionalApi()?.getOpenQuestions?.() ?? []);
+      setItems((await optionalApi()?.getOpenQuestions?.()) ?? []);
     } catch {
       // What is in sight stays; the next round reads again.
     } finally {
@@ -32,8 +32,12 @@ function useQuestions(node: { current: HTMLElement | null }): { items: readonly 
   useEffect(() => {
     void read();
     // The node's own document: with the sidebar in its own window the bubble is there, and this runs in the main one.
-    const timer = setInterval(() => { if (!node.current?.ownerDocument.hidden) void read(); }, POLL_MS);
-    return () => { clearInterval(timer); };
+    const timer = setInterval(() => {
+      if (!node.current?.ownerDocument.hidden) void read();
+    }, POLL_MS);
+    return () => {
+      clearInterval(timer);
+    };
   }, [node, read]);
   return { items, read };
 }
@@ -54,23 +58,50 @@ function Row({ question, onAnswer, onDismiss }: Readonly<RowProps>): ReactElemen
         {question.more ? <span className="notif-about">+ {question.more} more</span> : null}
       </span>
       <span className="notif-question-actions">
-        <button type="button" className="notif-all-btn" aria-label={`Answer: ${question.session}`} onClick={() => { onAnswer(question); }}>Answer</button>
-        <button type="button" className="notif-all-btn" aria-label={`Dismiss: ${question.session}`} onClick={() => { onDismiss(question); }}>Dismiss</button>
+        <button
+          type="button"
+          className="notif-all-btn"
+          aria-label={`Answer: ${question.session}`}
+          onClick={() => {
+            onAnswer(question);
+          }}
+        >
+          Answer
+        </button>
+        <button
+          type="button"
+          className="notif-all-btn"
+          aria-label={`Dismiss: ${question.session}`}
+          onClick={() => {
+            onDismiss(question);
+          }}
+        >
+          Dismiss
+        </button>
       </span>
     </li>
   );
 }
 
-function Questions({ onOpened }: Readonly<{ onOpened: () => void }>): ReactElement {
-  const node = useRef<HTMLElement>(null);
-  const { items, read } = useQuestions(node);
+function useProblem(): [string, (problem: string) => void] {
   const [problem, setProblem] = useState('');
   // What went wrong is said for a moment: the list it was about has gone on.
   useEffect(() => {
     if (!problem) return undefined;
-    const timer = setTimeout(() => { setProblem(''); }, POLL_MS);
-    return () => { clearTimeout(timer); };
+    const timer = setTimeout(() => {
+      setProblem('');
+    }, POLL_MS);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [problem]);
+  return [problem, setProblem];
+}
+
+function Questions({ onOpened }: Readonly<{ onOpened: () => void }>): ReactElement {
+  const node = useRef<HTMLElement>(null);
+  const { items, read } = useQuestions(node);
+  const [problem, setProblem] = useProblem();
   const answer = async ({ sessionId }: OpenQuestion): Promise<void> => {
     setProblem('');
     const opened = (await window.api.openQuestionSession(sessionId)).opened;
@@ -89,10 +120,23 @@ function Questions({ onOpened }: Readonly<{ onOpened: () => void }>): ReactEleme
   return (
     <section ref={node} className="notif-questions" aria-label="Open questions" hidden={!items.length && !problem}>
       <h4 className="notif-questions-heading">Open questions</h4>
-      {problem ? <p className="notif-problem" role="alert">{problem}</p> : null}
+      {problem ? (
+        <p className="notif-problem" role="alert">
+          {problem}
+        </p>
+      ) : null}
       <ul className="notif-list">
         {items.map((question) => (
-          <Row key={`${question.sessionId} ${question.callId}`} question={question} onAnswer={(one) => { void answer(one); }} onDismiss={(one) => { void dismiss(one); }} />
+          <Row
+            key={`${question.sessionId} ${question.callId}`}
+            question={question}
+            onAnswer={(one) => {
+              void answer(one);
+            }}
+            onDismiss={(one) => {
+              void dismiss(one);
+            }}
+          />
         ))}
       </ul>
     </section>

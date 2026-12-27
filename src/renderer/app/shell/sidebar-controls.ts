@@ -180,34 +180,38 @@ export const globals = {
   refreshSidebar, resetSearchExclusions, leaveOutOfSearch, updateSearchActions, stopSearchResults,
 };
 
-/** What app.js ran at load in lines 562-833, in order: the controls' listeners and their first sync. */
-export function startSidebarControls(): void {
+function wireSearchResultButtons(): void {
   pageElement('search-stop-btn').addEventListener('click', () => stopSearchResults());
   pageElement('search-restore-btn').addEventListener('click', () => {
     searchExcluded.sessions.clear();
     searchExcluded.projects.clear();
     refreshSidebar();
   });
+}
 
-  // --- Archive toggle ---
+function wireArchiveToggle(): void {
   mountButtonIcon(el('archiveToggle'), ICONS.archive(18));
   el('archiveToggle').addEventListener('click', () => {
     app.showArchived = !app.showArchived;
     el('archiveToggle').classList.toggle('active', app.showArchived);
     refreshSidebar({ resort: true });
   });
+}
 
+function wireSessionCombos(): void {
   el<HTMLSelectElement>('sessionStatusSelect').addEventListener('change', () => changeSessionListPref('status', el<HTMLSelectElement>('sessionStatusSelect').value));
   el<HTMLSelectElement>('sessionPinnedSelect').addEventListener('change', () => changeSessionListPref('pinned', el<HTMLSelectElement>('sessionPinnedSelect').value));
   el<HTMLSelectElement>('sessionOrderSelect').addEventListener('change', () => changeSessionListPref('order', el<HTMLSelectElement>('sessionOrderSelect').value));
   el<HTMLInputElement>('groupFoldersToggle').addEventListener('change', () => changeSessionListPref('groupByFolders', el<HTMLInputElement>('groupFoldersToggle').checked));
   syncSessionListControls();
+}
 
-  // --- Re-sort button ---
-  el('resortBtn').addEventListener('click', () => {
-    void loadProjects({ resort: true });
-  });
-
+/**
+ * The Task Manager and Global settings: tabs of the strip that open a page in the main area instead of changing the
+ * sidebar. Their tab stays lit while the page is on screen, however it was closed. The Task Manager and Stats also
+ * open in a window of their own, from their tooltip (sidebar-tips.js).
+ */
+function wirePageTabs(): void {
   // --- Global settings gear button ---
   mountButtonIcon(el('globalSettingsBtn'), ICONS.gear(15));
   el('globalSettingsBtn').addEventListener('click', () => {
@@ -216,10 +220,6 @@ export function startSidebarControls(): void {
     void settings.openSettingsViewer('global');
   });
 
-  // --- Task Manager and Global settings: tabs of the strip that open a page in
-  // the main area instead of changing the sidebar. Their tab stays lit while the
-  // page is on screen, however it was closed. The Task Manager and Stats also
-  // open in a window of their own, from their tooltip (sidebar-tips.js).
   mountButtonIcon(el('taskManagerTab'), ICONS.memory(15));
   el('taskManagerTab').addEventListener('click', () => {
     const viewer = processViewerMain();
@@ -234,10 +234,10 @@ export function startSidebarControls(): void {
   lightWhileShown(el('taskManagerTab'), el('processViewer'));
   // The same page holds a project's settings, which are not this tab's.
   lightWhileShown(el('globalSettingsBtn'), el('settingsViewer'), () => el('settingsViewer').dataset.scope === 'global');
+}
 
-  // --- Search (debounced, per-tab FTS) ---
-  // (searchDebounceTimer: this module's; searchTitlesOnly: state.ts.)
-
+/** The "Search titles only" toggle, with the saved choice. */
+function wireSearchTitles(): void {
   // Load persisted preference
   void (async () => {
     const saved = await window.api.getSetting('searchTitlesOnly');
@@ -257,7 +257,73 @@ export function startSidebarControls(): void {
       el<HTMLInputElement>('searchInput').dispatchEvent(new Event('input'));
     }
   });
+}
 
+/** When title-only, the projects whose name matches show too; null when none does. */
+function projectsNamed(query: string): Set<string> | null {
+  const lowerQ = query.toLowerCase();
+  let paths: Set<string> | null = null;
+  for (const p of app.cachedAllProjects) {
+    if (shortProjectPath(p.projectPath).toLowerCase().includes(lowerQ)) {
+      if (!paths) paths = new Set();
+      paths.add(p.projectPath);
+    }
+  }
+  return paths;
+}
+
+async function searchSessions(query: string): Promise<void> {
+  const results = await window.api.search('session', query, app.searchTitlesOnly);
+  // The index has no terminals and no session without a transcript yet,
+  // so those are found by the title their row shows.
+  app.searchMatchIds = searchMatchesWithTitles(results.map(r => r.id), app.cachedAllProjects, query);
+  resetSearchExclusions(query);
+  app.searchMatchProjectPaths = app.searchTitlesOnly ? projectsNamed(query) : null;
+  refreshSidebar({ resort: true });
+}
+
+/** The plan's Group, Filter and Sort apply to what the search found. */
+async function searchPlans(query: string): Promise<void> {
+  const results = await window.api.search('plan', query, app.searchTitlesOnly);
+  setPlansSearchMatch(new Set(results.map(r => r.id)));
+}
+
+/** The Files tab: agent files and the files opened in the app. */
+async function searchFiles(query: string): Promise<void> {
+  const [agentResults, openedResults] = await Promise.all([
+    window.api.search('memory', query, app.searchTitlesOnly),
+    window.api.search('opened', query, app.searchTitlesOnly),
+  ]);
+  const matchIds = new Set([...agentResults, ...openedResults].map(r => r.id));
+  renderFiles(matchIds);
+}
+
+/** The search of the tab on show, for what the box holds once the typing paused. */
+async function runSearch(): Promise<void> {
+  searchDebounceTimer = null;
+  const query = el<HTMLInputElement>('searchInput').value.trim();
+
+  if (!query) {
+    clearSearch();
+    return;
+  }
+
+  try {
+    if (app.activeTab === 'sessions' || app.activeTab === 'projects') await searchSessions(query);
+    else if (app.activeTab === 'plans') await searchPlans(query);
+    else if (app.activeTab === 'memory') await searchFiles(query);
+  } catch {
+    if (app.activeTab === 'sessions' || app.activeTab === 'projects') {
+      app.searchMatchIds = null;
+      app.searchMatchProjectPaths = null;
+      resetSearchExclusions();
+      refreshSidebar({ resort: true });
+    }
+  }
+}
+
+/** The search box: its clear button and the debounced search, per tab. */
+function wireSearchBox(): void {
   el('searchClear').addEventListener('click', () => {
     clearSearch();
     el<HTMLInputElement>('searchInput').focus();
@@ -268,56 +334,26 @@ export function startSidebarControls(): void {
     el('searchBar').classList.toggle('has-query', el<HTMLInputElement>('searchInput').value.length > 0);
 
     if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = setTimeout(async () => {
-      searchDebounceTimer = null;
-      const query = el<HTMLInputElement>('searchInput').value.trim();
-
-      if (!query) {
-        clearSearch();
-        return;
-      }
-
-      try {
-        if (app.activeTab === 'sessions' || app.activeTab === 'projects') {
-          const results = await window.api.search('session', query, app.searchTitlesOnly);
-          // The index has no terminals and no session without a transcript yet,
-          // so those are found by the title their row shows.
-          app.searchMatchIds = searchMatchesWithTitles(results.map(r => r.id), app.cachedAllProjects, query);
-          resetSearchExclusions(query);
-          // When title-only, also match project names
-          app.searchMatchProjectPaths = null;
-          if (app.searchTitlesOnly) {
-            const lowerQ = query.toLowerCase();
-            for (const p of app.cachedAllProjects) {
-              const shortName = shortProjectPath(p.projectPath);
-              if (shortName.toLowerCase().includes(lowerQ)) {
-                if (!app.searchMatchProjectPaths) app.searchMatchProjectPaths = new Set();
-                app.searchMatchProjectPaths.add(p.projectPath);
-              }
-            }
-          }
-          refreshSidebar({ resort: true });
-        } else if (app.activeTab === 'plans') {
-          // The plan's Group, Filter and Sort apply to what the search found.
-          const results = await window.api.search('plan', query, app.searchTitlesOnly);
-          setPlansSearchMatch(new Set(results.map(r => r.id)));
-        } else if (app.activeTab === 'memory') {
-          // The Files tab: agent files and the files opened in the 
-          const [agentResults, openedResults] = await Promise.all([
-            window.api.search('memory', query, app.searchTitlesOnly),
-            window.api.search('opened', query, app.searchTitlesOnly),
-          ]);
-          const matchIds = new Set([...agentResults, ...openedResults].map(r => r.id));
-          renderFiles(matchIds);
-        }
-      } catch {
-        if (app.activeTab === 'sessions' || app.activeTab === 'projects') {
-          app.searchMatchIds = null;
-          app.searchMatchProjectPaths = null;
-          resetSearchExclusions();
-          refreshSidebar({ resort: true });
-        }
-      }
-    }, 200);
+    searchDebounceTimer = setTimeout(runSearch, 200);
   });
+}
+
+/** What app.js ran at load in lines 562-833, in order: the controls' listeners and their first sync. */
+export function startSidebarControls(): void {
+  wireSearchResultButtons();
+  // --- Archive toggle ---
+  wireArchiveToggle();
+  wireSessionCombos();
+
+  // --- Re-sort button ---
+  el('resortBtn').addEventListener('click', () => {
+    void loadProjects({ resort: true });
+  });
+
+  wirePageTabs();
+
+  // --- Search (debounced, per-tab FTS) ---
+  // (searchDebounceTimer: this module's; searchTitlesOnly: state.ts.)
+  wireSearchTitles();
+  wireSearchBox();
 }

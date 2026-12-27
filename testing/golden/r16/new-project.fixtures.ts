@@ -12,131 +12,38 @@
 // saveProjectsUi, loadProjects, showProjectOverview, the Projects sidebar tab,
 // alert) is stubbed by makeHost, which records it as effects.
 
-export interface DemoFolder { path: string; mode?: string | null }
-export interface OpenOptions { name?: string; folders?: DemoFolder[] }
-
-/** What a scenario needs from the page around the dialog. */
-export interface PageSetup {
-  /** The value of the legacy global activeTab. */
-  activeTab?: string;
-  /** False removes the Projects sidebar tab from the page. */
-  projectsTab?: boolean;
-}
-
-/** What a scenario drives: the same calls on the legacy page and on the React twin. */
-export interface Driver {
-  setup(setup: PageSetup): void;
-  /** Opens the dialog (and waits for the function to return). */
-  open(options?: OpenOptions): Promise<void>;
-  /** Clicks the `nth` match of the selector (default the first). */
-  click(selector: string, nth?: number): Promise<void>;
-  input(selector: string, value: string, nth?: number): Promise<void>;
-  /** Ticks or unticks a checkbox the way a click does. */
-  check(selector: string, on: boolean, nth?: number): Promise<void>;
-  keydown(selector: string, key: string): Promise<void>;
-  focus(selector: string): Promise<void>;
-  /** Runs a step (releasing a deferred answer) the way an interaction does. */
-  act(fn: () => void): Promise<void>;
-  settle(): Promise<void>;
-  /** Records the dialog's HTML, the api calls, effects and alerts since the last snap, the focused element. */
-  snap(label: string): void;
-}
-
-export interface Built {
-  /** Canned answers of window.api (fresh for each run). */
-  results: Record<string, unknown>;
-  run: (d: Driver) => Promise<void>;
-}
-
-export interface Host {
-  projectsUi: { selectedProjectId: string | null };
-  activeTab: string;
-  setProjectTab(id: unknown, tab: unknown): void;
-  saveProjectsUi(): void;
-  loadProjects(): Promise<void>;
-  showProjectOverview(): void;
-}
-
-/** The legacy globals the dialog calls after Create, recording what they were asked. */
-export function makeHost(effects: unknown[]): Host {
-  return {
-    projectsUi: { selectedProjectId: 'p-old' },
-    activeTab: 'sessions',
-    setProjectTab(id, tab) { effects.push({ setProjectTab: [id, tab] }); },
-    saveProjectsUi() { effects.push({ saveProjectsUi: true }); },
-    async loadProjects() {
-      effects.push({ loadProjects: 'start' });
-      await Promise.resolve();
-      effects.push({ loadProjects: 'done' });
-    },
-    showProjectOverview() { effects.push({ showProjectOverview: true }); },
-  };
-}
-
-/** The page the dialog opens in: the Projects sidebar tab it may click. */
-export const PAGE_BODY = '<button class="sidebar-tab" data-tab="projects">Projects</button>';
-
-const deferred = <T = unknown>() => {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
-  return { promise, resolve, reject };
-};
-
-const HOME = '/work/demo';
-const ROOT = `${HOME}/Axiboard`;
-export const NOTES = `${HOME}/notes`;
-export const SHOP = `${HOME}/shop`;
-export const API = `${HOME}/api`;
-export const MONO = `${HOME}/mono`;
-export const DOCS = `${HOME}/docs`;
-
-const GIT: Record<string, unknown> = {
-  [NOTES]: { git: false },
-  [DOCS]: { git: false },
-  [SHOP]: { git: true, branch: 'main' },
-  [API]: { git: true, branch: 'develop' },
-  [MONO]: { git: true, branch: 'main' },
-};
-
-const ENV: Record<string, unknown> = {
-  [API]: { files: ['.env', '.env.local', 'packages/web/.env'], defaults: ['.env'] },
-  [MONO]: { files: ['.env', 'libs/core/.env'], defaults: ['.env', 'libs/core/.env'] },
-};
-
-const FOUND_MONO = {
-  repos: [
-    { path: `${MONO}/libs/core`, rel: 'libs/core', kind: 'submodule' },
-    { path: `${MONO}/tools/lint`, rel: 'tools/lint', kind: 'checkout' },
-    { path: `${MONO}/vendor/<x>`, rel: 'vendor/<x>', kind: 'clone' },
-  ],
-};
-
-/** The answers a dialog gets when nothing is held back. */
-function base(): Record<string, unknown> {
-  return {
-    getProjectsRoot: ROOT,
-    getFolderGitStatus: (p: string) => Promise.resolve(GIT[p] ?? { git: false }),
-    listEnvFiles: (p: string) => Promise.resolve(ENV[p] ?? { files: [], defaults: [] }),
-    findFolderRepositories: (p: string) => Promise.resolve(p === MONO ? FOUND_MONO : { repos: [] }),
-    createProject: () => Promise.resolve({ project: { id: 'p-new' } }),
-  };
-}
+import type { DemoFolder, Built } from './new-project-driver';
+import { NOTES, SHOP, API, base, MONO, DOCS, deferred, GIT } from './new-project-data';
+export { PAGE_BODY, makeHost } from './new-project-driver';
+export type { Driver, PageSetup } from './new-project-driver';
 
 const CREATE = '.add-project-add-btn';
+
 const CANCEL = '.add-project-cancel-btn';
+
 const NAME = '#np-name';
+
 const row = (p: string) => `[data-path="${p}"]`;
+
 const ASK_IN_PLACE = '.np-ask-btn[data-mode="in-place"]';
+
 const ASK_WORKTREE = '.np-ask-btn--wt';
+
 const SHARED = '#np-shared-branch';
+
 const SHARED_BRANCH = '#np-branch-name';
+
 const ADD = '#np-add-folder';
+
 const CHANGE = '#np-branch-change';
+
 /** The Select all / Select none buttons of a row's nth checklist (0: all of the first, 1: none of the first, 2, 3: second). */
 const LINKS = '.np-env-actions .np-link';
+
 const FOUND_BOXES = '[aria-label^="Repositories found"] input';
+
 const ENV_BOXES = '[aria-label^="Environment files"] input';
+
 const ROW_BRANCH = '.np-folder-branch input';
 
 const FOLDERS_ASKING: DemoFolder[] = [{ path: NOTES }, { path: SHOP }, { path: API }];

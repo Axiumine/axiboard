@@ -203,13 +203,18 @@ function follow({ getMainWindow }: SidebarWindowOptions, state: State): void {
   }
 }
 
-/** The handlers the main window's page calls (preload.js). */
-function registerHandlers(ipcMain: SidebarIpcMain, getMainWindow: SidebarWindowOptions['getMainWindow'], handlers: Record<string, (...args: unknown[]) => unknown>): void {
+/** The handlers the main window's page calls (preload.js). Each channel is named where it is registered: test/ipc-domains.test.js reads them. */
+function registerHandlers(ipcMain: SidebarIpcMain, getMainWindow: SidebarWindowOptions['getMainWindow'], handlers: SidebarHandlers): void {
   const fromMain = (sender: unknown) => !!sender && sender === live(getMainWindow())?.webContents;
-  for (const [channel, fn] of Object.entries(handlers)) {
-    ipcMain.handle(channel, (event: { sender?: unknown } | undefined, ...args: unknown[]) => (fromMain(event?.sender) ? fn(...args) : false));
-  }
+  const only = (fn: (...args: unknown[]) => unknown) => (event: { sender?: unknown } | undefined, ...args: unknown[]) => (fromMain(event?.sender) ? fn(...args) : false);
+  ipcMain.handle('sidebar-window-close', only(handlers.close));
+  ipcMain.handle('sidebar-window-focus', only(handlers.focus));
+  ipcMain.handle('sidebar-window-reveal-main', only(handlers.revealMain));
+  ipcMain.handle('sidebar-window-get-on-top', only(handlers.isOnTop));
+  ipcMain.handle('sidebar-window-set-on-top', only(handlers.setOnTop));
 }
+
+type SidebarHandlers = Record<'close' | 'focus' | 'revealMain' | 'isOnTop' | 'setOnTop', (...args: unknown[]) => unknown>;
 
 /**
  * `savedBounds(kind, spec, place)` gives the window's last place and size and
@@ -238,13 +243,7 @@ export function createSidebarWindow(options: SidebarWindowOptions) {
   const followMainWindow = (): void => follow(options, state);
   const isSidebarWindow = (win: SidebarBrowserWindow | null | undefined): boolean => !!win && win === live(state.sidebar);
 
-  const register = (ipcMain: SidebarIpcMain): void => registerHandlers(ipcMain, options.getMainWindow, {
-    'sidebar-window-close': close,
-    'sidebar-window-focus': focus,
-    'sidebar-window-reveal-main': revealMain,
-    'sidebar-window-get-on-top': isOnTop,
-    'sidebar-window-set-on-top': setOnTop,
-  });
+  const register = (ipcMain: SidebarIpcMain): void => registerHandlers(ipcMain, options.getMainWindow, { close, focus, revealMain, isOnTop, setOnTop });
 
   return { openHandler, adopt, close, focus, revealMain, isOnTop, setOnTop, followMainWindow, isSidebarWindow, register };
 }

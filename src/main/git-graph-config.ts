@@ -49,9 +49,9 @@ function byCodeUnit(a: string, b: string): number {
 }
 
 /** `a` comes from the stored config: what is not a list there holds no hash. */
-function sameHashSet(a: unknown, b: string[]): boolean {
+function sameHashSet(a: unknown, b: string[] | null | undefined): boolean {
   const sortedA = (isList(a) ? a : []).map(String).sort(byCodeUnit).join(',');
-  const sortedB = [...b].sort(byCodeUnit).join(',');
+  const sortedB = [...(b || [])].sort(byCodeUnit).join(',');
   return sortedA === sortedB;
 }
 
@@ -232,7 +232,7 @@ function validateRepoConfigPatch(patch: Dict | null | undefined): void {
 /** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function setGitGraphRepoConfig(dir: string, patch: Dict = {}) {
   validateRepoConfigPatch(patch);
-  const safePatch = Object.fromEntries(Object.entries(patch).filter(([key]) => !REPO_CONFIG_SERVER_MANAGED_FIELDS.has(key)));
+  const safePatch = Object.fromEntries(Object.entries({ ...patch }).filter(([key]) => !REPO_CONFIG_SERVER_MANAGED_FIELDS.has(key)));
   return await changeRepoConfig(dir, safePatch);
 }
 

@@ -26,7 +26,8 @@ export interface TaskSpawning {
 }
 
 function effectiveEnv(task: NormalizedTask, baseEnv: NodeJS.ProcessEnv): Record<string, string> {
-  const env: Record<string, string | null | undefined> = {
+  // A task file may set a number: every value reaches the process as text.
+  const env: Record<string, string | number | boolean | null | undefined> = {
     ...baseEnv,
     TERM: baseEnv.TERM || 'xterm-256color',
     COLORTERM: baseEnv.COLORTERM || 'truecolor',
@@ -36,7 +37,7 @@ function effectiveEnv(task: NormalizedTask, baseEnv: NodeJS.ProcessEnv): Record<
   const result: Record<string, string> = {};
   for (const [name, value] of Object.entries(env)) {
     if (value === null) continue;
-    if (value !== undefined) result[name] = value;
+    if (value !== undefined) result[name] = String(value);
   }
   return result;
 }

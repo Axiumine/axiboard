@@ -6871,9 +6871,6 @@
     },
     "@typescript-eslint/restrict-plus-operands": {
       "count": 1
-    },
-    "complexity": {
-      "count": 1
     }
   },
   "src/renderer/views/settings/field-state.ts": {

@@ -50,11 +50,7 @@ export type Panel = {
   version: number;
 };
 
-type View =
-  | { kind: 'idle' }
-  | { kind: 'loading' }
-  | { kind: 'empty'; statsError?: string }
-  | { kind: 'done'; stats: Stats | null | undefined; statsError?: string; dailyMap: Record<string, number> };
+type View = { kind: 'idle' } | { kind: 'loading' } | { kind: 'empty'; statsError?: string } | { kind: 'done'; stats: Stats | null | undefined; statsError?: string; dailyMap: Record<string, number> };
 
 /** What a tab shows: one Claude account's, kept while the page lives so that going back to it asks nothing. */
 type Drawn = { view: View; panels: Panel[] };
@@ -65,11 +61,10 @@ const keys = (value: object) => Object.keys(value);
 function AccountTabs({ accounts, shown, onShow }: { accounts: ClaudeAccount[]; shown: string | null; onShow: (id: string) => void }): React.ReactElement {
   return (
     <div className="stats-accounts" role="tablist" aria-label="Claude account">
-      {accounts.map(account => (
-        <button
-          key={account.id} type="button" role="tab" aria-selected={account.id === shown} title={account.dir}
-          className={`stats-account-tab${account.id === shown ? ' active' : ''}`} onClick={() => onShow(account.id)}
-        >{account.label}</button>
+      {accounts.map((account) => (
+        <button key={account.id} type="button" role="tab" aria-selected={account.id === shown} title={account.dir} className={`stats-account-tab${account.id === shown ? ' active' : ''}`} onClick={() => onShow(account.id)}>
+          {account.label}
+        </button>
       ))}
     </div>
   );
@@ -81,7 +76,11 @@ export type LoadStats = (options?: { keepTab?: boolean }) => Promise<void>;
 /** What one account's refresh gave: what could be read, and why the rest could not. */
 type Read = { stats: Stats | null | undefined; usage: Usage; statsError: string | undefined; codexUsage: Usage };
 
-const askCodex = (): Promise<Usage> => Promise.resolve(api().getCodexUsage?.()).then(codex => codex ?? {}, () => ({}));
+const askCodex = (): Promise<Usage> =>
+  Promise.resolve(api().getCodexUsage?.()).then(
+    (codex) => codex ?? {},
+    () => ({}),
+  );
 
 async function readAccount(args: [] | [string]): Promise<Read> {
   let stats: Stats | null | undefined;
@@ -96,13 +95,19 @@ async function readAccount(args: [] | [string]): Promise<Read> {
     usage = result?.usage || {};
     cachedUsage = usage;
   } catch {
-    stats = await api().getStats(...args).catch(() => null);
+    stats = await api()
+      .getStats(...args)
+      .catch(() => null);
     usage = cachedUsage || {};
     statsError = 'Could not refresh stats.';
   }
 
   let codexUsage: Usage = {};
-  try { codexUsage = await codexPromise; } catch { /* as the legacy view */ }
+  try {
+    codexUsage = await codexPromise;
+  } catch {
+    /* as the legacy view */
+  }
   if (codexUsage && keys(codexUsage).length) cachedCodexUsage = codexUsage;
   void cachedCodexUsage;
   return { stats, usage, statsError, codexUsage };
@@ -162,18 +167,23 @@ function useStatsTabs() {
   // A panel's refresh draws it again in place of the old one, just before the
   // notice: last among the panels.
   const replacePanel = React.useCallback((panel: Panel, usage: Usage) => {
-    setPanels(list => [...list.filter(p => p.runtime !== panel.runtime), { ...panel, usage, version: panel.version + 1 }]);
+    setPanels((list) => [...list.filter((p) => p.runtime !== panel.runtime), { ...panel, usage, version: panel.version + 1 }]);
   }, []);
 
   const loadAccount = React.useCallback((account: string | null) => loadInto({ turn, shownRef, setShown, setView, setPanels }, account), []);
 
-  const load = React.useCallback<LoadStats>(async ({ keepTab = false } = {}) => {
-    const answer = await api().getClaudeAccounts?.().catch(() => null);
-    const list = answer && answer.accounts.length > 1 ? answer.accounts : [];
-    setAccounts(list);
-    const kept = keepTab && list.some(account => account.id === shownRef.current) ? shownRef.current : null;
-    await loadAccount(list.length ? kept ?? present(answer, 'accounts').current : null);
-  }, [loadAccount]);
+  const load = React.useCallback<LoadStats>(
+    async ({ keepTab = false } = {}) => {
+      const answer = await api()
+        .getClaudeAccounts?.()
+        .catch(() => null);
+      const list = answer && answer.accounts.length > 1 ? answer.accounts : [];
+      setAccounts(list);
+      const kept = keepTab && list.some((account) => account.id === shownRef.current) ? shownRef.current : null;
+      await loadAccount(list.length ? (kept ?? present(answer, 'accounts').current) : null);
+    },
+    [loadAccount],
+  );
 
   // What a tab drew is kept, to show it again as it was.
   React.useEffect(() => {
@@ -182,7 +192,10 @@ function useStatsTabs() {
   const showAccount = (id: string): void => {
     if (id === shownRef.current) return;
     const before = drawn.current.get(id);
-    if (!before) { void loadAccount(id); return; }
+    if (!before) {
+      void loadAccount(id);
+      return;
+    }
     turn.current++;
     shownRef.current = id;
     setShown(id);
@@ -195,10 +208,15 @@ function useStatsTabs() {
 
 /** Why the refresh failed, when it did. */
 function refreshError(view: Readonly<Extract<View, { kind: 'empty' | 'done' }>>): React.ReactElement | null {
-  return view.statsError
-    ? <div className="stats-refresh-error" role="status">{`Stats refresh failed. ${view.statsError}${view.kind === 'done' && view.stats ? ' Showing cached data.' : ''}`}</div>
-    : null;
+  return view.statsError ? <div className="stats-refresh-error" role="status">{`Stats refresh failed. ${view.statsError}${view.kind === 'done' && view.stats ? ' Showing cached data.' : ''}`}</div> : null;
 }
+
+const SPINNER = (
+  <div className="stats-spinner">
+    <div className="stats-spinner-icon"></div>
+    <span>{'Updating stats…'}</span>
+  </div>
+);
 
 /**
  * The body of the Stats view. `onReady` receives `load`, what loadStats() is
@@ -210,23 +228,37 @@ export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }):
   const { view, panels, accounts, shown, load, showAccount, replacePanel } = useStatsTabs();
 
   // A layout effect: an island mounted with { sync: true } has `load` when the mount returns.
-  React.useLayoutEffect(() => { onReady?.(load); }, [onReady, load]);
+  React.useLayoutEffect(() => {
+    onReady?.(load);
+  }, [onReady, load]);
 
-  const onFresh = React.useCallback((panel: Panel, fresh: Usage) => {
-    if (panel.runtime === 'codex') cachedCodexUsage = fresh; else cachedUsage = fresh;
-    replacePanel(panel, fresh);
-  }, [replacePanel]);
+  const onFresh = React.useCallback(
+    (panel: Panel, fresh: Usage) => {
+      if (panel.runtime === 'codex') cachedCodexUsage = fresh;
+      else cachedUsage = fresh;
+      replacePanel(panel, fresh);
+    },
+    [replacePanel],
+  );
 
   if (view.kind === 'idle') return null;
   const tabs = accounts.length ? <AccountTabs accounts={accounts} shown={shown} onShow={showAccount} /> : null;
   if (view.kind === 'loading') {
     return (
-      <>{tabs}<div className="stats-spinner"><div className="stats-spinner-icon"></div><span>{'Updating stats…'}</span></div></>
+      <>
+        {tabs}
+        {SPINNER}
+      </>
     );
   }
   const error = refreshError(view);
   if (view.kind === 'empty') {
-    return <>{tabs}{error || <div className="plans-empty">No stats data found. Run some sessions first.</div>}</>;
+    return (
+      <>
+        {tabs}
+        {error || <div className="plans-empty">No stats data found. Run some sessions first.</div>}
+      </>
+    );
   }
   const { stats, dailyMap } = view;
   return (
@@ -234,7 +266,7 @@ export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }):
       {tabs}
       {error}
       {stats ? <StatsCharts stats={stats} dailyMap={dailyMap} /> : null}
-      {panels.map(panel => (
+      {panels.map((panel) => (
         <UsageSection key={`${shown || ''}${panel.runtime}:${panel.version}`} panel={panel} onFresh={onFresh} />
       ))}
       {stats ? <StatsNotice stats={stats} /> : null}
@@ -266,21 +298,28 @@ export function StatsWindow(): React.ReactElement {
     if (loading.current || !loadRef.current) return;
     loading.current = true;
     refresh?.classList.add('spinning');
-    try { await loadRef.current({ keepTab: true }); } finally {
+    try {
+      await loadRef.current({ keepTab: true });
+    } finally {
       loading.current = false;
       refresh?.classList.remove('spinning');
     }
   }, []);
 
-  const onReady = React.useCallback((load: LoadStats) => {
-    const first = !loadRef.current;
-    loadRef.current = load;
-    if (first) void reload();
-  }, [reload]);
+  const onReady = React.useCallback(
+    (load: LoadStats) => {
+      const first = !loadRef.current;
+      loadRef.current = load;
+      if (first) void reload();
+    },
+    [reload],
+  );
 
   React.useEffect(() => {
     const refresh = document.getElementById('stats-window-refresh');
-    const onClick = () => { void reload(); };
+    const onClick = () => {
+      void reload();
+    };
     refresh?.addEventListener('click', onClick);
     return () => refresh?.removeEventListener('click', onClick);
   }, [reload]);

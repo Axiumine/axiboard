@@ -8,9 +8,6 @@ import { editorGlobal, requireEditorGlobal } from '../../editor/factories';
 /** The editor of a viewer: CodeMirror's view, with the wrap compartment the factories attach. */
 export type ViewerEditorView = EditorView & { _wrapCompartment?: Compartment };
 
-/** What a file's syntax check found (null for a file without one). */
-export type ViewerSyntax = { errors: number; warnings: number; first: string } | null;
-
 /** What a file's unsaved text did (file-drafts.js): kept ('dirty') or dropped ('clean'). */
 export interface ViewerDraftChange {
   filePath?: string;

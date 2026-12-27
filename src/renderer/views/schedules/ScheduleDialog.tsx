@@ -362,7 +362,7 @@ function useScheduleDialog(props: DialogProps) {
 type Dialog = ReturnType<typeof useScheduleDialog>;
 
 /** What the title says the task is for. */
-function whereOf({ schedule = null, cwd = null, project = null }: DialogProps, d: Dialog): string {
+function whereOf({ schedule = null, cwd = null, project = null }: DialogProps, d: Dialog): string | undefined {
   return d.isProject
     ? (project ? project.name : 'this project')
     : shortProjectPath(schedule ? schedule.cwd : cwd);

@@ -39,7 +39,7 @@ import { currentFilesRoot, filesSideView, filesState as tabFilesState, filesUi a
 
 export const SEARCH_OPTION_KEYS: (keyof SearchState)[] = ['query', 'replace', 'matchCase', 'wholeWord', 'isRegex', 'preserveCase', 'include', 'exclude', 'includeIgnored', 'showReplace', 'showDetails'];
 export { FILES_SEARCH_DEBOUNCE_MS, FILES_SEARCH_PAGE, PRESERVE_CASE_ICON, SICONS, paintSearchSummary, searchCounts, searchMatchLine, searchOptionsOf, searchResultKey };
-export type { SearchFile, SearchMatch, SearchOptions, SearchResults, SearchState };
+export type { SearchFile, SearchMatch, SearchOptions, SearchState };
 
 // --- What this view reads of the Files tab (files-tab.tsx, its old page globals), when it runs ---
 

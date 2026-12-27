@@ -158,14 +158,10 @@ export {
 } from './overview-scope';
 export {
   overviewFolderLabel, overviewFolderOf, overviewProjectOf, overviewSessions, overviewAppliedPrefs,
-  overviewFilterChips, drawOverviewHeader,
+  drawOverviewHeader,
 } from './overview-data';
-export {
-  drawOverviewCards, placeOverviewNode, overviewCurrentCard, paintOverviewGroupHeader, toggleOverviewGroup,
-} from './overview-draw';
-export {
-  ensureOverviewCard, fillOverviewCardHeader, releaseOverviewCard, buildOverviewCard, overviewCardMenuItems,
-} from './overview-card';
+export { placeOverviewNode, overviewCurrentCard } from './overview-draw';
+export { fillOverviewCardHeader, releaseOverviewCard, overviewCardMenuItems } from './overview-card';
 export {
   overviewHolderOf, selectOverviewCard, overviewFocus, toggleOverviewMaximize, overviewMaximizedId,
 } from './overview-focus';

@@ -185,7 +185,7 @@ const sessionIdOf = (entry: { session?: OverviewSession }): string | undefined =
 
 function noteLaunched(id: string | undefined): void {
   const pending = id ? pendingStarts().get(id) : null;
-  if (pending && !pending.restored && !outer.app.activePtyIds.has(id)) ovState.newIds.add(id);
+  if (id && pending && !pending.restored && !outer.app.activePtyIds.has(id)) ovState.newIds.add(id);
 }
 
 export function scheduleOverviewRefresh(): void {

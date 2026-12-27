@@ -17,8 +17,7 @@ export const PROJECT_FILES_SEARCH_GLOBALS = [
 export const PROJECT_FILES_SEARCH_VALUES = ['FILES_SEARCH_DEBOUNCE_MS', 'FILES_SEARCH_PAGE', 'SEARCH_OPTION_KEYS', 'PRESERVE_CASE_ICON', 'SICONS'] as const;
 
 export function installProjectFilesSearch(target: object = window): void {
-  for (const name of [...PROJECT_FILES_SEARCH_GLOBALS, ...PROJECT_FILES_SEARCH_VALUES]) {
-    const held: unknown = Reflect.get(search, name);
-    Reflect.set(target, name, held);
-  }
+  // A copy of the whole module: names are read from it by name, which Knip cannot follow from `search` itself.
+  const held: Record<string, unknown> = { ...search };
+  for (const name of [...PROJECT_FILES_SEARCH_GLOBALS, ...PROJECT_FILES_SEARCH_VALUES]) Reflect.set(target, name, held[name]);
 }

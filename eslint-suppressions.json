@@ -683,9 +683,6 @@
     "complexity": {
       "count": 6
     },
-    "max-params": {
-      "count": 1
-    },
     "preserve-caught-error": {
       "count": 1
     },

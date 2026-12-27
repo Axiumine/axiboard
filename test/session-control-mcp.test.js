@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
-const { test, rawRequest, chunked } = require('../testing/session-control-mcp-rig');
+const { test, rawRequest, chunked } = require('./helpers/session-control-mcp-rig');
 
 // --- Every check, on the system's Node and on Electron's ---
 

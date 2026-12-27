@@ -3,7 +3,7 @@
 // session-control-live.ts: a wait on an OpenCode session asks OpenCode's service what it does.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, settled, idle } = require('../testing/session-control-live-rig');
+const { setup, settled, idle } = require('./helpers/session-control-live-rig');
 
 // --- OpenCode: what its service says, for the waits (design 5c) ---
 //

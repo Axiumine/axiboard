@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Whose token an exit clears after a restart, and the clean-up at the start.
 const assert = require('node:assert/strict');
-const { inApp } = require('../testing/session-tools-world');
+const { inApp } = require('./helpers/session-tools-world');
 
 // --- Whose token an exit clears, after a restart ---
 

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // start_session: agents never choose permissions, models and efforts, the prompt, and CLIs turned off.
 const srcPaths = require('../testing/paths');
-const { SETTINGS, createApp, soon } = require('../testing/session-control-app');
+const { SETTINGS, createApp, soon } = require('./helpers/session-control-app');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

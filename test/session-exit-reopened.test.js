@@ -3,12 +3,12 @@
 // The end of a session's process is only that session's. Its ids may be another
 // session's by then: one opened again under the id that a /branch left, or
 // started again before the exit of the old process arrived.
-// The app is the one of testing/session-tools-world.js, with all its real parts: the
+// The app is the one of test/helpers/session-tools-world.js, with all its real parts: the
 // code cut from main.js, session-transitions.js, the IDE servers, the server for
 // the tools and the database.
 const assert = require('node:assert/strict');
 
-const { inApp } = require('../testing/session-tools-world');
+const { inApp } = require('./helpers/session-tools-world');
 
 /** What the tests look at. Like them, it runs under Electron and uses only `world`, `assert` and Node. */
 function createChecks(world) {

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // session-transitions.ts: the changes of id of new, forked and branched sessions, and the ids of the other CLIs.
 const srcPaths = require('../testing/paths');
-const { appFork, branchOf, startApp, DESKTOP, CHANGES_OF_ID } = require('../testing/session-transitions-rig');
+const { appFork, branchOf, startApp, DESKTOP, CHANGES_OF_ID } = require('./helpers/session-transitions-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 

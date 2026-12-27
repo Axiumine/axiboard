@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Axiboard's tools in the sessions it starts, from the launch to the end of the session, over restarts of the
-// app: what a launch that fails leaves, the exits, and where a token is. The app is testing/session-tools-world.js;
+// app: what a launch that fails leaves, the exits, and where a token is. The app is test/helpers/session-tools-world.js;
 // session-mcp-config.test.js has the details of the files.
 const assert = require('node:assert/strict');
-const { inApp } = require('../testing/session-tools-world');
+const { inApp } = require('./helpers/session-tools-world');
 
 // --- When something fails ---
 

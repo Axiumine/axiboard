@@ -8,7 +8,7 @@
 // hc-engine.test.js), the windows, what has nothing to do with a launch, and the CLIs: a small script, always
 // called by its full path, so that no real CLI can ever start.
 const { createStart } = require('./session-tools-start');
-const { spawnEnv } = require('./spawn-env');
+const { spawnEnv } = require('../../testing/spawn-env');
 const { test: plainTest } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
@@ -16,10 +16,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const DESKTOP = path.join(__dirname, '..');
+const DESKTOP = path.join(__dirname, '..', '..');
 const onPosix = { skip: process.platform === 'win32' && 'it needs /bin/sh' };
 
-const hcTest = fs.readFileSync(path.join(__dirname, '../testing/hc-fake-core.js'), 'utf8');
+const hcTest = fs.readFileSync(path.join(__dirname, '..', '..', 'testing', 'hc-fake-core.js'), 'utf8');
 const fakeCoreCode = hcTest.slice(hcTest.indexOf('function fakeCore('), hcTest.indexOf('const quiet = '));
 if (!fakeCoreCode) throw new Error('testing/hc-fake-core.js has the fake core');
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The server of the tools and the code main.js connects it with, for test/session-control-main*.test.js.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const { after, test: plainTest } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -53,8 +53,8 @@ function within(promise, what) {
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 }
 
-const DESKTOP = path.join(__dirname, '..');
-const main = require('./main-startup').startupCode(srcPaths);
+const DESKTOP = path.join(__dirname, '..', '..');
+const main = require('../../testing/main-startup').startupCode(srcPaths);
 
 function cut(from, to) {
   const start = main.indexOf(from);
@@ -103,7 +103,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     },
   };
   const nothing = () => {};
-  const context = vm.createContext({ ...require('./main-startup').startupImports(srcPaths), ...require(srcPaths.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
+  const context = vm.createContext({ ...require('../../testing/main-startup').startupImports(srcPaths), ...require(srcPaths.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
     URL, SettingsModel: require(srcPaths.file('public/settings-model.js')), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
     // The app's start calls app/start-theme.ts.
     require: name => require(name.startsWith('./app/') ? srcPaths.fromMain(name) : name), process, path,

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // start_session: the limits, squads and names, ids that change during a launch, and worktrees.
 const srcPaths = require('../testing/paths');
-const { SETTINGS, createApp, soon, TURNED_OFF, NOT_IN_SQUAD, NOT_YOURS, FAILED } = require('../testing/session-control-app');
+const { SETTINGS, createApp, soon, TURNED_OFF, NOT_IN_SQUAD, NOT_YOURS, FAILED } = require('./helpers/session-control-app');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const sessionConfig = require(srcPaths.file('public/session-config'));

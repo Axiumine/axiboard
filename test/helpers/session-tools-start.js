@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The start of the app in the world of testing/session-tools-world.js.
+// The start of the app in the world of test/helpers/session-tools-world.js.
 
 /**
  * The `start` of createWorld's world, which starts the app. Like createWorld, it

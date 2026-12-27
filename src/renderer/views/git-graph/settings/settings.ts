@@ -34,16 +34,17 @@ import { gitGraphAddDrawerNote, gitGraphAdvancedError, gitGraphResetDrawerNotes,
 import type { RepositorySettingsProps } from './SettingsPanels';
 import { gitGraphDraw, gitGraphHostStyle } from '../root';
 import type { GgDraw } from '../root';
-import type { GgApiResult as ApiResult, GgProject as GgDrawProject, GgState as GgDrawState, GlobalPrefs, RepoConfig } from '../types';
+import type { GgApiResult as ApiResult, GgProject as GgDrawProject, GgState as GgDrawState, RepoConfig } from '../types';
 import { pageDeps } from '../page-deps';
 import { fieldsIn, saidBy } from '../../../../common/unknown-values';
-import { gitGraphApplyRepoConfigToSlice, gitGraphApplyRepoConfigToState, gitGraphPatchRepoConfig, gitGraphPatchRepoConfigFor, gitGraphSelectedRepo } from './repo-config';
+import { gitGraphSendPatch } from './config-patches';
+import { gitGraphApplyGlobalPrefsToState, gitGraphApplyRepoConfigToSlice, gitGraphApplyRepoConfigToState } from './apply-config';
 import { GG_EXTERNAL_CONFIG_FIELDS, GG_EXTERNAL_CONFIG_FILENAME, gitGraphAdvancedPrefsJson, gitGraphApplyOnLoadSelection, gitGraphGlobalPreferencesProps, gitGraphSummarizeExternalConfig, gitGraphVisibleRemotes } from './settings-rules';
 import type { DialogActions, GgProject, GgRepo, GlobalActions, RepositoryActions, ReviewDetails, SettingsState } from './settings-types';
 
 export { GG_EXTERNAL_CONFIG_FIELDS, GG_EXTERNAL_CONFIG_FILENAME, gitGraphAdvancedPrefsJson, gitGraphApplyOnLoadSelection, gitGraphGlobalPreferencesProps, gitGraphSummarizeExternalConfig, gitGraphVisibleRemotes };
 export type { GgRepo, GlobalActions, RepositoryActions, SettingsState };
-export { gitGraphApplyRepoConfigToSlice, gitGraphApplyRepoConfigToState, gitGraphPatchRepoConfig, gitGraphPatchRepoConfigFor, gitGraphSelectedRepo };
+export { gitGraphApplyGlobalPrefsToState, gitGraphApplyRepoConfigToSlice, gitGraphApplyRepoConfigToState };
 
 export { GG_DATE_FORMAT_OPTIONS, GG_DATE_TYPE_OPTIONS, GG_GRAPH_STYLE_OPTIONS, GG_UNCOMMITTED_STYLE_OPTIONS, GG_ORDER_OPTIONS, GG_FILE_VIEW_OPTIONS, GG_DETAILS_LOCATION_OPTIONS, GG_DROPDOWN_ORDER_OPTIONS, GG_REF_ALIGNMENT_OPTIONS, GG_FETCH_AVATARS_OPTIONS } from './SettingsPanels';
 
@@ -115,30 +116,7 @@ export async function gitGraphMaybePromptTrust(project: GgProject, state: Settin
   if (pageDeps.gitGraphStillActive(project) && body.isConnected) await pageDeps.gitGraphLoadGraph(project, state, body, { reset: true });
 }
 
-// --- Applying loaded GlobalPrefs onto the tab's working state (a RepoConfig: repo-config.ts) ---
-
-export function gitGraphApplyGlobalPrefsToState(state: SettingsState, prefs: GlobalPrefs | null | undefined): void {
-  if (!prefs) return;
-  state.globalPrefs = prefs;
-  state.dateFormat = prefs.dateFormat || state.dateFormat;
-  state.dateType = prefs.dateType === 'commit' ? 'commit' : 'author';
-  state.graphStyle = prefs.graphStyle || state.graphStyle;
-  state.graphColours = prefs.graphColours || state.graphColours;
-  state.columns = prefs.columnVisibility || state.columns;
-  state.combineLocalAndRemote = prefs.combineLocalAndRemoteBranchLabels !== false;
-  state.uncommittedChangesStyle = prefs.graphUncommittedChangesStyle || state.uncommittedChangesStyle;
-  state.detailsLocation = (prefs.commitDetailsView && prefs.commitDetailsView.location) || state.detailsLocation;
-  state.autoCenterDetails = !prefs.commitDetailsView || prefs.commitDetailsView.autoCenter !== false;
-  state.fileViewType = prefs.fileViewType || state.fileViewType;
-  state.compactFolders = prefs.compactFolders !== false;
-  state.initialLoad = prefs.initialLoad || state.initialLoad;
-  state.loadMore = prefs.loadMore || state.loadMore;
-  state.loadMoreAutomatically = prefs.loadMoreAutomatically !== false;
-  state.repositoryDropdownOrder = prefs.repositoryDropdownOrder || 'attachmentOrder';
-  state.markdownRendering = prefs.markdownRendering !== false;
-  state.referenceLabelAlignment = prefs.referenceLabelAlignment || 'normal';
-  state.globalFetchAvatars = !!prefs.fetchAvatars;
-}
+// --- Loading the preferences (applied onto the tab's working state by apply-config.ts) ---
 
 /** Fetches RepoConfig + GlobalPrefs once, up front, and applies both before
  * the tab's very first commit query — this is what makes filter-affecting
@@ -155,7 +133,28 @@ export async function gitGraphLoadInitialPreferences(project: GgProject, state: 
   if (state.repoConfig) gitGraphApplyOnLoadSelection(state, state.repoConfig, null);
 }
 
-// --- Persisting a GlobalPrefs patch, live ---
+// --- Persisting a RepoConfig / GlobalPrefs patch, live ---
+
+export function gitGraphSelectedRepo(state: SettingsState): GgRepo | undefined {
+  return (state.repositories || []).find((r) => r.path === state.selectedRepo);
+}
+
+export async function gitGraphPatchRepoConfig(project: GgProject, state: SettingsState, patch: Record<string, unknown>): Promise<ApiResult | null> {
+  const repo = gitGraphSelectedRepo(state);
+  if (!repo) return null;
+  const result = await gitGraphSendPatch(repo.path, patch, () => gitGraphApi('setGitGraphRepoConfig', project.id, repo.path, patch));
+  if (result && result.ok) gitGraphApplyRepoConfigToState(state, result.config);
+  return result;
+}
+
+/** A patch to the config of any repository shown: the primary's goes through gitGraphPatchRepoConfig, another one's lands on its slice. */
+export async function gitGraphPatchRepoConfigFor(project: GgProject, state: SettingsState, path: string | null | undefined, patch: Record<string, unknown>): Promise<ApiResult | null> {
+  if (!path || path === state.selectedRepo) return gitGraphPatchRepoConfig(project, state, patch);
+  const result = await gitGraphSendPatch(path, patch, () => gitGraphApi('setGitGraphRepoConfig', project.id, path, patch));
+  const slice = state.slices && state.slices.get(path);
+  if (result && result.ok && slice) gitGraphApplyRepoConfigToSlice(slice, result.config);
+  return result;
+}
 
 export async function gitGraphPatchGlobalPrefs(state: SettingsState, patch: unknown): Promise<ApiResult | null> {
   const result = await gitGraphApi('setGitGraphGlobalPreferences', patch);

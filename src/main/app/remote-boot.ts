@@ -96,10 +96,13 @@ function createServerAndTunnels(deps: RemoteBootDeps, remoteAccessSettings: Sett
   return { remoteServer, remoteTunnels };
 }
 
+type Status = ReturnType<Server['status']>;
+
 function createStatus({ remoteAuth }: RemoteBootDeps, remoteAccessSettings: Settings, remoteServer: Server, remoteTunnels: ReturnType<TunnelsModule['createRemoteTunnels']>) {
-  return function remoteAccessStatus(status = remoteServer.status()) {
+  // A status the server tells of may name no clients.
+  return function remoteAccessStatus(status: Omit<Status, 'clients'> & { clients?: Status['clients'] } = remoteServer.status()) {
     const { enabled, port } = remoteAccessSettings();
-    return { enabled, port, paired: remoteAuth.listDevices().length, running: status.running, error: status.error, clients: status.clients, tunnels: remoteTunnels.status() };
+    return { enabled, port, paired: remoteAuth.listDevices().length, running: status.running, error: status.error, clients: status.clients || [], tunnels: remoteTunnels.status() };
   };
 }
 

@@ -182,6 +182,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     stopProjectsWatcher: nothing, hcEngine: null, launchHelpers: { settleLaunches: kept => { app.settled.push(kept); } }, // the launches of sessions with no process left go (session-launches.ts, settle)
   });
   context.state = context; // what changes while the app runs is read and written as main.ts's state
+  context.make = context; // and the factories main.ts hands to the session tools are these globals
   vm.runInContext([
     // Axiboard's tools for sessions (app/session-boot.ts), then the start and the quit (app/lifecycle-boot.ts).
     cut('function sessionMcpDir() {', 'function bootSessionTools(').replace(/\nexport $/, '\n'),

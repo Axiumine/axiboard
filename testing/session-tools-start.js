@@ -188,6 +188,7 @@ function createStart({
       taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(), processMonitor: { stopTree: async (_pid, stop) => { await stop(); return { ok: true }; } },
     });
     context.state = context; // what changes while the app runs is read and written as main.ts's state
+    context.make = context; // and the factories main.ts hands to the session tools are these globals
     vm.runInContext(code, context);
     const read = name => vm.runInContext(name, context);
     // What main.js takes from its app/ modules is a const, not a property of the context.

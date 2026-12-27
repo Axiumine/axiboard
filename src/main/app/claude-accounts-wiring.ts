@@ -58,7 +58,7 @@ function registerAccountHandlers(deps: ClaudeAccountsWiringDeps, accountsChanged
   const { ipcMain, claudeAccounts, DEFAULT_HARNESS, activeSessions, liveSession, getCachedSession, dbModule, frontSessionId, mainWindow, dialog } = deps;
   registerClaudeAccounts(ipcMain, () => ({
     accounts: claudeAccounts, DEFAULT_HARNESS, frontSessionId: frontSessionId(), liveSession, liveSessions: () => [...activeSessions.values()].filter(s => !s.exited),
-    getCachedSession, listProjects: () => dbModule.listProjects(), listSchedules: () => dbModule.listSchedules(),
+    getCachedSession, listProjects: dbModule.listProjects, listSchedules: dbModule.listSchedules,
     indexedFolders: () => dbModule.getAllFolderMeta().keys(),
     removeIndexedFolder: (folder: string) => {
       dbModule.deleteCachedFolder(folder);

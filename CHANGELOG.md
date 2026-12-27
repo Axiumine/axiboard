@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New project: a creation that fails without saying why now shows “Could not create the project.” in the dialog, instead of closing it as if the project had been made.
 - Node Knowledge › Trace: picking one of the symbols offered for an ambiguous name traces that symbol, not the name typed again.
 - Settings › Agents › Who does the work: after a model is picked, the list still shows all the models, not only those like the picked one. “Other…” lets you write a name.
+- Settings › Node Knowledge: the text boxes are wide enough to read their values, such as the file limit under “Up to”.
 
 ### Security
 

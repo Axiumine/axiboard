@@ -12,6 +12,10 @@ function cliLabel(cli: string): string {
 
 /** A part of the panel that its markup (OverviewPanel) draws. */
 const part = (root: Element, selector: string): HTMLElement => present(root.querySelector<HTMLElement>(selector), selector);
+/** A field of the panel that its markup draws. */
+const inputPart = (root: Element, selector: string): HTMLInputElement => present(root.querySelector<HTMLInputElement>(selector), selector);
+/** A list of the panel that its markup draws. */
+const selectPart = (root: Element, selector: string): HTMLSelectElement => present(root.querySelector<HTMLSelectElement>(selector), selector);
 /** `run` with what a list or a number field holds, each time the user changes it. */
 function onValue(field: HTMLInputElement | HTMLSelectElement, run: (value: string) => void): void {
   field.addEventListener('change', () => run(field.value));
@@ -21,4 +25,4 @@ function onChecked(box: HTMLInputElement, run: (checked: boolean) => void): void
   box.addEventListener('change', () => run(box.checked));
 }
 
-export { cliLabel, onChecked, onValue, part };
+export { cliLabel, inputPart, onChecked, onValue, part, selectPart };

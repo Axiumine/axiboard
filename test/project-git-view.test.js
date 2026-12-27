@@ -23,7 +23,7 @@ test('the row menu offers Discard in Changes and the .gitignore entry that fits 
   const tab = await openTab({ changes });
   const { rowMenuItems } = tab.mods.store;
   const repo = tab.repo();
-  const menu = (side, target) => labels(rowMenuItems(tab.store, repo, side, target, ICONS));
+  const menu = (side, target) => labels(rowMenuItems(tab.store, repo, { side, target }, ICONS));
   assert.deepEqual(menu('unstaged', { path: 'src/new.txt', dir: false }), ['Stage Changes', 'Discard Changes…', '—', 'Add to .gitignore']);
   assert.deepEqual(menu('unstaged', { path: 'src/a.js', dir: false }), ['Stage Changes', 'Discard Changes…', '—', 'Add to .gitignore and Remove from Git…']);
   assert.deepEqual(menu('unstaged', { path: 'src', dir: true }), ['Stage Changes', 'Discard Changes…', '—', 'Add to .gitignore', 'Add to .gitignore and Remove from Git…']);
@@ -102,7 +102,7 @@ async function editingTab(changes, { saveResults = [], results = {}, setup = nul
       ...results,
     },
     setup: (win, state, mods, project) => {
-      win.createUnifiedMergeViewer = (host, base, content, filename, options) => {
+      win.createUnifiedMergeViewer = (host, base, content, { filename, ...options }) => {
         const view = fakeEditorView(content);
         views.push({ base, content, filename, options: plain(options), view });
         return view;
@@ -174,10 +174,10 @@ test('Save writes against the version read, stays in edit mode and reads the lis
   const session = tab.state.editors.get('/repo\0src/a.js');
   tab.env.fake.take();
   // Nothing typed: nothing to save.
-  await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, session));
+  await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, { session }));
   assert.equal(apiCalls(tab, 'saveProjectGitEditFile').length, 0);
   views[0].view.text = 'a\nb\nc\n';
-  await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, session));
+  await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, { session }));
   assert.deepEqual(apiCalls(tab, 'saveProjectGitEditFile', 'getProjectGitInfo'), [
     ['saveProjectGitEditFile', tab.project.id, '/repo', 'src/a.js', 'a\nb\nc\n', 'v1'],
     ['getProjectGitInfo', tab.project.id],
@@ -199,14 +199,14 @@ test('a file changed on disk is overwritten only after asking', { skip }, async 
   const questions = [];
   tab.win.gitChangesConfirm = async (q) => { questions.push(plain(q)); return false; };
   const saves = [];
-  await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, session));
+  await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, { session }));
   saves.push(...apiCalls(tab, 'saveProjectGitEditFile'));
   assert.equal(questions[0].title, '“a.txt” changed on disk');
   assert.equal(questions[0].confirm, 'Overwrite');
   assert.equal(saves.length, 1);
 
   tab.win.gitChangesConfirm = async () => true;
-  await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, session));
+  await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, { session }));
   saves.push(...apiCalls(tab, 'saveProjectGitEditFile'));
   // The second save of this round goes without a version: it overwrites.
   assert.deepEqual(plain(saves.map(c => c[5])), ['v1', 'v1', null]);
@@ -252,7 +252,7 @@ async function typingTab(changes, options = {}) {
       ...options.results,
     },
     setup: (win, state, mods, project) => {
-      win.createUnifiedMergeViewer = (host, base, content, filename, opts) => {
+      win.createUnifiedMergeViewer = (host, base, content, { filename, ...opts }) => {
         const view = fakeEditorView(content);
         host.dataset.editorOf = filename;
         editors.set(filename, { view, opts });
@@ -411,7 +411,7 @@ test('unsaved text in edit mode is kept as a draft, comes back, and goes with a 
   const session = tab.state.editors.get('/repo\0src/a.js');
   assert.equal(views.at(-1).view.text, 'typed\n');
   assert.equal(tab.mods.edit.gitEditDirty(session), true);
-  await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, session));
+  await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, { session }));
   assert.equal(drafts.size, 0);
   await tab.env.unmount();
 });

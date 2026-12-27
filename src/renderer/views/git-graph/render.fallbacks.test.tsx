@@ -44,12 +44,14 @@ test('a row with no lanes known and no parents is a plain node; an edge with no 
 
 test('an edge that bends goes by a corner in the angular style and by a curve in the rounded one', () => {
   const route = { via: 24, top: 28, bottom: 140 };
-  const angular = gitGraphEdgePath(8, 14, 40, 170, '#fff', 'angular', route);
-  const rounded = gitGraphEdgePath(8, 14, 40, 170, '#fff', 'rounded', route);
+  const from = { x: 8, y: 14 };
+  const to = { x: 40, y: 170 };
+  const angular = gitGraphEdgePath(from, to, { color: '#fff', style: 'angular' }, route);
+  const rounded = gitGraphEdgePath(from, to, { color: '#fff', style: 'rounded' }, route);
   expect(angular).toContain(' L8 21 L24 21 L24 28');
   expect(angular).not.toContain(' C');
   expect(rounded).toContain(' C8 21, 24 21, 24 28');
-  expect(gitGraphEdgePath(24, 14, 24, 170, '#fff', 'angular', route)).toContain('d="M24 14 L24 28 L24 140 L24 170"');
+  expect(gitGraphEdgePath({ x: 24, y: 14 }, { x: 24, y: 170 }, { color: '#fff', style: 'angular' }, route)).toContain('d="M24 14 L24 28 L24 140 L24 170"');
 });
 
 test('a node with no kind is a normal one', () => {

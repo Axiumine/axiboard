@@ -7,16 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings › Application › Message Count in Sidebar (on): turn it off to hide the number of messages on the rows of the sidebar's sessions.
+
 ### Changed
 
 - Axiboard runs on Electron 43.10.1, and Axiboard Remote on Electron 45.8.2.
 
 ### Fixed
 
+- Node Knowledge: the download of codebase-memory-mcp works on Linux systems with a glibc older than 2.43 (it takes the statically linked build), and where new folders can be written by their group (umask 002). Its installer also adds its folder to your `PATH`, as CBM's own installer does.
 - Axiboard Mobile and Axiboard Remote tick, edit and add to a project's plan and todos by entry, so a change is no longer refused because another session moved its line.
 - Axiboard Mobile and Axiboard Remote say when a repository has no view of GitLab because the computer has no GitLab CLI (`glab`).
 - New project: a creation that fails without saying why now shows “Could not create the project.” in the dialog, instead of closing it as if the project had been made.
 - Node Knowledge › Trace: picking one of the symbols offered for an ambiguous name traces that symbol, not the name typed again.
+- Settings › Agents › Who does the work: after a model is picked, the list still shows all the models, not only those like the picked one. “Other…” lets you write a name.
 - Settings › Node Knowledge: the text boxes are wide enough to read their values, such as the file limit under “Up to”.
 
 ### Security

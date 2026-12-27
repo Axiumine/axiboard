@@ -28,7 +28,7 @@ export const CONTROL_IDS: Record<string, string> = {
   permissionMode: 'sv-perm-mode', worktree: 'sv-worktree', worktreeName: 'sv-worktree-name', chrome: 'sv-chrome',
   addDirs: 'sv-add-dirs', codexSandbox: 'sv-codex-sandbox', codexApproval: 'sv-codex-approval', codexModel: 'sv-codex-model',
   preLaunchCmd: 'sv-pre-launch', appTheme: 'sv-app-theme', accentColor: 'sv-accent-color', uiFont: 'sv-ui-font', codeFont: 'sv-code-font',
-  shellProfile: 'sv-shell-profile', visibleSessionCount: 'sv-visible-count', sessionMaxAgeDays: 'sv-max-age', navBackDepth: 'sv-nav-back-depth',
+  shellProfile: 'sv-shell-profile', visibleSessionCount: 'sv-visible-count', sessionMaxAgeDays: 'sv-max-age', sidebarMessageCount: 'sv-sidebar-message-count', navBackDepth: 'sv-nav-back-depth',
   terminalEngine: 'sv-terminal-engine', projectsRoot: 'sv-projects-root', mcpEmulation: 'sv-mcp-emulation', ideBasePort: 'sv-ide-base-port',
   desktopNotifications: 'sv-desktop-notifications', notifyAttention: 'sv-notify-attention', notifyFinished: 'sv-notify-finished', notifyQuietMinutes: 'sv-notify-quiet-minutes', notifyAgents: 'sv-notify-agents',
   agentTextComputer: 'sv-agent-text-computer', agentTextPhone: 'sv-agent-text-phone',

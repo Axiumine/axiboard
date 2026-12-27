@@ -182,6 +182,60 @@ function RemoteRow({ remote, visible, icon, act }: { remote: { name: string; url
   );
 }
 
+/** A checkbox row of a panel: its handler is there only when the panel's actions are. */
+function checkboxRows(act: object | null) {
+  return (id: string, label: string, checked: boolean, onChange?: (checked: boolean) => void) => <CheckboxRow id={id} label={label} checked={checked} onChange={act ? onChange : undefined} />;
+}
+
+/** The rows of the Repository Settings' checkboxes: `row` with its own handler, `plain` for a toggle that is only persisted. */
+function repositoryRows(act: RepositoryActions | null) {
+  const row = checkboxRows(act);
+  const plain = (id: string, label: string, checked: boolean, key: string) => row(id, label, checked, on => act && act.displayToggle(key, on));
+  return { row, plain };
+}
+
+type ConfigSectionProps = Readonly<{ config: RepositoryConfigView; act: RepositoryActions | null }>;
+
+function DisplaySection({ config, act }: ConfigSectionProps) {
+  const { row, plain } = repositoryRows(act);
+  /** A toggle that also drives the next commit-graph query: the config's key and the tab's. */
+  const reload = (id: string, label: string, checked: boolean, [key, stateKey]: readonly [string, string]) => row(id, label, checked, on => act && act.reloadToggle(key, stateKey, on));
+  return (
+    <Section title="Display">
+      {reload('gg-setting-show-remote', 'Show Remote Branches', config.showRemoteBranches !== false, ['showRemoteBranches', 'showRemoteBranches'])}
+      {plain('gg-setting-show-remote-heads', 'Show Remote HEAD refs', config.showRemoteHeads !== false, 'showRemoteHeads')}
+      {reload('gg-setting-show-stashes', 'Show Stashes', config.showStashes !== false, ['showStashes', 'showStashesPref'])}
+      {reload('gg-setting-show-tags', 'Show Tags', config.showTags !== false, ['showTags', 'showTags'])}
+      {plain('gg-setting-show-tag-only', 'Show commits only reachable via tags', config.showCommitsOnlyReferencedByTags !== false, 'showCommitsOnlyReferencedByTags')}
+      {reload('gg-setting-show-uncommitted', 'Show Uncommitted Changes', config.showUncommittedChanges !== false, ['showUncommittedChanges', 'showUncommittedChangesPref'])}
+      {plain('gg-setting-show-untracked', 'Show Untracked Files', config.showUntrackedFiles !== false, 'showUntrackedFiles')}
+      {reload('gg-setting-reflogs', 'Include commits only mentioned by reflogs', !!config.includeCommitsMentionedByReflogs, ['includeCommitsMentionedByReflogs', 'includeReflogCommits'])}
+      {reload('gg-setting-first-parent', 'Only follow first parent', !!config.onlyFollowFirstParent, ['onlyFollowFirstParent', 'firstParentOnly'])}
+      {row('gg-setting-mute-non-ancestor', 'Mute commits not ancestors of HEAD', !!config.muteNonAncestors, on => act && act.muteNonAncestors(on))}
+      {row('gg-setting-mute-merge', 'Mute merge commits', config.muteMergeCommits !== false, on => act && act.muteMergeCommits(on))}
+      <Field id="gg-setting-order" label="Commit order"><SelectControl id="gg-setting-order" options={GG_ORDER_OPTIONS} selected={config.commitsOrder || 'date'} onChange={act ? (value => act.order(value)) : undefined} /></Field>
+      {plain('gg-setting-mailmap', 'Use .mailmap', !!config.useMailmap, 'useMailmap')}
+      {plain('gg-setting-sign-commits', 'Sign new commits', !!config.signCommits, 'signCommits')}
+      {plain('gg-setting-sign-tags', 'Sign new tags', !!config.signTags, 'signTags')}
+      {plain('gg-setting-signature-status', 'Show signature status in Commit Details', !!config.showSignatureStatus, 'showSignatureStatus')}
+    </Section>
+  );
+}
+
+function FetchSection({ config, act }: ConfigSectionProps) {
+  const { plain } = repositoryRows(act);
+  return (
+    <Section title="Remotes: Fetch & Avatars">
+      {plain('gg-setting-fetch-prune', 'Prune when fetching from Remote(s)', !!config.fetchAndPrune, 'fetchAndPrune')}
+      {plain('gg-setting-fetch-prune-tags', 'Also prune tags', !!config.fetchAndPruneTags, 'fetchAndPruneTags')}
+      <Field id="gg-setting-fetch-avatars" label="Fetch avatars for this repository">
+        <SelectControl id="gg-setting-fetch-avatars" options={GG_FETCH_AVATARS_OPTIONS} selected={config.fetchAvatars === true ? 'on' : config.fetchAvatars === false ? 'off' : ''} onChange={act ? (value => act.fetchAvatars(value)) : undefined} />
+      </Field>
+      <button type="button" className="ws-btn gg-settings-btn" id="gg-clear-avatar-cache-btn" onClick={act ? () => act.clearAvatars() : undefined}>Clear Avatar Cache</button>
+    </Section>
+  );
+}
+
 export function RepositorySettings({ config, remotes, placeholder, icon }: RepositorySettingsProps) {
   const perRemoteVisibility = config.perRemoteVisibility || {};
   const issueLinking = config.issueLinking;
@@ -191,9 +245,7 @@ export function RepositorySettings({ config, remotes, placeholder, icon }: Repos
   const where = ctx ? gitGraphSettingsActionContext(ctx) : null;
   const repo = where ? gitGraphSelectedRepo(where.state) : undefined;
   const act: RepositoryActions | null = where && repo ? gitGraphRepositoryActions(where.project, where.state, where.body, repo) : null;
-  const row = (id: string, label: string, checked: boolean, onChange?: (checked: boolean) => void) => <CheckboxRow id={id} label={label} checked={checked} onChange={act ? onChange : undefined} />;
-  const plain = (id: string, label: string, checked: boolean, key: string) => row(id, label, checked, on => act && act.displayToggle(key, on));
-  const reload = (id: string, label: string, checked: boolean, key: string, stateKey: string) => row(id, label, checked, on => act && act.reloadToggle(key, stateKey, on));
+  const { plain } = repositoryRows(act);
   return (
     <>
       <Section title="Repository Name">
@@ -216,37 +268,13 @@ export function RepositorySettings({ config, remotes, placeholder, icon }: Repos
         <div className="gg-settings-summary">{prProvider ? `Provider: ${prProvider.name || prProvider.kind}` : 'Not configured.'}</div>
         <button type="button" className="ws-btn gg-settings-btn" id="gg-pr-config-btn" onClick={act ? () => act.pullRequestConfig() : undefined}>Configure Pull Request Creation…</button>
       </Section>
-      <Section title="Display">
-        {reload('gg-setting-show-remote', 'Show Remote Branches', config.showRemoteBranches !== false, 'showRemoteBranches', 'showRemoteBranches')}
-        {plain('gg-setting-show-remote-heads', 'Show Remote HEAD refs', config.showRemoteHeads !== false, 'showRemoteHeads')}
-        {reload('gg-setting-show-stashes', 'Show Stashes', config.showStashes !== false, 'showStashes', 'showStashesPref')}
-        {reload('gg-setting-show-tags', 'Show Tags', config.showTags !== false, 'showTags', 'showTags')}
-        {plain('gg-setting-show-tag-only', 'Show commits only reachable via tags', config.showCommitsOnlyReferencedByTags !== false, 'showCommitsOnlyReferencedByTags')}
-        {reload('gg-setting-show-uncommitted', 'Show Uncommitted Changes', config.showUncommittedChanges !== false, 'showUncommittedChanges', 'showUncommittedChangesPref')}
-        {plain('gg-setting-show-untracked', 'Show Untracked Files', config.showUntrackedFiles !== false, 'showUntrackedFiles')}
-        {reload('gg-setting-reflogs', 'Include commits only mentioned by reflogs', !!config.includeCommitsMentionedByReflogs, 'includeCommitsMentionedByReflogs', 'includeReflogCommits')}
-        {reload('gg-setting-first-parent', 'Only follow first parent', !!config.onlyFollowFirstParent, 'onlyFollowFirstParent', 'firstParentOnly')}
-        {row('gg-setting-mute-non-ancestor', 'Mute commits not ancestors of HEAD', !!config.muteNonAncestors, on => act && act.muteNonAncestors(on))}
-        {row('gg-setting-mute-merge', 'Mute merge commits', config.muteMergeCommits !== false, on => act && act.muteMergeCommits(on))}
-        <Field id="gg-setting-order" label="Commit order"><SelectControl id="gg-setting-order" options={GG_ORDER_OPTIONS} selected={config.commitsOrder || 'date'} onChange={act ? (value => act.order(value)) : undefined} /></Field>
-        {plain('gg-setting-mailmap', 'Use .mailmap', !!config.useMailmap, 'useMailmap')}
-        {plain('gg-setting-sign-commits', 'Sign new commits', !!config.signCommits, 'signCommits')}
-        {plain('gg-setting-sign-tags', 'Sign new tags', !!config.signTags, 'signTags')}
-        {plain('gg-setting-signature-status', 'Show signature status in Commit Details', !!config.showSignatureStatus, 'showSignatureStatus')}
-      </Section>
+      <DisplaySection config={config} act={act} />
       <Section title="On Repository Open">
         {plain('gg-setting-onload-scroll', 'Scroll to HEAD', !!config.onLoadScrollToHead, 'onLoadScrollToHead')}
         {plain('gg-setting-onload-checked-out', 'Show only the checked-out branch', !!config.onLoadShowCheckedOutBranch, 'onLoadShowCheckedOutBranch')}
         <Field id="gg-setting-onload-specific" label="Show specific branches (comma-separated)"><TextControl id="gg-setting-onload-specific" value={(config.onLoadShowSpecificBranches || []).join(', ')} onChange={act ? (value => act.onLoadSpecific(value)) : undefined} /></Field>
       </Section>
-      <Section title="Remotes: Fetch & Avatars">
-        {plain('gg-setting-fetch-prune', 'Prune when fetching from Remote(s)', !!config.fetchAndPrune, 'fetchAndPrune')}
-        {plain('gg-setting-fetch-prune-tags', 'Also prune tags', !!config.fetchAndPruneTags, 'fetchAndPruneTags')}
-        <Field id="gg-setting-fetch-avatars" label="Fetch avatars for this repository">
-          <SelectControl id="gg-setting-fetch-avatars" options={GG_FETCH_AVATARS_OPTIONS} selected={config.fetchAvatars === true ? 'on' : config.fetchAvatars === false ? 'off' : ''} onChange={act ? (value => act.fetchAvatars(value)) : undefined} />
-        </Field>
-        <button type="button" className="ws-btn gg-settings-btn" id="gg-clear-avatar-cache-btn" onClick={act ? () => act.clearAvatars() : undefined}>Clear Avatar Cache</button>
-      </Section>
+      <FetchSection config={config} act={act} />
       <section className="gg-settings-section">
         <button type="button" className="ws-btn gg-settings-btn" id="gg-export-config-btn" onClick={act ? () => act.exportConfig() : undefined}>Export Repository Configuration</button>
       </section>
@@ -254,17 +282,15 @@ export function RepositorySettings({ config, remotes, placeholder, icon }: Repos
   );
 }
 
-/** host: the drawer's element, where the parse error of the Advanced textarea is kept (none in a static rendering). */
-export function GlobalPreferences({ prefs, advancedJson, host }: { prefs: GlobalPrefsView; advancedJson: string; host?: Element }) {
+/** A choice of the Global Preferences, persisted under `key` (nothing in a static rendering). */
+const patchChoice = (act: GlobalActions | null, key: string) => (act ? (value: string) => act.patch({ [key]: value }) : undefined);
+
+/** The dates, the graph and the columns of the Global Preferences. */
+function GraphSections({ prefs, act }: Readonly<{ prefs: GlobalPrefsView; act: GlobalActions | null }>) {
   const colours = (prefs.graphColours || []).join('\n');
   const columns = prefs.columnVisibility;
-  const ctx = useGgDraw();
-  const where = ctx ? gitGraphSettingsActionContext(ctx) : null;
-  const act: GlobalActions | null = where ? gitGraphGlobalActions(where.project, where.state, where.body) : null;
-  const advanced = useRef<HTMLTextAreaElement>(null);
-  const row = (id: string, label: string, checked: boolean, onChange?: (checked: boolean) => void) => <CheckboxRow id={id} label={label} checked={checked} onChange={act ? onChange : undefined} />;
-  const choice = (key: string) => (act ? (value: string) => act.patch({ [key]: value }) : undefined);
-  const flag = (id: string, label: string, checked: boolean, key: string) => row(id, label, checked, on => act && act.patch({ [key]: on }));
+  const row = checkboxRows(act);
+  const choice = (key: string) => patchChoice(act, key);
   return (
     <>
       <Section title="Dates">
@@ -281,6 +307,22 @@ export function GlobalPreferences({ prefs, advancedJson, host }: { prefs: Global
         {row('gg-pref-col-author', 'Author', columns ? !!columns.author : true, on => act && act.column('author', on))}
         {row('gg-pref-col-commit', 'Commit', columns ? !!columns.commit : true, on => act && act.column('commit', on))}
       </Section>
+    </>
+  );
+}
+
+/** host: the drawer's element, where the parse error of the Advanced textarea is kept (none in a static rendering). */
+export function GlobalPreferences({ prefs, advancedJson, host }: { prefs: GlobalPrefsView; advancedJson: string; host?: Element }) {
+  const ctx = useGgDraw();
+  const where = ctx ? gitGraphSettingsActionContext(ctx) : null;
+  const act: GlobalActions | null = where ? gitGraphGlobalActions(where.project, where.state, where.body) : null;
+  const advanced = useRef<HTMLTextAreaElement>(null);
+  const row = checkboxRows(act);
+  const choice = (key: string) => patchChoice(act, key);
+  const flag = (id: string, label: string, checked: boolean, key: string) => row(id, label, checked, on => act && act.patch({ [key]: on }));
+  return (
+    <>
+      <GraphSections prefs={prefs} act={act} />
       <Section title="Reference Labels">
         <Field id="gg-pref-ref-alignment" label="Alignment"><SelectControl id="gg-pref-ref-alignment" options={GG_REF_ALIGNMENT_OPTIONS} selected={prefs.referenceLabelAlignment || 'normal'} onChange={choice('referenceLabelAlignment')} /></Field>
         {flag('gg-pref-combine-labels', 'Combine local and remote branch labels', prefs.combineLocalAndRemoteBranchLabels !== false, 'combineLocalAndRemoteBranchLabels')}

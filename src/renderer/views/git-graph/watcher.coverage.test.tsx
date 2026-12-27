@@ -114,7 +114,7 @@ describe('a repository that changed', () => {
   test('with several repositories shown only the one that changed is read again', async () => {
     const a = await setup(['/w/a', '/w/b']);
     a.handlers.changed?.('/w/b', { workingTree: true });
-    expect(mocks.reloadSlice).toHaveBeenCalledWith({ id: a.id }, a.state, document.getElementById('git-workspace-view'), '/w/b', { keepScroll: true });
+    expect(mocks.reloadSlice).toHaveBeenCalledWith(expect.objectContaining({ project: { id: a.id }, state: a.state, body: document.getElementById('git-workspace-view') }), '/w/b', { keepScroll: true });
     expect(mocks.loadGraph).not.toHaveBeenCalled();
   });
 

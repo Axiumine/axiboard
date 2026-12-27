@@ -212,7 +212,7 @@ test('while a pull or a fetch runs Fetch is off, and a second one does not start
   const view = withTab(state, <GitGraphControlBar project={project} state={state} />);
   expect(view.container.querySelector<HTMLButtonElement>('#gg-fetch-btn')?.disabled).toBe(true);
   expect(view.container.querySelector<HTMLButtonElement>('#gg-refresh-btn')?.disabled).toBe(false);
-  gitGraphRunNetworkAction(project, state, view.body, 'fetchAllRemotes', {});
+  gitGraphRunNetworkAction(project, state, view.body, { actionId: 'fetchAllRemotes', params: {} });
   expect(mocks.api).not.toHaveBeenCalled();
 });
 

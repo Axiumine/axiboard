@@ -250,15 +250,15 @@ test('a hunk with no changed line has no entry in the menu', () => {
   pane.appendChild(hunk);
   const store = storeFor({ id: 'gcv-b-quiet' }, pane);
   const item: Item = { side: 'unstaged', change: FILE };
-  expect(diffMenuItems(store, repoOf([FILE]), item, { parsed: quiet }, new Set(), pane, hunk)).toEqual([]);
+  expect(diffMenuItems({ store, repo: repoOf([FILE]), item, cached: { parsed: quiet }, picked: new Set() }, pane, hunk)).toEqual([]);
 });
 
 test('the Edit button opens the file in the pane, Save follows what is typed, and Exit leaves it', async () => {
   const text = { value: 'file text' };
   const viewer = { options: null as null | { onDocChange(): void } };
   Object.assign(window, {
-    createUnifiedMergeViewer: (...args: [HTMLElement, string, string, string, { onDocChange(): void }]) => {
-      viewer.options = args[4];
+    createUnifiedMergeViewer: (...args: [HTMLElement, string, string, { onDocChange(): void }]) => {
+      viewer.options = args[3];
       return { state: { doc: { toString: () => text.value } }, destroy() {}, requestMeasure() {}, focus() {} };
     },
   });
@@ -294,8 +294,8 @@ test('Save says it is saving while the file is written', async () => {
   const text = { value: 'file text' };
   const viewer = { options: null as null | { onDocChange(): void } };
   Object.assign(window, {
-    createUnifiedMergeViewer: (...args: [HTMLElement, string, string, string, { onDocChange(): void }]) => {
-      viewer.options = args[4];
+    createUnifiedMergeViewer: (...args: [HTMLElement, string, string, { onDocChange(): void }]) => {
+      viewer.options = args[3];
       return { state: { doc: { toString: () => text.value } }, destroy() {}, requestMeasure() {}, focus() {} };
     },
   });

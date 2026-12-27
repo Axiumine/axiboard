@@ -134,7 +134,7 @@ function cliMark({ h }: RowDeps, session: PSession): string {
 }
 
 /** The meta line: dot, track label, who started it, CLI, age, size. */
-function rowMetaHtml(deps: RowDeps, project: SessionRowProject, session: PSession, showTrack: boolean): string {
+function rowMetaHtml(deps: RowDeps, project: SessionRowProject, session: PSession, { showTrack, counted }: { showTrack: boolean; counted: boolean }): string {
   const { env, h, launches } = deps;
   const state = h.sessionState(session);
   const parts: string[] = [dotHtml(state), ...trackPart(deps, project, session, showTrack)];
@@ -146,7 +146,7 @@ function rowMetaHtml(deps: RowDeps, project: SessionRowProject, session: PSessio
   // The last message's time, the same as the Sessions tab. A session with no
   // transcript yet shows when it started.
   parts.push(`<span>${escapeHtml(formatDate(new Date(session.modified || env.sessionEventTime(session))))}</span>`);
-  if (session.messageCount) parts.push(`<span class="pane-sep">·</span><span>${session.messageCount} msgs</span>`);
+  if (counted && session.messageCount) parts.push(`<span class="pane-sep">·</span><span>${session.messageCount} msgs</span>`);
   return parts.join('');
 }
 
@@ -191,7 +191,9 @@ function rowModel(deps: RowDeps, project: SessionRowProject, session: PSession, 
   const id = session.sessionId;
   const stateClasses = rowStateClasses(env, id);
   const rowClass = className + (id === env.activeSessionId ? ' here' : '') + (stateClasses ? ' ' + stateClasses : '');
-  const metaHtml = rowMetaHtml(deps, project, session, showTrack);
+  // The counter's setting is the sidebar's: a track card of the project page keeps it.
+  const counted = !env.hideSidebarMessageCount || className.includes('tcard-session');
+  const metaHtml = rowMetaHtml(deps, project, session, { showTrack, counted });
   const title = h.sessionTitle(session);
   const buttons = rowButtons(env, session);
   const star = rowStar(env, session);

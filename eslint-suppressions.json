@@ -7255,9 +7255,6 @@
     "no-empty": {
       "count": 1
     },
-    "no-useless-assignment": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 4
     }

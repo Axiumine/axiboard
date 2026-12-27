@@ -6,6 +6,9 @@
 import { pageHas } from './page-has';
 
 /** One of the app's PICONS: the SVG markup for a size. */
+/** A text GitHub may not give: a prop of this type takes what an answer lacks as it is. */
+export type MaybeText = string | null | undefined;
+
 export type IconFn = (size: number) => string;
 export type Icons = Readonly<Record<string, IconFn | undefined>>;
 

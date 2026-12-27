@@ -137,10 +137,63 @@ export interface TilePaneSlot {
 
 const NO_SLOT: TilePaneSlot = { id: '', claim: 0 };
 
-export function TilePaneContent({ model, config, slot = NO_SLOT }: { model: TilePaneModel; config: TilePaneConfig; slot?: TilePaneSlot }) {
+type PaneProps = Readonly<{ model: TilePaneModel; config: TilePaneConfig }>;
+
+/** Hidden as the last paint says (the session has no such thing); left to the markup before the first. */
+const hiddenWithout = (p: TilePanePaint | null, has: 'ide' | 'commands' | 'improve' | 'window' | 'split' | 'stop') => (p ? !p[has] : undefined);
+
+/** The dot, name, id, state in words and IDE Emulation. */
+function PaneTitle({ name, p }: Readonly<{ name: string; p: TilePanePaint | null }>) {
+  return (
+    <>
+      <span className={`tile-pane-dot grid-card-dot ${p ? p.dot : 'stopped'}`} />
+      <span className="tile-pane-name">{name}</span>
+      <span className="tile-pane-id" title={p ? p.id : undefined}>
+        {p && (
+          <>
+            <span className="tile-pane-id-head">{p.id.slice(0, 8)}</span>
+            <span className="tile-pane-id-tail">{p.id.slice(8)}</span>
+          </>
+        )}
+      </span>
+      <span className="tile-pane-spacer" />
+      <span className={`tile-pane-status ${p && p.running ? 'running' : 'stopped'}`} title={p ? p.statusTitle : undefined}>{p ? p.label : ''}</span>
+      <span className="tile-pane-ide mcp-toggle enabled" title="IDE Emulation is active. Go to Global Settings to disable." hidden={hiddenWithout(p, 'ide')}>IDE Emulation</span>
+    </>
+  );
+}
+
+/** The session's buttons, ⋯ last. */
+function PaneButtons({ model, config }: PaneProps) {
   const { icons, handlers } = config;
   const p = model.painted;
   const windowLabel = p && p.windowOpen ? 'Show window' : 'Open in new window';
+  return (
+    <>
+      <TileButton name="commands" title="Commands" icon={icons.commands} hidden={hiddenWithout(p, 'commands')} onPress={handlers.commands} />
+      <TileButton name="improve" title="Improve prompt" icon={icons.improve} hidden={hiddenWithout(p, 'improve')} onPress={handlers.improve} />
+      <TileButton
+        name="files"
+        title="Browse project files"
+        icon={icons.files}
+        hidden={config.filesHidden}
+        active={!!p && p.filesOpen}
+        pressed={p ? p.filesOpen : undefined}
+        onPress={handlers.files}
+      />
+      <TileButton name="window" title={windowLabel} icon={icons.window} hidden={hiddenWithout(p, 'window')} onPress={handlers.window} />
+      <TileButton name="split" title="Split" icon={icons.split} hidden={hiddenWithout(p, 'split')} onPress={handlers.split} />
+      <TileButton name="max" title="Maximize" icon={icons.max} active={!!p && p.zoomed} onPress={handlers.max} />
+      <TileButton name="remove" title="Remove from split" icon={icons.remove} onPress={handlers.remove} />
+      <TileButton name="stop" title="Stop session" icon={icons.stop} hidden={hiddenWithout(p, 'stop')} onPress={handlers.stop} />
+      <TileButton name="more" title="More" icon={icons.more} onPress={handlers.more} />
+    </>
+  );
+}
+
+export function TilePaneContent({ model, config, slot = NO_SLOT }: { model: TilePaneModel; config: TilePaneConfig; slot?: TilePaneSlot }) {
+  const { handlers } = config;
+  const p = model.painted;
   return (
     <>
       <div
@@ -149,36 +202,8 @@ export function TilePaneContent({ model, config, slot = NO_SLOT }: { model: Tile
         onDoubleClick={handlers.headerDoubleClick}
         onContextMenu={handlers.headerContextMenu}
       >
-        <span className={`tile-pane-dot grid-card-dot ${p ? p.dot : 'stopped'}`} />
-        <span className="tile-pane-name">{model.name}</span>
-        <span className="tile-pane-id" title={p ? p.id : undefined}>
-          {p && (
-            <>
-              <span className="tile-pane-id-head">{p.id.slice(0, 8)}</span>
-              <span className="tile-pane-id-tail">{p.id.slice(8)}</span>
-            </>
-          )}
-        </span>
-        <span className="tile-pane-spacer" />
-        <span className={`tile-pane-status ${p && p.running ? 'running' : 'stopped'}`} title={p ? p.statusTitle : undefined}>{p ? p.label : ''}</span>
-        <span className="tile-pane-ide mcp-toggle enabled" title="IDE Emulation is active. Go to Global Settings to disable." hidden={p ? !p.ide : undefined}>IDE Emulation</span>
-        <TileButton name="commands" title="Commands" icon={icons.commands} hidden={p ? !p.commands : undefined} onPress={handlers.commands} />
-        <TileButton name="improve" title="Improve prompt" icon={icons.improve} hidden={p ? !p.improve : undefined} onPress={handlers.improve} />
-        <TileButton
-          name="files"
-          title="Browse project files"
-          icon={icons.files}
-          hidden={config.filesHidden}
-          active={!!p && p.filesOpen}
-          pressed={p ? p.filesOpen : undefined}
-          onPress={handlers.files}
-        />
-        <TileButton name="window" title={windowLabel} icon={icons.window} hidden={p ? !p.window : undefined} onPress={handlers.window} />
-        <TileButton name="split" title="Split" icon={icons.split} hidden={p ? !p.split : undefined} onPress={handlers.split} />
-        <TileButton name="max" title="Maximize" icon={icons.max} active={!!p && p.zoomed} onPress={handlers.max} />
-        <TileButton name="remove" title="Remove from split" icon={icons.remove} onPress={handlers.remove} />
-        <TileButton name="stop" title="Stop session" icon={icons.stop} hidden={p ? !p.stop : undefined} onPress={handlers.stop} />
-        <TileButton name="more" title="More" icon={icons.more} onPress={handlers.more} />
+        <PaneTitle name={model.name} p={p} />
+        <PaneButtons model={model} config={config} />
       </div>
       <TerminalSlot id={slot.id} claim={slot.claim} fit={false} className="tile-pane-body">
         {model.stopped && (

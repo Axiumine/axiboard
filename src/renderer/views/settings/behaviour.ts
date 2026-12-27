@@ -1,23 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Settings page does once drawn (settings-panel.js after its
-// innerHTML): each setting saved as it changes (patch-setting), "Saved" for a
-// moment beside it or why it was refused, the field back to the saved value;
-// the theme, accent and fonts shown at once; a folder's "Use global default";
-// the tabs; changes made elsewhere followed; the buttons; and the sections
-// that draw themselves started in the legacy order.
-import * as SettingsModel from '../../../../shared/src/settings-model';
+// innerHTML): each setting saved as it changes (behaviour-save.ts); the theme,
+// accent and fonts shown at once; the tabs; changes made elsewhere followed;
+// the buttons; and the sections that draw themselves started in the legacy
+// order.
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { activeElementInPage } from '../sidebar/owner-document';
 import { bindSettingsSearch } from './search';
 import { accentShown, valuesOf } from './SettingsForm';
+import { bindSaving } from './behaviour-save';
+import { bindTabs, hideTabIfEmpty } from './behaviour-tabs';
+import type { Control, PanelControls } from './behaviour-save';
 import type { FormData, Settings } from './SettingsForm';
 import type { SectionStores } from './sections';
 import type { FieldState } from './field-state';
 import { loadProjects } from '../../app/shell/projects';
 import { buildDonateBox } from '../donate/island';
 import { unmountIsland } from '../../app/mount';
-import type { PatchSettingAnswer, TerminalEngineAnswer } from '../../../common/ipc/settings-answers';
+import type { TerminalEngineAnswer } from '../../../common/ipc/settings-answers';
 import { present } from '../../../common/present';
 import { headScriptValue } from '../../theme/paint';
 
@@ -80,7 +81,6 @@ export function createChangeFollower<E>(subscribe: (cb: (event: E) => void) => (
 type Accent = { DEFAULT: string; normalize(c: unknown): string; apply(c: unknown): string };
 /** The preload's calls the page makes; an older preload has no getTerminalEngine. */
 type PageApi = {
-  patchSetting(key: string, patch: Settings): Promise<PatchSettingAnswer | null>;
   listTemplates(): Promise<{ dir?: string } | null>;
   openPath(path: string): void;
   getTerminalEngine?: () => Promise<TerminalEngineAnswer | null>;
@@ -93,8 +93,6 @@ const accentColor = () => headScriptValue<Accent>('AccentColor');
 const accent = (): Accent => present(accentColor(), 'accent colour');
 const appTheme = () => headScriptValue<{ apply(id: unknown): void }>('AppTheme');
 const appFont = () => headScriptValue<{ apply(key: string, value: unknown): void }>('AppFont');
-/** How many entries a saved list holds; none when nothing is saved. */
-const sizeOf = (list: unknown): number => [list ?? []].flat().length;
 
 type Ctx = {
   body: HTMLElement;
@@ -114,205 +112,113 @@ type Ctx = {
 
 /** A field being typed in is not overwritten by a change made elsewhere. */
 export const isTyping = (el: { type: string } | null): boolean => !!el && (el as unknown) === activeElementInPage() && (el.type === 'text' || el.type === 'number' || el.type === 'textarea');
-/** A field's control as the panel reads it: an input, a select or a textarea. */
-type Control = HTMLElement & { type: string; value: string; checked: boolean; disabled: boolean };
 
-/** Gives the drawn page its behaviour; returns what undoes it. */
-export function bindPanel(c: Ctx): () => void {
-  const { body, data } = c;
-  const isProject = data.isProject;
-  let globalSettings = data.globalSettings;
-  const values = valuesOf({ ...data, get globalSettings() { return globalSettings; } });
+const harnessToggles = (body: HTMLElement) => [...body.querySelectorAll<HTMLInputElement>('.sv-harness-toggle')];
+const controlOf = (body: HTMLElement, key: string): Control | null =>
+  (key === 'disabledHarnesses' ? harnessToggles(body)[0] : body.querySelector<Control>('#' + CONTROL_IDS[key])) || null;
+const drawnControl = (body: HTMLElement, key: string): Control => present(controlOf(body, key), `control of ${key}`);
 
-  const harnessToggles = () => [...body.querySelectorAll<HTMLInputElement>('.sv-harness-toggle')];
-  const controlOf = (key: string): Control | null =>
-    (key === 'disabledHarnesses' ? harnessToggles()[0] : body.querySelector<Control>('#' + CONTROL_IDS[key])) || null;
-  const drawnControl = (key: string): Control => present(controlOf(key), `control of ${key}`);
+function readControl(body: HTMLElement, key: string): unknown {
+  if (key === 'disabledHarnesses') return harnessToggles(body).filter(t => !t.checked).map(t => t.dataset.harness);
+  const el = drawnControl(body, key);
+  if (key === 'accentColor') {
+    const color = accent().normalize(el.value);
+    return color === accent().DEFAULT ? null : color;
+  }
+  if (el.type === 'checkbox') return el.checked;
+  if (el.type === 'number') return el.value.trim() === '' ? null : Number(el.value);
+  if (key === 'permissionMode') return el.value || null;
+  return el.value;
+}
 
-  function readControl(key: string): unknown {
-    if (key === 'disabledHarnesses') return harnessToggles().filter(t => !t.checked).map(t => t.dataset.harness);
-    const el = drawnControl(key);
-    if (key === 'accentColor') {
-      const color = accent().normalize(el.value);
-      return color === accent().DEFAULT ? null : color;
-    }
-    if (el.type === 'checkbox') return el.checked;
-    if (el.type === 'number') return el.value.trim() === '' ? null : Number(el.value);
-    if (key === 'permissionMode') return el.value || null;
-    return el.value;
-  }
+/** The CLI toggle that is the last one on is locked (the form draws the lock and why). */
+function syncHarnessLock(c: Ctx): void {
+  const toggles = harnessToggles(c.body);
+  const on = toggles.filter(t => t.checked);
+  c.fields.setLocked(new Set(on.length === 1 ? on.map(t => String(t.dataset.harness)) : []));
+}
 
-  function writeControl(key: string, value: unknown): void {
-    if (key === 'disabledHarnesses') {
-      const off = new Set<unknown>([value ?? []].flat());
-      for (const t of harnessToggles()) t.checked = !off.has(t.dataset.harness);
-      syncHarnessLock();
-      return;
-    }
-    if (key === 'accentColor') { showAccent(accent().apply(value)); return; }
-    if (key === 'appTheme') {
-      appTheme()?.apply(value);
-      showAccentField(value);
-    }
-    if (key === 'uiFont' || key === 'codeFont') appFont()?.apply(key, value);
-    const el = controlOf(key);
-    if (!el) return;
-    if (el.type === 'checkbox') el.checked = !!value;
-    else Reflect.set(el, 'value', value ?? '');
-  }
-
-  const showsValue = (key: string, value: unknown) => JSON.stringify(readControl(key)) === JSON.stringify(value ?? null);
-
-  /** The CLI toggle that is the last one on is locked (the form draws the lock and why). */
-  function syncHarnessLock() {
-    const toggles = harnessToggles();
-    const on = toggles.filter(t => t.checked);
-    c.fields.setLocked(new Set(on.length === 1 ? on.map(t => String(t.dataset.harness)) : []));
-  }
-
-  function showAccent(color: string) {
-    const group = body.querySelector('.sv-accent');
-    if (!group) return;
-    group.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach(b => {
-      const on = b.dataset.accent === color;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
-    const picker = present(group.querySelector<HTMLInputElement>('#sv-accent-color'), 'accent picker');
-    if (picker.value !== color) picker.value = color;
-  }
-
-  function showAccentField(themeId: unknown) {
-    const field = body.querySelector<HTMLElement>('#sv-accent-field');
-    if (field) field.hidden = !accentShown(themeId);
-  }
-
-  function bindTabs() {
-    const tabs = [...body.querySelectorAll<HTMLElement>('.settings-tab')];
-    const select = (tab: HTMLElement) => {
-      for (const t of tabs) {
-        const on = t === tab;
-        t.classList.toggle('active', on);
-        t.setAttribute('aria-selected', String(on));
-        t.tabIndex = on ? 0 : -1;
-        present(body.querySelector<HTMLElement>(`.settings-pane[data-tab="${t.dataset.tab}"]`), 'pane of the tab').hidden = !on;
-      }
-      body.scrollTop = 0;
-    };
-    for (const tab of tabs) {
-      tab.addEventListener('click', () => select(tab));
-      tab.addEventListener('keydown', (e) => {
-        const shown = tabs.filter(t => !t.hidden);
-        const i = shown.indexOf(tab);
-        const next = ({ ArrowRight: shown[(i + 1) % shown.length], ArrowLeft: shown[(i - 1 + shown.length) % shown.length], Home: shown[0], End: shown[shown.length - 1] } as Record<string, HTMLElement | undefined>)[e.key];
-        if (!next) return;
-        e.preventDefault();
-        select(next);
-        next.focus();
-      });
-    }
-  }
-  function hideTabIfEmpty(key: string, section: HTMLElement) {
-    const tab = body.querySelector<HTMLElement>(`.settings-tab[data-tab="${key}"]`);
-    if (tab) tab.hidden = section.hidden || !section.innerHTML.trim();
-  }
-
-  const form = present(body.querySelector<HTMLElement>('.settings-form'), 'settings form');
-  if (!isProject) bindTabs();
-  const unbindSearch = bindSettingsSearch(form);
-  syncHarnessLock();
-
-  // --- Saving: each setting as it changes ---
-  const drawnKeys = Object.keys(CONTROL_IDS).filter(key => controlOf(key));
-  const useGlobalBox = (key: string) => body.querySelector<HTMLInputElement>(`.use-global-cb[data-field="${key}"]`);
-  const saved: Record<string, unknown> = {};
-  for (const key of drawnKeys) saved[key] = values.usesGlobal(key) ? null : readControl(key);
-  const queues: Record<string, Promise<unknown>> = {};
-  const enqueue = (key: string, job: () => Promise<void> | void) => (queues[key] = (queues[key] || Promise.resolve()).then(job).catch(() => {}));
-  const saveField = (key: string, value: unknown, slot: string) => enqueue(key, () => writeField(key, value, slot));
-  async function writeField(key: string, value: unknown, slot: string) {
-    const patch = SettingsModel.changedPatch(key, value, saved[key]);
-    if (!patch) return;
-    const res = await api().patchSetting(c.settingsKey, patch).catch((err: Error): PatchSettingAnswer => ({ ok: false, error: err.message, settings: {} }));
-    if (res && res.ok) {
-      saved[key] = res.settings[key] ?? null;
-      if (!showsValue(key, saved[key])) writeControl(key, saved[key]);
-      const keptOn = key === 'disabledHarnesses' && sizeOf(saved[key]) < sizeOf(patch[key]);
-      if (keptOn) c.fields.noteError(slot, 'Kept on — at least one CLI must stay enabled');
-      else c.fields.noteSaved(slot);
-      if (key === 'mcpEmulation') c.fields.notice(slot, 'IDE Emulation setting changed. New sessions will use the updated setting — running sessions are not affected.');
-      if (key === 'ideBasePort') c.fields.notice(slot, 'IDE port changed. New sessions start from it — running sessions keep their port.');
-    } else {
-      writeControl(key, saved[key]);
-      c.fields.noteError(slot, (res && res.error) || 'Not saved');
-    }
-    if (isProject) showFolderValue(key);
-  }
-  function showFolderValue(key: string) {
-    const box = useGlobalBox(key);
-    if (!box) return;
-    box.checked = saved[key] === null;
-    drawnControl(key).disabled = box.checked;
-    if (box.checked) writeControl(key, values.inheritedValue(key));
-  }
-  for (const key of drawnKeys) {
-    if (key === 'disabledHarnesses' || key === 'accentColor') continue;
-    const el = drawnControl(key);
-    el.addEventListener('change', () => saveField(key, readControl(key), key));
-  }
-  for (const toggle of harnessToggles()) {
-    toggle.addEventListener('change', () => {
-      syncHarnessLock();
-      void saveField('disabledHarnesses', readControl('disabledHarnesses'), `harness:${toggle.dataset.harness}`);
-    });
-  }
-  body.querySelectorAll<HTMLInputElement>('.use-global-cb').forEach(cb => {
-    cb.addEventListener('change', () => {
-      const key = String(cb.dataset.field);
-      drawnControl(key).disabled = cb.checked;
-      if (!cb.checked) { void saveField(key, readControl(key), key); return; }
-      writeControl(key, values.inheritedValue(key));
-      void saveField(key, null, key);
-    });
+function showAccent(body: HTMLElement, color: string): void {
+  const group = body.querySelector('.sv-accent');
+  if (!group) return;
+  group.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach(b => {
+    const on = b.dataset.accent === color;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
   });
-  const themeSelect = controlOf('appTheme');
+  const picker = present(group.querySelector<HTMLInputElement>('#sv-accent-color'), 'accent picker');
+  if (picker.value !== color) picker.value = color;
+}
+
+/** Shows or hides the accent's field as the theme `themeId` takes it or not. */
+const accentFieldShower = (body: HTMLElement) => (themeId: unknown): void => {
+  const field = body.querySelector<HTMLElement>('#sv-accent-field');
+  if (field) field.hidden = !accentShown(themeId);
+};
+
+/** A theme or a font is applied to the app at once. */
+function applyLook(key: string, value: unknown, showAccentField: (themeId: unknown) => void): void {
+  if (key === 'appTheme') {
+    appTheme()?.apply(value);
+    showAccentField(value);
+  }
+  if (key === 'uiFont' || key === 'codeFont') appFont()?.apply(key, value);
+}
+
+function writeControl(c: Ctx, key: string, value: unknown): void {
+  if (key === 'disabledHarnesses') {
+    const off = new Set<unknown>([value ?? []].flat());
+    for (const t of harnessToggles(c.body)) t.checked = !off.has(t.dataset.harness);
+    syncHarnessLock(c);
+    return;
+  }
+  if (key === 'accentColor') { showAccent(c.body, accent().apply(value)); return; }
+  applyLook(key, value, accentFieldShower(c.body));
+  const el = controlOf(c.body, key);
+  if (!el) return;
+  if (el.type === 'checkbox') el.checked = !!value;
+  else Reflect.set(el, 'value', value ?? '');
+}
+
+const controlsOf = (c: Ctx): PanelControls => ({
+  of: key => controlOf(c.body, key),
+  drawn: key => drawnControl(c.body, key),
+  read: key => readControl(c.body, key),
+  write: (key, value) => writeControl(c, key, value),
+  typing: isTyping,
+  toggles: () => harnessToggles(c.body),
+  syncLock: () => syncHarnessLock(c),
+});
+
+/** The theme and the fonts follow their select. */
+function bindLooks(controls: PanelControls, showAccentField: (themeId: unknown) => void): void {
+  const themeSelect = controls.of('appTheme');
   themeSelect?.addEventListener('change', () => {
     appTheme()?.apply(themeSelect.value);
     showAccentField(themeSelect.value);
   });
   for (const key of ['uiFont', 'codeFont']) {
-    const select = controlOf(key);
+    const select = controls.of(key);
     select?.addEventListener('change', () => appFont()?.apply(key, select.value));
   }
+}
+
+/** The accent's swatches and picker: shown as picked, saved when chosen. */
+function bindAccent(body: HTMLElement, save: () => void): void {
   const accentGroup = body.querySelector<HTMLElement>('.sv-accent');
   if (accentGroup && accentColor()) {
     const picker = present(accentGroup.querySelector<HTMLInputElement>('#sv-accent-color'), 'accent picker');
     const choose = (color: unknown) => {
-      showAccent(accent().apply(color));
-      void saveField('accentColor', readControl('accentColor'), 'accentColor');
+      showAccent(body, accent().apply(color));
+      save();
     };
     accentGroup.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach(b => { b.onclick = () => choose(b.dataset.accent); });
     picker.addEventListener('input', () => { accent().apply(picker.value); });
     picker.addEventListener('change', () => choose(picker.value));
   }
-  c.changes.follow(({ settings, changed }) => {
-    const next: Settings = settings || {};
-    if (isProject) globalSettings = next;
-    for (const key of changed || []) {
-      if (!drawnKeys.includes(key)) continue;
-      if (isProject) {
-        if (useGlobalBox(key)?.checked) writeControl(key, values.inheritedValue(key));
-        continue;
-      }
-      saved[key] = next[key] ?? null;
-      const el = controlOf(key);
-      if (!isTyping(el)) writeControl(key, saved[key]);
-      else el?.addEventListener('blur', () => enqueue(key, () => { if (!showsValue(key, saved[key])) writeControl(key, saved[key]); }), { once: true });
-    }
-  }, () => !c.superseded() && form.isConnected);
+}
 
-  // --- Actions and the sections that draw themselves ---
-  present(body.querySelector('#sv-close-btn'), 'close button').addEventListener('click', () => c.close());
+function fillTemplates(body: HTMLElement): void {
   const openTemplates = body.querySelector<HTMLElement>('#sv-open-templates');
   if (openTemplates) {
     api().listTemplates().then(result => {
@@ -321,20 +227,38 @@ export function bindPanel(c: Ctx): () => void {
       openTemplates.onclick = () => { if (result?.dir) api().openPath(result.dir); };
     }).catch(() => {});
   }
+}
+
+function engineText(status: TerminalEngineAnswer | null): string {
+  if (status?.engine !== 'hc') return `Now: inside Axiboard. ${status?.reason || ''}`;
+  const from = status.source === 'bundled' ? 'the copy inside the app' : status.path;
+  return `Now: herdr-core ${status.version} (${from}), session "${status.session}".`;
+}
+
+function fillEngineStatus(body: HTMLElement): void {
   const engineStatus = body.querySelector('#sv-terminal-engine-status');
   if (engineStatus && api().getTerminalEngine) {
-    api().getTerminalEngine?.().then(status => {
-      engineStatus.textContent = status?.engine === 'hc'
-        ? `Now: herdr-core ${status.version} (${status.source === 'bundled' ? 'the copy inside the app' : status.path}), session "${status.session}".`
-        : `Now: inside Axiboard. ${status?.reason || ''}`;
-    }).catch(() => {});
+    api().getTerminalEngine?.().then(status => { engineStatus.textContent = engineText(status); }).catch(() => {});
   }
+}
+
+/** The page's buttons, and the two facts it asks for. */
+function bindButtons(c: Ctx): void {
+  const { body } = c;
+  present(body.querySelector('#sv-close-btn'), 'close button').addEventListener('click', () => c.close());
+  fillTemplates(body);
+  fillEngineStatus(body);
   const githubBtn = body.querySelector('#sv-github-btn');
   if (githubBtn) githubBtn.addEventListener('click', () => api().openExternal(c.repositoryUrl));
   const licensesBtn = body.querySelector('#sv-licenses-btn');
   if (licensesBtn) licensesBtn.addEventListener('click', () => { void c.openLicenses(); });
+}
+
+/** Starts the Editor, Node Knowledge and Prompt improver sections of the page. */
+function drawSections(c: Ctx): void {
+  const { body } = c;
   const editorSection = body.querySelector<HTMLElement>('#sv-editor');
-  if (editorSection) hideTabIfEmpty('editor', editorSection);
+  if (editorSection) hideTabIfEmpty(body, 'editor', editorSection);
   const knowledgeSection = body.querySelector<HTMLElement>('#sv-knowledge');
   if (knowledgeSection) {
     const live = () => !c.superseded() && knowledgeSection.isConnected;
@@ -342,23 +266,52 @@ export function bindPanel(c: Ctx): () => void {
   }
   const improverSection = body.querySelector<HTMLElement>('#sv-prompt-improver');
   if (improverSection) {
-    hideTabIfEmpty('improver', improverSection);
-    c.stores.improver.afterDraw = () => hideTabIfEmpty('improver', improverSection);
+    hideTabIfEmpty(body, 'improver', improverSection);
+    c.stores.improver.afterDraw = () => hideTabIfEmpty(body, 'improver', improverSection);
     void c.stores.improver.render().catch(() => {});
   }
+}
+
+async function hideFolder(c: Ctx): Promise<void> {
+  if (!confirmOnTarget(`Hide project "${c.shortName}" from Axiboard?\n\nThis hides the project from the sidebar. Your session files are not deleted.`)) return;
+  await api().removeProject(present(c.projectPath, 'folder to hide'));
+  if (!c.superseded()) c.changes.stop();
+  present(document.getElementById('settings-viewer'), 'settings viewer').style.display = 'none';
+  present(document.getElementById('placeholder'), 'placeholder').style.display = 'flex';
+  void loadProjects();
+}
+
+/** Gives the drawn page its behaviour; returns what undoes it. */
+export function bindPanel(c: Ctx): () => void {
+  const { body, data } = c;
+  const isProject = data.isProject;
+  let globalSettings = data.globalSettings;
+  const values = valuesOf({ ...data, get globalSettings() { return globalSettings; } });
+  const controls = controlsOf(c);
+
+  const form = present(body.querySelector<HTMLElement>('.settings-form'), 'settings form');
+  if (!isProject) bindTabs(body);
+  const unbindSearch = bindSettingsSearch(form);
+  controls.syncLock();
+
+  // --- Saving: each setting as it changes ---
+  const drawnKeys = Object.keys(CONTROL_IDS).filter(key => controls.of(key));
+  const saving = bindSaving({ body, fields: c.fields, settingsKey: c.settingsKey, isProject, controls, values, drawnKeys });
+  bindLooks(controls, accentFieldShower(body));
+  bindAccent(body, () => saving.save('accentColor'));
+  c.changes.follow(({ settings, changed }) => {
+    const next: Settings = settings || {};
+    if (isProject) globalSettings = next;
+    for (const key of changed || []) saving.follow(key, next);
+  }, () => !c.superseded() && form.isConnected);
+
+  // --- Actions and the sections that draw themselves ---
+  bindButtons(c);
+  drawSections(c);
   const donateSlot = body.querySelector('#sv-donate');
   const donateBox = donateSlot ? donateSlot.appendChild(buildDonateBox()) : null;
   const removeBtn = body.querySelector('#sv-remove-btn');
-  if (removeBtn) {
-    removeBtn.addEventListener('click', async () => {
-      if (!confirmOnTarget(`Hide project "${c.shortName}" from Axiboard?\n\nThis hides the project from the sidebar. Your session files are not deleted.`)) return;
-      await api().removeProject(present(c.projectPath, 'folder to hide'));
-      if (!c.superseded()) c.changes.stop();
-      present(document.getElementById('settings-viewer'), 'settings viewer').style.display = 'none';
-      present(document.getElementById('placeholder'), 'placeholder').style.display = 'flex';
-      void loadProjects();
-    });
-  }
+  if (removeBtn) removeBtn.addEventListener('click', () => { void hideFolder(c); });
   // What outlives the form when it goes: each one would keep it alive, and with it every form before.
   return () => {
     unbindSearch();

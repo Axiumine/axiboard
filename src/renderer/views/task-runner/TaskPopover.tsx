@@ -43,16 +43,85 @@ function StopAll({ project, runningCount }: { project: TaskProject; runningCount
   );
 }
 
+interface RowActionProps {
+  readonly task: ProjectTask;
+  readonly taskPath: string;
+  readonly actions: PopoverActions;
+}
+
+/** A failed task's way to its log. */
+function ViewLog({ task, taskPath, actions }: RowActionProps): ReactElement {
+  return (
+    <button
+      type="button"
+      className="task-row-log"
+      aria-label={`View log for ${task.label}`}
+      onClick={async (event: MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation();
+        actions.closeTaskPopover();
+        await actions.showTaskLog(taskPath, task.label);
+      }}
+    >View log</button>
+  );
+}
+
+/** A running server gets restart beside stop, the same pair as the log header. */
+function Restart({ task, taskPath, actions }: RowActionProps): ReactElement {
+  return (
+    <button
+      className="task-row-action restart"
+      title={`Restart ${task.label}`}
+      dangerouslySetInnerHTML={{ __html: RESTART_ICON }}
+      onClick={async (event: MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation();
+        event.currentTarget.disabled = true;
+        await actions.restartProjectTask(taskPath, task.label, { showLog: false });
+      }}
+    />
+  );
+}
+
+/** The row's run, retry or stop button. */
+function RunOrStop({ task, taskPath, actions }: RowActionProps): ReactElement {
+  const running = !!task.run?.running;
+  const failed = task.run?.state === 'failed';
+  return (
+    <button
+      className={`task-row-action${running ? ' stop' : ''}`}
+      title={running ? `Stop ${task.label}` : `${failed ? 'Retry' : 'Run'} ${task.label}`}
+      disabled={task.supported === false}
+      dangerouslySetInnerHTML={{ __html: running ? STOP_ROW_ICON : PLAY_ROW_ICON }}
+      onClick={async (event: MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation();
+        // Start, restart and stop all keep the menu open: the row's state
+        // column is the feedback. The log is a click on the name away.
+        if (task.run?.running) {
+          await window.api.stopTask(taskPath, task.label);
+        } else if (task.run) {
+          await actions.restartProjectTask(taskPath, task.label, { showLog: false });
+        } else {
+          await actions.runProjectTask(taskPath, task.label, { showLog: false });
+        }
+      }}
+    />
+  );
+}
+
+/** Under the task's name: why it failed, or what it is. */
+function rowDetail(task: ProjectTask, failed: boolean): string | undefined {
+  const run = task.run;
+  return failed
+    ? (run?.error || (run?.exitCode != null ? `Task exited with code ${run.exitCode}.` : 'Task failed.'))
+    : (task.error || task.detail || (task.type === 'compound' ? 'Compound task' : task.type));
+}
+
 function TaskRow({ task, project, actions }: { task: ProjectTask; project: TaskProject; actions: PopoverActions }): ReactElement {
   // A project's menu combines several folders; each task remembers its own.
   const taskPath = task.projectPath || project.projectPath;
   const unsupported = task.supported === false;
-  const running = !!task.run?.running;
-  const failed = task.run?.state === 'failed';
-  const run = task.run;
-  const detail = failed
-    ? (run?.error || (run?.exitCode != null ? `Task exited with code ${run.exitCode}.` : 'Task failed.'))
-    : (task.error || task.detail || (task.type === 'compound' ? 'Compound task' : task.type));
+  const state = task.run?.state || '';
+  const failed = state === 'failed';
+  const action = { task, taskPath, actions };
   return (
     <div
       className={`task-popover-row${unsupported ? ' unsupported' : ''}`}
@@ -71,52 +140,12 @@ function TaskRow({ task, project, actions }: { task: ProjectTask; project: TaskP
     >
       <span className="task-row-copy">
         <span className="task-row-name">{task.label}</span>
-        <span className={`task-row-detail${failed ? ' task-row-error' : ''}`}>{detail}</span>
-        {failed && (
-          <button
-            type="button"
-            className="task-row-log"
-            aria-label={`View log for ${task.label}`}
-            onClick={async (event: MouseEvent<HTMLButtonElement>) => {
-              event.stopPropagation();
-              actions.closeTaskPopover();
-              await actions.showTaskLog(taskPath, task.label);
-            }}
-          >View log</button>
-        )}
+        <span className={`task-row-detail${failed ? ' task-row-error' : ''}`}>{rowDetail(task, failed)}</span>
+        {failed && <ViewLog {...action} />}
       </span>
-      <span className={`task-row-state ${task.run?.state || ''}`}>{taskStateText(task.run)}</span>
-      {running && (
-        // A running server gets restart beside stop, the same pair as the log header.
-        <button
-          className="task-row-action restart"
-          title={`Restart ${task.label}`}
-          dangerouslySetInnerHTML={{ __html: RESTART_ICON }}
-          onClick={async (event: MouseEvent<HTMLButtonElement>) => {
-            event.stopPropagation();
-            event.currentTarget.disabled = true;
-            await actions.restartProjectTask(taskPath, task.label, { showLog: false });
-          }}
-        />
-      )}
-      <button
-        className={`task-row-action${running ? ' stop' : ''}`}
-        title={running ? `Stop ${task.label}` : `${failed ? 'Retry' : 'Run'} ${task.label}`}
-        disabled={unsupported}
-        dangerouslySetInnerHTML={{ __html: running ? STOP_ROW_ICON : PLAY_ROW_ICON }}
-        onClick={async (event: MouseEvent<HTMLButtonElement>) => {
-          event.stopPropagation();
-          // Start, restart and stop all keep the menu open: the row's state
-          // column is the feedback. The log is a click on the name away.
-          if (task.run?.running) {
-            await window.api.stopTask(taskPath, task.label);
-          } else if (task.run) {
-            await actions.restartProjectTask(taskPath, task.label, { showLog: false });
-          } else {
-            await actions.runProjectTask(taskPath, task.label, { showLog: false });
-          }
-        }}
-      />
+      <span className={`task-row-state ${state}`}>{taskStateText(task.run)}</span>
+      {!!task.run?.running && <Restart {...action} />}
+      <RunOrStop {...action} />
     </div>
   );
 }

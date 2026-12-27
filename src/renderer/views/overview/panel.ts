@@ -41,10 +41,12 @@
 // flows (projectFlows(), made at install, read when a function runs). Calls
 // between this module's own functions go through `own`, at call time, so a
 // function a test replaced is the one that runs.
-import { createElement } from 'react';
+//
+// The search is in panel-search.ts, what the controls offer in panel-choices.ts, what they do in
+// panel-controls.ts and what they show in panel-sync.ts. They read the rest of the page through `outer`
+// (panel-state.ts), filled here: this module alone imports areas that import it.
 import type { Harness } from '../../../../shared/src/remote/dto-files';
-import * as SessionViewModel from '../../../../shared/src/session-view-model';
-import { mountIsland, unmountIsland } from '../../app/mount';
+import { unmountIsland } from '../../app/mount';
 import { sessionEventTime } from '../../app/shell/activity';
 import { refreshSidebar } from '../../app/shell/sidebar-controls';
 import { app, el, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
@@ -57,52 +59,44 @@ import { showNewSessionPopover } from '../dialogs/new-session-popover';
 import { projectFlows } from '../project-flows/island';
 import { newSessionItems } from '../projects/menus-items';
 import { projectListGroups, projectSortTime } from '../projects/list-rows';
-import { activeElementInPage, byIdInPage, queryInPage } from '../sidebar/owner-document';
+import { byIdInPage, queryInPage } from '../sidebar/owner-document';
 import { sessionTitleMatches } from '../sidebar/search-results';
-import { OverviewPanel } from './OverviewPanel';
 import {
   ensureOverviewPrefs, isSessionOverviewReady, openSessionOverview, overviewAppliedPrefs, overviewFolderLabel, overviewFolderOf,
   overviewLastResults, overviewProjectOf, overviewProjectScope, overviewSessions, ovState, refreshSessionOverview,
   sessionOverviewUnavailable, setOverviewPrefs,
 } from './overview';
-import { OVERVIEW_LAYOUTS, OVERVIEW_LIMITS, overviewDefaults, overviewFiltersActive } from './session-overview-model';
-import type { Choice, OverviewPanelProps } from './OverviewPanel';
-import { present } from '../../../common/present';
+import { overviewCliChoices, overviewPlaceChoices, overviewPlaceFromValue, overviewPlaceValue, paintOverviewPanel } from './panel-choices';
+import { bindOverviewPanel, onOverviewNumber, onOverviewSlider } from './panel-controls';
+import {
+  changeOverviewSearch, followOverviewSearchRekey, keepInOverviewSearch, leaveOutOfOverviewSearch, overviewLeaveOutItems,
+  overviewSearchIds, overviewSearchSummary, rerunOverviewSearch, runOverviewSearch, stopOverviewResults, syncOverviewResults,
+} from './panel-search';
+import {
+  OVP_MENU_FOLDERS, OVP_MENU_PROJECTS, OVP_MESSAGE_SEARCH_MIN, OVP_SEARCH_DEBOUNCE_MS, own, ovPanel, bindPanelCalls, bindPanelOuter,
+  overviewLeftOut as leftOut, overviewSearchKept as searchKept, search,
+} from './panel-state';
+import type { CachedFolder, OverviewSearch } from './panel-state';
+import { syncOverviewClis, syncOverviewControls, syncOverviewPlaces } from './panel-sync';
+import { overviewDefaults, overviewFiltersActive } from './session-overview-model';
 import type { WindowApi } from '../../../common/ipc/types';
-import { elementOf } from '../../ui/event-target';
 import type { MenuEntry, MenuItem } from '../../ui/menu-model';
 import type { PProject } from '../projects/types';
-import type { TaskProject } from '../task-runner/model';
 import type { OverviewSession } from './overview';
-import { cliLabel, onChecked, onValue, part } from './panel-parts';
-import type { RunningWork } from '../project-flows/flows-env';
+import type { TaskProject } from '../task-runner/model';
 
-// ---- Types and what the panel reads from other areas ----
+// Declared or re-exported one by one: the classic tests' module shims (testing/module-shims.js) miss an export list.
+export const overviewLeftOut = leftOut;
+export const overviewSearchKept = searchKept;
+export { keepInOverviewSearch, overviewLeaveOutItems, typeOverviewSearch } from './panel-search';
 
-/** A place the sessions are filtered to. */
-type OverviewPlace = { kind: 'folder'; path: string } | { kind: 'project'; id: string } | null;
-interface OverviewPrefs {
-  search: { inMessages: boolean; which: string; n: number };
-  includeClosed?: boolean;
-  showArchived: boolean;
-  filters: { status: string; pinned: string; clis: string[]; period: string; place: OverviewPlace };
-  sort: { by: string; dir: string };
-  group: { by: string; display: string; axis: string; fit: boolean };
-  layout: { mode: string; cols: number; rows: number; cardWidth: number; cardHeight: number };
-  [key: string]: unknown;
-}
-/** What the page's last render counted (session-overview.js). */
-interface OverviewResults { total: number; runningIds: string[] }
-interface FolderInfo { key: string; label: string }
-export type CachedFolder = TaskProject & { folder?: string; sessions?: OverviewSession[]; [key: string]: unknown };
+// ---- What the panel reads from other areas ----
 
-/** openSessions as the panel reads it: a session may be missing from an entry of a test's world. */
-const panelOpen = (): Map<string, { session?: OverviewSession } | undefined> => openSessions;
 /** The project and folder lists of the page's state, typed for the panel. */
 const projectTreeAll = (): { projects?: PProject[] } | undefined => app.cachedProjectTreeAll;
 const projectTree = (): { projects?: PProject[] } | undefined => app.cachedProjectTree;
-const cachedAllFolders = (): CachedFolder[] | undefined => app.cachedAllProjects as CachedFolder[] | undefined;
-const cachedFolders = (): CachedFolder[] | undefined => app.cachedProjects as CachedFolder[] | undefined;
+const cachedAllFolders = (): CachedFolder[] | undefined => app.cachedAllProjects;
+const cachedFolders = (): CachedFolder[] | undefined => app.cachedProjects;
 /** newSessionItems with the one argument the classic script gave it (a project's own menu, no track). */
 const newSessionMenu = (project: PProject): MenuEntry[] => newSessionItems(project, null);
 
@@ -113,57 +107,38 @@ const flows = () => projectFlows();
 type PanelApi = Partial<Pick<WindowApi, 'getHarnesses' | 'searchSessions' | 'onSessionDetected' | 'onSessionForked'>>;
 const panelApi = (): PanelApi | null | undefined => (typeof window !== 'undefined' ? window.api : null);
 
-const OVP_SEARCH_DEBOUNCE_MS = 200;
-// As the message index (a trigram): shorter queries find nothing in messages.
-const OVP_MESSAGE_SEARCH_MIN = 3;
-// The "+ New session" menu: the projects and the recent folders it lists.
-const OVP_MENU_PROJECTS = 12;
-const OVP_MENU_FOLDERS = 6;
-
-/** The search on the page: the query and the ids it found. */
-interface OverviewSearch { query: string; ids: Set<string> }
-
-// The search on the page: { query, ids: Set of session ids }, or null. The page
-// variable overviewSearch (the tests' page names make it an accessor
-// bound to this one: session-overview.js assigned it when the scope changes).
-let overviewSearch: OverviewSearch | null = null;
-/** The search on the page now (the variable is reassigned, so others read it through this). */
-export const getOverviewSearch = (): OverviewSearch | null => overviewSearch;
-/** Set the search the page is in (overview.ts swaps it with the scope's saved one). */
-export const setOverviewSearch = (value: OverviewSearch | null): void => { overviewSearch = value; };
-// Sessions left out of this search; a new query starts with none.
-export const overviewLeftOut = new Set<string>();
-// Sessions started from the page during this search: results whatever they are called. A new query starts with none.
-export const overviewSearchKept = new Set<string>();
-
-interface PanelState {
-  /** #overview-panel once built (or the project popover it is drawn in). */
-  el: HTMLElement | null;
-  /** The search field's debounce. */
-  timer: ReturnType<typeof setTimeout> | 0;
-  /** The latest search: one finishing after it is dropped. */
-  seq: number;
-  /** The switched-on CLIs' ids, once main has said (getHarnesses). */
-  clis: string[] | null;
-  /** The lists the controls offer as drawn, to draw them again only when they change. */
-  listsKey: string;
-  /** Slider moves, drawn once a frame. */
-  frame: number;
-  sliders: Record<string, number>;
-  /** The bar's popover the panel is drawn in (showOverviewPanelIn), or null. */
-  popover: HTMLElement | null;
-}
-const ovPanel: PanelState = {
-  el: null,
-  timer: 0,
-  seq: 0,
-  clis: null,
-  listsKey: '',
-  frame: 0,
-  sliders: {},
-  popover: null,
+/** What the panel's parts read of the page, each when used: a test's world replaces what this module imports. */
+const panelOuter = {
+  get ensureOverviewPrefs() { return ensureOverviewPrefs; },
+  get openSessions(): Map<string, { session?: OverviewSession } | undefined> { return openSessions; },
+  get ovState() { return ovState; },
+  get overviewAppliedPrefs() { return overviewAppliedPrefs; },
+  get overviewDefaults() { return overviewDefaults; },
+  get overviewFiltersActive() { return overviewFiltersActive; },
+  get overviewFolderLabel() { return overviewFolderLabel; },
+  get overviewFolderOf() { return overviewFolderOf; },
+  get overviewLastResults() { return overviewLastResults; },
+  get overviewProjectOf() { return overviewProjectOf; },
+  get overviewProjectScope() { return overviewProjectScope; },
+  get overviewSessions() { return overviewSessions; },
+  get panelApi() { return panelApi; },
+  get PICONS() { return PICONS; },
+  get projectFlows() { return flows; },
+  get projectTreeAll() { return projectTreeAll; },
+  get refreshSessionOverview() { return refreshSessionOverview; },
+  get refreshSidebar() { return refreshSidebar; },
+  get sessionBusyState() { return sessionBusyState; },
+  get sessionMap() { return sessionMap; },
+  get sessionTitleMatches() { return sessionTitleMatches; },
+  get setOverviewPrefs() { return setOverviewPrefs; },
 };
+export type PanelOuter = typeof panelOuter;
+bindPanelOuter(panelOuter);
 
+/** The search on the page now (the variable is reassigned, so others read it through this). */
+export const getOverviewSearch = (): OverviewSearch | null => search.current;
+/** Set the search the page is in (overview.ts swaps it with the scope's saved one). */
+export const setOverviewSearch = (value: OverviewSearch | null): void => { search.current = value; };
 
 /**
  * What the Overview page asks of the panel, read when it is used (a page without the panel has none of it: the
@@ -259,229 +234,7 @@ function loadOverviewClis(): void {
   }).catch(() => {});
 }
 
-// ---- Search ----
-
-interface SearchDeps {
-  sessions: OverviewSession[];
-  folderOf: (session: OverviewSession) => FolderInfo;
-  search: { inMessages: boolean; which: string; n: number };
-  searchMessages: ((query: string, options: { which: string; n: number }) => Promise<string[] | null | undefined>) | null;
-}
-
-/**
- * The sessions a query finds: by title or folder name always, and with
- * "Search in messages" by what their messages say, from 3 characters.
- * `searchMessages(query, { which, n })` resolves to ids.
- */
-async function overviewSearchIds(query: unknown, { sessions, folderOf, search, searchMessages }: SearchDeps): Promise<Set<string>> {
-  const q = String(query || '').trim();
-  const ids = new Set<string>();
-  if (!q) return ids;
-  const lower = q.toLowerCase();
-  for (const session of sessions) {
-    const folder = String(folderOf(session)?.label || '').toLowerCase();
-    if (sessionTitleMatches(session, q) || folder.includes(lower)) ids.add(session.sessionId);
-  }
-  if (search.inMessages && q.length >= OVP_MESSAGE_SEARCH_MIN && typeof searchMessages === 'function') {
-    let hits: string[] | null | undefined = [];
-    try { hits = await searchMessages(q, { which: search.which, n: search.n }); } catch { /* the titles and folders stay */ }
-    for (const id of hits || []) ids.add(id);
-  }
-  return ids;
-}
-
-/** Search the page for `query`; an empty one ends the search. A search that ends after a later one is dropped. */
-async function runOverviewSearch(query: unknown): Promise<void> {
-  const q = String(query || '').trim();
-  const seq = ++ovPanel.seq;
-  if (!q) { own.setOverviewSearch(null); return; }
-  const api = panelApi();
-  const searchSessions = api?.searchSessions;
-  const ids = await own.overviewSearchIds(q, {
-    sessions: overviewSessions(),
-    folderOf: overviewFolderOf,
-    search: ensureOverviewPrefs().search,
-    searchMessages: typeof searchSessions === 'function' ? (text, options) => searchSessions(text, options) : null,
-  });
-  if (seq !== ovPanel.seq) return;
-  own.setOverviewSearch({ query: q, ids });
-}
-
-/** A query typed in a search field (the panel's, a project's Cards bar's): run once the typing pauses. */
-export function typeOverviewSearch(query: string): void {
-  clearTimeout(ovPanel.timer);
-  ovPanel.timer = setTimeout(() => { void own.runOverviewSearch(query); }, OVP_SEARCH_DEBOUNCE_MS);
-}
-
-/** The page's setOverviewSearch (published by that name): swaps the search and redraws; the exported setOverviewSearch above only assigns the variable. */
-function changeOverviewSearch(next: OverviewSearch | null): void {
-  // A new query starts with nothing left out and nothing kept; the same query keeps what was.
-  const changed = (next?.query ?? null) !== (overviewSearch?.query ?? null);
-  if (changed) {
-    overviewLeftOut.clear();
-    overviewSearchKept.clear();
-  } else if (next) {
-    for (const id of overviewSearchKept) next.ids.add(id);
-  }
-  overviewSearch = next;
-  // A new or ended search draws the page anew, in the sort's order, from its first page.
-  if (changed) ovState.page = 0;
-  own.refreshOverviewTab({ resort: changed });
-}
-
-/**
- * A session started from the page while a search is on is one of its results:
- * it would get no card otherwise. It stays one when the same query runs again.
- */
-export function keepInOverviewSearch(id: string): void {
-  if (!overviewSearch || !id) return;
-  overviewSearch.ids.add(id);
-  overviewSearchKept.add(id);
-}
-
-/**
- * A session changed id (Codex's real id, a fork, a plan accepted): a result
- * is still one, and a session left out is still left out, under the new id.
- * The old id stays: a fork's earlier session is still the one it was.
- */
-function followOverviewSearchRekey(oldId: string, newId: string): void {
-  if (!oldId || !newId || oldId === newId) return;
-  if (overviewSearch?.ids.has(oldId)) overviewSearch.ids.add(newId);
-  if (overviewSearchKept.has(oldId)) overviewSearchKept.add(newId);
-  if (overviewLeftOut.has(oldId)) overviewLeftOut.add(newId);
-}
-
-/** The search again, now: "Search in messages", First / Last / All or N changed. A box just emptied ends it. */
-function rerunOverviewSearch(): Promise<void> | undefined {
-  clearTimeout(ovPanel.timer);
-  const input = ovPanel.el?.querySelector<HTMLInputElement>('.ovp-search-input');
-  return input ? own.runOverviewSearch(input.value) : undefined;
-}
-
-/**
- * "N results" and "Stop N running", from what the page's last render counted
- * (overviewLastResults): its total, as the page's header says, and its running
- * cards once each. Null without a render (the page closed).
- */
-function overviewSearchSummary(results: OverviewResults | null): { count: number; running: number } | null {
-  if (!results) return null;
-  return { count: results.total, running: new Set(results.runningIds).size };
-}
-
-/**
- * "Leave out of this search", for a card's menu (session-overview.js and
- * session-overview-closed.js): while a search is on, one item that takes the
- * card's sessions off the page until "Restore N left out" or a new query.
- * Nothing without a search.
- */
-export function overviewLeaveOutItems(ids: Array<string | null | undefined> | undefined): MenuItem[] {
-  const list = (ids || []).filter((id): id is string => !!id);
-  if (!overviewSearch || list.length === 0) return [];
-  return [
-    { sep: true },
-    { label: 'Leave out of this search', icon: PICONS.x(14), onClick: () => own.leaveOutOfOverviewSearch(list) },
-  ];
-}
-
-/** The sessions go off the page for this search; the page and the panel (Restore N left out) are drawn again. */
-function leaveOutOfOverviewSearch(ids: string[]): void {
-  for (const id of ids) overviewLeftOut.add(id);
-  own.refreshOverviewTab();
-}
-
-/** Stop every running session the search shows on the page, after one confirmation. */
-async function stopOverviewResults(): Promise<void> {
-  const results = overviewLastResults();
-  if (!overviewSearch || !results) return;
-  const sessions = [...new Set(results.runningIds)]
-    .map(id => sessionMap().get(id) || panelOpen().get(id)?.session).filter(s => !!s);
-  if (!sessions.length) return;
-  const busy = sessions.filter(s => sessionBusyState.get(s.sessionId) === true);
-  const running: RunningWork = { sessions, tasks: [], busy };
-  if (!await flows().confirmStopWork(null, running, { where: `matching "${overviewSearch.query}"` })) return;
-  await flows().stopRunningWork(running);
-  refreshSidebar();
-}
-
-// ---- Choices the controls offer ----
-
-/** The CLIs the filter offers: the switched-on ones (all of them until main says), Terminal, and any already chosen. */
-function overviewCliChoices(enabled: string[] | null | undefined, chosen: string[]): string[] {
-  return SessionViewModel.CLIS.filter(cli => cli === 'terminal' || !enabled || enabled.includes(cli) || chosen.includes(cli));
-}
-
-/**
- * The Place options: the projects and folders that hold sessions, by name, and
- * the place chosen even when it holds none now. A project's sessions
- * (overviewSessions) offer its folders; the caller leaves out its projects.
- */
-function overviewPlaceChoices(place: OverviewPlace | undefined): { projects: Choice[]; folders: Choice[] } {
-  const projects = new Map<string, string>();
-  const folders = new Map<string, string>();
-  for (const session of overviewSessions()) {
-    const folder = overviewFolderOf(session);
-    if (folder.key && !folders.has(folder.key)) folders.set(folder.key, folder.label);
-    const project = overviewProjectOf(session);
-    if (project && !projects.has(project.id)) projects.set(project.id, project.name);
-  }
-  if (place?.kind === 'folder' && !folders.has(place.path)) folders.set(place.path, overviewFolderLabel(place.path));
-  if (place?.kind === 'project' && !projects.has(place.id)) {
-    projects.set(place.id, (projectTreeAll()?.projects || []).find(p => p.id === place.id)?.name || 'Project');
-  }
-  const byLabel = (a: [string, string], b: [string, string]): number => a[1].localeCompare(b[1]);
-  return {
-    projects: [...projects].sort(byLabel).map(([id, label]) => [`project:${id}`, label] as const),
-    folders: [...folders].sort(byLabel).map(([path, label]) => [`folder:${path}`, label] as const),
-  };
-}
-
-function overviewPlaceValue(place: OverviewPlace | undefined): string {
-  if (place?.kind === 'folder') return `folder:${place.path}`;
-  if (place?.kind === 'project') return `project:${place.id}`;
-  return 'all';
-}
-
-function overviewPlaceFromValue(value: string): OverviewPlace {
-  if (value.startsWith('folder:')) return { kind: 'folder', path: value.slice(7) };
-  if (value.startsWith('project:')) return { kind: 'project', id: value.slice(8) };
-  return null;
-}
-
 // ---- The panel ----
-
-/** Whether the panel is a project's (its Cards have no project to filter, group or sort by). */
-function inProjectScope(): boolean {
-  return !!overviewProjectScope();
-}
-
-/** The lists the panel's selects and CLI boxes offer now (the markup's props). */
-function overviewPanelProps(): OverviewPanelProps {
-  const inProject = inProjectScope();
-  const applied = overviewAppliedPrefs();
-  const f = applied.filters;
-  const choices = own.overviewPlaceChoices(f.place);
-  const limit = (key: keyof typeof OVERVIEW_LIMITS): readonly [string, string] => [String(OVERVIEW_LIMITS[key][0]), String(OVERVIEW_LIMITS[key][1])];
-  return {
-    statusFilters: SessionViewModel.STATUS_FILTERS,
-    pinFilters: SessionViewModel.PIN_FILTERS,
-    periods: SessionViewModel.PERIODS,
-    layouts: OVERVIEW_LAYOUTS,
-    sorts: SessionViewModel.sortChoices(inProject),
-    groups: SessionViewModel.groupChoices(inProject, true),
-    clis: own.overviewCliChoices(ovPanel.clis, f.clis).map(cli => [cli, cliLabel(cli)] as const),
-    place: { all: inProject ? 'All folders' : 'All places', projects: inProject ? [] : choices.projects, folders: choices.folders },
-    limits: { n: limit('n'), cols: limit('cols'), rows: limit('rows'), cardWidth: limit('cardWidth'), cardHeight: limit('cardHeight') },
-  };
-}
-
-/** Draws the markup into the panel's element when what its lists offer changed (or it was not drawn yet). */
-function paintOverviewPanel(el: HTMLElement, force = false): void {
-  const props = overviewPanelProps();
-  const key = JSON.stringify(props);
-  if (!force && key === ovPanel.listsKey) return;
-  ovPanel.listsKey = key;
-  mountIsland(el, createElement(OverviewPanel, props), { sync: true });
-}
 
 /** Draw the panel: built the first time, then each control set from the prefs, the CLIs and places known, and the results bar. */
 function renderOverviewPanel(): void {
@@ -497,104 +250,7 @@ function buildOverviewPanel(el: HTMLElement): void {
   unmountIsland(el, { sync: true });
   el.replaceChildren();
   paintOverviewPanel(el, true);
-  const q = <T extends Element = HTMLElement>(selector: string): T => present(el.querySelector<T>(selector), selector);
-  const prefs = (): OverviewPrefs => ensureOverviewPrefs();
-  // setOverviewPrefs draws the page, then the panel (refreshOverviewPanel).
-  const change = (patch: Record<string, unknown>): void => setOverviewPrefs(patch);
-
-  // Buttons.
-  const newSession = q('.ovp-new');
-  newSession.addEventListener('click', () => own.showOverviewNewSession(newSession));
-  q('.ovp-resort').addEventListener('click', () => refreshSessionOverview({ resort: true }));
-
-  // Search: the field shows the search of the page in sight (a project's has its own).
-  const input = q<HTMLInputElement>('.ovp-search-input');
-  const clear = q<HTMLButtonElement>('.ovp-search-clear');
-  input.value = overviewSearch?.query || '';
-  clear.hidden = !input.value;
-  const searchNow = (): void => { clearTimeout(ovPanel.timer); void own.runOverviewSearch(input.value); };
-  input.addEventListener('input', () => { clear.hidden = !input.value; typeOverviewSearch(input.value); });
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Enter') searchNow();
-    if (e.key === 'Escape' && input.value) {
-      e.stopPropagation();
-      input.value = '';
-      clear.hidden = true;
-      searchNow();
-    }
-  });
-  clear.addEventListener('click', () => {
-    input.value = '';
-    clear.hidden = true;
-    searchNow();
-    input.focus();
-  });
-  onChecked(q<HTMLInputElement>('.ovp-in-messages'), inMessages => { change({ search: { inMessages } }); void own.rerunOverviewSearch(); });
-  onValue(q<HTMLSelectElement>('.ovp-which'), which => { change({ search: { which } }); void own.rerunOverviewSearch(); });
-  own.onOverviewNumber(q<HTMLInputElement>('.ovp-n'), () => prefs().search.n, n => { change({ search: { n } }); void own.rerunOverviewSearch(); });
-  q('.ovp-restore').addEventListener('click', () => { overviewLeftOut.clear(); own.refreshOverviewTab(); });
-  q('.ovp-stop').addEventListener('click', () => { void own.stopOverviewResults(); });
-
-  // Sessions.
-  onChecked(q<HTMLInputElement>('.ovp-include-closed'), includeClosed => change({ includeClosed }));
-  onChecked(q<HTMLInputElement>('.ovp-show-archived'), showArchived => change({ showArchived }));
-  // Filter.
-  onValue(q<HTMLSelectElement>('.ovp-status'), status => change({ filters: { status } }));
-  onValue(q<HTMLSelectElement>('.ovp-pinned'), pinned => change({ filters: { pinned } }));
-  q('.ovp-clis').addEventListener('change', () => {
-    const clis = [...el.querySelectorAll<HTMLInputElement>('.ovp-clis input:checked')].map(box => box.value);
-    change({ filters: { clis } });
-  });
-  onValue(q<HTMLSelectElement>('.ovp-period'), period => change({ filters: { period } }));
-  onValue(q<HTMLSelectElement>('.ovp-place'), place => change({ filters: { place: own.overviewPlaceFromValue(place) } }));
-  q('.ovp-reset-filters').addEventListener('click', () => change({ filters: overviewDefaults().filters }));
-
-  // Sort: desc is each sort's own order (newest first, A to Z), asc reverses it.
-  onValue(q<HTMLSelectElement>('.ovp-sort'), by => change({ sort: { by } }));
-  q('.ovp-dir').addEventListener('click', () => change({ sort: { dir: prefs().sort.dir === 'asc' ? 'desc' : 'asc' } }));
-
-  // Group.
-  onValue(q<HTMLSelectElement>('.ovp-group'), by => change({ group: { by } }));
-  for (const seg of el.querySelectorAll<HTMLElement>('.ovp-seg')) {
-    seg.addEventListener('click', e => {
-      const chosen = present(elementOf(e.target), 'segment').closest('button')?.dataset.value;
-      if (!chosen) return;
-      const key = String(seg.dataset.pref);
-      change({ group: { [key]: key === 'fit' ? chosen === 'fit' : chosen } });
-    });
-  }
-
-  // Layout.
-  onValue(q<HTMLSelectElement>('.ovp-layout'), mode => change({ layout: { mode } }));
-  own.onOverviewNumber(q<HTMLInputElement>('.ovp-cols'), () => prefs().layout.cols, cols => change({ layout: { cols } }));
-  own.onOverviewNumber(q<HTMLInputElement>('.ovp-rows'), () => prefs().layout.rows, rows => change({ layout: { rows } }));
-  own.onOverviewSlider(q<HTMLInputElement>('.ovp-card-width'), 'cardWidth');
-  own.onOverviewSlider(q<HTMLInputElement>('.ovp-card-height'), 'cardHeight');
-  q('.ovp-reset-view').addEventListener('click', () => change({ layout: overviewDefaults().layout }));
-}
-
-/** A number field: kept in its limits (normalizeOverviewPrefs clamps it), and what was saved shown; anything but a number puts the saved one back. */
-function onOverviewNumber(input: HTMLInputElement, saved: () => number, apply: (value: number) => void): void {
-  input.addEventListener('change', () => {
-    const value = Number(input.value);
-    if (input.value.trim() !== '' && Number.isFinite(value)) apply(value);
-    input.value = String(saved());
-  });
-}
-
-/** A card size slider: its number follows the thumb, and the page follows once a frame. */
-function onOverviewSlider(input: HTMLInputElement, key: string): void {
-  input.addEventListener('input', () => {
-    ovPanel.sliders[key] = Number(input.value);
-    part(present(input.parentElement, 'slider field'), 'output').textContent = `${input.value} px`;
-    if (ovPanel.frame) return;
-    ovPanel.frame = requestAnimationFrame(() => {
-      ovPanel.frame = 0;
-      const layout = ovPanel.sliders;
-      ovPanel.sliders = {};
-      setOverviewPrefs({ layout });
-    });
-  });
+  bindOverviewPanel(el);
 }
 
 /** Each control as the prefs say, the ones that do nothing now hidden or switched off. */
@@ -603,123 +259,7 @@ function syncOverviewPanel(): void {
   if (!el) return;
   // The lists the controls offer (the CLIs known, the places, a project's sorts and groupings) before their values.
   paintOverviewPanel(el);
-  const prefs = ensureOverviewPrefs();
-  const q = <T extends Element = HTMLElement>(selector: string): T => present(el.querySelector<T>(selector), selector);
-  const setValue = (input: HTMLInputElement | HTMLSelectElement, value: unknown): void => { if (activeElementInPage() !== input) input.value = String(value); };
-  const setPressed = (button: HTMLElement, on: boolean): void => { button.setAttribute('aria-pressed', String(on)); button.classList.toggle('active', on); };
-
-  // Search.
-  const { inMessages, which, n } = prefs.search;
-  q<HTMLInputElement>('.ovp-in-messages').checked = inMessages;
-  q<HTMLSelectElement>('.ovp-which').value = which;
-  q('.ovp-which').hidden = !inMessages;
-  setValue(q<HTMLInputElement>('.ovp-n'), n);
-  q('.ovp-n').hidden = !inMessages || which === 'all';
-
-  // Sessions: archived ones are closed ones, so Show archived waits for closed
-  // ones. "Not running" is made of closed ones: they are included then.
-  const closed = SessionViewModel.includesClosed(prefs);
-  const include = q<HTMLInputElement>('.ovp-include-closed');
-  include.checked = closed;
-  include.disabled = prefs.filters.status === 'stopped';
-  include.title = include.disabled ? 'The "Not running" status lists closed sessions' : '';
-  q<HTMLInputElement>('.ovp-show-archived').checked = prefs.showArchived;
-  q<HTMLInputElement>('.ovp-show-archived').disabled = !closed;
-  q('.ovp-archived-check').classList.toggle('disabled', !closed);
-
-  // In a project's Cards there is no project to filter, group or sort by.
-  const inProject = inProjectScope();
-
-  // Filter, as the page applies it.
-  const applied = overviewAppliedPrefs();
-  const f = applied.filters;
-  const setChoice = (select: HTMLSelectElement, value: string, on: boolean): void => { select.value = value; select.classList.toggle('is-on', on); };
-  setChoice(q<HTMLSelectElement>('.ovp-status'), f.status, f.status !== 'all');
-  setChoice(q<HTMLSelectElement>('.ovp-pinned'), f.pinned, f.pinned !== 'all');
-  setChoice(q<HTMLSelectElement>('.ovp-period'), f.period, f.period !== 'any');
-  own.syncOverviewClis(f.clis);
-  own.syncOverviewPlaces(f.place, inProject);
-  q<HTMLButtonElement>('.ovp-reset-filters').disabled = !overviewFiltersActive(applied);
-
-  // Sort.
-  q<HTMLSelectElement>('.ovp-sort').value = prefs.sort.by;
-  setPressed(q('.ovp-dir'), prefs.sort.dir === 'asc');
-
-  // Group: how groups look only matters with groups; axis and fit only for carousels.
-  const g = prefs.group;
-  const grouped = g.by !== 'none';
-  const carousels = grouped && g.display === 'carousels';
-  q<HTMLSelectElement>('.ovp-group').value = g.by;
-  const segValue: Record<string, string> = { display: g.display, axis: g.axis, fit: g.fit ? 'fit' : 'scroll' };
-  for (const seg of el.querySelectorAll<HTMLElement>('.ovp-seg')) {
-    const key = String(seg.dataset.pref);
-    seg.hidden = key === 'display' ? !grouped : !carousels;
-    for (const button of seg.querySelectorAll<HTMLElement>('button')) setPressed(button, button.dataset.value === segValue[key]);
-  }
-
-  // Layout: the numbers each layout uses; a card size the layout sets itself is switched off.
-  const l = prefs.layout;
-  q<HTMLSelectElement>('.ovp-layout').value = l.mode;
-  setValue(q<HTMLInputElement>('.ovp-cols'), l.cols);
-  setValue(q<HTMLInputElement>('.ovp-rows'), l.rows);
-  q('.ovp-cols-field').hidden = !['grid-fit', 'grid-down'].includes(l.mode);
-  q('.ovp-rows-field').hidden = !['grid-fit', 'grid-across'].includes(l.mode);
-  const sizes: Record<string, [number, boolean]> = {
-    '.ovp-card-width': [l.cardWidth, carousels || ['grid-across', 'columns'].includes(l.mode)],
-    '.ovp-card-height': [l.cardHeight, carousels || ['grid-down', 'rows'].includes(l.mode)],
-  };
-  for (const [selector, [value, used]] of Object.entries(sizes)) {
-    const slider = q<HTMLInputElement>(selector);
-    if (activeElementInPage() !== slider) {
-      slider.value = String(value);
-      part(present(slider.parentElement, 'slider field'), 'output').textContent = `${value} px`;
-    }
-    slider.disabled = !used;
-    present(slider.closest('.ovp-field'), 'slider field').classList.toggle('disabled', !used);
-    slider.title = used ? '' : 'This layout sizes the cards to the page';
-  }
-
-  own.syncOverviewResults();
-}
-
-/** The CLI boxes (OverviewPanel draws them from overviewCliChoices), ticked as the filter says. */
-function syncOverviewClis(chosen: string[]): void {
-  const box = part(present(ovPanel.el, 'panel'), '.ovp-clis');
-  for (const input of box.querySelectorAll<HTMLInputElement>('input')) input.checked = chosen.includes(input.value);
-}
-
-/** The Place select (OverviewPanel draws its options from overviewPlaceChoices), set to the place chosen. */
-function syncOverviewPlaces(place: OverviewPlace | undefined, inProject = false): void {
-  const panel = present(ovPanel.el, 'panel');
-  const select = present(panel.querySelector<HTMLSelectElement>('.ovp-place'), '.ovp-place');
-  const { folders } = own.overviewPlaceChoices(place);
-  // A project in one folder has no folder to choose between.
-  const field = part(panel, '.ovp-place-field');
-  field.hidden = inProject && folders.length < 2 && !place;
-  part(field, 'span').textContent = inProject ? 'Folder' : 'Place';
-  select.value = own.overviewPlaceValue(place);
-  select.classList.toggle('is-on', !!place);
-}
-
-/**
- * The bar under the search: "N results" and "Stop N running" as the page's
- * last render counted them (drawn after it: refreshOverviewTab and
- * setOverviewPrefs draw the page first), and "Restore N left out" when some are.
- */
-function syncOverviewResults(): void {
-  const bar = part(present(ovPanel.el, 'panel'), '.ovp-results');
-  const summary = overviewSearch ? own.overviewSearchSummary(overviewLastResults()) : null;
-  bar.hidden = !overviewSearch || (!summary && overviewLeftOut.size === 0);
-  if (bar.hidden) return;
-  const count = part(bar, '.ovp-results-count');
-  count.hidden = !summary;
-  count.textContent = summary ? `${summary.count} result${summary.count === 1 ? '' : 's'}` : '';
-  const restore = part(bar, '.ovp-restore');
-  restore.hidden = overviewLeftOut.size === 0;
-  restore.textContent = `Restore ${overviewLeftOut.size} left out`;
-  const stop = part(bar, '.ovp-stop');
-  stop.hidden = !summary || summary.running === 0;
-  stop.textContent = `Stop ${summary?.running || 0} running`;
+  syncOverviewControls(el);
 }
 
 // ---- + New session ----
@@ -810,8 +350,8 @@ const functions = {
   showOverviewNewSessionPopover, overviewMenuProjects, overviewMenuFolders, showOverviewNewSession,
 };
 
-/** The functions the calls between them go through: a test's world replaces one by assigning its name (testing/page-names). */
-const own = { ...functions };
+export type PanelCalls = typeof functions;
+bindPanelCalls({ ...functions });
 
 /**
  * Whether this is a project window or a session window (session-overview.js:
@@ -850,8 +390,8 @@ export const overviewPanelPage = {
   functions,
   calls: own,
   overviewSearch: {
-    get: (): OverviewSearch | null => overviewSearch,
-    set: (next: OverviewSearch | null): void => { overviewSearch = next; },
+    get: getOverviewSearch,
+    set: setOverviewSearch,
   },
 };
 

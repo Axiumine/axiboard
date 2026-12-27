@@ -54,7 +54,7 @@ describe('worktrees dialogs, React twin against the legacy goldens', () => {
             else if (args.kind === 'lock') pending = wtLockDialog(PROJECT, args.wt as Worktree, host);
             else if (args.kind === 'move') pending = wtMoveDialog(PROJECT, args.wt as Worktree, host);
             else if (args.kind === 'remove') pending = wtRemoveDialog(PROJECT, repo, args.wt as Worktree, host);
-            else pending = wtForceDeleteBranchDialog(PROJECT, repo, args.branch, args.why, host);
+            else pending = wtForceDeleteBranchDialog(PROJECT, repo, { branch: args.branch, why: args.why }, host);
           });
         },
         click: async (sel) => { await env.click(sel); },

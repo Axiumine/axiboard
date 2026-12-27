@@ -5,7 +5,7 @@ name: Release
 #
 #   git tag v1.2.3 && git push origin v1.2.3
 #
-# nightly-release.yml runs this workflow on the latest tag at 03:00 in Italy. To release at once, by hand:
+# Pushing the tag starts nothing: a release is started by hand:
 #
 #   gh workflow run release.yml --ref v1.2.3
 #
@@ -50,7 +50,7 @@ name: Release
 # Run on a branch, it takes it through the same gates and keeps the builds as
 # workflow artifacts, without a release.
 
-# No push trigger on purpose (nightly-release.yml).
+# No push trigger on purpose: a release is started by hand.
 on:
   workflow_dispatch:
 

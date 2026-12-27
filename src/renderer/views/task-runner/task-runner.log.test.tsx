@@ -9,15 +9,23 @@ import { functionOf } from '../../../../testing/git-graph/kit';
 import { partly } from '../../../../testing/stand-in';
 
 const h = vi.hoisted(() => {
-  class FakeAddon { activate = vi.fn(); dispose = vi.fn(); }
+  class FakeAddon {
+    activate = vi.fn();
+    dispose = vi.fn();
+  }
   const state = { dims: { cols: 90, rows: 30 } as { cols: number; rows: number } | null, fitThrows: false };
   class FitAddon extends FakeAddon {
     proposeDimensions = vi.fn(() => state.dims);
-    fit = vi.fn(() => { if (state.fitThrows) throw new Error('hidden'); });
+    fit = vi.fn(() => {
+      if (state.fitThrows) throw new Error('hidden');
+    });
   }
   class WebLinksAddon extends FakeAddon {
     open: (event: unknown, url: string) => void;
-    constructor(open: (event: unknown, url: string) => void) { super(); this.open = open; }
+    constructor(open: (event: unknown, url: string) => void) {
+      super();
+      this.open = open;
+    }
   }
   class UnicodeGraphemesAddon extends FakeAddon {}
   class Terminal {
@@ -25,12 +33,28 @@ const h = vi.hoisted(() => {
     addons: object[] = [];
     data: ((data: string) => void) | null = null;
     resized: ((size: { cols: number; rows: number }) => void) | null = null;
-    open = vi.fn(); write = vi.fn<(data: string) => void>(); reset = vi.fn(); focus = vi.fn(); resize = vi.fn(); scrollToBottom = vi.fn(); dispose = vi.fn();
+    open = vi.fn();
+    write = vi.fn<(data: string) => void>();
+    reset = vi.fn();
+    focus = vi.fn();
+    resize = vi.fn();
+    scrollToBottom = vi.fn();
+    dispose = vi.fn();
     options: Record<string, unknown>;
-    constructor(options: Record<string, unknown>) { this.options = options; terminals.push(this); }
-    loadAddon(addon: { activate?: (terminal: unknown) => void }) { this.addons.push(addon); addon.activate?.(this); }
-    onData(fn: (data: string) => void) { this.data = fn; }
-    onResize(fn: (size: { cols: number; rows: number }) => void) { this.resized = fn; }
+    constructor(options: Record<string, unknown>) {
+      this.options = options;
+      terminals.push(this);
+    }
+    loadAddon(addon: { activate?: (terminal: unknown) => void }) {
+      this.addons.push(addon);
+      addon.activate?.(this);
+    }
+    onData(fn: (data: string) => void) {
+      this.data = fn;
+    }
+    onResize(fn: (size: { cols: number; rows: number }) => void) {
+      this.resized = fn;
+    }
   }
   const terminals: Terminal[] = [];
   const gpu = { register: vi.fn(), unregister: vi.fn(), present: true };
@@ -44,7 +68,10 @@ vi.mock('../../terminal/terminal-themes', () => ({ terminalTheme: () => ({ backg
 vi.mock('../../terminal/terminal-zoom', () => ({
   terminalFontSize: () => 13,
   terminalInitialRows: () => 24,
-  createTerminalZoomAddon: (entry: unknown, options: unknown) => { h.zoom.push([entry, options]); return { activate() {}, dispose() {} }; },
+  createTerminalZoomAddon: (entry: unknown, options: unknown) => {
+    h.zoom.push([entry, options]);
+    return { activate() {}, dispose() {} };
+  },
 }));
 vi.mock('../../terminal/terminal-manager', () => ({ platformIsMac: () => true }));
 vi.mock('../../terminal/terminal-gpu', () => ({ pageGpu: () => (h.gpu.present ? h.gpu : undefined) }));
@@ -61,11 +88,7 @@ import { hideViewerPanels } from '../plans/controller';
 import { onTaskLogShown } from '../project-page/routing';
 import { app } from '../../app/shell/state';
 import { showContextMenu } from '../../ui/context-menu';
-import {
-  closeTaskPopover, createTaskLogView, fitTaskLog, installTaskRunner, leaveTaskLogView, restartProjectTask,
-  restoreActiveTaskView, runProjectTask, showTaskLog, showTaskPopover, taskLogViews, taskRunnerPageVariables,
-  taskViewKey, tasksByPath, updateTaskHeader,
-} from './task-runner';
+import { closeTaskPopover, createTaskLogView, fitTaskLog, installTaskRunner, leaveTaskLogView, restartProjectTask, restoreActiveTaskView, runProjectTask, showTaskLog, showTaskPopover, taskLogViews, taskRunnerPageVariables, taskViewKey, tasksByPath } from './task-runner';
 import type { TaskProject } from './task-runner';
 
 /** The value, or a failure that says it is missing. */
@@ -74,8 +97,7 @@ function got<T>(value: T | null | undefined): T {
   return value;
 }
 
-const API_NAMES = ['openExternal', 'sendTaskInput', 'resizeTask', 'getTaskRun', 'startTask', 'restartTask', 'stopTask', 'stopAllTasks',
-  'listProjectTasks', 'onTaskOutput', 'onTaskStateChanged', 'onProjectTasksChanged'] as const;
+const API_NAMES = ['openExternal', 'sendTaskInput', 'resizeTask', 'getTaskRun', 'startTask', 'restartTask', 'stopTask', 'stopAllTasks', 'listProjectTasks', 'onTaskOutput', 'onTaskStateChanged', 'onProjectTasksChanged'] as const;
 type Api = Record<(typeof API_NAMES)[number], Mock<(...args: unknown[]) => unknown>>;
 const api = partly<Api>({});
 const SKELETON = `<div id="terminals"></div><div id="placeholder"></div><div id="grid-viewer"></div>
@@ -96,7 +118,10 @@ beforeEach(() => {
   h.zoom.length = 0;
   Object.assign(h.state, { dims: { cols: 90, rows: 30 }, fitThrows: false });
   h.gpu.present = true;
-  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => { callback(); return 1; });
+  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+    callback();
+    return 1;
+  });
   sessionStorage.clear();
   app.cachedProjects = [];
   app.cachedAllProjects = [];
@@ -121,7 +146,7 @@ describe('createTaskLogView', () => {
     const terminal = lastTerminal();
     expect(terminal.options).toMatchObject({ fontSize: 13, rows: 24, scrollback: 10000, convertEol: true, cursorBlink: false, minimumContrastRatio: 4.5 });
     expect(terminal.unicode.activeVersion).toBe('15');
-    expect(terminal.addons.map(addon => addon.constructor.name)).toEqual(['FitAddon', 'WebLinksAddon', 'UnicodeGraphemesAddon', 'Object']);
+    expect(terminal.addons.map((addon) => addon.constructor.name)).toEqual(['FitAddon', 'WebLinksAddon', 'UnicodeGraphemesAddon', 'Object']);
     expect(h.gpu.register).toHaveBeenCalledWith(`task:${entry.key}`, terminal, entry.element);
     expect(entry.element.parentElement?.id).toBe('terminals');
     expect(entry.element.className).toBe('terminal-container task-log-container');
@@ -133,7 +158,7 @@ describe('createTaskLogView', () => {
   it('opens a link in the browser, and sends typed data and the new size to the task', () => {
     createTaskLogView('/p', 'dev');
     const terminal = lastTerminal();
-    const links = got(terminal.addons.find(addon => addon instanceof h.WebLinksAddon));
+    const links = got(terminal.addons.find((addon) => addon instanceof h.WebLinksAddon));
     links.open({}, 'https://example.test');
     expect(api.openExternal).toHaveBeenCalledWith('https://example.test');
     got(terminal.data)('ls\r');
@@ -169,36 +194,6 @@ describe('fitTaskLog', () => {
     h.state.fitThrows = true;
     expect(() => fitTaskLog(entry)).not.toThrow();
     expect(lastTerminal().scrollToBottom).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('updateTaskHeader', () => {
-  it('does nothing without a log on screen, a run, or for the run of another task', () => {
-    updateTaskHeader(run());
-    taskRunnerPageVariables.activeTaskView.set({ projectPath: '/p', label: 'dev' });
-    updateTaskHeader(null);
-    updateTaskHeader(run({ projectPath: '/q' }));
-    updateTaskHeader(run({ label: 'other' }));
-    expect(text('terminal-header-status')).toBe('');
-  });
-
-  it('says how the task is: running, failed, stopped, or ready', () => {
-    taskRunnerPageVariables.activeTaskView.set({ projectPath: '/p', label: 'dev' });
-    const stop = got(document.getElementById('terminal-stop-btn'));
-    updateTaskHeader(run());
-    expect([text('terminal-header-status'), got(document.getElementById('terminal-header-status')).className, stop.style.display]).toEqual(['Running', 'running', '']);
-    updateTaskHeader(run({ state: 'failed', running: false, exitCode: 2 }));
-    expect([text('terminal-header-status'), got(document.getElementById('terminal-header-status')).className, stop.style.display]).toEqual(['Failed (2)', 'failed', 'none']);
-    updateTaskHeader(run({ state: 'stopped', running: false }));
-    expect([text('terminal-header-status'), got(document.getElementById('terminal-header-status')).className]).toEqual(['Stopped', 'stopped']);
-    updateTaskHeader(run({ state: 'idle', running: false }));
-    expect(text('terminal-header-status')).toBe('Ready');
-  });
-
-  it('works on a page without the restart button', () => {
-    got(document.getElementById('terminal-restart-task-btn')).remove();
-    taskRunnerPageVariables.activeTaskView.set({ projectPath: '/p', label: 'dev' });
-    expect(() => updateTaskHeader(run())).not.toThrow();
   });
 });
 
@@ -246,7 +241,11 @@ describe('showTaskLog', () => {
 
   it('adds the output that came while it loaded, unless the run already has it', async () => {
     let finish!: (value: unknown) => void;
-    api.getTaskRun.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    api.getTaskRun.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     const loading = showTaskLog('/p', 'dev');
     const entry = got(taskLogViews.get(taskViewKey('/p', 'dev')));
     expect(entry.loading).toBe(true);
@@ -260,7 +259,11 @@ describe('showTaskLog', () => {
     expect(lastTerminal().write).toHaveBeenCalledTimes(1);
     entry.outputMirror = '';
     entry.queued = [];
-    api.getTaskRun.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    api.getTaskRun.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     const again = showTaskLog('/p', 'dev');
     entry.queued.push('tail');
     finish(run({ output: 'ends with tail' }));
@@ -283,7 +286,11 @@ describe('showTaskLog', () => {
 
   it('a log that is left while it loads writes nothing to its terminal, which is gone', async () => {
     let finish!: (value: unknown) => void;
-    api.getTaskRun.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    api.getTaskRun.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     const loading = showTaskLog('/p', 'dev');
     const entry = got(taskLogViews.get(taskViewKey('/p', 'dev')));
     leaveTaskLogView();

@@ -6737,9 +6737,6 @@
     }
   },
   "src/renderer/views/sessions-tab/sessions-tab.ts": {
-    "@typescript-eslint/no-redundant-type-constituents": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
@@ -6747,7 +6744,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -7169,9 +7166,6 @@
     "no-empty": {
       "count": 1
     },
-    "no-useless-assignment": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 4
     }
@@ -7474,9 +7468,6 @@
     }
   },
   "src/renderer/views/worktrees/WorktreesList.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "sonarjs/no-nested-template-literals": {
       "count": 1
     },
@@ -7535,9 +7526,6 @@
     }
   },
   "src/renderer/views/worktrees/repo-tabs.golden.test.tsx": {
-    "@typescript-eslint/no-invalid-void-type": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
@@ -7552,9 +7540,6 @@
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 2
     }
   },
   "src/renderer/views/worktrees/repo-tabs.ts": {
@@ -7674,9 +7659,6 @@
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-parameters": {
-      "count": 1
     },
     "@typescript-eslint/require-await": {
       "count": 2

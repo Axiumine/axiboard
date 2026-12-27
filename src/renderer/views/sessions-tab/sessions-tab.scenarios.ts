@@ -64,7 +64,9 @@ export const factories = {
     placeTileDrop: m.placeTileDrop,
     placeTileSplit: m.placeTileSplit,
     tileDropTargetAt: m.tileDropTargetAt,
-    get tileState() { return m.tileState; },
+    get tileState() {
+      return m.tileState;
+    },
   }),
   helpersIsland: () => ({ projectHelpers: () => m.helpers, projectsUi: () => m.ui }),
   flowsIsland: () => ({ projectFlows: () => m.flows }),
@@ -121,13 +123,44 @@ export function page(): void {
 export const barOf = (): HTMLElement => must(document.getElementById('sessions-bar'));
 export const btn = (selector: string): HTMLButtonElement => must(barOf().querySelector<HTMLButtonElement>(selector));
 
+type TabWorld = { modes: Map<string, string>; bar: HTMLElement | null; viewPopover: unknown; dragId: string | null; armedRow: HTMLElement | null };
+
+function resetTab(tab: TabWorld): void {
+  tab.modes.clear();
+  tab.bar = null;
+  tab.viewPopover = null;
+  tab.dragId = null;
+  tab.armedRow = null;
+}
+
 /** Every stand-in empty, the page and the tab's state as at the start. */
-export function resetWorld(tab: { modes: Map<string, string>; bar: HTMLElement | null; viewPopover: unknown; dragId: string | null; armedRow: HTMLElement | null }): void {
+export function resetWorld(tab: TabWorld): void {
   page();
-  for (const fn of [m.showSession, m.refreshSidebar, m.showContextMenu, m.hideAllViewers, m.enterWorking, m.showProjectOverview, m.placeTileDrop, m.placeTileSplit,
-    m.tileDropTargetAt, m.closeSessionOverview, m.openSessionOverview, m.refreshSessionOverview, m.setOverviewPrefs, m.panel.showIn, m.panel.hideIn,
-    m.helpers.selectedProject, m.helpers.projectForSession, m.helpers.projectTabSession, m.helpers.setProjectTab, m.helpers.sessionTitle,
-    m.flows.confirmStopWork, m.flows.stopRunningWork]) fn.mockReset();
+  for (const fn of [
+    m.showSession,
+    m.refreshSidebar,
+    m.showContextMenu,
+    m.hideAllViewers,
+    m.enterWorking,
+    m.showProjectOverview,
+    m.placeTileDrop,
+    m.placeTileSplit,
+    m.tileDropTargetAt,
+    m.closeSessionOverview,
+    m.openSessionOverview,
+    m.refreshSessionOverview,
+    m.setOverviewPrefs,
+    m.panel.showIn,
+    m.panel.hideIn,
+    m.helpers.selectedProject,
+    m.helpers.projectForSession,
+    m.helpers.projectTabSession,
+    m.helpers.setProjectTab,
+    m.helpers.sessionTitle,
+    m.flows.confirmStopWork,
+    m.flows.stopRunningWork,
+  ])
+    fn.mockReset();
   m.tileState.tree = null;
   m.overview.open = false;
   m.overview.scope = null;
@@ -145,11 +178,7 @@ export function resetWorld(tab: { modes: Map<string, string>; bar: HTMLElement |
   sessionMap().clear();
   app.activeSessionId = null;
   Reflect.set(app, 'cachedProjectTree', null);
-  tab.modes.clear();
-  tab.bar = null;
-  tab.viewPopover = null;
-  tab.dragId = null;
-  tab.armedRow = null;
+  resetTab(tab);
   setProjectWindowInfo(null);
   setSessionWindowInfo(null);
 }

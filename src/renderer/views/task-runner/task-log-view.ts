@@ -7,7 +7,9 @@
 // 16 of them. What main keeps of the output (256 KB) is what a log shows again when it is opened again.
 import type { Terminal } from '@xterm/xterm';
 import type { FitAddon } from '@xterm/addon-fit';
+import { saidBy } from '../../../common/unknown-values';
 import { pageGpu } from '../../terminal/terminal-gpu';
+import type { TaskRun } from './model';
 
 /** One task's log terminal. */
 export interface TaskLogEntry {
@@ -70,4 +72,40 @@ export function disposeTaskLog(key: string): void {
   pageGpu()?.unregister(gpuId(key), entry.terminal);
   entry.terminal.dispose();
   entry.element.remove();
+}
+
+/** Shows what main kept of a task's output, unless the log already shows it, with what came while it was asked for. */
+function writeRetainedOutput(entry: TaskLogEntry, run: TaskRun): void {
+  const queued = entry.queued.join('');
+  let retainedOutput = run.output || '';
+  if (queued && !retainedOutput.endsWith(queued)) retainedOutput += queued;
+  if (entry.outputMirror !== retainedOutput) {
+    entry.terminal.reset();
+    entry.terminal.write(retainedOutput);
+    entry.outputMirror = retainedOutput;
+  }
+}
+
+/** Asks main for the task's run and shows its output in the log; the run, or null when main has none. */
+export async function loadRetainedOutput(entry: TaskLogEntry): Promise<TaskRun | null> {
+  const { projectPath, label } = entry;
+  entry.loading = true;
+  entry.queued = [];
+  let run: TaskRun | null;
+  try {
+    run = await window.api.getTaskRun(projectPath, label);
+  } catch (error) {
+    run = {
+      projectPath,
+      label,
+      state: 'failed',
+      running: false,
+      output: `\r\n[Could not load retained task output: ${saidBy(error)}]\r\n`,
+    };
+  }
+  // A log that was left while it loaded has no terminal any more: there is nothing to write to.
+  if (run && taskLogViews.get(entry.key) === entry) writeRetainedOutput(entry, run);
+  entry.queued = [];
+  entry.loading = false;
+  return run;
 }

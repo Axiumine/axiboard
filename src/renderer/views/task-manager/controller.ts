@@ -62,9 +62,7 @@ export function ownerKey(owner: Pick<Owner, 'kind' | 'id' | 'projectPath' | 'lab
 }
 
 export function ownerRef(owner: Owner): OwnerRef {
-  return owner.kind === 'task'
-    ? { kind: 'task', projectPath: owner.projectPath, label: owner.label }
-    : { kind: 'session', id: owner.id };
+  return owner.kind === 'task' ? { kind: 'task', projectPath: owner.projectPath, label: owner.label } : { kind: 'session', id: owner.id };
 }
 
 export function kindLabel(owner: Owner): string {
@@ -84,13 +82,54 @@ export function ownerTitle(host: TaskManagerHost, owner: Owner): string {
   return `${kindLabel(owner)} session`;
 }
 
+function stopPrompt(owner: Owner, title: string): string {
+  const what = owner.kind === 'task' ? 'task' : 'session';
+  const count = `${owner.processCount} process${owner.processCount === 1 ? '' : 'es'}`;
+  const formatBytes = legacy().UsageChart.formatBytes;
+  return `Stop the ${what} “${title}”?\n\nIt uses ${formatBytes(owner.rssBytes)} across ${count}. All of them are ended, including any started in the background.`;
+}
+
+function killPrompt(proc: Owner['processes'][number], pid: number, force: boolean): string {
+  const name = proc.label || proc.name;
+  return force ? `“${name}” (PID ${pid}) is still running. Send SIGKILL?` : `End “${name}” (PID ${pid}), ${legacy().UsageChart.formatBytes(proc.rssBytes)}?\n\nThe session keeps running; only this process ends.`;
+}
+
+/** The folders of the disk legend; `redraw` when one of them changes. */
+function diskDirsStore(redraw: () => void): DiskDirs {
+  return new DiskDirs((dir, again, limit) => api().getDiskFolderChildren?.(dir, again, limit), redraw);
+}
+
+function showStatus(statusEl: HTMLElement, error: string | null, data: ProcessUsage | null, intervalMs: number): void {
+  if (error) {
+    statusEl.textContent = 'Refresh failed';
+    statusEl.className = 'pm-status pm-status-error';
+    return;
+  }
+  const time = data ? new Date(data.sampledAt).toLocaleTimeString() : '';
+  statusEl.textContent = data ? `Live · every ${intervalMs / 1000}s · ${time}` : '';
+  statusEl.className = 'pm-status';
+}
+
+/** In the main window: hide the other viewers and show this one. */
+function showViewer(viewer: HTMLElement | null): void {
+  for (const id of ['placeholder', 'terminal-area', 'plan-viewer', 'stats-viewer', 'memory-viewer', 'jsonl-viewer', 'settings-viewer']) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  }
+  if (viewer) viewer.style.display = 'flex';
+}
+
 export class TaskManagerController {
   readonly host: TaskManagerHost;
   private readonly statusEl: HTMLElement | null;
   private readonly refreshBtn: HTMLElement | null;
   private readonly viewer: HTMLElement | null;
-  readonly graphs = new GraphStore(() => { this.render(); });
-  readonly layout = new LayoutStore(() => { this.render(); });
+  readonly graphs = new GraphStore(() => {
+    this.render();
+  });
+  readonly layout = new LayoutStore(() => {
+    this.render();
+  });
 
   data: ProcessUsage | null = null;
   error: string | null = null;
@@ -105,7 +144,9 @@ export class TaskManagerController {
   private activeSlice: string | null = null;
   private projectDisk: ProjectDisk | null = null;
   private readonly openLegend = new Set<string>();
-  private readonly diskDirs = new DiskDirs((dir, again, limit) => api().getDiskFolderChildren?.(dir, again, limit), () => { this.render(); });
+  private readonly diskDirs = diskDirsStore(() => {
+    this.render();
+  });
 
   private snapshot: Snapshot;
   private readonly listeners = new Set<() => void>();
@@ -123,7 +164,9 @@ export class TaskManagerController {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getSnapshot = (): Snapshot => this.snapshot;
@@ -137,7 +180,7 @@ export class TaskManagerController {
   }
 
   findOwner(key: string | undefined): Owner | null {
-    return this.data?.owners.find(owner => ownerKey(owner) === key) || null;
+    return this.data?.owners.find((owner) => ownerKey(owner) === key) || null;
   }
 
   private makeSnapshot(mem: Snapshot['mem'], disk: Snapshot['disk']): Snapshot {
@@ -153,7 +196,8 @@ export class TaskManagerController {
       projectDisk: this.projectDisk,
       openLegend: new Set(this.openLegend),
       diskDirs: this.diskDirs.snapshot(),
-      layout: this.layout.snapshot(), graphs: this.graphs.snapshot(),
+      layout: this.layout.snapshot(),
+      graphs: this.graphs.snapshot(),
       mem,
       disk,
     };
@@ -168,7 +212,7 @@ export class TaskManagerController {
       const live = new Set(owners.map(ownerKey));
       for (const key of [...this.stopAsked]) if (!live.has(key)) this.stopAsked.delete(key);
       for (const key of [...this.expanded]) if (!live.has(key)) this.expanded.delete(key);
-      const livePids = new Set(owners.flatMap(owner => owner.processes.map(proc => `${ownerKey(owner)}#${proc.pid}`)));
+      const livePids = new Set(owners.flatMap((owner) => owner.processes.map((proc) => `${ownerKey(owner)}#${proc.pid}`)));
       for (const key of [...this.killAsked]) if (!livePids.has(key)) this.killAsked.delete(key);
 
       const UsageChart = legacy().UsageChart;
@@ -187,16 +231,7 @@ export class TaskManagerController {
   }
 
   setStatus(): void {
-    const statusEl = this.statusEl;
-    if (!statusEl) return;
-    if (this.error) {
-      statusEl.textContent = 'Refresh failed';
-      statusEl.className = 'pm-status pm-status-error';
-      return;
-    }
-    const time = this.data ? new Date(this.data.sampledAt).toLocaleTimeString() : '';
-    statusEl.textContent = this.data ? `Live · every ${this.intervalMs() / 1000}s · ${time}` : '';
-    statusEl.className = 'pm-status';
+    if (this.statusEl) showStatus(this.statusEl, this.error, this.data, this.intervalMs());
   }
 
   // --- Refresh loop: only while the viewer is on screen ---
@@ -208,7 +243,9 @@ export class TaskManagerController {
     try {
       const [usage, disk] = await Promise.all([
         api().getProcessUsage(),
-        api().getProjectDiskUsage?.().catch(() => null),
+        api()
+          .getProjectDiskUsage?.()
+          .catch(() => null),
         this.graphs.load(),
       ]);
       this.data = usage;
@@ -227,7 +264,9 @@ export class TaskManagerController {
 
   schedule(delay = this.intervalMs()): void {
     if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = setTimeout(() => { void this.tick(); }, delay);
+    this.timer = setTimeout(() => {
+      void this.tick();
+    }, delay);
   }
 
   private async tick(): Promise<void> {
@@ -251,14 +290,13 @@ export class TaskManagerController {
 
   async stopOwner(owner: Owner): Promise<void> {
     const key = ownerKey(owner);
-    const what = owner.kind === 'task' ? 'task' : 'session';
-    const count = `${owner.processCount} process${owner.processCount === 1 ? '' : 'es'}`;
-    const formatBytes = legacy().UsageChart.formatBytes;
-    if (!confirmOnTarget(`Stop the ${what} “${ownerTitle(this.host, owner)}”?\n\nIt uses ${formatBytes(owner.rssBytes)} across ${count}. All of them are ended, including any started in the background.`)) return;
+    if (!confirmOnTarget(stopPrompt(owner, ownerTitle(this.host, owner)))) return;
     this.stopAsked.add(key);
     this.stopInFlight.add(key);
     this.render();
-    const stopping = api().stopOwner(ownerRef(owner)).finally(() => this.stopInFlight.delete(key));
+    const stopping = api()
+      .stopOwner(ownerRef(owner))
+      .finally(() => this.stopInFlight.delete(key));
     this.host.stopRequested(owner);
     this.refreshSoon();
     const result = await stopping;
@@ -276,15 +314,11 @@ export class TaskManagerController {
   }
 
   async killProcess(owner: Owner, pid: number): Promise<void> {
-    const proc = owner.processes.find(p => p.pid === pid);
+    const proc = owner.processes.find((p) => p.pid === pid);
     if (!proc) return;
     const killKey = `${ownerKey(owner)}#${pid}`;
     const force = this.killAsked.has(killKey);
-    const name = proc.label || proc.name;
-    const prompt = force
-      ? `“${name}” (PID ${pid}) is still running. Send SIGKILL?`
-      : `End “${name}” (PID ${pid}), ${legacy().UsageChart.formatBytes(proc.rssBytes)}?\n\nThe session keeps running; only this process ends.`;
-    if (!confirmOnTarget(prompt)) return;
+    if (!confirmOnTarget(killPrompt(proc, pid, force))) return;
     const result = await api().killOwnedProcess(ownerRef(owner), pid, force);
     if (!result?.ok) {
       if (result?.error) alertOnTarget(result.error);
@@ -300,7 +334,8 @@ export class TaskManagerController {
 
   toggle(owner: Owner): void {
     const key = ownerKey(owner);
-    if (this.expanded.has(key)) this.expanded.delete(key); else this.expanded.add(key);
+    if (this.expanded.has(key)) this.expanded.delete(key);
+    else this.expanded.add(key);
     this.render();
   }
 
@@ -313,7 +348,8 @@ export class TaskManagerController {
 
   toggleLegend(id: string): void {
     const opening = !this.openLegend.has(id);
-    if (opening) this.openLegend.add(id); else this.openLegend.delete(id);
+    if (opening) this.openLegend.add(id);
+    else this.openLegend.delete(id);
     const dir = opening ? dirOfRow(id, this.diskMount()) : null;
     if (dir) void this.diskDirs.load(dir, entriesShown(this.openLegend, dir));
     this.render();
@@ -325,7 +361,12 @@ export class TaskManagerController {
   }
 
   async measureDisks(): Promise<void> {
-    const [disk] = await Promise.all([api().getProjectDiskUsage?.(true).catch(() => null), this.graphs.load(true)]);
+    const [disk] = await Promise.all([
+      api()
+        .getProjectDiskUsage?.(true)
+        .catch(() => null),
+      this.graphs.load(true),
+    ]);
     if (disk?.ok) this.projectDisk = disk;
     void this.diskDirs.refresh(this.openLegend, this.diskMount());
     this.render();
@@ -333,14 +374,18 @@ export class TaskManagerController {
 
   /** In its own window it is always on screen: draw, ask, and keep asking. */
   start(): void {
-    const onRefresh = () => { void this.refresh(); this.schedule(); };
+    const onRefresh = () => {
+      void this.refresh();
+      this.schedule();
+    };
     this.refreshBtn?.addEventListener('click', onRefresh);
     this.cleanups.push(() => this.refreshBtn?.removeEventListener('click', onRefresh));
     if (!this.host.standalone) return;
     this.render();
-    void this.refresh();
-    this.schedule();
-    const onVisible = () => { if (!document.hidden) { void this.refresh(); this.schedule(); } };
+    onRefresh();
+    const onVisible = () => {
+      if (!document.hidden) onRefresh();
+    };
     document.addEventListener('visibilitychange', onVisible);
     this.cleanups.push(() => document.removeEventListener('visibilitychange', onVisible));
   }
@@ -349,11 +394,7 @@ export class TaskManagerController {
   openViewer(): void {
     const g = appGlobals();
     g.hideProjectChrome();
-    for (const id of ['placeholder', 'terminal-area', 'plan-viewer', 'stats-viewer', 'memory-viewer', 'jsonl-viewer', 'settings-viewer']) {
-      const el = document.getElementById(id);
-      if (el) el.style.display = 'none';
-    }
-    if (this.viewer) this.viewer.style.display = 'flex';
+    showViewer(this.viewer);
     this.render();
     void this.refresh();
     this.schedule();
@@ -366,21 +407,26 @@ export class TaskManagerController {
     this.stop();
     if (this.viewer) this.viewer.style.display = 'none';
     if (g.reopenCoveredOverview()) return;
-    const terminalArea = document.getElementById('terminal-area');
-    const terminalHeader = document.getElementById('terminal-header');
-    if (g.activeSessionId && g.openSessions.has(g.activeSessionId)) {
-      if (terminalArea) terminalArea.style.display = '';
-      if (terminalHeader) terminalHeader.style.display = '';
-    } else if (g.gridViewActive) {
-      if (terminalArea) terminalArea.style.display = '';
-    } else {
-      const placeholder = document.getElementById('placeholder');
-      if (placeholder) placeholder.style.display = '';
-    }
+    restoreCovered(g);
   }
 
   dispose(): void {
     this.stop();
     for (const cleanup of this.cleanups.splice(0)) cleanup();
+  }
+}
+
+/** The terminal area of the active session or of the grid, or the placeholder. */
+function restoreCovered(g: ReturnType<typeof appGlobals>): void {
+  const terminalArea = document.getElementById('terminal-area');
+  const terminalHeader = document.getElementById('terminal-header');
+  if (g.activeSessionId && g.openSessions.has(g.activeSessionId)) {
+    if (terminalArea) terminalArea.style.display = '';
+    if (terminalHeader) terminalHeader.style.display = '';
+  } else if (g.gridViewActive) {
+    if (terminalArea) terminalArea.style.display = '';
+  } else {
+    const placeholder = document.getElementById('placeholder');
+    if (placeholder) placeholder.style.display = '';
   }
 }

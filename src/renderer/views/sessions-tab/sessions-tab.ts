@@ -78,6 +78,7 @@ import { enterWorking, showProjectOverview } from '../project-page/routing';
 import { activeElementInPage } from '../sidebar/owner-document';
 import { tileIds } from '../tiles/tile-layout-model';
 import { placeTileDrop, placeTileSplit, tileDropTargetAt, tileState } from '../tiles/tile-view';
+import { placeSessionButtons } from './bar-buttons';
 import { SessionsBar, initialSessionsBarState } from './SessionsBar';
 import type { SessionsBarActions, SessionsBarState, SessionsTabMode } from './SessionsBar';
 import { chatHostSource, chatShown, syncChatView } from './chat-sync';
@@ -88,31 +89,17 @@ import { isShellSession, tabSwitching } from './tab-switching';
 import type { SwitchHost } from './tab-switching';
 import { viewPopover } from './view-popover';
 import type { PopoverHost } from './view-popover';
-import type { ProjectOrId, RunningWork, SessionsTabState, TabProject, TabSession } from './sessions-tab-types';
+import type { ProjectOrId, RunningWork, SessionsTabState, TabFlows, TabHelpers, TabProject, TabSession } from './sessions-tab-types';
 
 export { chatHostSource } from './chat-sync';
 export { SESSION_DRAG_TYPE } from './session-drag';
 
 // ---- What the projects views and the project flows make at install, read when a function runs ----
 
-/** The project helpers as this tab calls them, typed with its projects and sessions (a page without one has none of it). */
-interface TabHelpers {
-  selectedProject?(): TabProject | null;
-  projectForSession(session: TabSession | null | undefined): { project?: TabProject } | null;
-  projectTabSession(project: TabProject): TabSession | null | undefined;
-  setProjectTab(project: TabProject, tab: string): void;
-  sessionTitle(session: TabSession | null | undefined): string;
-}
 const helpers = (): TabHelpers => projectHelpers();
 const projectForSession = (session: TabSession | null | undefined): { project?: TabProject } | null => helpers().projectForSession(session);
 const sessionTitle = (session: TabSession | null | undefined): string => helpers().sessionTitle(session);
 
-/** The project flows as this tab calls them. */
-interface TabFlows {
-  runningWorkInProject?(project: TabProject): { sessions: TabSession[]; busy: TabSession[] };
-  confirmStopWork(project: TabProject, running: RunningWork): Promise<boolean> | boolean;
-  stopRunningWork(running: RunningWork): Promise<unknown> | unknown;
-}
 const flows = (): TabFlows => projectFlows();
 
 // enterWorking's projects are the page's own: a method takes one for this tab's narrower shape.
@@ -142,8 +129,7 @@ export function sessionsTabUnavailable(): boolean {
   return !!projectWindow() || !!sessionWindow();
 }
 
-export const sessionsTabProjectId = (projectOrId: ProjectOrId): string | null =>
-  (typeof projectOrId === 'string' ? projectOrId : projectOrId?.id) || null;
+export const sessionsTabProjectId = (projectOrId: ProjectOrId): string | null => (typeof projectOrId === 'string' ? projectOrId : projectOrId?.id) || null;
 
 /** How the project's Sessions tab shows its sessions: 'terminal' (the default), 'chat' or 'cards'. */
 export function sessionsTabMode(projectOrId: ProjectOrId): SessionsTabMode {
@@ -152,7 +138,7 @@ export function sessionsTabMode(projectOrId: ProjectOrId): SessionsTabMode {
 
 export function setSessionsTabMode(projectOrId: ProjectOrId, mode: string): void {
   const id = own.sessionsTabProjectId(projectOrId);
-  const known = SESSIONS_TAB_MODES.find(each => each === mode);
+  const known = SESSIONS_TAB_MODES.find((each) => each === mode);
   if (!id || !known) return;
   sessionsTab.modes.set(id, known);
 }
@@ -186,21 +172,23 @@ export function projectCardsOpen(projectOrId: ProjectOrId): boolean {
 const switchHost: SwitchHost = {
   own: () => own,
   working: inWorkingPage,
-  enterWorking: project => working.enter(project),
-  openCards: project => {
+  enterWorking: (project) => working.enter(project),
+  openCards: (project) => {
     hideAllViewers();
     working.enter(project);
     openSessionOverview({ projectId: project.id });
   },
   closeCards: () => closeSessionOverview('session'),
   // showSession runs its chain (terminal-manager's hook: a session window and the overview wrap it).
-  showSession: sessionId => { showSession(sessionId); },
-  remembered: project => helpers().projectTabSession(project),
-  showOverviewTab: project => {
+  showSession: (sessionId) => {
+    showSession(sessionId);
+  },
+  remembered: (project) => helpers().projectTabSession(project),
+  showOverviewTab: (project) => {
     helpers().setProjectTab(project, 'overview');
     showProjectOverview();
   },
-  projectIdOf: session => projectForSession(session)?.project?.id,
+  projectIdOf: (session) => projectForSession(session)?.project?.id,
   chatShown,
 };
 
@@ -223,12 +211,14 @@ const barActions: SessionsBarActions = {
     else if (mode === 'chat') own.showProjectChat(project);
     else if (mode === 'terminal') own.showProjectTerminal(project);
   },
-  onAdd: anchor => own.showAddToSplitMenu(anchor),
-  onSort: value => setOverviewPrefs({ sort: { by: value } }),
+  onAdd: (anchor) => own.showAddToSplitMenu(anchor),
+  onSort: (value) => setOverviewPrefs({ sort: { by: value } }),
   onDir: () => setOverviewPrefs({ sort: { dir: ensureOverviewPrefs().sort.dir === 'asc' ? 'desc' : 'asc' } }),
-  onView: anchor => own.toggleSessionsViewPopover(anchor),
+  onView: (anchor) => own.toggleSessionsViewPopover(anchor),
   onResort: () => refreshSessionOverview({ resort: true }),
-  onStop: () => { void own.stopProjectSessions(own.sessionsBarProject()); },
+  onStop: () => {
+    void own.stopProjectSessions(own.sessionsBarProject());
+  },
 };
 
 const barSearch = { read: () => getOverviewSearch()?.query || '', type: typeOverviewSearch };
@@ -264,21 +254,7 @@ export function sessionsBarProject(): TabProject | null {
 export function placeSessionsBarButtons(inBar: boolean): void {
   const slot = sessionsTab.bar?.querySelector('.ax-session-tools');
   const controls = document.getElementById('terminal-header-controls');
-  if (!slot || !controls) return;
-  for (const id of SESSIONS_BAR_SESSION_BUTTONS) {
-    const button = document.getElementById(id);
-    if (!button) continue;
-    if (inBar) {
-      if (button.parentNode !== slot) slot.appendChild(button);
-      continue;
-    }
-    if (button.parentNode === controls) continue;
-    // Where #terminal-header has them: before the file browser's toggle (or Stop), in this order.
-    const after = SESSIONS_BAR_SESSION_BUTTONS.slice(SESSIONS_BAR_SESSION_BUTTONS.indexOf(id) + 1)
-      .map(other => document.getElementById(other)).find(node => node?.parentNode === controls);
-    const before = after || document.getElementById('project-files-btn') || document.getElementById('terminal-stop-btn');
-    controls.insertBefore(button, before && before.parentNode === controls ? before : null);
-  }
+  if (slot && controls) placeSessionButtons(slot, controls, SESSIONS_BAR_SESSION_BUTTONS, inBar);
 }
 
 /** enterWorking and leaveWorking's: the bar follows whether the project's page is around its sessions. */
@@ -300,7 +276,7 @@ export function syncSessionsBar(): void {
 /** The session in focus when it is one of the project's, else null. */
 function focusedSessionOf(project: TabProject): TabSession | null {
   const id = app.activeSessionId;
-  const session = id ? (sessionMap().get(id) || openTabSessions().get(id)?.session) : null;
+  const session = id ? sessionMap().get(id) || openTabSessions().get(id)?.session : null;
   return session && projectForSession(session)?.project?.id === project.id ? session : null;
 }
 
@@ -322,12 +298,10 @@ export function refreshSessionsBar(): void {
   syncChatView(!!inChat, inChat?.sessionId ?? null);
   const mode: SessionsTabMode = cards ? 'cards' : inChat ? 'chat' : 'terminal';
   // With the cards open there is no session in focus to tell: Chat is there when one open session has an agent.
-  const chatAvailable = cards ? own.projectOpenSessions(project).some(s => !isShellSession(s)) : chatOk;
+  const chatAvailable = cards ? own.projectOpenSessions(project).some((s) => !isShellSession(s)) : chatOk;
   const patch: Partial<SessionsBarState> = {
     mode,
-    chatDisabledReason: chatAvailable ? null : (cards || !focused
-      ? 'No session with a coding agent is open in this project, so there is no chat to show'
-      : 'A plain terminal session has no chat: open a session with a coding agent to see its chat'),
+    chatDisabledReason: chatAvailable ? null : cards || !focused ? 'No session with a coding agent is open in this project, so there is no chat to show' : 'A plain terminal session has no chat: open a session with a coding agent to see its chat',
     addDisabled: own.addToSplitCandidates(project).length === 0,
   };
   let sortValue: string | null = null;
@@ -353,8 +327,7 @@ export function refreshSessionsBar(): void {
 /** How many choices hide sessions or search them: the filters set, Include closed, a search. */
 export function sessionsViewChoicesOn(prefs: OverviewPrefs): number {
   const f = prefs.filters;
-  let n = Number(f.status !== 'all') + Number(f.pinned !== 'all') + Number(f.clis.length > 0)
-    + Number(f.period !== 'any') + Number(!!f.place);
+  let n = Number(f.status !== 'all') + Number(f.pinned !== 'all') + Number(f.clis.length > 0) + Number(f.period !== 'any') + Number(!!f.place);
   if (prefs.includeClosed) n++;
   if (getOverviewSearch()) n++;
   return n;
@@ -366,20 +339,22 @@ export function sessionsViewChoicesOn(prefs: OverviewPrefs): number {
 export function addToSplitCandidates(project: TabProject | null | undefined): TabSession[] {
   if (!project || own.projectCardsOpen(project)) return [];
   const focused = app.activeSessionId;
-  const focusedSession = focused ? (sessionMap().get(focused) || openTabSessions().get(focused)?.session) : null;
+  const focusedSession = focused ? sessionMap().get(focused) || openTabSessions().get(focused)?.session : null;
   if (!focused || !focusedSession || projectForSession(focusedSession)?.project?.id !== project.id) return [];
   const shown = new Set([focused]);
   const tree = tileState.tree;
   if (tree && tileIds(tree).includes(focused)) for (const id of tileIds(tree)) shown.add(id);
-  return own.projectOpenSessions(project).filter(s => !shown.has(s.sessionId) && !openTabSessions().get(s.sessionId)?.shadow);
+  return own.projectOpenSessions(project).filter((s) => !shown.has(s.sessionId) && !openTabSessions().get(s.sessionId)?.shadow);
 }
 
 export function showAddToSplitMenu(anchor: Element): void {
   const project = own.sessionsBarProject();
   const target = app.activeSessionId;
-  const items = own.addToSplitCandidates(project).map(session => ({
+  const items = own.addToSplitCandidates(project).map((session) => ({
     label: sessionTitle(session),
-    onClick: () => { placeTileSplit(present(target, 'session in focus'), session.sessionId); },
+    onClick: () => {
+      placeTileSplit(present(target, 'session in focus'), session.sessionId);
+    },
   }));
   if (!items.length) return;
   showContextMenu(items, { anchor });
@@ -397,7 +372,7 @@ export function projectRunningSessions(project: TabProject | null | undefined): 
 export async function stopProjectSessions(project: TabProject | null | undefined): Promise<void> {
   const running = own.projectRunningSessions(project);
   if (!project || !running.sessions.length) return;
-  if (!await flows().confirmStopWork(project, running)) return;
+  if (!(await flows().confirmStopWork(project, running))) return;
   await flows().stopRunningWork(running);
   refreshSidebar();
   own.refreshSessionsBar();
@@ -408,11 +383,11 @@ export async function stopProjectSessions(project: TabProject | null | undefined
 const popoverHost: PopoverHost = {
   state: sessionsTab,
   own: () => own,
-  markBarView: open => renderSessionsBar({ viewOpen: open }),
+  markBarView: (open) => renderSessionsBar({ viewOpen: open }),
   panel: {
     available: () => typeof overviewPanel().showOverviewPanelIn === 'function',
-    show: at => showOverviewPanelIn(at),
-    hide: from => hideOverviewPanelIn(from),
+    show: (at) => showOverviewPanelIn(at),
+    hide: (from) => hideOverviewPanelIn(from),
   },
 };
 
@@ -428,9 +403,9 @@ export const closeSessionsViewPopover = (): void => popover.closeSessionsViewPop
 const dragHost: DragHost = {
   state: sessionsTab,
   own: () => own,
-  projectIdOf: session => projectForSession(session)?.project?.id,
+  projectIdOf: (session) => projectForSession(session)?.project?.id,
   sessionTitle,
-  targetAt: element => tileDropTargetAt(element),
+  targetAt: (element) => tileDropTargetAt(element),
   drop: (targetId, id, side) => placeTileDrop(targetId, id, side),
 };
 
@@ -464,14 +439,45 @@ export function onSessionsTabPageReady(): void {
 
 /** Every function the classic script declared, as the page global it was. */
 const functions = {
-  sessionsTabUnavailable, sessionsTabProjectId, sessionsTabMode, setSessionsTabMode, projectOpenSessions,
-  projectHasOpenSessions, projectCardsOpen, showProjectCards, showProjectTerminal, showProjectChat, leaveProjectCards, buildSessionsBar,
-  sessionsBarProject, placeSessionsBarButtons, syncSessionsBar, refreshSessionsBar, sessionsViewChoicesOn,
-  addToSplitCandidates, showAddToSplitMenu, projectRunningSessions, stopProjectSessions, toggleSessionsViewPopover,
-  onSessionsViewOutside, onSessionsViewKey, closeSessionsViewPopover, canDropSession, startSessionDrag,
-  sessionDropHint, hideSessionDropHint, sessionDropAt, isSessionDragOverTerminals, onSessionDragPass,
-  onSessionDragOver, onSessionDrop, endSessionDrag, onSessionDragLeaveWindow, armSessionRowDrag,
-  disarmSessionRowDrag, onSessionRowDragStart,
+  sessionsTabUnavailable,
+  sessionsTabProjectId,
+  sessionsTabMode,
+  setSessionsTabMode,
+  projectOpenSessions,
+  projectHasOpenSessions,
+  projectCardsOpen,
+  showProjectCards,
+  showProjectTerminal,
+  showProjectChat,
+  leaveProjectCards,
+  buildSessionsBar,
+  sessionsBarProject,
+  placeSessionsBarButtons,
+  syncSessionsBar,
+  refreshSessionsBar,
+  sessionsViewChoicesOn,
+  addToSplitCandidates,
+  showAddToSplitMenu,
+  projectRunningSessions,
+  stopProjectSessions,
+  toggleSessionsViewPopover,
+  onSessionsViewOutside,
+  onSessionsViewKey,
+  closeSessionsViewPopover,
+  canDropSession,
+  startSessionDrag,
+  sessionDropHint,
+  hideSessionDropHint,
+  sessionDropAt,
+  isSessionDragOverTerminals,
+  onSessionDragPass,
+  onSessionDragOver,
+  onSessionDrop,
+  endSessionDrag,
+  onSessionDragLeaveWindow,
+  armSessionRowDrag,
+  disarmSessionRowDrag,
+  onSessionRowDragStart,
 };
 
 type SessionsTabPage = typeof functions;

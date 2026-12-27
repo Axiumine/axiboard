@@ -26,29 +26,20 @@
 // made once each and never moved.
 
 import { unmountIsland } from '../../app/mount';
-import type { EditorTabRow } from './EditorTabsView';
+import type { EditorTabRow, EditorTabsHandlers } from './EditorTabsView';
 import { ICONS } from '../../ui/icons';
 import { bindScrollingTabs } from '../../ui/scrolling-tabs';
 import { fileIconHtml } from '../../ui/file-icons';
 import { viewerPageHooks } from './page-hooks';
 import { EditorTabsMenu } from './editor-tabs-menu';
-import {
-  announceEditorTabs, editorFileName, editorPinnedFirst, editorTabsAfterPin, storedEditorTabs,
-} from './editor-tab-model';
-import type {
-  EditorLabelFile, EditorTab, EditorTabData, EditorTabPanel, EditorTabsOptions, StoredEditorTab,
-} from './editor-tab-model';
+import { announceEditorTabs, editorFileName, editorPinnedFirst, editorTabsAfterPin, storedEditorTabs } from './editor-tab-model';
+import type { EditorLabelFile, EditorTab, EditorTabData, EditorTabPanel, EditorTabsOptions, StoredEditorTab } from './editor-tab-model';
 import { present } from '../../../common/present';
 import { fieldsIn } from '../../../common/unknown-values';
 
 export { EDITOR_TAB_INVALID_ICON, EDITOR_TAB_VALID_ICON } from './EditorTabsView';
-export {
-  announceEditorTabs, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath,
-  editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs,
-} from './editor-tab-model';
-export type {
-  EditorSyntax, EditorTab, EditorTabPanel, EditorTabPanelOptions, EditorTabsOptions,
-} from './editor-tab-model';
+export { announceEditorTabs, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath, editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs } from './editor-tab-model';
+export type { EditorSyntax, EditorTab, EditorTabPanel, EditorTabPanelOptions, EditorTabsOptions } from './editor-tab-model';
 
 /**
  * What each open file's tab says, in the order given ({ filePath, project }).
@@ -58,14 +49,14 @@ export type {
  * files one project has more than once.
  */
 export function editorTabLabels(files: EditorLabelFile[]): string[] {
-  const parts = files.map(f => String(f.filePath).split(/[\\/]/).filter(Boolean));
+  const parts = files.map((f) => String(f.filePath).split(/[\\/]/).filter(Boolean));
   const projectOf = (i: number): string => files[i].project || '';
   const nameOf = (i: number): string => parts[i][parts[i].length - 1] || String(files[i].filePath);
   // The shortest end of path i that no other path of `among` ends with.
   const ending = (i: number, among: number[]): string => {
     for (let n = 1; n < parts[i].length; n++) {
       const tail = parts[i].slice(-n).join('/');
-      if (among.every(j => j === i || parts[j].slice(-n).join('/') !== tail)) return tail;
+      if (among.every((j) => j === i || parts[j].slice(-n).join('/') !== tail)) return tail;
     }
     return parts[i].join('/') || nameOf(i);
   };
@@ -83,11 +74,17 @@ export function editorTabLabels(files: EditorLabelFile[]): string[] {
     }
     for (const i of group) {
       labels[i] = projectOf(i)
-        ? withProject(i, ending(i, group.filter(j => projectOf(j) === projectOf(i))))
+        ? withProject(
+            i,
+            ending(
+              i,
+              group.filter((j) => projectOf(j) === projectOf(i)),
+            ),
+          )
         : ending(i, group);
     }
     // Two projects of one name: the folders tell their files apart.
-    const said = group.map(i => labels[i]);
+    const said = group.map((i) => labels[i]);
     group.forEach((i, at) => {
       if (said.indexOf(said[at]) !== said.lastIndexOf(said[at])) labels[i] = withProject(i, ending(i, group));
     });
@@ -106,10 +103,10 @@ export async function closeFileInEditors(filePath: string, storageKeys: Iterable
     const tab = tabs.find(filePath);
     if (tab && !(await tabs.close(tab))) return false;
   }
-  const here = new Set([...editorTabsInstances].map(tabs => tabs.storageKey));
+  const here = new Set([...editorTabsInstances].map((tabs) => tabs.storageKey));
   for (const key of storageKeys) {
     const files = storedEditorTabs(key);
-    const kept = files.filter(file => file.path !== filePath);
+    const kept = files.filter((file) => file.path !== filePath);
     if (here.has(key) || kept.length === files.length) continue;
     if (kept.length) localStorage.setItem(key, JSON.stringify({ files: kept }));
     else localStorage.removeItem(key);
@@ -125,7 +122,10 @@ const editorTabKeys = new WeakMap<EditorTab, number>();
 let editorTabKeyCount = 0;
 function editorTabKey(tab: EditorTab): number {
   let key = editorTabKeys.get(tab);
-  if (key === undefined) { key = ++editorTabKeyCount; editorTabKeys.set(tab, key); }
+  if (key === undefined) {
+    key = ++editorTabKeyCount;
+    editorTabKeys.set(tab, key);
+  }
   return key;
 }
 let editorTabsDraftsBound = false;
@@ -140,7 +140,7 @@ export function bindEditorTabsDrafts(): void {
     if (!event.key?.startsWith('editorTabs:project-window:')) return;
     for (const tabs of editorTabsInstances) {
       if (tabs.storageKey !== event.key) continue;
-      const kept = new Set(storedEditorTabs(event.key).map(file => file.path));
+      const kept = new Set(storedEditorTabs(event.key).map((file) => file.path));
       for (const tab of [...tabs.tabs]) if (!kept.has(tab.path) && !tabs.isDirty(tab)) tabs.remove(tab);
     }
   });
@@ -153,6 +153,39 @@ export function bindEditorTabsDrafts(): void {
       if (!tab.loaded) tabs.render();
     }
   });
+}
+
+/** What a press on a tab, or a part drawn, does in the editor. */
+function editorTabHandlers<P extends EditorTabPanel>(tabs: EditorTabs<P>): EditorTabsHandlers<P> {
+  return {
+    select: (tab) => {
+      void tabs.select(tab);
+    },
+    close: (tab) => {
+      void tabs.close(tab);
+    },
+    menu: (tab, at) => tabs._showMenu(tab, at),
+    part: (name, element) => {
+      if (element) tabs[name] = element;
+    },
+    slot: (tab, element) => {
+      tab.element = element;
+    },
+  };
+}
+
+/** A tab of the bar as it is now. */
+function tabRow<P extends EditorTabPanel>(tabs: EditorTabs<P>, tab: EditorTab<P>, label: string): EditorTabRow<P> {
+  return {
+    tab,
+    key: editorTabKey(tab),
+    label,
+    active: tabs.active === tab,
+    dirty: tabs.isDirty(tab),
+    icon: fileIconHtml(editorFileName(tab.path)),
+    pinIcon: tab.pinned ? ICONS.pin(11) : '',
+    syntax: tab.loaded ? tab.panel?.syntax || null : null,
+  };
 }
 
 export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends EditorTabsMenu<P> {
@@ -178,13 +211,7 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
     this._emptyHidden = false;
     this._slots = [];
     this._slotCount = 0;
-    this._handlers = {
-      select: tab => { void this.select(tab); },
-      close: tab => { void this.close(tab); },
-      menu: (tab, at) => this._showMenu(tab, at),
-      part: (name, element) => { if (element) this[name] = element; },
-      slot: (tab, element) => { tab.element = element; },
-    };
+    this._handlers = editorTabHandlers(this);
     this._draw();
 
     this._restore();
@@ -200,9 +227,9 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
       Object.assign(tab.data, data);
     } else {
       tab = { path: filePath, data: { ...data }, used: 0, pinned: false, loaded: false, kept: false, panel: null, element: null };
-      const at = this.tabs.findIndex(other => other === this.active);
+      const at = this.tabs.findIndex((other) => other === this.active);
       // After the shown one, never among the pinned.
-      const pinned = this.tabs.filter(other => other.pinned).length;
+      const pinned = this.tabs.filter((other) => other.pinned).length;
       this.tabs.splice(at < 0 ? this.tabs.length : Math.max(at + 1, pinned), 0, tab);
     }
     this._persist();
@@ -215,11 +242,14 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
     this._slots.push({ tab, key: ++this._slotCount, hidden: this.active !== tab });
     if (this.active === tab) this._emptyHidden = true;
     this._draw();
-    tab.panel = present(this.opts.createPanel?.(present(tab.element, 'slot of the tab'), tab, {
-      history: this.history,
-      onDirtyChange: () => this.render(),
-      onSyntaxChange: () => this.render(),
-    }), 'viewer of the tab');
+    tab.panel = present(
+      this.opts.createPanel?.(present(tab.element, 'slot of the tab'), tab, {
+        history: this.history,
+        onDirtyChange: () => this.render(),
+        onSyntaxChange: () => this.render(),
+      }),
+      'viewer of the tab',
+    );
     return tab.panel;
   }
 
@@ -283,12 +313,15 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
    * False when the user cancelled.
    */
   async closeSeveral(targets: EditorTab<P>[], { keep = null }: { keep?: EditorTab<P> | null } = {}): Promise<boolean> {
-    const ordered = [...targets.filter(tab => this.isDirty(tab)), ...targets.filter(tab => !this.isDirty(tab))];
+    const ordered = [...targets.filter((tab) => this.isDirty(tab)), ...targets.filter((tab) => !this.isDirty(tab))];
     let done = true;
     for (const tab of ordered) {
       if (!this.tabs.includes(tab)) continue;
       if (await this._mayClose(tab)) this.remove(tab, { select: false });
-      else if (this.tabs.includes(tab)) { done = false; break; }
+      else if (this.tabs.includes(tab)) {
+        done = false;
+        break;
+      }
     }
     if (!this.active && this.tabs.length) await this.select(present(keep && this.tabs.includes(keep) ? keep : this.lastUsed(), 'tab to show'));
     return done;
@@ -298,14 +331,12 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
   async closeAll(): Promise<boolean> {
     const count = this.tabs.length;
     if (!count) return true;
-    const unsaved = this.tabs.filter(tab => this.isDirty(tab)).length;
+    const unsaved = this.tabs.filter((tab) => this.isDirty(tab)).length;
     const confirm = viewerPageHooks.gitChangesConfirm;
     if (!confirm) throw new ReferenceError('gitChangesConfirm is not defined'); // only index.html has the git tab
     const confirmed = await confirm({
       title: count === 1 ? 'Close the open tab?' : `Close all ${count} tabs?`,
-      detail: unsaved
-        ? `${unsaved} ${unsaved === 1 ? 'tab has' : 'tabs have'} unsaved changes. You are asked about each: Save, Don't Save or Cancel.`
-        : 'No tab has unsaved changes.',
+      detail: unsaved ? `${unsaved} ${unsaved === 1 ? 'tab has' : 'tabs have'} unsaved changes. You are asked about each: Save, Don't Save or Cancel.` : 'No tab has unsaved changes.',
       confirm: 'Close All',
     });
     return confirmed ? this.closeSeveral([...this.tabs]) : false;
@@ -377,8 +408,11 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
     this.active = null;
     this._used = 0;
     for (const file of (Array.isArray(files) ? files : []) as (StoredEditorTab | null | undefined)[]) {
-      const tab = own.find(t => t.path === file?.path);
-      if (!tab || !file) { this._addRemembered(file); continue; }
+      const tab = own.find((t) => t.path === file?.path);
+      if (!tab || !file) {
+        this._addRemembered(file);
+        continue;
+      }
       if (this.tabs.includes(tab)) continue;
       Object.assign(tab.data, file.data);
       tab.pinned = file.pinned === true;
@@ -412,27 +446,13 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
 
   render(): void {
     const scrolled = this.bar.scrollLeft || 0;
-    const labels = editorTabLabels(this.tabs.map(tab => ({ filePath: tab.path, project: this.opts.projectName?.(tab) || '' })));
-    this._rows = this.tabs.map((tab, i) => this._tabRow(tab, labels[i]));
+    const labels = editorTabLabels(this.tabs.map((tab) => ({ filePath: tab.path, project: this.opts.projectName?.(tab) || '' })));
+    this._rows = this.tabs.map((tab, i) => tabRow(this, tab, labels[i]));
     this._draw();
     // As the project's tabs: the open one kept in sight, arrows over the end that has more.
     if (this.bar.parentElement) {
       bindScrollingTabs(this.bar, `.editor-tab.editor-tabs-${this.id}.active`, scrolled);
     }
-  }
-
-  /** A tab of the bar as it is now. */
-  _tabRow(tab: EditorTab<P>, label: string): EditorTabRow<P> {
-    return {
-      tab,
-      key: editorTabKey(tab),
-      label,
-      active: this.active === tab,
-      dirty: this.isDirty(tab),
-      icon: fileIconHtml(editorFileName(tab.path)),
-      pinIcon: tab.pinned ? ICONS.pin(11) : '',
-      syntax: tab.loaded ? tab.panel?.syntax || null : null,
-    };
   }
 
   _restore(): void {
@@ -447,8 +467,14 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> extends Edito
     const used = Number(file.used) || 0;
     this._used = Math.max(this._used, used);
     this.tabs.push({
-      path: file.path, data: { ...file.data }, used, pinned: file.pinned === true, loaded: false,
-      kept: !!window.api.getDraft?.(file.path), panel: null, element: null,
+      path: file.path,
+      data: { ...file.data },
+      used,
+      pinned: file.pinned === true,
+      loaded: false,
+      kept: !!window.api.getDraft?.(file.path),
+      panel: null,
+      element: null,
     });
   }
 }

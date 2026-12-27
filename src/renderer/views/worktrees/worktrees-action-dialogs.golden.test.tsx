@@ -13,9 +13,6 @@
 // Run: npx vitest run src/renderer/views/worktrees/worktrees-action-dialogs
 /// <reference types="node" />
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import path from 'node:path';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import { createWorktreeActions, wtTabState } from './worktrees-actions';
 import type { WtActionProject, WtApiResult, WtTabState } from './worktrees-actions';
 import { createWorktreeActionDialogs } from './worktrees-action-dialogs';
@@ -28,22 +25,9 @@ import { pointPage, resetWorktreesPage, setPageSessions } from '../../../../test
 import { golden } from '../../../../testing/golden-api';
 import { fieldsIn } from '../../../common/unknown-values';
 import { partly, unchecked } from '../../../../testing/stand-in';
+import { GOLDENS, block, hasLegacy, readLegacy as read } from '../../../../testing/worktrees-legacy';
 
-
-const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
-const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../../../testing/classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
-const hasLegacy = fs.existsSync(legacyOrClassic(LEGACY_DIR, 'project-worktrees-view.js')) && process.env.WORKTREES_GOLDENS_ONLY !== '1';
-const read = (file: string) => fs.readFileSync(legacyOrClassic(LEGACY_DIR, file), 'utf8');
-
-function block(source: string, start: string, end: string): string {
-  const from = source.indexOf(start);
-  if (from < 0) throw new Error(`${start} not found`);
-  return source.slice(from, source.indexOf(end, from) + end.length);
-}
-
-const clone = <T,>(value: T): T => (value === undefined ? value : JSON.parse(JSON.stringify(value)) as T);
+const clone = <T,>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));
 const norm = (node: Node) => golden.normalizeHtml(node, { inner: true, formState: true }) as string;
 const stateView = (state: WtTabState) => clone({ ...state, rows: undefined, askedAt: undefined });
 
@@ -67,7 +51,11 @@ function installApi() {
       const state = world.projectId ? world.stateOf(world.projectId) : null;
       const slot = document.querySelector('#wt-notice');
       world.apiCalls.push({
-        name, args: clone(args), notice: clone(state?.notice ?? null), dialogOpen: state?.dialogOpen ?? null, slot: slot ? norm(slot) : null,
+        name,
+        args: clone(args),
+        notice: clone(state?.notice ?? null),
+        dialogOpen: state?.dialogOpen ?? null,
+        slot: slot ? norm(slot) : null,
         confirm: document.querySelector('.add-project-add-btn')?.textContent ?? null,
       });
       const response = world.responses[name];
@@ -131,16 +119,16 @@ function twinImpl(): Impl {
     paintList: (_project, state) => recordPaint('list', state),
   });
   const dialogs = createWorktreeActionDialogs(actions, {
-    formDialog: o => wtFormDialog(o),
+    formDialog: (o) => wtFormDialog(o),
     previewTemplate: (t, r, ref, root) => wtPreviewTemplate(t, r, ref, root),
-    patternsText: l => wtPatternsText(l),
+    patternsText: (l) => wtPatternsText(l),
   });
   return { ...dialogs, tabState: wtTabState };
 }
 
 // --- Driver ---
 
-const flush = (ms = 15) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const flush = (ms = 15) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 interface Driver {
   snap(label: string): void;
@@ -163,7 +151,10 @@ function driver(steps: unknown[], projectId: string, tabState: (id: string) => W
       steps.push({ label, dialog: overlay ? norm(overlay) : null, dialogOpen: tabState(projectId).dialogOpen });
     },
     flush,
-    click: async (sel) => { el<HTMLElement>(sel).click(); await flush(); },
+    click: async (sel) => {
+      el<HTMLElement>(sel).click();
+      await flush();
+    },
     change: async (sel, value) => {
       const node = el<HTMLSelectElement>(sel);
       node.value = value;
@@ -176,7 +167,10 @@ function driver(steps: unknown[], projectId: string, tabState: (id: string) => W
       node.dispatchEvent(new Event('input', { bubbles: true }));
       await flush();
     },
-    escape: async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await flush(); },
+    escape: async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await flush();
+    },
   };
 }
 
@@ -203,7 +197,7 @@ async function execute(impl: Impl, setup: Setup, run: (impl: Impl, project: WtAc
   const project = { id: `p${++counter}`, root: setup.root === undefined ? '/work/demo' : setup.root, folders: [{ path: SHOP }] };
   world.trace = [];
   world.apiCalls = [];
-  world.responses = { ...(setup.responses ?? {}), __missing: Object.fromEntries((setup.missingApi ?? []).map(n => [n, true])) };
+  world.responses = { ...(setup.responses ?? {}), __missing: Object.fromEntries((setup.missingApi ?? []).map((n) => [n, true])) };
   world.stateOf = impl.tabState;
   world.projectId = project.id;
   installApi();
@@ -244,7 +238,10 @@ async function execute(impl: Impl, setup: Setup, run: (impl: Impl, project: WtAc
 }
 
 async function check(name: string, setup: Setup, run: (impl: Impl, project: WtActionProject & { root?: string | null }, h: Driver) => Promise<unknown>) {
-  const goldenName = `worktrees-actions-dialogs-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '')}`;
+  const goldenName = `worktrees-actions-dialogs-${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-+$/, '')}`;
   counter += 1000;
   const start = counter;
   let expected: unknown = null;
@@ -278,27 +275,62 @@ const CANCEL = '.add-project-cancel-btn';
 suite('wtPruneDialog', () => {
   const preview = (extra: Record<string, unknown>) => ({ previewWorktreePrune: { ok: true, worktrees: [], ...extra }, getProjectWorktrees: OK_LIST });
   const record = (name: string, setup: Setup, steps: (h: Driver) => Promise<void>) =>
-    test(name, () => check(`prune-${name}`, setup, async (impl, project, h) => {
-      const p = impl.prune(project, repoShop);
-      await h.flush();
-      await steps(h);
-      return Promise.race([p, flush(40).then(() => '(still open)')]);
-    }));
+    test(name, () =>
+      check(`prune-${name}`, setup, async (impl, project, h) => {
+        const p = impl.prune(project, repoShop);
+        await h.flush();
+        await steps(h);
+        return Promise.race([p, flush(40).then(() => '(still open)')]);
+      }),
+    );
 
   test('preview fails', () => check('prune-preview-error', { responses: { previewWorktreePrune: { ok: false, error: 'No <git>' } } }, (impl, project) => impl.prune(project, repoShop)));
   test('preview fails without text', () => check('prune-preview-error-default', { responses: { previewWorktreePrune: { ok: false } } }, (impl, project) => impl.prune(project, repoShop)));
   test('preview api missing', () => check('prune-preview-missing', { missingApi: ['previewWorktreePrune'] }, (impl, project) => impl.prune(project, repoShop)));
   test('nothing to prune', () => check('prune-nothing', { responses: preview({}) }, (impl, project) => impl.prune(project, repoShop)));
 
-  record('one record, cancel', { responses: preview({ worktrees: [{ path: `${SHOP}.worktrees/gone`, branch: 'old/gone', reason: 'gitdir missing' }] }) }, async (h) => { h.snap('open'); await h.click(CANCEL); h.snap('closed'); });
-  record('several records, confirm', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a`, branch: 'a' }, { path: `${SHOP}.worktrees/b` }, { path: '/srv/demo/c', reason: 'x <y>' }], staleFolders: [] }), pruneWorktrees: { ok: true, pruned: 3 } } }, async (h) => { h.snap('open'); await h.click(OK); h.snap('closed'); });
-  record('a long list', { responses: { ...preview({ worktrees: Array.from({ length: 11 }, (_, i) => ({ path: `${SHOP}.worktrees/w${i}`, branch: `b${i}` })) }), pruneWorktrees: { ok: true, pruned: 11 } } }, async (h) => { h.snap('open'); await h.click(OK); });
-  record('stale folders only, detach ticked', { responses: { ...preview({ staleFolders: [{ path: '/work/demo/gone-folder' }] }), pruneWorktrees: { ok: true, pruned: 0, detached: 1 } } }, async (h) => { h.snap('open'); await h.click(OK); });
-  record('stale folders, detach unticked', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a` }], staleFolders: [{ path: '/work/demo/g1' }, { path: '/work/demo/g2' }] }), pruneWorktrees: { ok: true, pruned: 1, detached: 0 } } }, async (h) => { await h.click('#wt-p-detach'); h.snap('unticked'); await h.click(OK); });
-  record('stale folders, detached two', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a` }], staleFolders: [{ path: '/work/demo/g1' }, { path: '/work/demo/g2' }] }), pruneWorktrees: { ok: true, pruned: 1, detached: 2 } } }, async (h) => { await h.click(OK); });
-  record('prune fails: error shown, stays open', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a` }] }), pruneWorktrees: { ok: false, error: 'locked <x>' } } }, async (h) => { await h.click(OK); h.snap('error'); await h.click(CANCEL); });
-  record('prune fails without text', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a` }] }), pruneWorktrees: { ok: false } } }, async (h) => { await h.click(OK); h.snap('error'); await h.escape(); h.snap('after escape'); });
-  record('prune throws', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a` }] }), pruneWorktrees: new Error('crash') } }, async (h) => { await h.click(OK); h.snap('error'); await h.escape(); });
+  record('one record, cancel', { responses: preview({ worktrees: [{ path: `${SHOP}.worktrees/gone`, branch: 'old/gone', reason: 'gitdir missing' }] }) }, async (h) => {
+    h.snap('open');
+    await h.click(CANCEL);
+    h.snap('closed');
+  });
+  record('several records, confirm', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a`, branch: 'a' }, { path: `${SHOP}.worktrees/b` }, { path: '/srv/demo/c', reason: 'x <y>' }], staleFolders: [] }), pruneWorktrees: { ok: true, pruned: 3 } } }, async (h) => {
+    h.snap('open');
+    await h.click(OK);
+    h.snap('closed');
+  });
+  record('a long list', { responses: { ...preview({ worktrees: Array.from({ length: 11 }, (_, i) => ({ path: `${SHOP}.worktrees/w${i}`, branch: `b${i}` })) }), pruneWorktrees: { ok: true, pruned: 11 } } }, async (h) => {
+    h.snap('open');
+    await h.click(OK);
+  });
+  record('stale folders only, detach ticked', { responses: { ...preview({ staleFolders: [{ path: '/work/demo/gone-folder' }] }), pruneWorktrees: { ok: true, pruned: 0, detached: 1 } } }, async (h) => {
+    h.snap('open');
+    await h.click(OK);
+  });
+  record('stale folders, detach unticked', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a` }], staleFolders: [{ path: '/work/demo/g1' }, { path: '/work/demo/g2' }] }), pruneWorktrees: { ok: true, pruned: 1, detached: 0 } } }, async (h) => {
+    await h.click('#wt-p-detach');
+    h.snap('unticked');
+    await h.click(OK);
+  });
+  record('stale folders, detached two', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a` }], staleFolders: [{ path: '/work/demo/g1' }, { path: '/work/demo/g2' }] }), pruneWorktrees: { ok: true, pruned: 1, detached: 2 } } }, async (h) => {
+    await h.click(OK);
+  });
+  record('prune fails: error shown, stays open', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a` }] }), pruneWorktrees: { ok: false, error: 'locked <x>' } } }, async (h) => {
+    await h.click(OK);
+    h.snap('error');
+    await h.click(CANCEL);
+  });
+  record('prune fails without text', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a` }] }), pruneWorktrees: { ok: false } } }, async (h) => {
+    await h.click(OK);
+    h.snap('error');
+    await h.escape();
+    h.snap('after escape');
+  });
+  record('prune throws', { responses: { ...preview({ worktrees: [{ path: `${SHOP}.worktrees/a` }] }), pruneWorktrees: new Error('crash') } }, async (h) => {
+    await h.click(OK);
+    h.snap('error');
+    await h.escape();
+  });
 });
 
 suite('wtMergedDialog', () => {
@@ -307,52 +339,120 @@ suite('wtMergedDialog', () => {
   const branches = { local: [{ name: 'main' }, { name: 'develop' }], remote: [{ name: 'origin/main' }] };
   const base = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({ getMergedWorktrees: merged, listWorktreeBranches: branches, getProjectWorktrees: OK_LIST, removeWorktree: { ok: true }, ...extra });
   const record = (name: string, setup: Setup, steps: (h: Driver) => Promise<void>) =>
-    test(name, () => check(`merged-${name}`, setup, async (impl, project, h) => {
-      const p = impl.merged(project, repoShop);
-      await h.flush();
-      await steps(h);
-      return Promise.race([p, flush(60).then(() => '(still open)')]);
-    }));
+    test(name, () =>
+      check(`merged-${name}`, setup, async (impl, project, h) => {
+        const p = impl.merged(project, repoShop);
+        await h.flush();
+        await steps(h);
+        return Promise.race([p, flush(60).then(() => '(still open)')]);
+      }),
+    );
 
   test('lookup fails', () => check('merged-error', { responses: { getMergedWorktrees: { ok: false, error: 'No base' } } }, (impl, project) => impl.merged(project, repoShop)));
   test('lookup fails without text', () => check('merged-error-default', { responses: { getMergedWorktrees: { ok: false } } }, (impl, project) => impl.merged(project, repoShop)));
   test('lookup api missing', () => check('merged-missing', { missingApi: ['getMergedWorktrees'] }, (impl, project) => impl.merged(project, repoShop)));
 
-  record('open, untick all: the button is disabled, cancel', { responses: base() }, async (h) => { h.snap('open'); await h.click('input[data-merged="0"]'); await h.click('input[data-merged="3"]'); h.snap('none ticked'); await h.click(OK); h.snap('after click on a disabled button'); await h.click(CANCEL); });
-  record('base not in the branches', { responses: base({ getMergedWorktrees: { ...merged, base: 'trunk' } }) }, async (h) => { h.snap('open'); await h.click(CANCEL); });
-  record('no branch list', { responses: base({ listWorktreeBranches: { error: 'no' } }) }, async (h) => { h.snap('open'); await h.click(CANCEL); });
-  record('no merged worktree', { responses: base({ getMergedWorktrees: { ok: true, base: 'main', worktrees: [] } }) }, async (h) => { h.snap('open'); await h.click(CANCEL); });
-  record('a running session is not ticked', { running: true, state: { repositories: [{ id: 'r1', name: 'shop', mainPath: SHOP, worktrees: [{ path: FEAT, branch: 'feat-cart' }] }] }, responses: base() }, async (h) => { h.snap('open'); await h.click(CANCEL); });
-  record('tick one and remove, branches too', { responses: base() }, async (h) => { await h.click('input[data-merged="3"]'); h.snap('ticked'); await h.click(OK); h.snap('closed'); });
-  record('remove all eligible, branches kept', { responses: base() }, async (h) => { await h.click('input[data-merged="1"]'); await h.click('#wt-x-branches'); h.snap('ticked'); await h.click(OK); });
-  record('a removal fails and a branch stays', { responses: base({ removeWorktree: (_id: string, p: string) => (p.endsWith('done-1') ? { ok: false, error: 'dirty' } : p.endsWith('feat-cart') ? { ok: true, branchError: 'not merged\nmore' } : { ok: false }) }) }, async (h) => { await h.click('input[data-merged="3"]'); await h.click(OK); });
-  record('removal throws', { responses: base({ removeWorktree: new Error('boom') }) }, async (h) => { await h.click(OK); });
-  record('change the base', { responses: base({ getMergedWorktrees: (_id: string, _p: string, b: string) => (b === 'develop' ? { ok: true, base: 'develop', worktrees: [item('other-1')] } : merged) }) }, async (h) => { await h.change('#wt-x-base', 'develop'); h.snap('develop'); await h.click(CANCEL); });
-  record('change the base, it fails', { responses: base({ getMergedWorktrees: (_id: string, _p: string, b: string) => (b === 'develop' ? { ok: false, error: 'No such <branch>' } : merged) }) }, async (h) => { await h.change('#wt-x-base', 'develop'); h.snap('failed'); await h.click(CANCEL); });
-  record('change the base, it fails without text', { responses: base({ getMergedWorktrees: (_id: string, _p: string, b: string) => (b === 'develop' ? { ok: false } : merged) }) }, async (h) => { await h.change('#wt-x-base', 'develop'); h.snap('failed'); await h.escape(); });
-  record('the older base answer is dropped', { responses: base({ getMergedWorktrees: (_id: string, _p: string, b: string) => (b === 'develop' ? new Promise(r => setTimeout(() => r({ ok: true, base: 'develop', worktrees: [item('slow-1')] }), 25)) : b === 'origin/main' ? { ok: true, base: 'origin/main', worktrees: [item('fast-1')] } : merged) }) }, async (h) => {
-    await h.change('#wt-x-base', 'develop');
-    await h.change('#wt-x-base', 'origin/main');
-    await h.flush(50);
-    h.snap('after both');
+  record('open, untick all: the button is disabled, cancel', { responses: base() }, async (h) => {
+    h.snap('open');
+    await h.click('input[data-merged="0"]');
+    await h.click('input[data-merged="3"]');
+    h.snap('none ticked');
+    await h.click(OK);
+    h.snap('after click on a disabled button');
     await h.click(CANCEL);
   });
+  record('base not in the branches', { responses: base({ getMergedWorktrees: { ...merged, base: 'trunk' } }) }, async (h) => {
+    h.snap('open');
+    await h.click(CANCEL);
+  });
+  record('no branch list', { responses: base({ listWorktreeBranches: { error: 'no' } }) }, async (h) => {
+    h.snap('open');
+    await h.click(CANCEL);
+  });
+  record('no merged worktree', { responses: base({ getMergedWorktrees: { ok: true, base: 'main', worktrees: [] } }) }, async (h) => {
+    h.snap('open');
+    await h.click(CANCEL);
+  });
+  record('a running session is not ticked', { running: true, state: { repositories: [{ id: 'r1', name: 'shop', mainPath: SHOP, worktrees: [{ path: FEAT, branch: 'feat-cart' }] }] }, responses: base() }, async (h) => {
+    h.snap('open');
+    await h.click(CANCEL);
+  });
+  record('tick one and remove, branches too', { responses: base() }, async (h) => {
+    await h.click('input[data-merged="3"]');
+    h.snap('ticked');
+    await h.click(OK);
+    h.snap('closed');
+  });
+  record('remove all eligible, branches kept', { responses: base() }, async (h) => {
+    await h.click('input[data-merged="1"]');
+    await h.click('#wt-x-branches');
+    h.snap('ticked');
+    await h.click(OK);
+  });
+  record('a removal fails and a branch stays', { responses: base({ removeWorktree: (_id: string, p: string) => (p.endsWith('done-1') ? { ok: false, error: 'dirty' } : p.endsWith('feat-cart') ? { ok: true, branchError: 'not merged\nmore' } : { ok: false }) }) }, async (h) => {
+    await h.click('input[data-merged="3"]');
+    await h.click(OK);
+  });
+  record('removal throws', { responses: base({ removeWorktree: new Error('boom') }) }, async (h) => {
+    await h.click(OK);
+  });
+  record('change the base', { responses: base({ getMergedWorktrees: (_id: string, _p: string, b: string) => (b === 'develop' ? { ok: true, base: 'develop', worktrees: [item('other-1')] } : merged) }) }, async (h) => {
+    await h.change('#wt-x-base', 'develop');
+    h.snap('develop');
+    await h.click(CANCEL);
+  });
+  record('change the base, it fails', { responses: base({ getMergedWorktrees: (_id: string, _p: string, b: string) => (b === 'develop' ? { ok: false, error: 'No such <branch>' } : merged) }) }, async (h) => {
+    await h.change('#wt-x-base', 'develop');
+    h.snap('failed');
+    await h.click(CANCEL);
+  });
+  record('change the base, it fails without text', { responses: base({ getMergedWorktrees: (_id: string, _p: string, b: string) => (b === 'develop' ? { ok: false } : merged) }) }, async (h) => {
+    await h.change('#wt-x-base', 'develop');
+    h.snap('failed');
+    await h.escape();
+  });
+  record(
+    'the older base answer is dropped',
+    { responses: base({ getMergedWorktrees: (_id: string, _p: string, b: string) => (b === 'develop' ? new Promise((r) => setTimeout(() => r({ ok: true, base: 'develop', worktrees: [item('slow-1')] }), 25)) : b === 'origin/main' ? { ok: true, base: 'origin/main', worktrees: [item('fast-1')] } : merged) }) },
+    async (h) => {
+      await h.change('#wt-x-base', 'develop');
+      await h.change('#wt-x-base', 'origin/main');
+      await h.flush(50);
+      h.snap('after both');
+      await h.click(CANCEL);
+    },
+  );
 });
 
 suite('wtSettingsDialog', () => {
   const full = { pathTemplate: '$BASE_PATH.worktrees/$REF_NAME', copyPatterns: ['.env*', 'config/local.json'], copyIgnores: ['.env.example'], postCreateCmd: 'npm i "x"', preRemoveCmd: 'npm run <down>', startAfterCreate: 'codex', sortOrder: 'nameAsc' };
   const record = (name: string, setup: Setup, steps: (h: Driver) => Promise<void>) =>
-    test(name, () => check(`settings-${name}`, setup, async (impl, project, h) => {
-      const p = impl.settings(project);
-      await h.flush();
-      await steps(h);
-      return Promise.race([p, flush(40).then(() => '(still open)')]);
-    }));
+    test(name, () =>
+      check(`settings-${name}`, setup, async (impl, project, h) => {
+        const p = impl.settings(project);
+        await h.flush();
+        await steps(h);
+        return Promise.race([p, flush(40).then(() => '(still open)')]);
+      }),
+    );
 
-  record('no settings, no repositories', {}, async (h) => { h.snap('open'); await h.click(CANCEL); });
-  record('full settings, a repository for the preview', { state: { settings: full, repositories: [repoBroken, repoShop] } }, async (h) => { h.snap('open'); await h.click(CANCEL); });
-  record('settings without a project root', { root: null, state: { settings: full, repositories: [repoShop] } }, async (h) => { h.snap('open'); await h.click(CANCEL); });
-  record('only broken repositories: no preview', { state: { settings: {}, repositories: [repoBroken] } }, async (h) => { await h.input('#wt-s-template', 'x'); h.snap('open'); await h.escape(); });
+  record('no settings, no repositories', {}, async (h) => {
+    h.snap('open');
+    await h.click(CANCEL);
+  });
+  record('full settings, a repository for the preview', { state: { settings: full, repositories: [repoBroken, repoShop] } }, async (h) => {
+    h.snap('open');
+    await h.click(CANCEL);
+  });
+  record('settings without a project root', { root: null, state: { settings: full, repositories: [repoShop] } }, async (h) => {
+    h.snap('open');
+    await h.click(CANCEL);
+  });
+  record('only broken repositories: no preview', { state: { settings: {}, repositories: [repoBroken] } }, async (h) => {
+    await h.input('#wt-s-template', 'x');
+    h.snap('open');
+    await h.escape();
+  });
   record('typing in the template updates the preview', { state: { settings: full, repositories: [repoShop] } }, async (h) => {
     await h.input('#wt-s-template', '$BASE_ROOT/wt/$BASE_NAME-$REF_NAME-$INDEX-$PROJECT_ROOT');
     h.snap('typed');
@@ -370,10 +470,24 @@ suite('wtSettingsDialog', () => {
     await h.click(OK);
     h.snap('closed');
   });
-  record('save with defaults', { responses: { setWorktreeSettings: { ok: true } } }, async (h) => { await h.click(OK); });
-  record('save fails', { state: { settings: full }, responses: { setWorktreeSettings: { ok: false, error: 'Bad <template>' } } }, async (h) => { await h.click(OK); h.snap('error'); await h.click(CANCEL); });
-  record('save fails without text', { state: { settings: full }, responses: { setWorktreeSettings: { ok: false } } }, async (h) => { await h.click(OK); h.snap('error'); await h.escape(); });
-  record('save api missing', { missingApi: ['setWorktreeSettings'] }, async (h) => { await h.click(OK); h.snap('error'); await h.escape(); });
+  record('save with defaults', { responses: { setWorktreeSettings: { ok: true } } }, async (h) => {
+    await h.click(OK);
+  });
+  record('save fails', { state: { settings: full }, responses: { setWorktreeSettings: { ok: false, error: 'Bad <template>' } } }, async (h) => {
+    await h.click(OK);
+    h.snap('error');
+    await h.click(CANCEL);
+  });
+  record('save fails without text', { state: { settings: full }, responses: { setWorktreeSettings: { ok: false } } }, async (h) => {
+    await h.click(OK);
+    h.snap('error');
+    await h.escape();
+  });
+  record('save api missing', { missingApi: ['setWorktreeSettings'] }, async (h) => {
+    await h.click(OK);
+    h.snap('error');
+    await h.escape();
+  });
 });
 
 export type { WtApiResult };

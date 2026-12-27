@@ -13,17 +13,31 @@ class FakeProcess {
     this.writes = [];
     this.resizes = [];
   }
-  onData(listener) { this.dataListeners.push(listener); }
-  onExit(listener) { this.exitListeners.push(listener); }
-  write(data) { this.writes.push(data); }
-  resize(cols, rows) { this.resizes.push([cols, rows]); }
-  kill() { this.exit(0, 15); }
-  output(data) { this.dataListeners.forEach(listener => listener(data)); }
-  exit(exitCode, signal = 0) { this.exitListeners.forEach(listener => listener({ exitCode, signal })); }
+  onData(listener) {
+    this.dataListeners.push(listener);
+  }
+  onExit(listener) {
+    this.exitListeners.push(listener);
+  }
+  write(data) {
+    this.writes.push(data);
+  }
+  resize(cols, rows) {
+    this.resizes.push([cols, rows]);
+  }
+  kill() {
+    this.exit(0, 15);
+  }
+  output(data) {
+    this.dataListeners.forEach((listener) => listener(data));
+  }
+  exit(exitCode, signal = 0) {
+    this.exitListeners.forEach((listener) => listener({ exitCode, signal }));
+  }
 }
 
 function nextTurn() {
-  return new Promise(resolve => setImmediate(resolve));
+  return new Promise((resolve) => setImmediate(resolve));
 }
 
 function makeManager(tasks) {
@@ -46,10 +60,31 @@ function makeManager(tasks) {
   return { manager, spawns, events };
 }
 
+const processTask = (label) => ({
+  label,
+  type: 'process',
+  executable: 'node',
+  args: [label],
+  cwd: process.cwd(),
+  env: {},
+  useShell: false,
+  dependsOn: [],
+  dependsOrder: 'parallel',
+  supported: true,
+});
+
 test('starts a shell task, retains output, accepts input, and stops it', async () => {
   const task = {
-    label: 'dev', type: 'shell', executable: 'npm', args: ['run', 'dev'],
-    cwd: process.cwd(), env: {}, useShell: true, dependsOn: [], dependsOrder: 'parallel', supported: true,
+    label: 'dev',
+    type: 'shell',
+    executable: 'npm',
+    args: ['run', 'dev'],
+    cwd: process.cwd(),
+    env: {},
+    useShell: true,
+    dependsOn: [],
+    dependsOrder: 'parallel',
+    supported: true,
   };
   const { manager, spawns } = makeManager([task]);
 
@@ -72,8 +107,16 @@ test('starts a shell task, retains output, accepts input, and stops it', async (
 
 test('starts a process task through the login shell with quoted argv', async () => {
   const task = {
-    label: 'server', type: 'process', executable: 'tool with spaces', args: ['serve', 'two words'],
-    cwd: process.cwd(), env: {}, useShell: false, dependsOn: [], dependsOrder: 'parallel', supported: true,
+    label: 'server',
+    type: 'process',
+    executable: 'tool with spaces',
+    args: ['serve', 'two words'],
+    cwd: process.cwd(),
+    env: {},
+    useShell: false,
+    dependsOn: [],
+    dependsOrder: 'parallel',
+    supported: true,
   };
   const { manager, spawns } = makeManager([task]);
 
@@ -87,14 +130,7 @@ test('starts a process task through the login shell with quoted argv', async () 
 });
 
 test('runs compound dependencies in parallel and combines their logs', async () => {
-  const leaf = label => ({
-    label, type: 'process', executable: 'node', args: [label], cwd: process.cwd(), env: {},
-    useShell: false, dependsOn: [], dependsOrder: 'parallel', supported: true,
-  });
-  const tasks = [
-    leaf('api'), leaf('web'),
-    { label: 'all', type: 'compound', dependsOn: ['api', 'web'], dependsOrder: 'parallel', supported: true },
-  ];
+  const tasks = [processTask('api'), processTask('web'), { label: 'all', type: 'compound', dependsOn: ['api', 'web'], dependsOrder: 'parallel', supported: true }];
   const { manager, spawns } = makeManager(tasks);
 
   manager.startTask('/project', 'all');
@@ -112,20 +148,14 @@ test('runs compound dependencies in parallel and combines their logs', async () 
 });
 
 test('reports unsupported and missing tasks without spawning', () => {
-  const { manager, spawns } = makeManager([
-    { label: 'docker', type: 'docker-build', supported: false, error: 'not supported', dependsOn: [] },
-  ]);
+  const { manager, spawns } = makeManager([{ label: 'docker', type: 'docker-build', supported: false, error: 'not supported', dependsOn: [] }]);
   assert.match(manager.startTask('/project', 'docker').error, /not supported/);
   assert.match(manager.startTask('/project', 'missing').error, /was not found/);
   assert.equal(spawns.length, 0);
 });
 
 test('stop all is scoped to one project and stops every running task there', async () => {
-  const task = label => ({
-    label, type: 'process', executable: 'node', args: [label], cwd: process.cwd(), env: {},
-    useShell: false, dependsOn: [], dependsOrder: 'parallel', supported: true,
-  });
-  const { manager, spawns } = makeManager([task('api'), task('web')]);
+  const { manager, spawns } = makeManager([processTask('api'), processTask('web')]);
   manager.startTask('/project', 'api');
   manager.startTask('/project', 'web');
   manager.startTask('/other-project', 'api');
@@ -141,8 +171,16 @@ test('stop all is scoped to one project and stops every running task there', asy
 
 test('lists the process of each running task, for the RAM task manager', async () => {
   const task = {
-    label: 'dev', type: 'shell', executable: 'npm', args: ['run', 'dev'],
-    cwd: process.cwd(), env: {}, useShell: true, dependsOn: [], dependsOrder: 'parallel', supported: true,
+    label: 'dev',
+    type: 'shell',
+    executable: 'npm',
+    args: ['run', 'dev'],
+    cwd: process.cwd(),
+    env: {},
+    useShell: true,
+    dependsOn: [],
+    dependsOrder: 'parallel',
+    supported: true,
   };
   const { manager, spawns } = makeManager([task]);
   assert.deepEqual(manager.listProcesses(), []);

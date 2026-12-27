@@ -69,7 +69,11 @@ function rowsFromXterm(terminal: Partial<Xterm> | null | undefined, count = 60):
       }
     }
     while (row.chars.length && row.chars[row.chars.length - 1] === ' ') {
-      row.chars.pop(); row.dim.pop(); row.bold.pop(); row.inverse.pop(); row.fg.pop();
+      row.chars.pop();
+      row.dim.pop();
+      row.bold.pop();
+      row.inverse.pop();
+      row.fg.pop();
     }
     rows.push(row);
   }
@@ -188,7 +192,10 @@ function readCodex(rows: Row[], cols: number): ReadResult | null {
   while (last > at && !rowText(rows[last]).trim()) last--;
   let end = last + 1;
   for (let i = last; i > at; i--) {
-    if (!rowText(rows[i]).trim()) { end = i; break; }
+    if (!rowText(rows[i]).trim()) {
+      end = i;
+      break;
+    }
   }
   const lines: string[] = [];
   for (let y = at; y < end; y++) {
@@ -204,7 +211,10 @@ function readOpencode(rows: Row[], cols: number): ReadResult | null {
   let bottom = -1;
   for (let i = rows.length - 1; i >= 0; i--) {
     const t = rowText(rows[i]).trim();
-    if (t.startsWith('╹') && t.includes('▀')) { bottom = i; break; }
+    if (t.startsWith('╹') && t.includes('▀')) {
+      bottom = i;
+      break;
+    }
   }
   if (bottom < 1) return null;
   let top = bottom - 1;
@@ -247,7 +257,11 @@ function readTuiPrompt(rows: Row[], cli: string, options: { cols?: number } = {}
   const read = READERS[cli];
   if (!read || !Array.isArray(rows) || !rows.length) return { text: '', confident: false, reason: 'The input box was not found.' };
   let res: ReadResult | null = null;
-  try { res = read(rows, options.cols || 0); } catch { res = null; }
+  try {
+    res = read(rows, options.cols || 0);
+  } catch {
+    res = null;
+  }
   return res || { text: '', confident: false, reason: 'The input box was not found.' };
 }
 
@@ -261,8 +275,11 @@ function clearKeys(text: string): string {
 // The prompt as keys: its lines joined by Shift+Enter (CSI u), so the TUI
 // shows all of it, editable, and nothing is sent. Control characters out.
 function typeKeys(text: string): string {
-  // eslint-disable-next-line no-control-regex
-  const clean = String(text || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '').replace(/\t/g, '  ');
+  const clean = String(text || '')
+    .replace(/\r\n?/g, '\n')
+    // eslint-disable-next-line no-control-regex -- control characters are what it takes out
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
+    .replace(/\t/g, '  ');
   return clean.split('\n').join('\x1b[13;2u');
 }
 

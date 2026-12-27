@@ -53,8 +53,9 @@ const STAGE_ORDER = ['failed', 'canceling', 'running', 'preparing', 'pending', '
 
 /** The state that speaks for a stage: a job that failed but is allowed to counts as a success. */
 export function stageStatus(jobs: JobRow[]): string {
-  const states = jobs.map(job => (job.status === 'failed' && job.allowFailure ? 'success' : job.status));
-  return STAGE_ORDER.find(state => states.includes(state)) ?? (states[0] ?? 'created');
+  const states = jobs.map((job) => (job.status === 'failed' && job.allowFailure ? 'success' : job.status));
+  const first = states[0] ?? 'created';
+  return STAGE_ORDER.find((state) => states.includes(state)) ?? first;
 }
 
 /**
@@ -86,7 +87,7 @@ async function readStageOrder(target: Target, iid: number | null): Promise<strin
   if (iid === null) return [];
   const answer = await graphql<StagesAnswer>(target.host, STAGES_QUERY, { path: target.path, iid: String(iid) });
   if (!answer.ok) return [];
-  return (answer.data.project?.pipeline?.stages?.nodes ?? []).map(node => str(node.name)).filter(Boolean);
+  return (answer.data.project?.pipeline?.stages?.nodes ?? []).map((node) => str(node.name)).filter(Boolean);
 }
 
 function downstreamOf(raw: unknown): Downstream | null {
@@ -124,7 +125,10 @@ async function readSummary(target: Target, id: number): Promise<TestSummary | nu
 async function hiddenKeys(target: Target): Promise<Set<string> | null> {
   const read = await readPages(target.host, projectEndpoint(target, `/variables?${queryOf({ per_page: 100 })}`), MAX_PAGES);
   if (!('items' in read)) return null;
-  const keys = read.items.map(rec).filter(v => flag(v.masked) || flag(v.protected)).map(v => str(v.key));
+  const keys = read.items
+    .map(rec)
+    .filter((v) => flag(v.masked) || flag(v.protected))
+    .map((v) => str(v.key));
   return new Set(keys);
 }
 
@@ -132,11 +136,13 @@ async function readVariables(target: Target, id: number): Promise<PipelineVariab
   const answer = await restGet(target, projectEndpoint(target, `/pipelines/${id}/variables`));
   if (!answer.ok) return null;
   const hidden = await hiddenKeys(target);
-  return arr(answer.json).map(rec).map(v => ({
-    key: str(v.key),
-    type: str(v.variable_type) || 'env_var',
-    value: hidden && !hidden.has(str(v.key)) ? str(v.value) : null,
-  }));
+  return arr(answer.json)
+    .map(rec)
+    .map((v) => ({
+      key: str(v.key),
+      type: str(v.variable_type) || 'env_var',
+      value: hidden && !hidden.has(str(v.key)) ? str(v.value) : null,
+    }));
 }
 
 /** The pipeline `pipelineId`: { ok, pipeline, stages, summary, variables } or { error, code }. */
@@ -149,9 +155,7 @@ export async function detail(dir: string, opts: unknown = {}): Promise<PipelineD
   if (!answer.ok) return answer;
   const pipeline = normalizePipeline(answer.json);
   if (!pipeline) return { error: 'GitLab answered with something the app cannot read.', code: 'glab-failed' };
-  const [jobs, bridges, summary, variables, order] = await Promise.all([
-    readJobs(target, pipelineId, 'jobs'), readJobs(target, pipelineId, 'bridges'), readSummary(target, pipelineId), readVariables(target, pipelineId), readStageOrder(target, pipeline.iid),
-  ]);
+  const [jobs, bridges, summary, variables, order] = await Promise.all([readJobs(target, pipelineId, 'jobs'), readJobs(target, pipelineId, 'bridges'), readSummary(target, pipelineId), readVariables(target, pipelineId), readStageOrder(target, pipeline.iid)]);
   if (!Array.isArray(jobs)) return jobs;
   return { ok: true, pipeline, stages: groupStages([...jobs, ...(Array.isArray(bridges) ? bridges : [])], order), summary, variables };
 }

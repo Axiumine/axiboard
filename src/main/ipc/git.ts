@@ -8,6 +8,7 @@
 // main.js unchanged; register() is called where main.js registered the
 // handlers, and main.js's state is read through `get` when a page asks.
 
+import { isList } from '../../common/unknown-values';
 import type { BrowserWindow, Shell } from 'electron';
 import type * as PathModule from 'path';
 import type { IpcMainLike, Method, Wrappers, Dialogs } from './handler-types';
@@ -52,7 +53,7 @@ function registerGitTab(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrapper
   ipcMain.handle('get-project-git-commit-message', guarded((id: unknown, folderPath: unknown) => get().projects.projectGitCommitMessage(id, String(folderPath || ''))));
   ipcMain.handle('stage-project-git-lines', guarded((id: unknown, folderPath: unknown, ...rest: unknown[]) => {
     const [filePath, side, diffId, lines] = rest;
-    return get().projects.stageProjectGitLines(id, String(folderPath || ''), { filePath, side, diffId: String(diffId || ''), lines: Array.isArray(lines) ? lines : [] });
+    return get().projects.stageProjectGitLines(id, String(folderPath || ''), { filePath, side, diffId: String(diffId || ''), lines: isList(lines) ? lines : [] });
   }));
   // Untracked files go to the Trash; the window and the phone ask before calling.
   ipcMain.handle('discard-project-git-files', guarded((id: unknown, folderPath: unknown, paths: unknown) => {

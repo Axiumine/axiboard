@@ -148,9 +148,8 @@ function inRing(ring: Ring, sinceSeq: number | null, seq: number): sinceSeq is n
 }
 
 /** What a client that attaches gets first: what it missed when the ring still has it, else the whole replay. */
-function sendStart(session: FanoutSession, id: string, client: FanoutClient, sinceSeq: number | null): void {
+function sendStart(session: FanoutSession, ring: Ring, client: FanoutClient, { id, sinceSeq }: { id: string; sinceSeq: number | null }): void {
   const seq = session.outputSeq || 0;
-  const ring = session.remoteRing as Ring; // attach() made it
   if (inRing(ring, sinceSeq, seq)) {
     const missed = missedSince(ring, sinceSeq);
     if (missed) client.send({ event: 'terminal-data', args: [id, missed, seq] });
@@ -204,7 +203,7 @@ export function createTerminalFanout({
     if (!session.remoteSubscribers) session.remoteSubscribers = new Set();
     detach(clearTimer, session, client);
     const seq = session.outputSeq || 0;
-    sendStart(session, idOf(session, sessionId), client, sinceSeq);
+    sendStart(session, session.remoteRing, client, { id: idOf(session, sessionId), sinceSeq });
     subscribe(session, sessionId, client);
     return { seq };
   }

@@ -28,7 +28,7 @@ import { classifyNotification, parseStatusReport, parseTitleState, titleFromTerm
 import { buildLaunchArgs, canFork, matchesLaunch, needsIdDetection } from './opencode-launch';
 import { entriesWithQuestion, messagesMark } from './opencode-question';
 import { newSessionId } from './opencode-session-id';
-import { iso, parseData, partsOf, toViewerEntries, type MessageData, type Part } from './opencode-viewer';
+import { iso, messageData, parseData, partData, partsOf, toViewerEntries, type MessageData, type Part } from './opencode-viewer';
 import type { Harness, EntriesSince, SessionRow } from './types';
 import { fieldOf, fieldsIn, isList } from '../../common/unknown-values';
 
@@ -276,7 +276,7 @@ function partRowsFor(sessionId: string): Map<string, Part[]> {
   if (!getDb()?.hasParts) return byMessage;
   for (const r of all<{ message_id: string; data: unknown }>('SELECT message_id, data FROM session_part WHERE session_id = ? ORDER BY message_id, ordinal', sessionId)) {
     const parts = byMessage.get(r.message_id) || []; byMessage.set(r.message_id, parts);
-    parts.push(parseData(r.data) as Part);
+    parts.push(partData(r.data));
   }
   return byMessage;
 }
@@ -284,7 +284,7 @@ function partRowsFor(sessionId: string): Map<string, Part[]> {
 /** Message rows as toViewerEntries takes them: parts stored as rows first, then the inline content. */
 function withParts(rows: MessageRow[], parts: Map<string, Part[]>) {
   return rows.map(r => {
-    const data = parseData(r.data) as MessageData;
+    const data = messageData(r.data);
     const extra = parts.get(r.id);
     if (extra?.length) data.content = [...extra, ...(isList(data.content) ? data.content : [])];
     return { id: r.id, type: r.type, seq: r.seq, time_created: r.time_created, data };

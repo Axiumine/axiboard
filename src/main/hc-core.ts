@@ -3,7 +3,7 @@
 // What herdr-core says to the engine (hc-engine.ts): each connection's introduction, its inventory of terminals, its
 // events and its diagnostics, which never show a credential.
 
-import { fieldsOf } from '../common/unknown-values';
+import { fieldsOf, isList } from '../common/unknown-values';
 import { answerError, type HcMessage } from './hc-answers';
 import type { Dialing } from './hc-link';
 import type { HcLog, HcPty } from './hc-pty';
@@ -117,10 +117,12 @@ function onEvent({ live }: Core, msg: HcMessage): void {
 
 /** Was each of these terminals started by this engine, with the credential it knows? */
 function allKnown({ launched }: Core, records: unknown): boolean {
-  return Array.isArray(records) && records.every((record: TerminalRecord) => {
+  return isList(records) && records.every((record) => {
     // A terminal this engine started without a token is stored as null.
-    const address = fieldsOf(record).address as string;
-    return launched.has(address) && launched.get(address) === (record.labels?.tokenHash ?? null);
+    const { address, labels } = fieldsOf(record);
+    if (typeof address !== 'string' || !launched.has(address)) return false;
+    const known: unknown = launched.get(address); // as the record says it, whatever it holds there
+    return known === (fieldsOf(labels).tokenHash ?? null);
   });
 }
 
@@ -155,7 +157,7 @@ async function subscribe(core: Core, wire: Wire, observe: (records: unknown) => 
 async function introduce(core: Core, wire: Wire, observe: (records: unknown) => void, replacing: boolean): Promise<void> {
   const hello = await wire.hello();
   if (hello.generation !== GENERATION) {
-    const generation = Number.isSafeInteger(hello.generation) ? hello.generation as number : 'unknown';
+    const generation = Number.isSafeInteger(hello.generation) ? String(hello.generation) : 'unknown';
     throw new Error(`hc speaks protocol generation ${generation}, Axiboard speaks ${GENERATION}`);
   }
   core.version = hello.core?.version || null;

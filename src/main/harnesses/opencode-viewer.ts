@@ -62,6 +62,18 @@ export function parseData(data: unknown): unknown {
   }
 }
 
+/** A message's `data`, as OpenCode keeps it in that column. */
+export function messageData(data: unknown): MessageData;
+export function messageData(data: unknown): unknown {
+  return parseData(data);
+}
+
+/** The same for a part kept in a row of its own. */
+export function partData(data: unknown): Part;
+export function partData(data: unknown): unknown {
+  return parseData(data);
+}
+
 export function partsOf(data: MessageData | null | undefined): Array<Part | null | undefined> {
   const content = data?.content; return isList(content) ? content.filter((part): part is Part | null | undefined => part === undefined || typeof part === 'object') : [];
 }
@@ -132,7 +144,7 @@ function answerEntries(data: MessageData, timestamp: string | null): ViewerEntry
 }
 
 function rowEntries(row: ViewerRow): ViewerEntry[] {
-  const data = parseData(row.data) as MessageData;
+  const data = messageData(row.data);
   const timestamp = iso(data.time?.created ?? row.time_created);
   if (row.type === 'user') return userEntries(data, timestamp);
   if (row.type === 'shell') return shellEntries(row.seq, data, timestamp);

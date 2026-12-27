@@ -3,7 +3,7 @@
 // How the manager (manager.ts) finds the server for a file a window opens: the one that runs, or a new one.
 
 import { serverForFile } from './servers';
-import type { ServerCommand, ServerDef } from './servers';
+import type { ServerDef } from './servers';
 import { describeSession, newSession, type LspSessionInfo, type Place } from './session';
 import { MAX_SERVERS, type LspContext, type LspUnavailable, type Opened } from './manager-context';
 import { stopSession } from './manager-stop';
@@ -67,6 +67,6 @@ export async function open(ctx: LspContext, { ownerId, filePath }: { ownerId: nu
   if (got === 'too-many') return { unavailable: got, projectId: place.projectId, ...base };
   if (got !== 'not-installed') return describeSession(got, languageId);
   // Every server has a command to try.
-  const [preferred] = server.commands as [ServerCommand, ...ServerCommand[]];
+  const [preferred] = server.commands;
   return { unavailable: got, projectId: place.projectId, install: server.install, command: preferred.bin, ...base };
 }

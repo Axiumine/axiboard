@@ -111,7 +111,7 @@ function wireServer(cli: CliContext, server: Server): void {
     server.ws = ws;
     link.send({ t: 'cli', key: server.key, connected: true });
     // A Buffer, as ws gives a message unless its binaryType says otherwise.
-    ws.on('message', (data) => { onCliMessage(cli, server, ws, (data as Buffer).toString()); });
+    ws.on('message', (data: Buffer) => { onCliMessage(cli, server, ws, data.toString()); });
     ws.on('close', () => {
       // Its calls can no longer be answered: a CLI that comes back asks again.
       for (const [callId, call] of [...server.calls]) if (call.ws === ws) server.calls.delete(callId);
